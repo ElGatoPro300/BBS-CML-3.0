@@ -19,8 +19,11 @@ import java.util.function.Consumer;
  */
 public final class RigControls
 {
-    /** The presets of the mod, from the best one. A preset with another name is the user's and is only given when it is asked for. */
-    private static final List<String> PRESETS = List.of("ik_bends", "ik", "ik_no_bends", "face_controls");
+    /**
+     * The presets of the mod, from the best one. A preset with another name is the user's and is only given when it is asked for.
+     * {@code ik} is the one of the emoticons, and the old name of {@code ik_bend_models} in the presets a user saved.
+     */
+    private static final List<String> PRESETS = List.of("ik_bends", "ik_bend_models", "ik", "ik_no_bends", "face_controls");
     private static final int BEND_LENGTH = 2;
 
     private RigControls()

@@ -123,7 +123,7 @@ public class FormEditorStatesController
             {
                 ed.openStates.clickItself();
             }
-        });
+        }).active(() -> !ed.modelSettings.isOpen());
         ed.plause.keys().register(Keys.PLAUSE, () ->
         {
             this.plause();

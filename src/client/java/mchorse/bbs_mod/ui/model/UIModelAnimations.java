@@ -42,27 +42,31 @@ final class UIModelAnimations
 
     void fill(ModelSettings settings)
     {
-        this.view.setVisible(settings != null);
+        /* Whether the page is shown is up to who has it: another one can be in front */
+        this.preview.setVisible(settings != null);
+        this.editor.setVisible(settings != null);
+        if (this.geckoSection != null)
+        {
+            this.geckoSection.removeFromParent();
+            this.geckoSection = null;
+        }
         if (settings == null) return;
         ModelInstance model = BBSModClient.getModels().getModel(settings.getId());
         this.loaded = model;
         Set<String> roles = new LinkedHashSet<>(new Animator().getActions());
         roles.addAll(settings.actions.get().actions.keySet());
         this.editor.setConfigs(settings.actions.get(), model == null ? null : model.animations.animations.keySet(), roles);
-
-        if (this.geckoSection != null)
-        {
-            this.geckoSection.removeFromParent();
-        }
-
         this.geckoSection = this.gecko.create(settings);
         this.view.add(this.geckoSection);
         this.view.resize();
     }
 
-    void refresh(ModelSettings settings)
+    /** Whether the model was loaded, or loaded again, after the pages were filled: they show the bones and the animations of the one there was. */
+    boolean isOutdated(ModelSettings settings)
     {
-        if (settings != null && this.loaded != BBSModClient.getModels().getModel(settings.getId())) this.fill(settings);
+        ModelInstance model = settings == null ? null : BBSModClient.getModels().getModel(settings.getId());
+
+        return model != null && model != this.loaded;
     }
 
     private void updatePreview()

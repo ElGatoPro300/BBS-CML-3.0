@@ -3,6 +3,7 @@ package mchorse.bbs_mod.actions;
 import mchorse.bbs_mod.actions.types.item.WorldItemActionClip;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.runtime.RecordedFrameIndex;
+import mchorse.bbs_mod.network.ServerNetwork;
 import mchorse.bbs_mod.utils.clips.Clip;
 
 import net.minecraft.entity.Entity;
@@ -122,6 +123,7 @@ final class FaithfulWorldItems
                     this.world.spawnEntity(item);
                 }
                 this.items.put(id, item);
+                ServerNetwork.sendFilmEntity(this.world, item.getId());
                 ((RecordedWorldItem) item).bbs$setRecorded(true);
             }
             if (item != null)

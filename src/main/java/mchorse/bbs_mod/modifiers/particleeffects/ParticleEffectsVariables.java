@@ -46,6 +46,7 @@ public final class ParticleEffectsVariables
 
         variables.add(variable("scatter", ValueType.FLOAT, 0D, PARTICLE + "scatter", "scatter"));
         variables.add(variable("seed", ValueType.FLOAT, 0D, "bbs.ui.forms.editors.modifiers.rope.particle_seed", "seed"));
+        variables.add(ExposedVariable.envelope());
         variables.add(variable("enabled", ValueType.BOOL, 1D, "bbs.ui.forms.editors.modifiers.var.outline.enabled", "enabled"));
         variables.add(PARTICLE_AGE);
 

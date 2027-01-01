@@ -15,6 +15,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineStructureNotices;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.ui.film.views.MatteWorld;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.block.entity.BlockEntity;
@@ -234,7 +235,7 @@ public class StructureBlockEntities
     {
         BlockEntityRenderer<BlockEntity, BlockEntityRenderState> renderer = dispatcher.get(blockEntity);
 
-        if (renderer == null || world == null || !blockEntity.getType().supports(blockEntity.getCachedState()) || BBSRendering.shouldHideChromaBlockEntity(blockEntity))
+        if (renderer == null || world == null || !blockEntity.getType().supports(blockEntity.getCachedState()) || MatteWorld.current() == null && BBSRendering.shouldHideChromaBlockEntity(blockEntity))
         {
             return;
         }

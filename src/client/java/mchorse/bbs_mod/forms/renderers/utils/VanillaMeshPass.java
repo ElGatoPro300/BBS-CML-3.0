@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers.utils;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawMode;
+import mchorse.bbs_mod.effects.glint.render.GlintLayers;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -143,8 +144,11 @@ public final class VanillaMeshPass
                 }
             });
             consumers.setSubstitute(BBSRendering.getColorConsumer(gain == 1F ? color : MobPackColorPass.unitOf(color, gain)));
-            draw.draw(stack, consumers, illumination, overlay);
-            consumers.draw();
+            GlintLayers.fadedBy(color.a, () ->
+            {
+                draw.draw(stack, consumers, illumination, overlay);
+                consumers.draw();
+            });
             consumers.setSubstitute(null);
         }
         finally

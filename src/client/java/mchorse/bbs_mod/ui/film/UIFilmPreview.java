@@ -25,9 +25,7 @@ import mchorse.bbs_mod.ui.film.utils.UICameraUtils;
 import mchorse.bbs_mod.ui.film.views.Passepartout;
 import mchorse.bbs_mod.ui.film.views.SceneInteractionScope;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
-import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
-import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
@@ -41,7 +39,6 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.keys.KeyCodes;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.FFMpegUtils;
-import mchorse.bbs_mod.utils.ScreenshotRecorder;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.clips.Clips;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -67,6 +64,7 @@ public class UIFilmPreview extends UIElement
     private static final List<Function<UIFilmPreview, UIElement>> OVERLAYS = new ArrayList<>();
 
     private UIFilmPanel panel;
+    private final FilmScreenshot screenshot;
     private UIPlacementGizmo2D placementGizmo;
 
     public UIElement icons;
@@ -90,6 +88,7 @@ public class UIFilmPreview extends UIElement
     public UIFilmPreview(UIFilmPanel filmPanel)
     {
         this.panel = filmPanel;
+        this.screenshot = new FilmScreenshot(filmPanel);
         this.placementGizmo = new UIPlacementGizmo2D(this.panel);
 
         UIScrollView transport = new UIScrollView(ScrollDirection.HORIZONTAL);
@@ -177,7 +176,7 @@ public class UIFilmPreview extends UIElement
         });
         this.recordVideo = new UIIcon(Icons.VIDEO_CAMERA, (b) ->
         {
-            if (this.panel.checkShowNoCamera())
+            if (this.screenshot.isBusy() || this.panel.checkShowNoCamera())
             {
                 return;
             }
@@ -209,29 +208,7 @@ public class UIFilmPreview extends UIElement
         {
             menu.action(Icons.CAMERA, UIKeys.FILM_SCREENSHOT, () ->
             {
-                ScreenshotRecorder recorder = BBSModClient.getScreenshotRecorder();
-                File output = Window.isAltPressed() ? null : recorder.getScreenshotFile();
-
-                UIFilmPanel.applyExportSizeToBBS();
-                BBSRendering.scheduleAfterNextExportFrame(() ->
-                {
-                    Texture texture = BBSRendering.getTexture();
-                    int w = BBSRendering.getVideoWidth();
-                    int h = BBSRendering.getVideoHeight();
-                    recorder.takeScreenshot(output, texture.id, w, h);
-                    this.panel.restorePreviewSize();
-
-                    UIBaseMenu currentMenu = UIScreen.getCurrentMenu();
-                    if (currentMenu != null)
-                    {
-                        UIMessageFolderOverlayPanel overlayPanel = new UIMessageFolderOverlayPanel(
-                            UIKeys.FILM_SCREENSHOT_TITLE,
-                            UIKeys.FILM_SCREENSHOT_DESCRIPTION,
-                            recorder.getScreenshots()
-                        );
-                        UIOverlay.addOverlay(currentMenu.context, overlayPanel);
-                    }
-                });
+                this.screenshot.take(Window.isAltPressed() ? null : BBSModClient.getScreenshotRecorder().getScreenshotFile());
             });
 
             menu.action(Icons.FILM, UIKeys.CAMERA_TOOLTIPS_OPEN_VIDEOS, () -> this.panel.recorder.openMovies());

@@ -80,7 +80,7 @@ public final class ActorHoldCheck
     /** Every triangle of a tube and of a band has to look outside, or it is not seen. */
     private static void checkShape()
     {
-        for (int i = 0; i < 16; i++)
+        for (int i = 0; i < 32; i++)
         {
             PathForm form = new PathForm();
 
@@ -89,7 +89,8 @@ public final class ActorHoldCheck
             form.shape.set(i % 2 == 0 ? PathForm.SHAPE_TUBE : PathForm.SHAPE_BAND);
             form.closed.set(i / 2 % 2 == 1);
             form.smooth.set(i / 4 % 2 == 1);
-            form.upright.set(i / 8 == 1);
+            form.upright.set(i / 8 % 2 == 1);
+            form.smoothSides.set(i < 16);
 
             PathMesh mesh = form.getMesh();
             float[] at = mesh.getPositions();

@@ -3,7 +3,6 @@ package mchorse.bbs_mod.modifiers.color;
 import mchorse.bbs_mod.modifiers.effects.ColorTarget;
 import mchorse.bbs_mod.modifiers.effects.IColorModifier;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
-import mchorse.bbs_mod.modifiers.runtime.LimbReach;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
@@ -38,25 +37,15 @@ public class ColorGlowModifier extends ColorModifier implements IColorModifier
     @Override
     public void contributeColor(ColorTarget target, ModifierEnv env)
     {
-        LimbReach reach = this.reach(target, env);
+        float red = this.keyedFloat(env, "color_r", this.colorR.get());
+        float green = this.keyedFloat(env, "color_g", this.colorG.get());
+        float blue = this.keyedFloat(env, "color_b", this.colorB.get());
+        float intensity = this.keyedFloat(env, "intensity", this.intensity.get());
+        float radius = this.keyedFloat(env, "radius", this.radius.get());
 
-        if (reach.isNone())
-        {
-            return;
-        }
-
-        target.table().addGlow(
-            this.instanceId.get(),
-            this.keyedFloat(env, "color_r", this.colorR.get()),
-            this.keyedFloat(env, "color_g", this.colorG.get()),
-            this.keyedFloat(env, "color_b", this.colorB.get()),
-            this.keyedFloat(env, "intensity", this.intensity.get()),
-            this.keyedFloat(env, "radius", this.radius.get()),
-            this.colorMix.get(),
-            this.haloOnly.get(),
-            limbsOf(reach),
-            this.renderLayers.reach()
-        );
+        /* A glow that is only its halo keeps the form hidden down to 0, or the form would appear at once when the halo ends */
+        this.eachPart(target, env, (reach, strength) ->
+            target.table().addGlow(this.instanceId.get(), red, green, blue, intensity * strength, radius, this.colorMix.get(), this.haloOnly.get(), limbsOf(reach), this.renderLayers.reach()));
     }
 
     @Override

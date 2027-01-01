@@ -19,7 +19,8 @@ import java.util.Map;
  */
 public final class Bbs2SolverMigrator
 {
-    private static final int WHITE = 0xffffff;
+    /** The length of a chain of one bone: it counts its end too. */
+    private static final int SINGLE_BONE = 2;
 
     /** Migrates {@code ik}, {@code physics} and {@code constraints} on {@code form} into {@code form.bones} and {@code form.wind}. */
     public static void migrate(MapType form, MigrationContext context)
@@ -83,22 +84,14 @@ public final class Bbs2SolverMigrator
         }
     }
 
-    /** The marks of the controllers, their colors and keeping the chain out of the blocks have no place in 3.0. */
+    /** Depenetrate moves the whole limb back. Squash does the same with one bone, and slides the bones into each other with more. */
     private static void reportChains(MapType chains, MigrationContext context)
     {
         for (Map.Entry<String, BaseType> entry : chains)
         {
-            if (entry.getValue() instanceof MapType chain)
+            if (entry.getValue() instanceof MapType chain && chain.getBool("depenetrate") && chain.getInt("chain_length") != SINGLE_BONE)
             {
-                if (chain.getBool("controller") || (chain.getInt("color", WHITE) & WHITE) != WHITE)
-                {
-                    context.issue("archived_field", "ik." + entry.getKey() + ".controller");
-                }
-
-                if (chain.getBool("depenetrate"))
-                {
-                    context.issue("archived_field", "ik." + entry.getKey() + ".depenetrate");
-                }
+                context.issue("approximation", "ik." + entry.getKey() + ".depenetrate");
             }
         }
     }

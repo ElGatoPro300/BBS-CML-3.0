@@ -13,6 +13,7 @@ public class MatrixCache
 
     private Map<String, MatrixCacheEntry> entries = new HashMap<>();
     private boolean framebufferContentRaw;
+    private boolean unsolved;
 
     /**
      * Asks for the forms inside a framebuffer form as they stand in its own space, and not flattened on the quad it shows them on
@@ -28,6 +29,22 @@ public class MatrixCache
     public boolean isFramebufferContentRaw()
     {
         return this.framebufferContentRaw;
+    }
+
+    /**
+     * Asks for the bones as the animation and the pose leave them, without the IK and the limits that go after. It is for who measures what
+     * a change of the pose does: a foot that is held by its target would seem to never move.
+     */
+    public MatrixCache unsolved(boolean unsolved)
+    {
+        this.unsolved = unsolved;
+
+        return this;
+    }
+
+    public boolean isUnsolved()
+    {
+        return this.unsolved;
     }
 
     /** @return what puts back the matrices there are now */

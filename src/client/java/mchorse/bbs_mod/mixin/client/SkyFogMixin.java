@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.mixin.client;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.clips.misc.SkyCurves;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -49,6 +50,14 @@ public class SkyFogMixin
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/fog/FogRenderer;applyFog(Ljava/nio/ByteBuffer;ILorg/joml/Vector4f;FFFFFF)V"))
     private void bbs$placeFog(FogRenderer renderer, ByteBuffer buffer, int position, Vector4f color, float airStart, float airEnd, float viewStart, float viewEnd, float skyEnd, float cloudEnd, Operation<Void> original, @Local(argsOnly = true) Camera camera)
     {
+        /* The fog would let through what is behind the film */
+        if (BBSModClient.getVideoRecorder().getMatte().isPlain())
+        {
+            original.call(renderer, buffer, position, color, Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, skyEnd, cloudEnd);
+
+            return;
+        }
+
         Double distance = camera.getSubmersionType() == CameraSubmersionType.NONE ? BBSRendering.getSkyNumber(SkyCurves.FOG_DISTANCE) : null;
 
         if (distance == null)

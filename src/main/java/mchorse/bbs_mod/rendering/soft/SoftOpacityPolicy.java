@@ -16,6 +16,8 @@ public final class SoftOpacityPolicy
     public static final float NEARLY_OPAQUE = 0.9F;
     /** From this alpha up a draw is treated as opaque and keeps the live path. */
     public static final float LIVE_DEPTH_WRITE = 0.999F;
+    /** A texel with less alpha than this is a hole of its texture: it is left out whatever the opacity of the form is. */
+    public static final float TEXTURE_CUT = 0.1F;
 
     private SoftOpacityPolicy()
     {}
@@ -28,6 +30,15 @@ public final class SoftOpacityPolicy
         }
 
         return alpha >= LIVE_DEPTH_WRITE ? SoftClass.OPAQUE : SoftClass.SOFT;
+    }
+
+    /**
+     * What a program that tests the alpha of the texture times the opacity has to leave out, so the holes of the texture stay the same ones
+     * at any opacity and the form is seen until it has none.
+     */
+    public static float cutOf(float alpha)
+    {
+        return TEXTURE_CUT * Math.max(0F, Math.min(1F, alpha));
     }
 
     public static boolean isNearlyOpaque(float alpha)

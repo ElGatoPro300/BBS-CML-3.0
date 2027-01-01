@@ -25,6 +25,7 @@ public final class ModelIKBoneMarkers
     private static final int MARKER_TARGET = Colors.A100 | Colors.CYAN;
     private static final int MARKER_POLE = Colors.A100 | Colors.MAGENTA;
     private static final int MARKER_JOINT = Colors.A100 | Colors.ORANGE;
+    private static final int MARKER_CONTROLLER = Colors.A100 | Colors.GREEN;
     private static final int MARKER_OFF = Colors.GRAY;
 
     public static void compute(IModel model, ModelForm form, Map<String, UIBoneTreeList.Marker[]> out)
@@ -82,6 +83,11 @@ public final class ModelIKBoneMarkers
                 touched.add(tip);
             }
 
+            if (bone.boneController.get() && model.getAllGroupKeys().contains(tip))
+            {
+                touched.add(tip);
+            }
+
             for (BoneDriver driver : bone.drivers.get())
             {
                 targets.add(driver.control());
@@ -118,6 +124,10 @@ public final class ModelIKBoneMarkers
             else if (poles.contains(name))
             {
                 slotController = new UIBoneTreeList.Marker(MARKER_POLE, false);
+            }
+            else if (bone != null && bone.boneController.get())
+            {
+                slotController = new UIBoneTreeList.Marker(MARKER_CONTROLLER, false);
             }
             else if (offControllers.contains(name))
             {

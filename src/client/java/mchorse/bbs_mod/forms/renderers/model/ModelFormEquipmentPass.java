@@ -23,6 +23,7 @@ import mchorse.bbs_mod.cubic.render.vanilla.SoftArmorDebug;
 import mchorse.bbs_mod.effects.glint.render.GlintContext;
 import mchorse.bbs_mod.effects.glint.render.GlintElementViews;
 import mchorse.bbs_mod.effects.glint.render.GlintEquipmentPass;
+import mchorse.bbs_mod.effects.glint.render.GlintLayers;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -564,7 +565,7 @@ final class ModelFormEquipmentPass
 
                 this.placeItem(stack, matrix, target, model, armorSlot, slot, itemStack, ui, partial);
 
-                consumers.deforming(stream, () -> SoftItemDraw.run(target, itemStack, color.a, ui, stack, (placed) ->
+                consumers.deforming(stream, () -> SoftItemDraw.run(target, itemStack, color.a, ui, stack, (placed) -> GlintLayers.fadedBy(color.a, () ->
                 {
                     CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlStateManager._enableBlend());
 
@@ -594,7 +595,7 @@ final class ModelFormEquipmentPass
                         HeldItemTint.end(heldTint);
                         CustomVertexConsumerProvider.clearRunnables();
                     }
-                }));
+                })));
 
                 stack.pop();
 

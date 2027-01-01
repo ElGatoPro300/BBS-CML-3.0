@@ -120,7 +120,7 @@ public final class PanoramaCapture implements AutoCloseable
                 /* BBS stores yaw with a 180-degree offset from Minecraft's camera. */
                 this.pose.angle.set(camera.getYaw() + 180F + side.yaw, side.pitch, 0F, this.layout.fov());
 
-                SecondarySceneRenderer.get().renderNow(entry.getValue(), this.pose, this.layout.drawnSide(), this::renderScene, () -> this.finish(side, entry.getValue()));
+                SecondarySceneRenderer.get().renderNow(entry.getValue(), this.pose, this.layout.drawnSide(), this.layout.drawnSide(), this::renderScene, () -> this.finish(side, entry.getValue()));
             }
 
             this.frames += 1;

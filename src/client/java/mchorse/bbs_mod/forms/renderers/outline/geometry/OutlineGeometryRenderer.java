@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
@@ -152,7 +153,7 @@ public final class OutlineGeometryRenderer
 
         try
         {
-            draw(instance, stack, table, opacity, light, true, texture, only, mask);
+            BBSModClient.getSoftTransparency().getFade().during(opacity * table.lowestAlpha(), () -> draw(instance, stack, table, opacity, light, true, texture, only, mask));
         }
         finally
         {

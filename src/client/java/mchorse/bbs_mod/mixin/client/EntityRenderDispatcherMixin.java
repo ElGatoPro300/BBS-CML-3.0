@@ -6,6 +6,7 @@ import mchorse.bbs_mod.client.renderer.MorphRenderer;
 import mchorse.bbs_mod.film.capture.CapturedEntityHider;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.ui.film.views.MatteWorld;
 
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.Frustum;
@@ -36,7 +37,9 @@ public class EntityRenderDispatcherMixin
     @Inject(method = "shouldRender(Lnet/minecraft/entity/Entity;Lnet/minecraft/client/render/Frustum;DDD)Z", at = @At("HEAD"), cancellable = true)
     private void bbs$hideCapturedEntity(Entity entity, Frustum frustum, double x, double y, double z, CallbackInfoReturnable<Boolean> info)
     {
-        if (CapturedEntityHider.hides(entity))
+        MatteWorld world = MatteWorld.current();
+
+        if (CapturedEntityHider.hides(entity) || world != null && world.hides(entity))
         {
             info.setReturnValue(false);
         }

@@ -40,7 +40,9 @@ public class RenderLayerMixin
     @ModifyArg(method = "draw", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gl/DynamicUniforms;write(Lorg/joml/Matrix4fc;Lorg/joml/Vector4fc;Lorg/joml/Vector3fc;Lorg/joml/Matrix4fc;)Lcom/mojang/blaze3d/buffers/GpuBufferSlice;"), index = 1)
     private Vector4fc bbs$modulateScopedColor(Vector4fc color)
     {
-        return new Vector4f(color).mul(ShaderDrawScope.getColor());
+        float fade = GlintLayers.getFade((RenderLayer) (Object) this);
+
+        return new Vector4f(color).mul(ShaderDrawScope.getColor()).mul(fade, fade, fade, 1F);
     }
 
     @Inject(method = "draw", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderPass;drawIndexed(IIII)V"))

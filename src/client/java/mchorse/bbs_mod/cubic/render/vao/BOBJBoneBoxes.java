@@ -71,16 +71,18 @@ public final class BOBJBoneBoxes
      * some of them, so the neighbors count too: from inside a tube, its continuation is made of the vertices of the next
      * bone. The parent and the children of the bones the camera is inside of count, and so does the rest of a chain of
      * bones that has no branch (a bone with one child goes on into it, and back up through a parent whose only child it is),
-     * which reaches the hand from the upper arm without spreading from the torso to the whole body.
+     * which reaches the hand from the upper arm without spreading from the torso to the whole body. The bones with nothing to
+     * draw (the ones of the IK) are not a branch.
      */
     private boolean[] withNeighbors(boolean[] around)
     {
         boolean[] bones = around.clone();
+        boolean[] drawn = this.drawnBones();
         int[] children = new int[around.length];
 
         for (BOBJBone bone : this.armature.orderedBones)
         {
-            if (bone.parentBone != null && bone.index >= 0 && bone.index < around.length && bone.parentBone.index >= 0 && bone.parentBone.index < around.length)
+            if (bone.parentBone != null && bone.index >= 0 && bone.index < around.length && bone.parentBone.index >= 0 && bone.parentBone.index < around.length && drawn[bone.index])
             {
                 children[bone.parentBone.index] += 1;
             }
@@ -109,7 +111,7 @@ public final class BOBJBoneBoxes
             {
                 BOBJBone parent = bone.parentBone;
 
-                if (bone.index < 0 || bone.index >= around.length || parent == null || parent.index < 0 || parent.index >= around.length || children[parent.index] != 1)
+                if (bone.index < 0 || bone.index >= around.length || parent == null || parent.index < 0 || parent.index >= around.length || !drawn[bone.index] || children[parent.index] != 1)
                 {
                     continue;
                 }
@@ -124,6 +126,25 @@ public final class BOBJBoneBoxes
         }
 
         return bones;
+    }
+
+    /** @return whether each bone, or one below it, has vertices of its own, indexed by bone */
+    private boolean[] drawnBones()
+    {
+        boolean[] drawn = new boolean[this.armature.matrices.length];
+
+        for (BOBJBone bone : this.armature.orderedBones)
+        {
+            if (bone.index >= 0 && this.boxOf(bone.index) != null)
+            {
+                for (BOBJBone at = bone; at != null && at.index >= 0 && at.index < drawn.length; at = at.parentBone)
+                {
+                    drawn[at.index] = true;
+                }
+            }
+        }
+
+        return drawn;
     }
 
     /** @return the box around the vertices a bone moves more than any other, at rest, or {@code null} for a bone with none */

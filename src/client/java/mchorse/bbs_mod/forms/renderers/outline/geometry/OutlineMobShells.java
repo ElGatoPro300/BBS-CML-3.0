@@ -450,7 +450,7 @@ public final class OutlineMobShells
 
             this.eachGroup(() ->
             {
-                float opacity = this.opacity;
+                float opacity = this.opacity * OutlineGeometryPaint.lowestAlpha(this.layers);
 
                 if (opacity <= 0F || opacity >= 0.999F)
                 {

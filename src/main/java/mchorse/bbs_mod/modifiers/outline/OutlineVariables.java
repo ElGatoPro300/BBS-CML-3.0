@@ -72,7 +72,7 @@ public final class OutlineVariables
     private static List<ExposedVariable> all()
     {
         List<ExposedVariable> variables = new ArrayList<>(List.of(
-            COLOR, COLOR_R, COLOR_G, COLOR_B, COLOR_A, THICKNESS, PER_CUBE, RAINBOW, RAINBOW_SPEED, RAINBOW_SCALE, DETERMINISTIC, ENABLED
+            COLOR, COLOR_R, COLOR_G, COLOR_B, COLOR_A, THICKNESS, PER_CUBE, RAINBOW, RAINBOW_SPEED, RAINBOW_SCALE, DETERMINISTIC, ExposedVariable.envelope(), ENABLED
         ));
 
         variables.addAll(GRADIENT);

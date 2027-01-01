@@ -217,6 +217,16 @@ public class FormUtilsClient
         return renderer == null ? new MatrixCache().framebufferContentRaw(framebufferContentRaw) : renderer.collectMatrices(entity, transition, framebufferContentRaw);
     }
 
+    /** The ones of the pose alone, see {@link MatrixCache#unsolved}. */
+    public static MatrixCache collectPosedMatrices(Form form, IEntity entity, float transition)
+    {
+        MatrixCache matrices = new MatrixCache().unsolved(true);
+
+        collectMatrices(form, entity, new MatrixStack(), matrices, "", transition);
+
+        return matrices;
+    }
+
     /** Collects the matrices of a body part form into the shared cache; a form without a renderer adds none */
     public static void collectMatrices(Form form, IEntity entity, MatrixStack stack, MatrixCache matrices, String prefix, float transition)
     {

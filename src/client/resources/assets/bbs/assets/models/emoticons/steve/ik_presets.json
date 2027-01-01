@@ -1,0 +1,69 @@
+{
+    "ik": {
+        "chains": {
+            "left_leg_end": {
+                "target": "controller_left_leg",
+                "pole_target": "pole_left_leg",
+                "chain_length": 3,
+                "enabled": true,
+                "stretch": true,
+                "color": 3108822
+            },
+            "right_leg_end": {
+                "target": "controller_right_leg",
+                "pole_target": "pole_right_leg",
+                "chain_length": 3,
+                "enabled": true,
+                "stretch": true,
+                "color": 13188156
+            },
+            "left_arm_end": {
+                "target": "controller_left_arm",
+                "pole_target": "pole_left_arm",
+                "chain_length": 3,
+                "enabled": true,
+                "color": 7320831
+            },
+            "right_arm_end": {
+                "target": "controller_right_arm",
+                "pole_target": "pole_right_arm",
+                "chain_length": 3,
+                "enabled": true,
+                "color": 16743034
+            },
+            "body_end": {
+                "target": "controller_body",
+                "pole_target": "pole_body",
+                "chain_length": 3,
+                "enabled": true,
+                "color": 16767053
+            }
+        },
+        "controllers": {
+            "body": {}
+        }
+    },
+    "ik_legs": {
+        "chains": {
+            "left_leg_end": {
+                "target": "controller_left_leg",
+                "pole_target": "pole_left_leg",
+                "chain_length": 3,
+                "enabled": true,
+                "stretch": true,
+                "color": 3108822
+            },
+            "right_leg_end": {
+                "target": "controller_right_leg",
+                "pole_target": "pole_right_leg",
+                "chain_length": 3,
+                "enabled": true,
+                "stretch": true,
+                "color": 13188156
+            }
+        },
+        "controllers": {
+            "body": {}
+        }
+    }
+}

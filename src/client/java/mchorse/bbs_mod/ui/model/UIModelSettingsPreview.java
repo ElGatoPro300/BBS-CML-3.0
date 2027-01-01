@@ -14,6 +14,7 @@ import mchorse.bbs_mod.models.editor.ModelSettings;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.forms.editors.utils.UIFormRenderer;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.utils.UIModelRenderer;
 import mchorse.bbs_mod.ui.utils.UIGizmoToolbar;
 
 import net.minecraft.client.MinecraftClient;
@@ -22,6 +23,7 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.RotationAxis;
 
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import java.util.LinkedHashMap;
@@ -41,6 +43,8 @@ public final class UIModelSettingsPreview extends UIFormRenderer
     private boolean walking;
     private String animationRole;
     private final Camera orbitCamera = new Camera();
+    /** How the scene is placed around what is not in a space of its own, see {@link #placeScene}. */
+    private Matrix4f orbitTransform = new Matrix4f();
     private final Vector3f testAngle = new Vector3f();
     private String testBone = "";
 
@@ -55,6 +59,7 @@ public final class UIModelSettingsPreview extends UIFormRenderer
     {
         this.geometry = geometry;
         this.geometryToolbar.setVisible(geometry != null);
+        this.placeScene();
         this.dirty();
     }
 
@@ -111,6 +116,22 @@ public final class UIModelSettingsPreview extends UIFormRenderer
         return this.walking;
     }
 
+    /** Not for the first person, which has a view of its own. */
+    @Override
+    public void copyView(UIModelRenderer view)
+    {
+        super.copyView(view);
+
+        this.orbitTransform = this.getTransform();
+        this.placeScene();
+    }
+
+    /** The hands and the geometry are in a space of their own: what is clicked and dragged there is measured in it. */
+    private void placeScene()
+    {
+        this.setTransform(this.firstPerson || this.geometry != null ? new Matrix4f() : this.orbitTransform);
+    }
+
     void setFirstPerson(boolean enabled, boolean offHand)
     {
         if (enabled != this.firstPerson)
@@ -127,6 +148,7 @@ public final class UIModelSettingsPreview extends UIFormRenderer
             }
         }
         this.firstPerson = enabled;
+        this.placeScene();
         this.offHand = offHand;
         this.grid = !enabled;
     }

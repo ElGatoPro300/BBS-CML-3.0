@@ -30,6 +30,9 @@ public class GizmoRings
 {
     public final static float VIEW_RING_SCALE = 1.18F;
 
+    /** Of the sphere that is kept in memory, before the scale. */
+    static final float SPHERE_RADIUS = 0.22F;
+
     private final static float RING_FACE_ON_BIAS = 0.18F;
     private final static float RING_TAPER_DEGREES = 22F;
 
@@ -42,7 +45,7 @@ public class GizmoRings
 
     public void drawSphere(Matrix4f modelView, Matrix4f projection, float r, float g, float b, float a, float radiusScale)
     {
-        float radius = 0.22F * BBSSettings.axesScale.get() * radiusScale;
+        float radius = SPHERE_RADIUS * BBSSettings.axesScale.get() * radiusScale;
 
         MatrixStack stack = new MatrixStack();
 
@@ -95,6 +98,12 @@ public class GizmoRings
         Draw.arc3D(builder, newStack, Axis.Y, radius, thickness, r, g, b, arc.x, arc.y,
             64, 12, arc.y < 360F ? RING_TAPER_DEGREES : 0F, alpha);
         Draw.flush(builder, Draw.getPositionColorLayer());
+    }
+
+    /** The white circle of the centre, also facing the camera. */
+    public void drawCentre(MatrixStack stack, float radius, float thickness, float a)
+    {
+        this.drawBillboard(stack, radius, thickness, 1F, 1F, 1F, a);
     }
 
     public void drawBillboard(MatrixStack stack, float radius, float thickness, float r, float g, float b, float a)

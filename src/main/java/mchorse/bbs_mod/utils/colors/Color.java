@@ -117,7 +117,7 @@ public class Color
         float b = MathUtils.clamp(this.b, 0, 1);
         float a = MathUtils.clamp(this.a, 0, 1);
 
-        return ((int) (a * 255) << 24) | ((int) (r * 255) << 16) | ((int) (g * 255) << 8) | (int) (b * 255);
+        return (Math.round(a * 255F) << 24) | (Math.round(r * 255F) << 16) | (Math.round(g * 255F) << 8) | Math.round(b * 255F);
     }
 
     public int getRGBAColor()
@@ -170,7 +170,7 @@ public class Color
         {
             Color color = (Color) obj;
 
-            return color.getARGBColor() == this.getARGBColor();
+            return color.getARGBColor() == this.getARGBColor() && Math.abs(color.a - this.a) < 0.00001F;
         }
 
         return super.equals(obj);

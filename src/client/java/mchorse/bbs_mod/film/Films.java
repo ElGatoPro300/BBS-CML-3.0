@@ -47,6 +47,7 @@ public class Films
 {
     private List<BaseFilmController> controllers = new ArrayList<BaseFilmController>();
     private Recorder recorder;
+    private final FilmWorldEntities worldEntities = new FilmWorldEntities(this);
     private final ReplayRecordingGuard recordingGuard = new ReplayRecordingGuard();
     private final MobCaptureRecorder editorMobCapture = new MobCaptureRecorder();
     private final ProjectileCapture editorProjectileCapture = new ProjectileCapture();
@@ -165,6 +166,11 @@ public class Films
         }
 
         return null;
+    }
+
+    public FilmWorldEntities getWorldEntities()
+    {
+        return this.worldEntities;
     }
 
     /**
@@ -495,6 +501,7 @@ public class Films
     public void reset()
     {
         this.recordingGuard.reset();
+        this.worldEntities.clear();
         controllers.clear();
 
         recorder = null;

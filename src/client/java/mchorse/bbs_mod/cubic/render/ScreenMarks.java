@@ -39,6 +39,7 @@ public final class ScreenMarks
     private final Vector3f up;
     private final float pixel;
     private final float limit;
+    private final boolean outline;
     private final float alpha;
 
     private static int getViewportHeight()
@@ -53,8 +54,11 @@ public final class ScreenMarks
         }
     }
 
-    /** @param limit the biggest radius of a mark in the space of the stack, so a small picture of the model is not covered */
-    public ScreenMarks(BufferBuilder builder, MatrixStack stack, float limit, float alpha)
+    /**
+     * @param limit   the biggest radius of a mark in the space of the stack, so a small picture of the model is not covered
+     * @param outline whether the marks have a dark border
+     */
+    public ScreenMarks(BufferBuilder builder, MatrixStack stack, float limit, float alpha, boolean outline)
     {
         this.builder = builder;
         this.matrix = stack.peek().getPositionMatrix();
@@ -71,6 +75,27 @@ public final class ScreenMarks
         this.pixel = window * 2F / (Math.abs(this.projection.m11()) * Math.max(1, getViewportHeight()));
         this.limit = limit * this.view.transformDirection(new Vector3f(0F, 1F, 0F)).length();
         this.alpha = alpha;
+        this.outline = outline;
+    }
+
+    private ScreenMarks(ScreenMarks marks, float alpha)
+    {
+        this.builder = marks.builder;
+        this.matrix = marks.matrix;
+        this.view = marks.view;
+        this.projection = marks.projection;
+        this.right = marks.right;
+        this.up = marks.up;
+        this.pixel = marks.pixel;
+        this.limit = marks.limit;
+        this.outline = marks.outline;
+        this.alpha = alpha;
+    }
+
+    /** The same ones, seen less. */
+    public ScreenMarks faded(float amount)
+    {
+        return new ScreenMarks(this, this.alpha * amount);
     }
 
     /** How far a point is for the perspective, or 0 when it is behind the camera. */
@@ -104,12 +129,20 @@ public final class ScreenMarks
 
         if (shape == ValueDebugElement.SHAPE_CROSS)
         {
-            this.cross(place, radius + outline, radius * 0.3F + outline, OUTLINE_COLOR);
+            if (this.outline)
+            {
+                this.cross(place, radius + outline, radius * 0.3F + outline, OUTLINE_COLOR);
+            }
+
             this.cross(place, radius, radius * 0.3F, color);
         }
         else if (shape == ValueDebugElement.SHAPE_RING)
         {
-            this.polygon(place, radius + outline, radius * 0.6F - outline, ROUND, 0F, OUTLINE_COLOR);
+            if (this.outline)
+            {
+                this.polygon(place, radius + outline, radius * 0.6F - outline, ROUND, 0F, OUTLINE_COLOR);
+            }
+
             this.polygon(place, radius, radius * 0.6F, ROUND, 0F, color);
         }
         else
@@ -117,7 +150,11 @@ public final class ScreenMarks
             int sides = shape == ValueDebugElement.SHAPE_SPHERE ? ROUND : 4;
             float turn = shape == ValueDebugElement.SHAPE_CUBE ? MathUtils.PI / 4F : 0F;
 
-            this.polygon(place, radius + outline, 0F, sides, turn, OUTLINE_COLOR);
+            if (this.outline)
+            {
+                this.polygon(place, radius + outline, 0F, sides, turn, OUTLINE_COLOR);
+            }
+
             this.polygon(place, radius, 0F, sides, turn, color);
         }
     }

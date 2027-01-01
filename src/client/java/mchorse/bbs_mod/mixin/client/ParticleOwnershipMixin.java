@@ -18,6 +18,7 @@ public abstract class ParticleOwnershipMixin implements ManagedVanillaParticle
 {
     @Unique private VanillaParticleEmitter bbs$emitter;
     @Unique private boolean bbs$freeOfWater;
+    @Unique private boolean bbs$ofFilm;
     @Shadow protected boolean collidesWithWorld;
     @Shadow protected int age;
 
@@ -44,6 +45,18 @@ public abstract class ParticleOwnershipMixin implements ManagedVanillaParticle
     public void bbs$freeFromWater()
     {
         this.bbs$freeOfWater = true;
+    }
+
+    @Override
+    public boolean bbs$isOfFilm()
+    {
+        return this.bbs$ofFilm;
+    }
+
+    @Override
+    public void bbs$setOfFilm()
+    {
+        this.bbs$ofFilm = true;
     }
 
     @Override

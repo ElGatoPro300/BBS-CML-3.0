@@ -20,6 +20,7 @@ import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
 import mchorse.bbs_mod.graphics.window.SceneRenderBackend;
 import mchorse.bbs_mod.items.GunZoom;
 import mchorse.bbs_mod.modifiers.runtime.ModifierFrameClock;
+import mchorse.bbs_mod.ui.film.views.MatteCapture;
 import mchorse.bbs_mod.ui.film.views.PanoramaCapture;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 
@@ -43,6 +44,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -124,7 +126,7 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
     @Inject(method = "renderWorld", at = @At("HEAD"), order = 900)
     private void bbs$renderSecondaryBeforePrimary(CallbackInfo info)
     {
-        if (!this.bbs$secondaryViews.isRendering() && !BBSModClient.getVideoRecorder().getPanorama().isOpen())
+        if (!this.bbs$secondaryViews.isRendering() && !BBSModClient.getVideoRecorder().getPanorama().isOpen() && !BBSModClient.getVideoRecorder().getMatte().isOpen())
         {
             this.bbs$secondaryViews.renderRequested();
         }
@@ -232,6 +234,13 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
         BBSModClient.getWindows().renderAll();
     }
 
+    /** The roll, the bobbing and the nausea of the player are of the camera of the game, and a view that matches it has them in its matrix. */
+    @ModifyArg(method = "renderWorld", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/RawProjectionMatrix;set(Lorg/joml/Matrix4f;)Lcom/mojang/blaze3d/buffers/GpuBufferSlice;"))
+    private Matrix4f bbs$secondaryLens(Matrix4f projection)
+    {
+        return this.bbs$secondaryProjection == null ? projection : projection.set(this.bbs$secondaryProjection);
+    }
+
     /** Six views are drawn in place of the world. The camera has been moved already, so they are around where it is now. */
     @WrapOperation(method = "renderWorld", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/WorldRenderer;render(Lnet/minecraft/client/util/memory/ObjectAllocator;Lnet/minecraft/client/render/RenderTickCounter;ZLnet/minecraft/client/render/Camera;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lorg/joml/Vector4f;Z)V"))
     private void bbs$renderPanorama(WorldRenderer world, ObjectAllocator allocator, RenderTickCounter ticks, boolean outline, Camera camera,
@@ -244,6 +253,18 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
             try (RenderBackend.ProjectionState state = new RenderBackend.ProjectionState())
             {
                 panorama.render(camera);
+            }
+
+            return;
+        }
+
+        MatteCapture matte = BBSModClient.getVideoRecorder().getMatte();
+
+        if (matte.isOpen() && !this.bbs$secondaryViews.isRendering())
+        {
+            try (RenderBackend.ProjectionState state = new RenderBackend.ProjectionState())
+            {
+                matte.render(camera, view, projection);
             }
 
             return;
@@ -297,6 +318,14 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
     private Matrix4f bbs$bobReplayView(Matrix4f matrix, Quaternionfc rotation, Operation<Matrix4f> original)
     {
         Matrix4f view = original.call(matrix, rotation);
+
+        if (this.bbs$secondaryViews.isRendering())
+        {
+            Matrix4f lens = this.bbs$secondaryViews.getActiveLens();
+
+            return lens == null ? view : view.set(lens);
+        }
+
         float transition = MinecraftClient.getInstance().gameRenderer.getCamera().getLastTickProgress();
         FirstPersonHandBobbing.Sample sample = FirstPersonHandBobbing.findCamera(transition);
 

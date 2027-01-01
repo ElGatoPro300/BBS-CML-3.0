@@ -89,6 +89,7 @@ public class UIModelFormPanel extends UIFormPanel<ModelForm>
 
         /* Section 2: Pose Editor */
         this.poseEditor = new UIModelPoseEditor();
+        this.poseEditor.onBonePicked((bone) -> this.editor.selectBone(bone, this));
         this.poseSection = new UISection(UIKeys.FORMS_EDITORS_MODEL_POSE, this.poseEditor);
 
         /* Section 3: Colors & Lighting */
