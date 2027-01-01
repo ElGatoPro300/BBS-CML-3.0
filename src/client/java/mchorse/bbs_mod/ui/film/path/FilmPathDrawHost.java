@@ -96,6 +96,12 @@ public class FilmPathDrawHost implements PathDrawTool.Host
     /** The path to draw: the one of the keyframe that is open, or else the first one there is in the form. */
     private PathForm findForm(Form root)
     {
+        /* Without an actor the panel can be one that is still being made, which has no timeline */
+        if (root == null)
+        {
+            return null;
+        }
+
         ValuePathPoint open = this.getOpenPoint();
         Form form = open == null ? null : FormUtils.getForm(root, FormUtils.getPath(FormUtils.getForm(open)));
 
