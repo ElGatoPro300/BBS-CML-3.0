@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
-import net.minecraft.client.render.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 /** Keeps Sodium 0.5 on vanilla's per-bone path during selection rendering only. */
 public final class MobPickingVertexConsumer implements VertexConsumer
@@ -29,25 +29,25 @@ public final class MobPickingVertexConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer texture(float u, float v)
+    public VertexConsumer uv(float u, float v)
     {
-        this.delegate.texture(u, v);
+        this.delegate.uv(u, v);
 
         return this;
     }
 
     @Override
-    public VertexConsumer overlay(int u, int v)
+    public VertexConsumer overlayCoords(int u, int v)
     {
-        this.delegate.overlay(u, v);
+        this.delegate.overlayCoords(u, v);
 
         return this;
     }
 
     @Override
-    public VertexConsumer light(int u, int v)
+    public VertexConsumer uv2(int u, int v)
     {
-        this.delegate.light(u, v);
+        this.delegate.uv2(u, v);
 
         return this;
     }
@@ -61,20 +61,20 @@ public final class MobPickingVertexConsumer implements VertexConsumer
     }
 
     @Override
-    public void next()
+    public void endVertex()
     {
-        this.delegate.next();
+        this.delegate.endVertex();
     }
 
     @Override
-    public void fixedColor(int r, int g, int b, int a)
+    public void defaultColor(int r, int g, int b, int a)
     {
-        this.delegate.fixedColor(r, g, b, a);
+        this.delegate.defaultColor(r, g, b, a);
     }
 
     @Override
-    public void unfixColor()
+    public void unsetDefaultColor()
     {
-        this.delegate.unfixColor();
+        this.delegate.unsetDefaultColor();
     }
 }

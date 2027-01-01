@@ -16,7 +16,7 @@ import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
-import net.minecraft.world.World;
+import net.minecraft.world.level.Level;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
@@ -32,13 +32,13 @@ public final class FilmAnchorSampler implements AnchorResolver.Source
 
     private final Film film;
     private final float tick;
-    private final World world;
+    private final Level world;
     private final Vector3d origin = new Vector3d();
     private final Map<Integer, Sample> samples = new HashMap<>();
     private final Map<Integer, MatrixCache> attachments = new HashMap<>();
 
     /** Its matrices are relative to where the owner stands, so they stay exact far from the origin of the world. */
-    public FilmAnchorSampler(Film film, float tick, World world, int owner)
+    public FilmAnchorSampler(Film film, float tick, Level world, int owner)
     {
         this(film, tick, world);
 
@@ -51,7 +51,7 @@ public final class FilmAnchorSampler implements AnchorResolver.Source
         }
     }
 
-    private FilmAnchorSampler(Film film, float tick, World world)
+    private FilmAnchorSampler(Film film, float tick, Level world)
     {
         this.film = film;
         this.tick = Math.max(0F, tick);
@@ -63,7 +63,7 @@ public final class FilmAnchorSampler implements AnchorResolver.Source
      * It leaves the pose of the shared models as that tick has it, so it is not to be asked for in the middle of a draw. What is inside
      * a framebuffer form is given in the space of the buffer, so the forms there keep their layout among themselves.
      */
-    public static MatrixCache posedMatrices(Replay replay, float tick, World world)
+    public static MatrixCache posedMatrices(Replay replay, float tick, Level world)
     {
         FilmAnchorSampler sampler = new FilmAnchorSampler(null, tick, world);
         Sample sample = sampler.create(replay);

@@ -9,21 +9,22 @@ import mchorse.bbs_mod.utils.colors.Color;
 
 import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.color.item.ItemColorProvider;
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.render.model.BakedModel;
-import net.minecraft.client.render.model.BakedQuad;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.texture.Sprite;
-import net.minecraft.client.texture.SpriteContents;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.world.BlockRenderView;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.color.item.ItemColor;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.texture.SpriteContents;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.block.state.BlockState;
+
+import com.mojang.blaze3d.platform.NativeImage;
 
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -34,7 +35,7 @@ public final class AverageColors
 {
     /** The sprites are made again when the resources are loaded. */
     private static final Map<SpriteContents, Integer> SPRITES = new WeakHashMap<>();
-    private static final Map<ModelPart.Cuboid, PaintedFaces> CUBOIDS = new WeakHashMap<>();
+    private static final Map<ModelPart.Cube, PaintedFaces> CUBOIDS = new WeakHashMap<>();
     private static final int WHITE = 0xFFFFFF;
 
     /** Some colors that are mixed, each by how much there is of it. */
@@ -78,12 +79,12 @@ public final class AverageColors
     }
 
     /** What is seen on a cube of a model of the game. */
-    public static int cuboid(Identifier texture, ModelPart.Cuboid cuboid, int tint)
+    public static int cuboid(ResourceLocation texture, ModelPart.Cube cuboid, int tint)
     {
         return cuboid(new Link(texture.getNamespace(), texture.getPath()), cuboid, tint);
     }
 
-    public static int cuboid(Link texture, ModelPart.Cuboid cuboid, int tint)
+    public static int cuboid(Link texture, ModelPart.Cube cuboid, int tint)
     {
         return faces(texture, CUBOIDS.computeIfAbsent(cuboid, AverageColors::facesOf), tint);
     }
@@ -113,25 +114,25 @@ public final class AverageColors
             return -1;
         }
 
-        MinecraftClient client = MinecraftClient.getInstance();
-        BakedModel model = client.getItemRenderer().getModel(stack, client.world, null, 0);
+        Minecraft client = Minecraft.getInstance();
+        BakedModel model = client.getItemRenderer().getModel(stack, client.level, null, 0);
 
         return tinted(model(model, null, (index) -> itemTint(stack, index)), tint.getRGBColor());
     }
 
     public static int block(BlockState state, Color tint)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
-        return tinted(block(state, client.world, client.player == null ? BlockPos.ORIGIN : client.player.getBlockPos()), tint.getRGBColor());
+        return tinted(block(state, client.level, client.player == null ? BlockPos.ZERO : client.player.blockPosition()), tint.getRGBColor());
     }
 
     /** @param world where the block is, for the ones that take a color from there */
-    public static int block(BlockState state, BlockRenderView world, BlockPos pos)
+    public static int block(BlockState state, BlockAndTintGetter world, BlockPos pos)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
-        return model(client.getBlockRenderManager().getModel(state), state, (index) -> client.getBlockColors().getColor(state, world, pos, index));
+        return model(client.getBlockRenderer().getBlockModel(state), state, (index) -> client.getBlockColors().getColor(state, world, pos, index));
     }
 
     /** @param blocks how many there are of each one */
@@ -154,14 +155,14 @@ public final class AverageColors
         return (rgb >> 16 & 0xFF) * (tint >> 16 & 0xFF) / 0xFF << 16 | (rgb >> 8 & 0xFF) * (tint >> 8 & 0xFF) / 0xFF << 8 | (rgb & 0xFF) * (tint & 0xFF) / 0xFF;
     }
 
-    private static PaintedFaces facesOf(ModelPart.Cuboid cuboid)
+    private static PaintedFaces facesOf(ModelPart.Cube cuboid)
     {
-        ModelPart.Quad[] quads = ((ModelPartCuboidAccessor) cuboid).bbs$sides();
+        ModelPart.Polygon[] quads = ((ModelPartCuboidAccessor) cuboid).bbs$sides();
         float[] positions = new float[quads.length * 18];
         float[] uvs = new float[quads.length * 12];
         int at = 0;
 
-        for (ModelPart.Quad quad : quads)
+        for (ModelPart.Polygon quad : quads)
         {
             for (int corner : new int[] {0, 1, 2, 0, 2, 3})
             {
@@ -181,7 +182,7 @@ public final class AverageColors
 
     private static int itemTint(ItemStack stack, int index)
     {
-        ItemColorProvider provider = ColorProviderRegistry.ITEM.get(stack.getItem());
+        ItemColor provider = ColorProviderRegistry.ITEM.get(stack.getItem());
 
         return provider == null ? WHITE : provider.getColor(stack, index);
     }
@@ -190,24 +191,24 @@ public final class AverageColors
     private static int model(BakedModel model, BlockState state, IntUnaryOperator tints)
     {
         Mix mix = new Mix();
-        Random random = Random.create(0L);
+        RandomSource random = RandomSource.create(0L);
 
         for (int side = 0; side <= Direction.values().length; side++)
         {
             for (BakedQuad quad : model.getQuads(state, side == 0 ? null : Direction.values()[side - 1], random))
             {
-                mix.add(tinted(sprite(quad.getSprite()), quad.hasColor() ? tints.applyAsInt(quad.getColorIndex()) : WHITE), 1D);
+                mix.add(tinted(sprite(quad.getSprite()), quad.isTinted() ? tints.applyAsInt(quad.getTintIndex()) : WHITE), 1D);
             }
         }
 
         int color = mix.color();
 
-        return color < 0 ? sprite(model.getParticleSprite()) : color;
+        return color < 0 ? sprite(model.getParticleIcon()) : color;
     }
 
-    private static int sprite(Sprite sprite)
+    private static int sprite(TextureAtlasSprite sprite)
     {
-        return SPRITES.computeIfAbsent(sprite.getContents(), AverageColors::read);
+        return SPRITES.computeIfAbsent(sprite.contents(), AverageColors::read);
     }
 
     private static int read(SpriteContents contents)
@@ -225,7 +226,7 @@ public final class AverageColors
             for (int x = 0; x < image.getWidth(); x++)
             {
                 /* A native image is ABGR */
-                int color = image.getColor(x, y);
+                int color = image.getPixelRGBA(x, y);
 
                 mix.add((color & 0xFF) << 16 | color & 0xFF00 | color >> 16 & 0xFF, color >>> 24);
             }

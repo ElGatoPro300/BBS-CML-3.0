@@ -10,47 +10,48 @@ import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.PlayerModelPart;
-import net.minecraft.client.render.entity.model.ElytraEntityModel;
-import net.minecraft.client.render.item.ItemRenderer;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.model.ElytraModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.PlayerModelPart;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import java.util.List;
 
 /** Scoped vanilla wing pass, attached to the model's existing chest armor slot. */
 public final class ElytraRenderer
 {
-    private static final Identifier TEXTURE = new Identifier("minecraft", "textures/entity/elytra.png");
+    private static final ResourceLocation TEXTURE = new ResourceLocation("minecraft", "textures/entity/elytra.png");
 
     /** How far behind the body they hang, in blocks. */
     private static final double BACK = 0.125D;
 
-    private final ModelPart root = ElytraEntityModel.getTexturedModelData().createModel();
-    private final ElytraEntityModel<PlayerAnimationEntity> model = new ElytraEntityModel<>(this.root);
+    private final ModelPart root = ElytraModel.createLayer().bakeRoot();
+    private final ElytraModel<PlayerAnimationEntity> model = new ElytraModel<>(this.root);
     private PlayerAnimationEntity entity;
     private int lastAge = Integer.MIN_VALUE;
 
     /** @param alpha the opacity of the form; a soft form queues the wings per cube */
-    public void render(MatrixStack matrices, VertexConsumerProvider consumers, IEntity target, int light, float transition, float alpha, boolean ui, List<SoftArmorPolicy.LimbPoint> limbs)
+    public void render(PoseStack matrices, MultiBufferSource consumers, IEntity target, int light, float transition, float alpha, boolean ui, List<SoftArmorPolicy.LimbPoint> limbs)
     {
         ItemStack stack = target.getEquipmentStack(EquipmentSlot.CHEST);
 
-        if (!stack.isOf(Items.ELYTRA) || target.getWorld() == null)
+        if (!stack.is(Items.ELYTRA) || target.getWorld() == null)
         {
             return;
         }
 
-        if (this.entity == null || this.entity.getWorld() != target.getWorld())
+        if (this.entity == null || this.entity.level() != target.getWorld())
         {
             this.entity = new PlayerAnimationEntity(target);
             this.lastAge = Integer.MIN_VALUE;
@@ -60,63 +61,63 @@ public final class ElytraRenderer
 
         if (this.lastAge == Integer.MIN_VALUE || target.getAge() < this.lastAge || target.getAge() > this.lastAge + 1)
         {
-            this.entity.elytraPitch = 0.2617994F;
-            this.entity.elytraYaw = 0F;
-            this.entity.elytraRoll = -0.2617994F;
+            this.entity.elytraRotX = 0.2617994F;
+            this.entity.elytraRotY = 0F;
+            this.entity.elytraRotZ = -0.2617994F;
         }
 
         this.lastAge = target.getAge();
         /* EntityModel defaults to child rendering, which scales and lowers the wings. */
-        this.model.child = false;
-        this.model.setAngles(this.entity, 0F, 0F, target.getAge() + transition, 0F, 0F);
+        this.model.young = false;
+        this.model.setupAnim(this.entity, 0F, 0F, target.getAge() + transition, 0F, 0F);
         if (!SoftArmorPolicy.isVisible(alpha))
         {
             return;
         }
 
-        matrices.push();
+        matrices.pushPose();
 
         try
         {
             matrices.translate(0D, 0D, BACK);
 
-            if (SoftArmorPolicy.isSoft(alpha) && SoftArmorDeferred.tryDefer(List.of(new ArmorPiece(this.root, null)), matrices, new SoftArmorDeferred.Piece(target, stack, light, alpha, ui, limbs, List.of(new SoftArmorPass.Surface(this.getTexture(target), 1F, 1F, 1F)), null, null, stack.hasGlint())))
+            if (SoftArmorPolicy.isSoft(alpha) && SoftArmorDeferred.tryDefer(List.of(new ArmorPiece(this.root, null)), matrices, new SoftArmorDeferred.Piece(target, stack, light, alpha, ui, limbs, List.of(new SoftArmorPass.Surface(this.getTexture(target), 1F, 1F, 1F)), null, null, stack.hasFoil())))
             {
                 return;
             }
 
-            VertexConsumer vertices = ItemRenderer.getArmorGlintConsumer(consumers, RenderLayer.getArmorCutoutNoCull(this.getTexture(target)), false, stack.hasGlint());
+            VertexConsumer vertices = ItemRenderer.getArmorFoilBuffer(consumers, RenderType.armorCutoutNoCull(this.getTexture(target)), false, stack.hasFoil());
 
-            this.model.render(matrices, vertices, light, OverlayTexture.DEFAULT_UV, 1F, 1F, 1F, 1F);
+            this.model.renderToBuffer(matrices, vertices, light, OverlayTexture.NO_OVERLAY, 1F, 1F, 1F, 1F);
         }
         finally
         {
-            matrices.pop();
+            matrices.popPose();
         }
     }
 
     /** Adds the wings as they were drawn last, for the geometry modifiers; the stack is placed as for their draw. */
-    public void measure(MatrixStack matrices, IEntity target, String limb, List<GeometryPiece.Part> out)
+    public void measure(PoseStack matrices, IEntity target, String limb, List<GeometryPiece.Part> out)
     {
-        matrices.push();
+        matrices.pushPose();
         matrices.translate(0D, 0D, BACK);
         DrawnParts.cuboids(out, limb, this.root, matrices, (cuboid) -> AverageColors.cuboid(this.getTexture(target), cuboid, Colors.WHITE));
-        matrices.pop();
+        matrices.popPose();
     }
 
-    private Identifier getTexture(IEntity target)
+    private ResourceLocation getTexture(IEntity target)
     {
-        if (target instanceof MCEntity entity && entity.getMcEntity() instanceof AbstractClientPlayerEntity player)
+        if (target instanceof MCEntity entity && entity.getMcEntity() instanceof AbstractClientPlayer player)
         {
-            Identifier wings = player.getSkinTextures().elytraTexture();
-            Identifier cape = player.getSkinTextures().capeTexture();
+            ResourceLocation wings = player.getSkin().elytraTexture();
+            ResourceLocation cape = player.getSkin().capeTexture();
 
             if (wings != null)
             {
                 return wings;
             }
 
-            if (cape != null && player.isPartVisible(PlayerModelPart.CAPE))
+            if (cape != null && player.isModelPartShown(PlayerModelPart.CAPE))
             {
                 return cape;
             }

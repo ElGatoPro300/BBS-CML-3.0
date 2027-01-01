@@ -5,7 +5,7 @@ import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.framework.input.GamepadPointer;
 import mchorse.bbs_mod.ui.windows.DetachedWindow;
 
-import net.minecraft.client.Mouse;
+import net.minecraft.client.MouseHandler;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -13,10 +13,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(Mouse.class)
+@Mixin(MouseHandler.class)
 public class MouseMixin
 {
-    @Inject(method = "getX", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "xpos", at = @At("HEAD"), cancellable = true)
     private void bbs$nativeCursorX(CallbackInfoReturnable<Double> cir)
     {
         DetachedWindow window = BBSModClient.getWindows().getInputWindow();
@@ -32,7 +32,7 @@ public class MouseMixin
         }
     }
 
-    @Inject(method = "getY", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "ypos", at = @At("HEAD"), cancellable = true)
     private void bbs$nativeCursorY(CallbackInfoReturnable<Double> cir)
     {
         DetachedWindow window = BBSModClient.getWindows().getInputWindow();
@@ -48,7 +48,7 @@ public class MouseMixin
         }
     }
 
-    @Inject(method = "onMouseScroll", at = @At("HEAD"))
+    @Inject(method = "onScroll", at = @At("HEAD"))
     public void mouseScroll(long window, double horizontal, double vertical, CallbackInfo ci)
     {
         if (window == Window.getWindow())

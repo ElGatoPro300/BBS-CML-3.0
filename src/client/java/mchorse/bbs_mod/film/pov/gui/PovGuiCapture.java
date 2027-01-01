@@ -8,21 +8,21 @@ import mchorse.bbs_mod.mixin.client.PovGameModeScreenAccessor;
 import mchorse.bbs_mod.mixin.client.PovScreenHandlerAccessor;
 import mchorse.bbs_mod.utils.clips.Clips;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.GameModeSelectionScreen;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.ingame.BookEditScreen;
-import net.minecraft.client.gui.screen.ingame.BookScreen;
-import net.minecraft.client.gui.screen.ingame.CreativeInventoryScreen;
-import net.minecraft.client.gui.screen.ingame.HandledScreen;
-import net.minecraft.client.gui.screen.ingame.HorseScreen;
-import net.minecraft.client.gui.screen.ingame.InventoryScreen;
-import net.minecraft.client.gui.screen.ingame.LecternScreen;
-import net.minecraft.client.gui.screen.ingame.ScreenHandlerProvider;
-import net.minecraft.registry.Registries;
-import net.minecraft.screen.Property;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.debug.GameModeSwitcherScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.BookEditScreen;
+import net.minecraft.client.gui.screens.inventory.BookViewScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.HorseInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.inventory.LecternScreen;
+import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.DataSlot;
 
 import java.util.List;
 
@@ -35,11 +35,11 @@ public final class PovGuiCapture
 
     public static String type(Screen screen)
     {
-        if (screen instanceof GameModeSelectionScreen)
+        if (screen instanceof GameModeSwitcherScreen)
         {
             return "minecraft:game_mode";
         }
-        if (screen instanceof HorseScreen)
+        if (screen instanceof HorseInventoryScreen)
         {
             return "minecraft:horse";
         }
@@ -47,7 +47,7 @@ public final class PovGuiCapture
         {
             return "minecraft:lectern";
         }
-        if (screen instanceof BookScreen)
+        if (screen instanceof BookViewScreen)
         {
             return "minecraft:book";
         }
@@ -55,7 +55,7 @@ public final class PovGuiCapture
         {
             return "minecraft:book_edit";
         }
-        if (screen instanceof CreativeInventoryScreen)
+        if (screen instanceof CreativeModeInventoryScreen)
         {
             return "minecraft:creative_inventory";
         }
@@ -65,7 +65,7 @@ public final class PovGuiCapture
         }
         try
         {
-            Identifier id = screen instanceof HandledScreen<?> handled ? Registries.SCREEN_HANDLER.getId(handled.getScreenHandler().getType()) : null;
+            ResourceLocation id = screen instanceof AbstractContainerScreen<?> handled ? BuiltInRegistries.MENU.getKey(handled.getMenu().getType()) : null;
             return id != null && id.getNamespace().equals("minecraft") ? id.toString() : null;
         }
         catch (UnsupportedOperationException ignored)
@@ -85,9 +85,9 @@ public final class PovGuiCapture
         this.clip = null;
     }
 
-    public void capture(MinecraftClient client, int tick)
+    public void capture(Minecraft client, int tick)
     {
-        Screen screen = client.currentScreen;
+        Screen screen = client.screen;
         String type = type(screen);
         if (type == null)
         {
@@ -110,27 +110,27 @@ public final class PovGuiCapture
         this.clip.layer.set(this.data.findFreeLayer(this.clip));
         PovRecording.write(this.clip.heading, local, PovClientText.capture(screen.getTitle()));
         PovRecording.write(this.clip.cursorVisible, local, true);
-        PovRecording.write(this.clip.cursorX, local, client.mouse.getX() / Math.max(1D, client.getWindow().getWidth()));
-        PovRecording.write(this.clip.cursorY, local, client.mouse.getY() / Math.max(1D, client.getWindow().getHeight()));
+        PovRecording.write(this.clip.cursorX, local, client.mouseHandler.xpos() / Math.max(1D, client.getWindow().getScreenWidth()));
+        PovRecording.write(this.clip.cursorY, local, client.mouseHandler.ypos() / Math.max(1D, client.getWindow().getScreenHeight()));
         PovRecording.write(this.clip.level, local, client.player.experienceLevel);
-        PovRecording.write(this.clip.operator, local, client.player.hasPermissionLevel(2));
-        PovRecording.write(this.clip.creative, local, client.player.getAbilities().creativeMode);
-        if (screen instanceof ScreenHandlerProvider<?> provider)
+        PovRecording.write(this.clip.operator, local, client.player.hasPermissions(2));
+        PovRecording.write(this.clip.creative, local, client.player.getAbilities().instabuild);
+        if (screen instanceof MenuAccess<?> provider)
         {
-            ScreenHandler handler = provider.getScreenHandler();
+            AbstractContainerMenu handler = provider.getMenu();
             for (int i = 0; i < handler.slots.size(); i++)
             {
-                PovRecording.write(this.clip.slot(i).item, local, HotbarClientItems.encode(handler.getSlot(i).getStack()));
+                PovRecording.write(this.clip.slot(i).item, local, HotbarClientItems.encode(handler.getSlot(i).getItem()));
             }
-            List<Property> properties = ((PovScreenHandlerAccessor) handler).bbs$getPovProperties();
+            List<DataSlot> properties = ((PovScreenHandlerAccessor) handler).bbs$getPovProperties();
             for (int i = 0; i < properties.size(); i++)
             {
                 PovRecording.write(this.clip.property(i).value, local, properties.get(i).get());
             }
-            PovRecording.write(this.clip.carried, local, HotbarClientItems.encode(handler.getCursorStack()));
+            PovRecording.write(this.clip.carried, local, HotbarClientItems.encode(handler.getCarried()));
         }
         PovGuiBookAdapter.capture(this.clip.book, screen, local);
-        if (screen instanceof GameModeSelectionScreen)
+        if (screen instanceof GameModeSwitcherScreen)
         {
             PovRecording.write(this.clip.mode, local, ((PovGameModeScreenAccessor) screen).bbs$getPovSelectedMode().ordinal());
         }

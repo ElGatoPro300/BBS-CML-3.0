@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.client.rendering;
 
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormatElement;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
 
 /** Where the elements of a vertex are, which the formats of 1.20.4 keep for themselves. */
 public final class VertexOffsets
@@ -18,7 +18,7 @@ public final class VertexOffsets
                 return offset;
             }
 
-            offset += each.getByteLength();
+            offset += each.getByteSize();
         }
 
         return -1;

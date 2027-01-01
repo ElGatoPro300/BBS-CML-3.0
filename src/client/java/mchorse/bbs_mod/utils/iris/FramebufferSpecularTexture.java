@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.utils.iris;
 
-import net.minecraft.client.texture.AbstractTexture;
-import net.minecraft.resource.ResourceManager;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.server.packs.resources.ResourceManager;
 
 import net.irisshaders.iris.targets.backed.NativeImageBackedSingleColorTexture;
 import net.irisshaders.iris.texture.pbr.PBRType;
@@ -35,7 +35,7 @@ public final class FramebufferSpecularTexture extends AbstractTexture
     {}
 
     @Override
-    public int getGlId()
+    public int getId()
     {
         return this.colorId;
     }
@@ -50,9 +50,9 @@ public final class FramebufferSpecularTexture extends AbstractTexture
         {}
 
         @Override
-        public int getGlId()
+        public int getId()
         {
-            return FramebufferSpecularTexture.this.valid ? FramebufferSpecularTexture.this.specularId : this.fallback.getGlId();
+            return FramebufferSpecularTexture.this.valid ? FramebufferSpecularTexture.this.specularId : this.fallback.getId();
         }
 
         @Override
@@ -72,9 +72,9 @@ public final class FramebufferSpecularTexture extends AbstractTexture
         {}
 
         @Override
-        public int getGlId()
+        public int getId()
         {
-            return FramebufferSpecularTexture.this.valid ? FramebufferSpecularTexture.this.normalId : this.fallback.getGlId();
+            return FramebufferSpecularTexture.this.valid ? FramebufferSpecularTexture.this.normalId : this.fallback.getId();
         }
 
         @Override

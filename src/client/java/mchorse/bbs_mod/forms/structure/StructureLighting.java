@@ -1,13 +1,13 @@
 package mchorse.bbs_mod.forms.structure;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.fluid.FluidState;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.world.BlockView;
-import net.minecraft.world.LightType;
-import net.minecraft.world.chunk.light.ChunkLightProvider;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.lighting.LightEngine;
+import net.minecraft.world.level.material.FluidState;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -55,9 +55,9 @@ public class StructureLighting
         return this.skyOcclusion;
     }
 
-    public int getLightLevel(LightType type, BlockPos pos)
+    public int getLightLevel(LightLayer type, BlockPos pos)
     {
-        if (type == LightType.SKY)
+        if (type == LightLayer.SKY)
         {
             if (!this.skyOcclusion || this.skyLight == null)
             {
@@ -90,7 +90,7 @@ public class StructureLighting
 
         for (Map.Entry<BlockPos, BlockState> entry : data.getBlocks().entrySet())
         {
-            int luminance = entry.getValue().getLuminance();
+            int luminance = entry.getValue().getLightEmission();
 
             if (luminance <= 0)
             {
@@ -119,8 +119,8 @@ public class StructureLighting
 
         Long2ByteMap levels = new Long2ByteOpenHashMap();
         LongList[] pending = new LongList[MAX_LEVEL + 1];
-        BlockView view = new LightView(data);
-        BlockPos.Mutable cursor = new BlockPos.Mutable();
+        BlockGetter view = new LightView(data);
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 
         /* Seed full sky light from the top boundary and exterior sides around the structure. */
         for (int x = -1; x <= sx; x++)
@@ -152,7 +152,7 @@ public class StructureLighting
                         cursor.set(x, y, z);
                         BlockState state = data.getBlockState(cursor);
 
-                        if (state.getOpacity(view, cursor) > 0)
+                        if (state.getLightBlock(view, cursor) > 0)
                         {
                             break;
                         }
@@ -173,9 +173,9 @@ public class StructureLighting
 
     private static void propagate(StructureRenderData data, Long2ByteMap levels, LongList[] pending, boolean bounded)
     {
-        BlockView view = new LightView(data);
-        BlockPos.Mutable source = new BlockPos.Mutable();
-        BlockPos.Mutable target = new BlockPos.Mutable();
+        BlockGetter view = new LightView(data);
+        BlockPos.MutableBlockPos source = new BlockPos.MutableBlockPos();
+        BlockPos.MutableBlockPos target = new BlockPos.MutableBlockPos();
         int minX = -1;
         int minY = -1;
         int minZ = -1;
@@ -206,7 +206,7 @@ public class StructureLighting
 
                 for (Direction direction : DIRECTIONS)
                 {
-                    target.set(source, direction);
+                    target.setWithOffset(source, direction);
 
                     if (bounded && (target.getX() < minX || target.getX() > maxX
                         || target.getY() < minY || target.getY() > maxY
@@ -223,8 +223,8 @@ public class StructureLighting
                     }
 
                     BlockState targetState = data.getBlockState(target);
-                    int opacity = ChunkLightProvider.getRealisticOpacity(
-                        view, sourceState, source, targetState, target, direction, targetState.getOpacity(view, target));
+                    int opacity = LightEngine.getLightBlockInto(
+                        view, sourceState, source, targetState, target, direction, targetState.getLightBlock(view, target));
                     int drop = (bounded && direction == Direction.DOWN && level == MAX_LEVEL && opacity == 0) ? 0 : Math.max(1, opacity);
                     int next = level - drop;
 
@@ -255,7 +255,7 @@ public class StructureLighting
         return list;
     }
 
-    private record LightView(StructureRenderData data) implements BlockView
+    private record LightView(StructureRenderData data) implements BlockGetter
     {
         @Nullable
         @Override
@@ -283,7 +283,7 @@ public class StructureLighting
         }
 
         @Override
-        public int getBottomY()
+        public int getMinBuildHeight()
         {
             return -MAX_LEVEL;
         }

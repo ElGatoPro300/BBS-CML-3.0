@@ -8,22 +8,22 @@ import mchorse.bbs_mod.modifiers.runtime.ModifierFrameClock;
 import mchorse.bbs_mod.rendering.soft.SoftRange;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.gl.GlUniform;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.gl.VertexBuffer;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferBuilder.BuiltBuffer;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferBuilder.RenderedBuffer;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexBuffer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL15;
@@ -105,7 +105,7 @@ public class StructureGpuBuffer
         {
             for (VertexBuffer buffer : new VertexBuffer[] {this.solid, this.translucent, this.whole})
             {
-                if (buffer != null && !buffer.isClosed())
+                if (buffer != null && !buffer.isInvalid())
                 {
                     buffer.close();
                 }
@@ -188,10 +188,10 @@ public class StructureGpuBuffer
             return null;
         }
 
-        RenderLayer target = BakedStructure.getEntityLayer(false);
-        BufferBuilder builder = Tessellator.getInstance().getBuffer();
+        RenderType target = BakedStructure.getEntityLayer(false);
+        BufferBuilder builder = Tesselator.getInstance().getBuilder();
 
-        builder.begin(target.getDrawMode(), target.getVertexFormat());
+        builder.begin(target.mode(), target.format());
 
         for (int i = 0; i < baked.layers().size(); i++)
         {
@@ -203,7 +203,7 @@ public class StructureGpuBuffer
             }
         }
 
-        BuiltBuffer built = builder.endNullable();
+        RenderedBuffer built = builder.endOrDiscardIfEmpty();
 
         if (built == null)
         {
@@ -234,11 +234,11 @@ public class StructureGpuBuffer
 
             builder.vertex(buf.getFloat(base), buf.getFloat(base + 4), buf.getFloat(base + 8))
                 .color(buf.get(base + 12) & 0xFF, buf.get(base + 13) & 0xFF, buf.get(base + 14) & 0xFF, buf.get(base + 15) & 0xFF)
-                .texture(buf.getFloat(base + 16), buf.getFloat(base + 20))
-                .overlay(spots == null ? OverlayTexture.DEFAULT_UV : spots[i])
-                .light(lightU, lightV)
+                .uv(buf.getFloat(base + 16), buf.getFloat(base + 20))
+                .overlayCoords(spots == null ? OverlayTexture.NO_OVERLAY : spots[i])
+                .uv2(lightU, lightV)
                 .normal(buf.get(base + 28) / 127F, buf.get(base + 29) / 127F, buf.get(base + 30) / 127F)
-                .next();
+                .endVertex();
         }
     }
 
@@ -251,7 +251,7 @@ public class StructureGpuBuffer
     private static void drawInOrder(VertexBuffer buffer, int[] runs, int count, Runnable draw)
     {
         /* The buffer draws with the type of the indices the game shares between all the quads */
-        boolean shorts = RenderSystem.getSequentialBuffer(VertexFormat.DrawMode.QUADS).getIndexType() == VertexFormat.IndexType.SHORT;
+        boolean shorts = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS).type() == VertexFormat.IndexType.SHORT;
         ByteBuffer indices = MemoryUtil.memAlloc(count * (shorts ? Short.BYTES : Integer.BYTES));
         int shared = GL11.glGetInteger(GL15.GL_ELEMENT_ARRAY_BUFFER_BINDING);
         VertexBufferAccessor counted = (VertexBufferAccessor) buffer;
@@ -307,8 +307,8 @@ public class StructureGpuBuffer
     /** The program of the mod turns the normals by itself. */
     private static void turnNormals(Matrix3f matrix)
     {
-        ShaderProgram program = RenderSystem.getShader();
-        GlUniform normals = program == null ? null : program.getUniform("NormalMat");
+        ShaderInstance program = RenderSystem.getShader();
+        Uniform normals = program == null ? null : program.getUniform("NormalMat");
 
         if (normals != null)
         {
@@ -362,13 +362,13 @@ public class StructureGpuBuffer
     }
 
     /** Draws the structure as the game draws its blocks. */
-    public boolean draw(BakedStructure baked, MatrixStack stack, int contextLight, Color shade)
+    public boolean draw(BakedStructure baked, PoseStack stack, int contextLight, Color shade)
     {
         return this.draw(baked, stack, contextLight, shade, () -> {});
     }
 
     /** @param prepare goes once a layer has set its state */
-    boolean draw(BakedStructure baked, MatrixStack stack, int contextLight, Color shade, Runnable prepare)
+    boolean draw(BakedStructure baked, PoseStack stack, int contextLight, Color shade, Runnable prepare)
     {
         Sheet sheet = this.sheetOf(baked, contextLight);
 
@@ -383,14 +383,14 @@ public class StructureGpuBuffer
         Vector3f[] lights = RenderSystem.shaderLightDirections;
         Vector3f light0 = new Vector3f(lights[0]);
         Vector3f light1 = new Vector3f(lights[1]);
-        Matrix3f toStructure = new Matrix3f(stack.peek().getNormalMatrix()).transpose();
+        Matrix3f toStructure = new Matrix3f(stack.last().normal()).transpose();
 
         RenderSystem.setShaderLights(toStructure.transform(new Vector3f(light0)), toStructure.transform(new Vector3f(light1)));
 
         try
         {
-            this.draw(sheet.solid, BakedStructure.getEntityLayer(false), stack.peek(), shade, null, prepare);
-            this.draw(sheet.translucent, BakedStructure.getEntityLayer(true), stack.peek(), shade, null, prepare);
+            this.draw(sheet.solid, BakedStructure.getEntityLayer(false), stack.last(), shade, null, prepare);
+            this.draw(sheet.translucent, BakedStructure.getEntityLayer(true), stack.last(), shade, null, prepare);
 
             return true;
         }
@@ -412,24 +412,24 @@ public class StructureGpuBuffer
      * @param range   what is drawn of it, when it is not its depth
      * @param prepare sets the program of the mod and the state, once the layer has set its own
      */
-    void drawSoft(Sheet sheet, MatrixStack.Entry entry, Color shade, boolean stamp, SoftRange range, Runnable prepare)
+    void drawSoft(Sheet sheet, PoseStack.Pose entry, Color shade, boolean stamp, SoftRange range, Runnable prepare)
     {
         SodiumSpriteHook.markActive(this.baked.sprites());
 
         this.draw(
             stamp ? sheet.solid : sheet.whole(this.baked, this.holed), BakedStructure.getEntityLayer(false), entry, shade,
-            stamp ? null : this.baked.backToFront(new Matrix4f(RenderSystem.getModelViewMatrix()).mul(entry.getPositionMatrix()), range),
+            stamp ? null : this.baked.backToFront(new Matrix4f(RenderSystem.getModelViewMatrix()).mul(entry.pose()), range),
             () ->
             {
                 prepare.run();
-                turnNormals(new Matrix3f(entry.getNormalMatrix()));
+                turnNormals(new Matrix3f(entry.normal()));
             }
         );
         turnNormals(new Matrix3f());
     }
 
     /** @param runs the order of the faces, or {@code null} to leave them in the one they have */
-    private void draw(VertexBuffer buffer, RenderLayer layer, MatrixStack.Entry entry, Color shade, int[] runs, Runnable prepare)
+    private void draw(VertexBuffer buffer, RenderType layer, PoseStack.Pose entry, Color shade, int[] runs, Runnable prepare)
     {
         int indices = 0;
 
@@ -443,14 +443,14 @@ public class StructureGpuBuffer
             return;
         }
 
-        layer.startDrawing();
+        layer.setupRenderState();
         prepare.run();
 
-        ShaderProgram shader = RenderSystem.getShader();
+        ShaderInstance shader = RenderSystem.getShader();
 
         if (shader != null)
         {
-            GlUniform chunkOffset = shader.getUniform("ChunkOffset");
+            Uniform chunkOffset = shader.getUniform("ChunkOffset");
 
             if (chunkOffset != null)
             {
@@ -460,22 +460,22 @@ public class StructureGpuBuffer
             RenderSystem.setShaderColor(shade.r, shade.g, shade.b, shade.a);
             buffer.bind();
 
-            Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(entry.getPositionMatrix());
+            Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(entry.pose());
 
             if (runs == null)
             {
-                buffer.draw(modelView, RenderSystem.getProjectionMatrix(), shader);
+                buffer.drawWithShader(modelView, RenderSystem.getProjectionMatrix(), shader);
             }
             else
             {
-                drawInOrder(buffer, runs, indices, () -> buffer.draw(modelView, RenderSystem.getProjectionMatrix(), shader));
+                drawInOrder(buffer, runs, indices, () -> buffer.drawWithShader(modelView, RenderSystem.getProjectionMatrix(), shader));
             }
 
             VertexBuffer.unbind();
             RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
         }
 
-        layer.endDrawing();
+        layer.clearRenderState();
     }
 
     public void delete()

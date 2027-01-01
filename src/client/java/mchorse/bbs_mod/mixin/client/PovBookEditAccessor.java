@@ -1,8 +1,8 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.client.gui.screen.ingame.BookEditScreen;
-import net.minecraft.client.util.SelectionManager;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.font.TextFieldHelper;
+import net.minecraft.client.gui.screens.inventory.BookEditScreen;
+import net.minecraft.network.chat.Component;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
@@ -23,10 +23,10 @@ public interface PovBookEditAccessor
     @Accessor("currentPage")
     void bbs$setPovBookPage(int index);
 
-    @Accessor("signing")
+    @Accessor("isSigning")
     boolean bbs$isPovSigning();
 
-    @Accessor("signing")
+    @Accessor("isSigning")
     void bbs$setPovSigning(boolean signing);
 
     @Accessor("title")
@@ -35,28 +35,28 @@ public interface PovBookEditAccessor
     @Accessor("title")
     void bbs$setPovBookTitle(String title);
 
-    @Accessor("tickCounter")
+    @Accessor("frameTick")
     int bbs$getPovBookTicks();
 
-    @Accessor("tickCounter")
+    @Accessor("frameTick")
     void bbs$setPovBookTicks(int tick);
 
-    @Accessor("signedByText")
-    Text bbs$getPovSignedBy();
+    @Accessor("ownerText")
+    Component bbs$getPovSignedBy();
 
     @Mutable
-    @Accessor("signedByText")
-    void bbs$setPovSignedBy(Text text);
+    @Accessor("ownerText")
+    void bbs$setPovSignedBy(Component text);
 
-    @Accessor("currentPageSelectionManager")
-    SelectionManager bbs$getPovPageSelection();
+    @Accessor("pageEdit")
+    TextFieldHelper bbs$getPovPageSelection();
 
-    @Accessor("bookTitleSelectionManager")
-    SelectionManager bbs$getPovTitleSelection();
+    @Accessor("titleEdit")
+    TextFieldHelper bbs$getPovTitleSelection();
 
-    @Invoker("updateButtons")
+    @Invoker("updateButtonVisibility")
     void bbs$updatePovBookButtons();
 
-    @Invoker("invalidatePageContent")
+    @Invoker("clearDisplayCache")
     void bbs$invalidatePovBook();
 }

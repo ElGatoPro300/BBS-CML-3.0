@@ -10,13 +10,13 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.film.UIImageRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.gui.GuiGraphics;
 
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.systems.VertexSorter;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexSorting;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
@@ -42,17 +42,17 @@ public final class HudSurfaceRenderer
         });
     }
 
-    public static void render(MatrixStack stack, Batcher2D batcher, Link link, HudLayout layout, Consumer<DrawContext> painter)
+    public static void render(PoseStack stack, Batcher2D batcher, Link link, HudLayout layout, Consumer<GuiGraphics> painter)
     {
         render(stack, batcher, link, layout, layout.nativeWidth, layout.nativeHeight, painter);
     }
 
-    public static void render(MatrixStack stack, Batcher2D batcher, Link link, HudLayout layout, int width, int height, Consumer<DrawContext> painter)
+    public static void render(PoseStack stack, Batcher2D batcher, Link link, HudLayout layout, int width, int height, Consumer<GuiGraphics> painter)
     {
         BBSRendering.renderOffscreen(() -> renderSurface(stack, batcher, link, layout, width, height, painter));
     }
 
-    private static void renderSurface(MatrixStack stack, Batcher2D batcher, Link link, HudLayout layout, int width, int height, Consumer<DrawContext> painter)
+    private static void renderSurface(PoseStack stack, Batcher2D batcher, Link link, HudLayout layout, int width, int height, Consumer<GuiGraphics> painter)
     {
         batcher.flush();
         try (HudRenderScope scope = new HudRenderScope())
@@ -67,14 +67,14 @@ public final class HudSurfaceRenderer
             RenderSystem.colorMask(true, true, true, true);
             RenderSystem.clearColor(0F, 0F, 0F, 0F);
             framebuffer.applyClear();
-            RenderSystem.setProjectionMatrix(new Matrix4f().ortho(0F, width, height, 0F, -1000F, 1000F), VertexSorter.BY_Z);
+            RenderSystem.setProjectionMatrix(new Matrix4f().ortho(0F, width, height, 0F, -1000F, 1000F), VertexSorting.ORTHOGRAPHIC_Z);
             RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
-            DrawContext context = new HudDrawContext(width, height);
+            GuiGraphics context = new HudDrawContext(width, height);
             painter.accept(context);
-            context.draw();
+            context.flush();
             scope.restoreTarget();
             layout.overlay.texture = link;
             layout.overlay.premultipliedTexture = true;

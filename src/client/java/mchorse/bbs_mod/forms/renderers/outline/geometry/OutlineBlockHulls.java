@@ -3,13 +3,14 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 
-import net.minecraft.block.BlockRenderType;
-import net.minecraft.block.BlockState;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.state.BlockState;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 /**
  * The Outline (Geometry) of a block form (see {@link OutlineRecordedHulls}). The block is drawn once through {@code renderBlockAsEntity} into a consumer that keeps its triangles, with an
@@ -31,7 +32,7 @@ public final class OutlineBlockHulls
     /** @return whether the game draws this block with a block entity renderer (a chest, a bed, a sign...), whose cuboids the outline of a mob collects as it draws */
     public static boolean usesCuboids(BlockState state)
     {
-        return state.getRenderType() == BlockRenderType.ENTITYBLOCK_ANIMATED;
+        return state.getRenderShape() == RenderShape.ENTITYBLOCK_ANIMATED;
     }
 
     /**
@@ -41,13 +42,13 @@ public final class OutlineBlockHulls
      * @param writeDepth whether the hull writes depth (a draw replayed from a queue leaves it to the queue)
      * @param picking    whether the draw is a picking pass: nothing is drawn
      */
-    public static void draw(Form form, BlockState state, MatrixStack stack, float opacity, float formOpacity, int light, boolean writeDepth, boolean picking)
+    public static void draw(Form form, BlockState state, PoseStack stack, float opacity, float formOpacity, int light, boolean writeDepth, boolean picking)
     {
         OutlineRecordedHulls.draw(form, state, () -> record(state), false, CORNER, stack, opacity, formOpacity, light, writeDepth, picking);
     }
 
     /** The hull of the block drawn flat into the silhouette of a group of forms that is being made (a block that draws cuboids is the mob family: see {@code OutlineMobShells#beginMask}). */
-    public static void drawIntoMask(BlockState state, MatrixStack stack)
+    public static void drawIntoMask(BlockState state, PoseStack stack)
     {
         if (!usesCuboids(state))
         {
@@ -56,7 +57,7 @@ public final class OutlineBlockHulls
     }
 
     /** The hull of the block in the silhouette of the Visual outlines, when the form submits its draw (see {@link OutlineRecordedHulls#capture}); a block that draws cuboids is the mob family. */
-    public static void capture(Form form, BlockState state, MatrixStack stack)
+    public static void capture(Form form, BlockState state, PoseStack stack)
     {
         if (!usesCuboids(state))
         {
@@ -69,11 +70,11 @@ public final class OutlineBlockHulls
     {
         OutlineRecordedMesh mesh = new OutlineRecordedMesh();
         OutlineTriangleRecorder recorder = new OutlineTriangleRecorder(mesh, true);
-        VertexConsumerProvider provider = (layer) -> recorder;
+        MultiBufferSource provider = (layer) -> recorder;
 
         try
         {
-            MinecraftClient.getInstance().getBlockRenderManager().renderBlockAsEntity(state, new MatrixStack(), provider, LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV);
+            Minecraft.getInstance().getBlockRenderer().renderSingleBlock(state, new PoseStack(), provider, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         }
         catch (RuntimeException e)
         {
@@ -81,7 +82,7 @@ public final class OutlineBlockHulls
         }
 
         recorder.finish();
-        mesh.seeThrough(!state.isOpaque());
+        mesh.seeThrough(!state.canOcclude());
 
         return mesh;
     }

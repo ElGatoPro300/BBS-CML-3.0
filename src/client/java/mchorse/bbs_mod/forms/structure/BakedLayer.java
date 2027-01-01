@@ -1,15 +1,15 @@
 package mchorse.bbs_mod.forms.structure;
 
-import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.renderer.RenderType;
 
 import java.nio.ByteBuffer;
 
 /** The faces of the blocks of a structure that are drawn with one layer of the terrain. */
-record BakedLayer(RenderLayer layer, ByteBuffer data, int vertexCount)
+record BakedLayer(RenderType layer, ByteBuffer data, int vertexCount)
 {
-    static boolean isTranslucent(RenderLayer layer)
+    static boolean isTranslucent(RenderType layer)
     {
-        return layer == RenderLayer.getTranslucent() || layer == RenderLayer.getTripwire();
+        return layer == RenderType.translucent() || layer == RenderType.tripwire();
     }
 
     boolean isTranslucent()

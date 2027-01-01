@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.effects.color.render.iris;
 
-import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.renderer.RenderType;
 
 import net.irisshaders.batchedentityrendering.impl.WrappableRenderType;
 
@@ -14,13 +14,13 @@ public final class IrisLayerUnwrapper
     {}
 
     /** @return the layer the game made, however many wrappers of Iris are around it */
-    public static RenderLayer unwrap(RenderLayer layer)
+    public static RenderType unwrap(RenderType layer)
     {
-        RenderLayer current = layer;
+        RenderType current = layer;
 
         for (int depth = 0; depth < 8 && current instanceof WrappableRenderType wrapped; depth++)
         {
-            RenderLayer inner = wrapped.unwrap();
+            RenderType inner = wrapped.unwrap();
 
             if (inner == null || inner == current)
             {

@@ -7,9 +7,9 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.utils.clips.Clip;
 
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 
 public class ItemDropActionClip extends SpawnActionClip
 {
@@ -28,29 +28,29 @@ public class ItemDropActionClip extends SpawnActionClip
             return;
         }
 
-        ItemEntity entity = new ItemEntity(player.getServerWorld(), 0D, 0D, 0D, this.itemStack.get().copy());
+        ItemEntity entity = new ItemEntity(player.serverLevel(), 0D, 0D, 0D, this.itemStack.get().copy());
 
-        entity.setToDefaultPickupDelay();
+        entity.setDefaultPickUpDelay();
 
         if (!this.entityData.get().isEmpty())
         {
-            NbtCompound data = this.data();
+            CompoundTag data = this.data();
             data.remove("UUID");
 
             if (actor != null)
             {
-                if (data.containsUuid("Owner"))
+                if (data.hasUUID("Owner"))
                 {
-                    data.putUuid("Owner", actor.getUuid());
+                    data.putUUID("Owner", actor.getUUID());
                 }
-                if (data.containsUuid("Thrower"))
+                if (data.hasUUID("Thrower"))
                 {
-                    data.putUuid("Thrower", actor.getUuid());
+                    data.putUUID("Thrower", actor.getUUID());
                 }
             }
 
-            entity.readNbt(data);
-            entity.setStack(this.itemStack.get().copy());
+            entity.load(data);
+            entity.setItem(this.itemStack.get().copy());
         }
 
         this.place(entity, player, replay, tick);
@@ -58,7 +58,7 @@ public class ItemDropActionClip extends SpawnActionClip
         {
             return;
         }
-        if (player.getWorld().spawnEntity(entity))
+        if (player.level().addFreshEntity(entity))
         {
             player.getRecordedSession().bind(this.recordedIdentity.get(), entity);
             if (this.consumeOwnership.get() && this.consumedItems.getStacks().isEmpty() && actor instanceof ActorEntity replayActor)

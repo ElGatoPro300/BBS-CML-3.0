@@ -58,20 +58,20 @@ import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.resources.LinkUtils;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferBuilder.BuiltBuffer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferBuilder.RenderedBuffer;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.math.Axis;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -566,7 +566,7 @@ public class ModelInstance implements IModelInstance
     {
         if (this.model instanceof BOBJModel model)
         {
-            MinecraftClient.getInstance().execute(model::setup);
+            Minecraft.getInstance().execute(model::setup);
         }
 
         /* VAOs should be only generated if there are no shape keys */
@@ -577,9 +577,9 @@ public class ModelInstance implements IModelInstance
 
         if (this.model instanceof Model model && !this.onCpu)
         {
-            MinecraftClient.getInstance().execute(() ->
+            Minecraft.getInstance().execute(() ->
             {
-                CubicRenderer.processRenderModel(new CubicVAOBuilderRenderer(this.vaos), null, new MatrixStack(), model);
+                CubicRenderer.processRenderModel(new CubicVAOBuilderRenderer(this.vaos), null, new PoseStack(), model);
             });
         }
     }
@@ -670,7 +670,7 @@ public class ModelInstance implements IModelInstance
     {
         if (this.model instanceof Model model)
         {
-            MatrixStack stack = new MatrixStack();
+            PoseStack stack = new PoseStack();
             CubicMatrixRenderer renderer = new CubicMatrixRenderer(model);
 
             CubicRenderer.processRenderModel(renderer, null, stack, model);
@@ -720,29 +720,29 @@ public class ModelInstance implements IModelInstance
      * program that takes nothing else (the glint of vanilla). The renderers write every element of the entity format; a
      * builder ignores the ones its format does not have.
      */
-    private static VertexFormat formatOf(Supplier<ShaderProgram> program)
+    private static VertexFormat formatOf(Supplier<ShaderInstance> program)
     {
-        ShaderProgram shader = program.get();
+        ShaderInstance shader = program.get();
 
-        if (shader != null && shader.getFormat() == VertexFormats.POSITION_TEXTURE)
+        if (shader != null && shader.getVertexFormat() == DefaultVertexFormat.POSITION_TEX)
         {
-            return Holes.areSupportedBy(shader) ? PlacedFormats.of(VertexFormats.POSITION_TEXTURE) : VertexFormats.POSITION_TEXTURE;
+            return Holes.areSupportedBy(shader) ? PlacedFormats.of(DefaultVertexFormat.POSITION_TEX) : DefaultVertexFormat.POSITION_TEX;
         }
 
-        return VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL;
+        return DefaultVertexFormat.NEW_ENTITY;
     }
 
-    public void render(MatrixStack stack, Supplier<ShaderProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ShapeKeys keys)
+    public void render(PoseStack stack, Supplier<ShaderInstance> program, Color color, int light, int overlay, StencilMap stencilMap, ShapeKeys keys)
     {
         this.render(stack, program, color, light, overlay, stencilMap, keys, Map.of(), true);
     }
 
-    public void render(MatrixStack stack, Supplier<ShaderProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials)
+    public void render(PoseStack stack, Supplier<ShaderInstance> program, Color color, int light, int overlay, StencilMap stencilMap, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials)
     {
         this.render(stack, program, color, light, overlay, stencilMap, keys, textures, originalMaterials, MaterialDrawSettings.defaults());
     }
 
-    public void render(MatrixStack stack, Supplier<ShaderProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials)
+    public void render(PoseStack stack, Supplier<ShaderInstance> program, Color color, int light, int overlay, StencilMap stencilMap, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials)
     {
         if (this.model instanceof SceneModel scene)
         {
@@ -791,11 +791,11 @@ public class ModelInstance implements IModelInstance
                     return;
                 }
 
-                BufferBuilder builder = Tessellator.getInstance().getBuffer();
+                BufferBuilder builder = Tesselator.getInstance().getBuilder();
 
-                builder.begin(VertexFormat.DrawMode.TRIANGLES, formatOf(program));
+                builder.begin(VertexFormat.Mode.TRIANGLES, formatOf(program));
                 CubicRenderer.processRenderModel(renderProcessor, builder, stack, model);
-                BuiltBuffer built = builder.endNullable();
+                RenderedBuffer built = builder.endOrDiscardIfEmpty();
 
                 if (built != null)
                 {
@@ -810,20 +810,20 @@ public class ModelInstance implements IModelInstance
 
             if (vao != null)
             {
-                stack.push();
-                stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180F));
+                stack.pushPose();
+                stack.mulPose(Axis.YP.rotationDegrees(180F));
 
                 vao.armature.setupMatrices();
                 vao.updateMesh(stencilMap);
                 vao.render(program.get(), stack, color.r, color.g, color.b, color.a, stencilMap, light, overlay, textures, materials);
 
-                stack.pop();
+                stack.popPose();
             }
         }
     }
 
     /** Draws the limbs, with the outer layers of a skin after the rest when they can be translucent (see {@link OuterLayerPasses}). */
-    private void renderLimbs(Model model, CubicCubeRenderer limbs, CubicCubeRenderer renderer, MatrixStack stack, boolean layered)
+    private void renderLimbs(Model model, CubicCubeRenderer limbs, CubicCubeRenderer renderer, PoseStack stack, boolean layered)
     {
         Runnable draw = () -> CubicRenderer.processRenderModel(renderer, null, stack, model);
 

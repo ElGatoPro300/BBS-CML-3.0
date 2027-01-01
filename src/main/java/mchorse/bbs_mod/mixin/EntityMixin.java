@@ -6,14 +6,14 @@ import mchorse.bbs_mod.forms.structure.ModelBlockSolidCollisions;
 import mchorse.bbs_mod.morphing.IMorphProvider;
 import mchorse.bbs_mod.morphing.Morph;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityDimensions;
-import net.minecraft.entity.EntityPose;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.world.World;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -30,8 +30,8 @@ import java.util.List;
 @Mixin(Entity.class)
 public class EntityMixin
 {
-    @Inject(method = "getEyeHeight(Lnet/minecraft/entity/EntityPose;Lnet/minecraft/entity/EntityDimensions;)F", at = @At("HEAD"), cancellable = true)
-    public void getEyeHeight(EntityPose pose, EntityDimensions dimensions, CallbackInfoReturnable<Float> info)
+    @Inject(method = "getEyeHeight(Lnet/minecraft/world/entity/Pose;Lnet/minecraft/world/entity/EntityDimensions;)F", at = @At("HEAD"), cancellable = true)
+    public void getEyeHeight(Pose pose, EntityDimensions dimensions, CallbackInfoReturnable<Float> info)
     {
         if (this instanceof IMorphProvider provider)
         {
@@ -43,8 +43,8 @@ public class EntityMixin
 
                 if (form != null && form.hitbox.get())
                 {
-                    PlayerEntity player = (PlayerEntity) (Object) this;
-                    float height = form.hitboxHeight.get() * (player.isSneaking() ? form.hitboxSneakMultiplier.get() : 1F);
+                    Player player = (Player) (Object) this;
+                    float height = form.hitboxHeight.get() * (player.isShiftKeyDown() ? form.hitboxSneakMultiplier.get() : 1F);
 
                     info.setReturnValue(form.hitboxEyeHeight.get() * height);
                 }
@@ -57,7 +57,7 @@ public class EntityMixin
             if (form != null && form.hitbox.get())
             {
                 Entity entity = (Entity) (Object) this;
-                float height = form.hitboxHeight.get() * (entity.isSneaking() ? form.hitboxSneakMultiplier.get() : 1F);
+                float height = form.hitboxHeight.get() * (entity.isShiftKeyDown() ? form.hitboxSneakMultiplier.get() : 1F);
 
                 info.setReturnValue(form.hitboxEyeHeight.get() * height);
             }
@@ -69,21 +69,21 @@ public class EntityMixin
      * including all step-up passes.
      */
     @WrapOperation(
-        method = "adjustMovementForCollisions(Lnet/minecraft/entity/Entity;Lnet/minecraft/util/math/Vec3d;Lnet/minecraft/util/math/Box;Lnet/minecraft/world/World;Ljava/util/List;)Lnet/minecraft/util/math/Vec3d;",
+        method = "collideBoundingBox(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/AABB;Lnet/minecraft/world/level/Level;Ljava/util/List;)Lnet/minecraft/world/phys/Vec3;",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/entity/Entity;adjustMovementForCollisions(Lnet/minecraft/util/math/Vec3d;Lnet/minecraft/util/math/Box;Ljava/util/List;)Lnet/minecraft/util/math/Vec3d;"
+            target = "Lnet/minecraft/world/entity/Entity;collideWithShapes(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/AABB;Ljava/util/List;)Lnet/minecraft/world/phys/Vec3;"
         )
     )
-    private static Vec3d bbs$appendSolidHitboxes(
-        Vec3d movement,
-        Box entityBoundingBox,
+    private static Vec3 bbs$appendSolidHitboxes(
+        Vec3 movement,
+        AABB entityBoundingBox,
         List<VoxelShape> collisions,
-        Operation<Vec3d> original,
+        Operation<Vec3> original,
         @Nullable Entity entity,
-        Vec3d originalMovement,
-        Box originalBox,
-        World world,
+        Vec3 originalMovement,
+        AABB originalBox,
+        Level world,
         List<VoxelShape> regularCollisions)
     {
         if (entity == null || world == null || entityBoundingBox == null)
@@ -93,7 +93,7 @@ public class EntityMixin
 
         List<VoxelShape> mutable = ModelBlockSolidCollisions.wrapMutable(collisions);
 
-        ModelBlockSolidCollisions.appendShapes(entity, entityBoundingBox.stretch(movement), world, mutable);
+        ModelBlockSolidCollisions.appendShapes(entity, entityBoundingBox.expandTowards(movement), world, mutable);
 
         return original.call(movement, entityBoundingBox, mutable);
     }

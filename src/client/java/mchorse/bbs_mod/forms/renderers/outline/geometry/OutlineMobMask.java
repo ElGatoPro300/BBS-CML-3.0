@@ -4,21 +4,21 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.InverseView;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.GlUniform;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.gl.VertexBuffer;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferBuilder.BuiltBuffer;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.Window;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.platform.Window;
+import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferBuilder.RenderedBuffer;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexBuffer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
 
@@ -66,7 +66,7 @@ final class OutlineMobMask
     /** @return the faces of a part kept for {@link #render(Mesh, int, Matrix4f)}, or {@code null} when it has none */
     static Mesh keep(Part part)
     {
-        BuiltBuffer built = build(part);
+        RenderedBuffer built = build(part);
 
         if (built == null)
         {
@@ -90,7 +90,7 @@ final class OutlineMobMask
      */
     static int render(Mesh mesh, int texture, Matrix4f model, boolean depth)
     {
-        ShaderProgram program = BBSShaders.getOutlineGeometry();
+        ShaderInstance program = BBSShaders.getOutlineGeometry();
 
         if (program == null)
         {
@@ -118,7 +118,7 @@ final class OutlineMobMask
      */
     static void drawInto(Mesh mesh, int texture, Matrix4f model)
     {
-        ShaderProgram program = BBSShaders.getOutlineGeometry();
+        ShaderInstance program = BBSShaders.getOutlineGeometry();
 
         if (program == null)
         {
@@ -143,7 +143,7 @@ final class OutlineMobMask
      */
     static void drawInto(List<Part> parts)
     {
-        ShaderProgram program = BBSShaders.getOutlineGeometry();
+        ShaderInstance program = BBSShaders.getOutlineGeometry();
 
         if (program == null || parts.isEmpty())
         {
@@ -171,7 +171,7 @@ final class OutlineMobMask
      */
     static int render(List<Part> parts, boolean depth)
     {
-        ShaderProgram program = BBSShaders.getOutlineGeometry();
+        ShaderInstance program = BBSShaders.getOutlineGeometry();
 
         if (program == null || parts.isEmpty())
         {
@@ -196,9 +196,9 @@ final class OutlineMobMask
         }, depth);
     }
 
-    private static void prepare(ShaderProgram program)
+    private static void prepare(ShaderInstance program)
     {
-        GlUniform view = program.getUniform("ViewRotationMat");
+        Uniform view = program.getUniform("ViewRotationMat");
 
         if (view != null)
         {
@@ -213,37 +213,37 @@ final class OutlineMobMask
         RenderSystem.setShader(() -> program);
     }
 
-    private static void finish(ShaderProgram program)
+    private static void finish(ShaderInstance program)
     {
         OutlineGeometryPaint.noTexture(program);
         RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
     }
 
     /** @return the triangles of a part as a buffer, or {@code null} when it has none */
-    private static BuiltBuffer build(Part part)
+    private static RenderedBuffer build(Part part)
     {
-        BufferBuilder builder = Tessellator.getInstance().getBuffer();
+        BufferBuilder builder = Tesselator.getInstance().getBuilder();
 
-        builder.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
+        builder.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
 
         for (int i = 0; i < part.count(); i++)
         {
             /* Twice the side is added to the u: the own program reads the side from there */
             builder.vertex(part.drawn()[i * 3], part.drawn()[i * 3 + 1], part.drawn()[i * 3 + 2])
                 .color(255, 255, 255, 255)
-                .texture(part.uvs()[i * 2] + 2F * part.faceOf()[i], part.uvs()[i * 2 + 1])
-                .overlay(ShellHoles.overlayOf(part.holes(), i))
-                .light(LightmapTextureManager.MAX_LIGHT_COORDINATE)
+                .uv(part.uvs()[i * 2] + 2F * part.faceOf()[i], part.uvs()[i * 2 + 1])
+                .overlayCoords(ShellHoles.overlayOf(part.holes(), i))
+                .uv2(LightTexture.FULL_BRIGHT)
                 .normal(0F, 1F, 0F)
-                .next();
+                .endVertex();
         }
 
-        return builder.endNullable();
+        return builder.endOrDiscardIfEmpty();
     }
 
-    private static void draw(ShaderProgram program, Part part)
+    private static void draw(ShaderInstance program, Part part)
     {
-        BuiltBuffer built = build(part);
+        RenderedBuffer built = build(part);
 
         if (built == null)
         {
@@ -265,7 +265,7 @@ final class OutlineMobMask
         }
     }
 
-    private static void submit(ShaderProgram program, VertexBuffer buffer, int texture, Matrix4f modelView)
+    private static void submit(ShaderInstance program, VertexBuffer buffer, int texture, Matrix4f modelView)
     {
         OutlineGeometryPaint.noTexture(program);
 
@@ -289,57 +289,57 @@ final class OutlineMobMask
          * so the mask is set after it: the draw is made by hand (the buffer, the uniforms, the bind, the mask, the elements) instead of by the game, which binds inside it */
         buffer.bind();
         initializeUniforms(program, modelView, RenderSystem.getProjectionMatrix());
-        program.bind();
+        program.apply();
         GL11.glColorMask(true, true, true, true);
         /* Inside a framebuffer form the extra attachments stay closed for what is not the program of the model (see FramebufferEmission) */
         FramebufferEmission.afterDraw();
         buffer.draw();
-        program.unbind();
+        program.clear();
         VertexBuffer.unbind();
     }
 
-    private static void initializeUniforms(ShaderProgram program, Matrix4f modelView, Matrix4f projection)
+    private static void initializeUniforms(ShaderInstance program, Matrix4f modelView, Matrix4f projection)
     {
         for (int i = 0; i < 12; i++)
         {
-            program.addSampler("Sampler" + i, RenderSystem.getShaderTexture(i));
+            program.setSampler("Sampler" + i, RenderSystem.getShaderTexture(i));
         }
 
-        if (program.modelViewMat != null)
+        if (program.MODEL_VIEW_MATRIX != null)
         {
-            program.modelViewMat.set(modelView);
+            program.MODEL_VIEW_MATRIX.set(modelView);
         }
 
-        if (program.projectionMat != null)
+        if (program.PROJECTION_MATRIX != null)
         {
-            program.projectionMat.set(projection);
+            program.PROJECTION_MATRIX.set(projection);
         }
 
-        if (program.viewRotationMat != null)
+        if (program.INVERSE_VIEW_ROTATION_MATRIX != null)
         {
-            program.viewRotationMat.set(RenderSystem.getInverseViewRotationMatrix());
+            program.INVERSE_VIEW_ROTATION_MATRIX.set(RenderSystem.getInverseViewRotationMatrix());
         }
 
-        if (program.colorModulator != null)
+        if (program.COLOR_MODULATOR != null)
         {
-            program.colorModulator.set(RenderSystem.getShaderColor());
+            program.COLOR_MODULATOR.set(RenderSystem.getShaderColor());
         }
 
-        if (program.textureMat != null)
+        if (program.TEXTURE_MATRIX != null)
         {
-            program.textureMat.set(RenderSystem.getTextureMatrix());
+            program.TEXTURE_MATRIX.set(RenderSystem.getTextureMatrix());
         }
 
-        if (program.gameTime != null)
+        if (program.GAME_TIME != null)
         {
-            program.gameTime.set(RenderSystem.getShaderGameTime());
+            program.GAME_TIME.set(RenderSystem.getShaderGameTime());
         }
 
-        if (program.screenSize != null)
+        if (program.SCREEN_SIZE != null)
         {
-            Window window = MinecraftClient.getInstance().getWindow();
+            Window window = Minecraft.getInstance().getWindow();
 
-            program.screenSize.set((float) window.getFramebufferWidth(), (float) window.getFramebufferHeight());
+            program.SCREEN_SIZE.set((float) window.getWidth(), (float) window.getHeight());
         }
     }
 }

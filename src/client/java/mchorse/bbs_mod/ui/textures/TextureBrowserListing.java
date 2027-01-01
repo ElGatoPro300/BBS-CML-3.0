@@ -4,7 +4,7 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.resources.ImageFormats;
 
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 
 import java.io.File;
 import java.io.InputStream;
@@ -175,7 +175,7 @@ public final class TextureBrowserListing
             };
             entries.sort(comparator);
             return new Result(List.copyOf(entries), Map.copyOf(details));
-        }, Util.getIoWorkerExecutor());
+        }, Util.ioPool());
     }
 
     public boolean isLoading()

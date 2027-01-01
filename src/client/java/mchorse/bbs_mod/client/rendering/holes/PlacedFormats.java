@@ -4,10 +4,10 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.VertexOffsets;
 import mchorse.bbs_mod.mixin.client.VertexBufferAccessor;
 
-import net.minecraft.client.gl.VertexBuffer;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormatElement;
-import net.minecraft.client.render.VertexFormats;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexBuffer;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
 
 import com.google.common.collect.ImmutableMap;
 
@@ -31,7 +31,7 @@ import java.util.Set;
  */
 public final class PlacedFormats
 {
-    private static final List<VertexFormat> ROOMLESS = List.of(VertexFormats.POSITION_TEXTURE, VertexFormats.POSITION_COLOR, VertexFormats.POSITION, VertexFormats.POSITION_TEXTURE_LIGHT_COLOR, VertexFormats.POSITION_COLOR_TEXTURE_LIGHT_NORMAL);
+    private static final List<VertexFormat> ROOMLESS = List.of(DefaultVertexFormat.POSITION_TEX, DefaultVertexFormat.POSITION_COLOR, DefaultVertexFormat.POSITION, DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR, DefaultVertexFormat.BLOCK);
     private static final Map<VertexFormat, VertexFormat> PLACED = new IdentityHashMap<>();
     /** The format of the game each one of them comes from. */
     private static final Map<VertexFormat, VertexFormat> SOURCES = new IdentityHashMap<>();
@@ -44,7 +44,7 @@ public final class PlacedFormats
     /** @return whether a format has no room for the place, and there is one that has. A shader pack needs more of the vertices of a block than the game writes, and only gets it in the format of the game */
     static boolean isRoomless(VertexFormat format)
     {
-        return ROOMLESS.stream().anyMatch((each) -> each == format) && !(format == VertexFormats.POSITION_COLOR_TEXTURE_LIGHT_NORMAL && BBSRendering.isIrisShadersEnabled());
+        return ROOMLESS.stream().anyMatch((each) -> each == format) && !(format == DefaultVertexFormat.BLOCK && BBSRendering.isIrisShadersEnabled());
     }
 
     /** @return the same with room for the place, or itself when it has it already or there is none */
@@ -82,29 +82,29 @@ public final class PlacedFormats
         /* What fills the space between two of them is one more */
         for (int i = 0; i < format.getElements().size(); i++)
         {
-            elements.put(format.getAttributeNames().get(i), format.getElements().get(i));
+            elements.put(format.getElementAttributeNames().get(i), format.getElements().get(i));
         }
 
-        return new VertexFormat(elements.put(HoleSources.OVERLAY, VertexFormats.OVERLAY_ELEMENT).build());
+        return new VertexFormat(elements.put(HoleSources.OVERLAY, DefaultVertexFormat.ELEMENT_UV1).build());
     }
 
     /** Gives the attribute of the place what the vertices of a format have in the overlay. The game draws all of them from one buffer, so it is done once. */
     static void connect(VertexFormat format)
     {
-        if (!format.getElements().contains(VertexFormats.OVERLAY_ELEMENT) || !CONNECTED.add(format))
+        if (!format.getElements().contains(DefaultVertexFormat.ELEMENT_UV1) || !CONNECTED.add(format))
         {
             return;
         }
 
         int vao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
         int array = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
-        VertexBuffer buffer = format.getBuffer();
+        VertexBuffer buffer = format.getImmediateDrawVertexBuffer();
 
         /* It says too that the last buffer is not the one of the last draw any more */
         buffer.bind();
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, ((VertexBufferAccessor) buffer).bbs$id());
         GL20.glEnableVertexAttribArray(HoleSourcePatch.PLACE_LOCATION);
-        GL30.glVertexAttribIPointer(HoleSourcePatch.PLACE_LOCATION, 2, GL11.GL_UNSIGNED_SHORT, format.getVertexSizeByte(), VertexOffsets.of(format, VertexFormats.OVERLAY_ELEMENT));
+        GL30.glVertexAttribIPointer(HoleSourcePatch.PLACE_LOCATION, 2, GL11.GL_UNSIGNED_SHORT, format.getVertexSize(), VertexOffsets.of(format, DefaultVertexFormat.ELEMENT_UV1));
         GL30.glBindVertexArray(vao);
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, array);
     }

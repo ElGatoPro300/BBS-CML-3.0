@@ -7,8 +7,8 @@ import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.utils.NaturalOrderComparator;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.registry.Registries;
-import net.minecraft.util.Identifier;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.HashMap;
 import java.util.List;
@@ -91,9 +91,9 @@ final class UIEntityTypeList extends UIList<String>
     {
         return this.names.computeIfAbsent(type, (id) ->
         {
-            Identifier key = Identifier.tryParse(id);
+            ResourceLocation key = ResourceLocation.tryParse(id);
 
-            return key != null && Registries.ENTITY_TYPE.containsId(key) ? Registries.ENTITY_TYPE.get(key).getName().getString() : id;
+            return key != null && BuiltInRegistries.ENTITY_TYPE.containsKey(key) ? BuiltInRegistries.ENTITY_TYPE.get(key).getDescription().getString() : id;
         });
     }
 }

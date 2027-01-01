@@ -10,10 +10,10 @@ import mchorse.bbs_mod.collab.locks.AssetLockType;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
-import net.minecraft.network.PacketByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.Identifier;
+import net.minecraft.server.level.ServerPlayer;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -25,8 +25,8 @@ import java.util.UUID;
  */
 public final class CollabLockNetwork
 {
-    public static final Identifier CLIENT_ASSET_LOCKS = new Identifier(BBSMod.MOD_ID, "collab_asset_locks_sync");
-    public static final Identifier SERVER_ASSET_LOCK = new Identifier(BBSMod.MOD_ID, "collab_asset_lock_set");
+    public static final ResourceLocation CLIENT_ASSET_LOCKS = new ResourceLocation(BBSMod.MOD_ID, "collab_asset_locks_sync");
+    public static final ResourceLocation SERVER_ASSET_LOCK = new ResourceLocation(BBSMod.MOD_ID, "collab_asset_lock_set");
 
     public static void registerServer()
     {
@@ -37,7 +37,7 @@ public final class CollabLockNetwork
         );
     }
 
-    public static void sendAssetLocks(ServerPlayerEntity player)
+    public static void sendAssetLocks(ServerPlayer player)
     {
         if (player == null)
         {
@@ -46,16 +46,16 @@ public final class CollabLockNetwork
 
         List<AssetLock> locks = AssetLockManager.snapshot();
         Map<UUID, String> knownPlayers = AssetLockManager.snapshotKnownPlayers();
-        PacketByteBuf out = PacketByteBufs.create();
+        FriendlyByteBuf out = PacketByteBufs.create();
 
         out.writeInt(locks.size());
 
         for (AssetLock lock : locks)
         {
-            out.writeString(lock.type.id);
-            out.writeString(lock.assetId);
-            out.writeString(lock.owner == null ? "" : lock.owner.toString());
-            out.writeString(lock.ownerName == null ? "" : lock.ownerName);
+            out.writeUtf(lock.type.id);
+            out.writeUtf(lock.assetId);
+            out.writeUtf(lock.owner == null ? "" : lock.owner.toString());
+            out.writeUtf(lock.ownerName == null ? "" : lock.ownerName);
             out.writeInt(lock.mode.ordinal());
             writeMembers(out, lock.whitelist);
             writeMembers(out, lock.blacklist);
@@ -73,27 +73,27 @@ public final class CollabLockNetwork
             return;
         }
 
-        for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList())
+        for (ServerPlayer player : server.getPlayerList().getPlayers())
         {
             sendAssetLocks(player);
         }
     }
 
-    private static void writeMembers(PacketByteBuf out, Map<UUID, String> members)
+    private static void writeMembers(FriendlyByteBuf out, Map<UUID, String> members)
     {
         out.writeInt(members.size());
 
         for (Map.Entry<UUID, String> entry : members.entrySet())
         {
-            out.writeUuid(entry.getKey());
-            out.writeString(entry.getValue() == null ? "" : entry.getValue());
+            out.writeUUID(entry.getKey());
+            out.writeUtf(entry.getValue() == null ? "" : entry.getValue());
         }
     }
 
-    private static void handleSetAssetLock(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    private static void handleSetAssetLock(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
-        String typeId = buf.readString(32);
-        String assetId = buf.readString(512);
+        String typeId = buf.readUtf(32);
+        String assetId = buf.readUtf(512);
         int modeOrdinal = buf.readInt();
         int count = Math.max(0, Math.min(buf.readInt(), AssetLockStore.MAX_MEMBERS));
         Map<UUID, String> members = new LinkedHashMap<>();
@@ -102,8 +102,8 @@ public final class CollabLockNetwork
         {
             try
             {
-                UUID id = buf.readUuid();
-                String name = buf.readString(64);
+                UUID id = buf.readUUID();
+                String name = buf.readUtf(64);
 
                 members.put(id, name);
             }

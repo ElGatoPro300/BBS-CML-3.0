@@ -3,15 +3,14 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGrid.Quad;
 
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferBuilder.BuiltBuffer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
-
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferBuilder.RenderedBuffer;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -54,24 +53,24 @@ public final class OutlineTextContour
         }
     }
 
-    private static BuiltBuffer buffer(List<Quad> quads, Matrix4f matrix)
+    private static RenderedBuffer buffer(List<Quad> quads, Matrix4f matrix)
     {
-        BufferBuilder builder = Tessellator.getInstance().getBuffer();
+        BufferBuilder builder = Tesselator.getInstance().getBuilder();
 
-        builder.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
+        builder.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
         OutlineTextMesh mesh = OutlineTextMesh.of(quads, matrix);
 
         for (int i = 0; i < mesh.count; i++)
         {
             builder.vertex(mesh.positions[i * 3], mesh.positions[i * 3 + 1], mesh.positions[i * 3 + 2])
                 .color(255, 255, 255, 255)
-                .texture(mesh.uvs[i * 2], mesh.uvs[i * 2 + 1])
-                .overlay(OutlineImmediateLayers.OVERLAY)
-                .light(0)
+                .uv(mesh.uvs[i * 2], mesh.uvs[i * 2 + 1])
+                .overlayCoords(OutlineImmediateLayers.OVERLAY)
+                .uv2(0)
                 .normal(0F, 0F, 1F)
-                .next();
+                .endVertex();
         }
 
-        return builder.endNullable();
+        return builder.endOrDiscardIfEmpty();
     }
 }

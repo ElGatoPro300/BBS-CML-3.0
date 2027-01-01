@@ -15,42 +15,43 @@ import mchorse.bbs_mod.modifiers.bevel.EdgeAmount;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 
-import net.minecraft.block.BlockRenderType;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferBuilder.BuiltBuffer;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderLayers;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.TexturedRenderLayers;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.render.block.BlockRenderManager;
-import net.minecraft.client.render.model.BakedModel;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.fluid.FluidState;
-import net.minecraft.fluid.Fluids;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.world.BlockRenderView;
-import net.minecraft.world.BlockView;
-import net.minecraft.world.LightType;
-import net.minecraft.world.biome.Biome;
-import net.minecraft.world.biome.ColorResolver;
-import net.minecraft.world.chunk.ChunkProvider;
-import net.minecraft.world.chunk.light.LightSourceView;
-import net.minecraft.world.chunk.light.LightingProvider;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.ItemBlockRenderTypes;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.ColorResolver;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LightChunk;
+import net.minecraft.world.level.chunk.LightChunkGetter;
+import net.minecraft.world.level.lighting.LevelLightEngine;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
+
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferBuilder.RenderedBuffer;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -73,7 +74,7 @@ public class BakedBlockGrid
 
     private BakedBuffer blockMesh;
     private BakedBuffer fluidMesh;
-    private RenderLayer blockLayer;
+    private RenderType blockLayer;
     private BakedFaces faces;
     /** The same with its edges rounded, as they were asked for last, or {@code null}. */
     private Rounded rounded;
@@ -87,7 +88,7 @@ public class BakedBlockGrid
         String biomeId,
         boolean renderFluid,
         BlockGridLayout layout,
-        MatrixStack matrices,
+        PoseStack matrices,
         CustomVertexConsumerProvider consumers,
         int light,
         int overlay
@@ -116,14 +117,14 @@ public class BakedBlockGrid
         consumers.rounding(null, () -> this.draw(blocks, edges != null && blocks != null, matrices, consumers, light, overlay));
     }
 
-    private void draw(BakedBuffer blocks, boolean rounded, MatrixStack matrices, CustomVertexConsumerProvider consumers, int light, int overlay)
+    private void draw(BakedBuffer blocks, boolean rounded, PoseStack matrices, CustomVertexConsumerProvider consumers, int light, int overlay)
     {
         GeometryStream stream = consumers.getStream();
-        BoneDeform deform = stream == null ? null : stream.within(matrices.peek().getPositionMatrix());
+        BoneDeform deform = stream == null ? null : stream.within(matrices.last().pose());
 
         if (deform == null)
         {
-            this.draw(blocks, this.fluidMesh, matrices.peek(), consumers, light, overlay);
+            this.draw(blocks, this.fluidMesh, matrices.last(), consumers, light, overlay);
 
             return;
         }
@@ -136,15 +137,15 @@ public class BakedBlockGrid
         /* All of them are moved at once, and not one face after another by the provider */
         BakedFaces.Holed holed = (rounded ? this.rounded.faces() : this.faces).drawn(stream, deform, !consumers.isTracing() && Holes.areSupportedByBlocks());
 
-        consumers.holed(holed.holes(), () -> this.drawHoled(holed, matrices.peek(), consumers, light, overlay));
+        consumers.holed(holed.holes(), () -> this.drawHoled(holed, matrices.last(), consumers, light, overlay));
     }
 
-    private void drawHoled(BakedFaces.Holed holed, MatrixStack.Entry entry, CustomVertexConsumerProvider consumers, int light, int overlay)
+    private void drawHoled(BakedFaces.Holed holed, PoseStack.Pose entry, CustomVertexConsumerProvider consumers, int light, int overlay)
     {
         List<BakedBuffer> buffers = holed.faces().buffers();
 
         this.draw(buffers.get(0), holed.faces().spotsOf(0), this.blockLayer, holed.holes(), entry, consumers, light, overlay);
-        this.draw(buffers.get(1), holed.faces().spotsOf(1), TexturedRenderLayers.getEntityTranslucentCull(), holed.holes(), entry, consumers, light, overlay);
+        this.draw(buffers.get(1), holed.faces().spotsOf(1), Sheets.translucentCullBlockSheet(), holed.holes(), entry, consumers, light, overlay);
     }
 
     /** @return how many faces the blocks have */
@@ -155,14 +156,14 @@ public class BakedBlockGrid
         return ((this.blockMesh == null ? 0 : this.blockMesh.vertexCount()) + (this.fluidMesh == null ? 0 : this.fluidMesh.vertexCount())) / 4;
     }
 
-    private void draw(BakedBuffer blocks, BakedBuffer fluids, MatrixStack.Entry entry, CustomVertexConsumerProvider consumers, int light, int overlay)
+    private void draw(BakedBuffer blocks, BakedBuffer fluids, PoseStack.Pose entry, CustomVertexConsumerProvider consumers, int light, int overlay)
     {
         this.draw(blocks, null, this.blockLayer, null, entry, consumers, light, overlay);
-        this.draw(fluids, null, TexturedRenderLayers.getEntityTranslucentCull(), null, entry, consumers, light, overlay);
+        this.draw(fluids, null, Sheets.translucentCullBlockSheet(), null, entry, consumers, light, overlay);
     }
 
     /** @param spots where each vertex is on the picture of {@code holes}, or {@code null} for no holes */
-    private void draw(BakedBuffer faces, int[] spots, RenderLayer layer, Holes holes, MatrixStack.Entry entry, CustomVertexConsumerProvider consumers, int light, int overlay)
+    private void draw(BakedBuffer faces, int[] spots, RenderType layer, Holes holes, PoseStack.Pose entry, CustomVertexConsumerProvider consumers, int light, int overlay)
     {
         if (faces == null || faces.data() == null || faces.vertexCount() == 0)
         {
@@ -176,7 +177,7 @@ public class BakedBlockGrid
             HoleBatch.hold(CustomVertexConsumerProvider.lastLayer(), holes);
         }
 
-        replay(out, faces, entry.getPositionMatrix(), entry.getNormalMatrix(), light & 0xFFFF, (light >>> 16) & 0xFFFF, overlay, spots);
+        replay(out, faces, entry.pose(), entry.normal(), light & 0xFFFF, (light >>> 16) & 0xFFFF, overlay, spots);
     }
 
     public void reset()
@@ -209,14 +210,14 @@ public class BakedBlockGrid
         this.fluidMesh = null;
         this.faces = null;
         this.rounded = null;
-        this.blockLayer = RenderLayers.getEntityBlockLayer(state, false);
+        this.blockLayer = ItemBlockRenderTypes.getRenderType(state, false);
 
-        BlockRenderManager manager = MinecraftClient.getInstance().getBlockRenderManager();
+        BlockRenderDispatcher manager = Minecraft.getInstance().getBlockRenderer();
         GridRenderView view = new GridRenderView(state, biomeId, layout);
         boolean cull = layout.hasTouchingNeighbors();
-        boolean skipInterior = cull && !layout.hollow && state.isOpaqueFullCube(view, BlockPos.ORIGIN);
+        boolean skipInterior = cull && !layout.hollow && state.isSolidRender(view, BlockPos.ZERO);
 
-        if (state.getRenderType() == BlockRenderType.MODEL)
+        if (state.getRenderShape() == RenderShape.MODEL)
         {
             this.blockMesh = bakeBlocks(manager, view, state, layout, cull, skipInterior);
         }
@@ -230,7 +231,7 @@ public class BakedBlockGrid
     }
 
     private static BakedBuffer bakeBlocks(
-        BlockRenderManager manager,
+        BlockRenderDispatcher manager,
         GridRenderView view,
         BlockState state,
         BlockGridLayout layout,
@@ -238,13 +239,13 @@ public class BakedBlockGrid
         boolean skipInterior
     )
     {
-        BakedModel model = manager.getModel(state);
-        BufferBuilder builder = Tessellator.getInstance().getBuffer();
+        BakedModel model = manager.getBlockModel(state);
+        BufferBuilder builder = Tesselator.getInstance().getBuilder();
 
-        builder.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR_TEXTURE_LIGHT_NORMAL);
-        MatrixStack stack = new MatrixStack();
-        Random random = Random.create();
-        BlockPos.Mutable pos = new BlockPos.Mutable();
+        builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
+        PoseStack stack = new PoseStack();
+        RandomSource random = RandomSource.create();
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
         for (int y = 0; y < layout.repeatY; y++)
         {
@@ -264,13 +265,13 @@ public class BakedBlockGrid
 
                     pos.set(x, y, z);
 
-                    long seed = layout.random ? state.getRenderingSeed(pos) : 42L;
+                    long seed = layout.random ? state.getSeed(pos) : 42L;
 
                     random.setSeed(seed);
-                    stack.push();
+                    stack.pushPose();
                     stack.translate(layout.cellOffset(x), layout.cellOffset(y), layout.cellOffset(z));
-                    manager.getModelRenderer().render(view, model, state, cull ? pos : BlockPos.ORIGIN, stack, builder, cull, random, seed, OverlayTexture.DEFAULT_UV);
-                    stack.pop();
+                    manager.getModelRenderer().tesselateBlock(view, model, state, cull ? pos : BlockPos.ZERO, stack, builder, cull, random, seed, OverlayTexture.NO_OVERLAY);
+                    stack.popPose();
                 }
             }
         }
@@ -279,7 +280,7 @@ public class BakedBlockGrid
     }
 
     private static BakedBuffer bakeFluids(
-        BlockRenderManager manager,
+        BlockRenderDispatcher manager,
         GridRenderView view,
         BlockState state,
         FluidState fluid,
@@ -287,11 +288,11 @@ public class BakedBlockGrid
         boolean cull
     )
     {
-        BufferBuilder builder = Tessellator.getInstance().getBuffer();
+        BufferBuilder builder = Tesselator.getInstance().getBuilder();
 
-        builder.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR_TEXTURE_LIGHT_NORMAL);
+        builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
         TransformingVertexConsumer consumer = new TransformingVertexConsumer(new Matrix4f(), new Matrix3f());
-        BlockPos.Mutable pos = new BlockPos.Mutable();
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
         for (int y = 0; y < layout.repeatY; y++)
         {
@@ -308,12 +309,12 @@ public class BakedBlockGrid
                     {
                         pos.set(x, y, z);
                         consumer.target(builder, x & ~15, y & ~15, z & ~15);
-                        manager.renderFluid(pos, view, consumer, state, fluid);
+                        manager.renderLiquid(pos, view, consumer, state, fluid);
                     }
                     else
                     {
                         consumer.target(builder, layout.cellOffset(x), layout.cellOffset(y), layout.cellOffset(z));
-                        manager.renderFluid(BlockPos.ORIGIN, view, consumer, state, fluid);
+                        manager.renderLiquid(BlockPos.ZERO, view, consumer, state, fluid);
                     }
                 }
             }
@@ -357,25 +358,25 @@ public class BakedBlockGrid
 
             out.vertex(position.x, position.y, position.z)
                 .color(r, g, b, a)
-                .texture(u, v)
-                .overlay(spots == null ? overlay : spots[i])
-                .light(blockLight, skyLight)
-                .normal(normal.x, normal.y, normal.z).next();
+                .uv(u, v)
+                .overlayCoords(spots == null ? overlay : spots[i])
+                .uv2(blockLight, skyLight)
+                .normal(normal.x, normal.y, normal.z).endVertex();
         }
     }
 
     private static BakedBuffer endAndNormalize(BufferBuilder builder)
     {
-        BuiltBuffer built = builder.endNullable();
+        RenderedBuffer built = builder.endOrDiscardIfEmpty();
 
         if (built == null)
         {
             return null;
         }
 
-        BufferBuilder.DrawParameters params = built.getParameters();
+        BufferBuilder.DrawState params = built.drawState();
         int count = params.vertexCount();
-        ByteBuffer copy = StructureBaker.normalize(built.getVertexBuffer(), params.format(), count);
+        ByteBuffer copy = StructureBaker.normalize(built.vertexBuffer(), params.format(), count);
 
         built.release();
 
@@ -383,16 +384,16 @@ public class BakedBlockGrid
     }
 
     /**
-     * O(1) virtual {@link BlockRenderView} backed directly by {@link BlockGridLayout}
+     * O(1) virtual {@link BlockAndTintGetter} backed directly by {@link BlockGridLayout}
      * so vanilla face culling and AO resolve touching neighbors without allocating a map.
      */
-    private static final class GridRenderView implements BlockRenderView
+    private static final class GridRenderView implements BlockAndTintGetter
     {
         private final BlockState state;
         private final Biome biome;
         private final BlockGridLayout layout;
         private final boolean touching;
-        private final LightingProvider lighting;
+        private final LevelLightEngine lighting;
 
         private GridRenderView(BlockState state, String biomeId, BlockGridLayout layout)
         {
@@ -400,17 +401,17 @@ public class BakedBlockGrid
             this.biome = StructureRenderWorld.resolveBiome(biomeId);
             this.layout = layout;
             this.touching = layout.hasTouchingNeighbors();
-            this.lighting = new LightingProvider(new ChunkProvider()
+            this.lighting = new LevelLightEngine(new LightChunkGetter()
             {
                 @Nullable
                 @Override
-                public LightSourceView getChunk(int chunkX, int chunkZ)
+                public LightChunk getChunkForLighting(int chunkX, int chunkZ)
                 {
                     return null;
                 }
 
                 @Override
-                public BlockView getWorld()
+                public BlockGetter getLevel()
                 {
                     return GridRenderView.this;
                 }
@@ -418,25 +419,25 @@ public class BakedBlockGrid
         }
 
         @Override
-        public float getBrightness(Direction direction, boolean shaded)
+        public float getShade(Direction direction, boolean shaded)
         {
             return StructureLighting.getBrightness(direction, shaded);
         }
 
         @Override
-        public LightingProvider getLightingProvider()
+        public LevelLightEngine getLightEngine()
         {
             return this.lighting;
         }
 
         @Override
-        public int getColor(BlockPos pos, ColorResolver colorResolver)
+        public int getBlockTint(BlockPos pos, ColorResolver colorResolver)
         {
             return this.biome == null ? -1 : colorResolver.getColor(this.biome, pos.getX(), pos.getZ());
         }
 
         @Override
-        public int getLightLevel(LightType type, BlockPos pos)
+        public int getBrightness(LightLayer type, BlockPos pos)
         {
             return 15;
         }
@@ -453,10 +454,10 @@ public class BakedBlockGrid
         {
             if (!this.touching)
             {
-                return BlockPos.ORIGIN.equals(pos) ? this.state : Blocks.AIR.getDefaultState();
+                return BlockPos.ZERO.equals(pos) ? this.state : Blocks.AIR.defaultBlockState();
             }
 
-            return this.layout.isOccupied(pos.getX(), pos.getY(), pos.getZ()) ? this.state : Blocks.AIR.getDefaultState();
+            return this.layout.isOccupied(pos.getX(), pos.getY(), pos.getZ()) ? this.state : Blocks.AIR.defaultBlockState();
         }
 
         @Override
@@ -464,7 +465,7 @@ public class BakedBlockGrid
         {
             BlockState s = this.getBlockState(pos);
 
-            return s.isAir() ? Fluids.EMPTY.getDefaultState() : s.getFluidState();
+            return s.isAir() ? Fluids.EMPTY.defaultFluidState() : s.getFluidState();
         }
 
         @Override
@@ -474,7 +475,7 @@ public class BakedBlockGrid
         }
 
         @Override
-        public int getBottomY()
+        public int getMinBuildHeight()
         {
             return 0;
         }

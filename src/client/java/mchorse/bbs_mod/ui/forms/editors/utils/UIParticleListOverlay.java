@@ -26,8 +26,8 @@ import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.RegistryNamespaceCatalog;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.registry.Registries;
-import net.minecraft.util.Identifier;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -59,7 +59,7 @@ public final class UIParticleListOverlay extends UIOverlayPanel
 
     private final List<String> allIds = new ArrayList<>();
     private final Map<String, Integer> namespaceCounts;
-    private final Consumer<Identifier> callback;
+    private final Consumer<ResourceLocation> callback;
     private final Consumer<String> argumentsCallback;
     /** Whether a type is in the list this picks for; {@code null} when it picks one type. */
     private final Predicate<String> chosen;
@@ -99,17 +99,17 @@ public final class UIParticleListOverlay extends UIOverlayPanel
         return new UIParticleListOverlay(null, null, null, chosen, toggle);
     }
 
-    public UIParticleListOverlay(ParticleSettings selected, Consumer<Identifier> callback)
+    public UIParticleListOverlay(ParticleSettings selected, Consumer<ResourceLocation> callback)
     {
         this(selected, callback, null);
     }
 
-    public UIParticleListOverlay(ParticleSettings selected, Consumer<Identifier> callback, Consumer<String> argumentsCallback)
+    public UIParticleListOverlay(ParticleSettings selected, Consumer<ResourceLocation> callback, Consumer<String> argumentsCallback)
     {
         this(selected, callback, argumentsCallback, null, null);
     }
 
-    private UIParticleListOverlay(ParticleSettings selected, Consumer<Identifier> callback, Consumer<String> argumentsCallback, Predicate<String> chosen, Consumer<String> toggle)
+    private UIParticleListOverlay(ParticleSettings selected, Consumer<ResourceLocation> callback, Consumer<String> argumentsCallback, Predicate<String> chosen, Consumer<String> toggle)
     {
         super(UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_EDITOR_TITLE);
 
@@ -120,7 +120,7 @@ public final class UIParticleListOverlay extends UIOverlayPanel
         this.chosen = chosen;
         this.toggle = toggle;
 
-        for (Identifier id : Registries.PARTICLE_TYPE.getIds())
+        for (ResourceLocation id : BuiltInRegistries.PARTICLE_TYPE.keySet())
         {
             this.allIds.add(id.toString());
         }
@@ -378,7 +378,7 @@ public final class UIParticleListOverlay extends UIOverlayPanel
         this.selectedId = id;
         this.lastClick = twice ? 0L : now;
 
-        Identifier rid = Identifier.tryParse(id);
+        ResourceLocation rid = ResourceLocation.tryParse(id);
 
         if (rid != null && this.callback != null)
         {
@@ -422,7 +422,7 @@ public final class UIParticleListOverlay extends UIOverlayPanel
 
     private void insertArgumentExample()
     {
-        Identifier rid = Identifier.tryParse(this.selectedId);
+        ResourceLocation rid = ResourceLocation.tryParse(this.selectedId);
         String example = VanillaParticleEffects.argumentExample(rid);
 
         if (!example.isEmpty())
@@ -460,7 +460,7 @@ public final class UIParticleListOverlay extends UIOverlayPanel
             this.selectedTitleLabel.label = IKey.constant(path);
             this.selectedIdLabel.label = IKey.constant(this.selectedId);
 
-            Identifier rid = Identifier.tryParse(this.selectedId);
+            ResourceLocation rid = ResourceLocation.tryParse(this.selectedId);
             String example = VanillaParticleEffects.argumentExample(rid);
 
             this.exampleButton.setVisible(!example.isEmpty());
@@ -473,7 +473,7 @@ public final class UIParticleListOverlay extends UIOverlayPanel
 
     private void refreshSelectedPreview()
     {
-        Identifier rid = Identifier.tryParse(this.selectedId);
+        ResourceLocation rid = ResourceLocation.tryParse(this.selectedId);
 
         this.preview.setParticle(rid, this.currentArguments);
 

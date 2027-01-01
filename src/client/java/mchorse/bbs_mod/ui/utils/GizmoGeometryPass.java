@@ -7,20 +7,20 @@ import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformGesture;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferBuilder.BuiltBuffer;
-import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.GameRenderer;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferBuilder.RenderedBuffer;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
 
@@ -34,7 +34,7 @@ final class GizmoGeometryPass
     {}
 
     static void drawOccludedGizmo(
-        MatrixStack stack,
+        PoseStack stack,
         GizmoHandleLayout.Layout layout,
         TransformGesture currentGesture,
         DragStrategy ringDragGesture,
@@ -74,7 +74,7 @@ final class GizmoGeometryPass
     }
 
     static void drawAxes(
-        MatrixStack stack,
+        PoseStack stack,
         GizmoHandleLayout.Layout layout,
         TransformGesture currentGesture,
         GizmoRings rings
@@ -114,8 +114,8 @@ final class GizmoGeometryPass
 
         if (layout.showsBoxes())
         {
-            builder = Tessellator.getInstance().getBuffer();
-            builder.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+            builder = Tesselator.getInstance().getBuilder();
+            builder.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
             building = true;
 
             final BufferBuilder b = builder;
@@ -142,8 +142,8 @@ final class GizmoGeometryPass
 
             if (!building)
             {
-                builder = Tessellator.getInstance().getBuffer();
-                builder.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+                builder = Tesselator.getInstance().getBuilder();
+                builder.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
                 building = true;
             }
 
@@ -152,13 +152,13 @@ final class GizmoGeometryPass
 
         if (building && builder != null)
         {
-            BuiltBuffer built = builder.endNullable();
+            RenderedBuffer built = builder.endOrDiscardIfEmpty();
 
             if (built != null)
             {
                 RenderSystem.setShaderColor(1F, 1F, 1F, BBSSettings.gizmoOpacity.get());
-                RenderSystem.setShader(GameRenderer::getPositionColorProgram);
-                BufferRenderer.drawWithGlobalProgram(built);
+                RenderSystem.setShader(GameRenderer::getPositionColorShader);
+                BufferUploader.drawWithShader(built);
             }
         }
 
@@ -168,7 +168,7 @@ final class GizmoGeometryPass
         }
     }
 
-    static void drawStencilHandles(MatrixStack stack, GizmoHandleLayout.Layout layout, GizmoRings rings)
+    static void drawStencilHandles(PoseStack stack, GizmoHandleLayout.Layout layout, GizmoRings rings)
     {
         RenderSystem.disableDepthTest();
 
@@ -195,9 +195,9 @@ final class GizmoGeometryPass
 
         if (layout.showsBoxes())
         {
-            BufferBuilder builder = Tessellator.getInstance().getBuffer();
+            BufferBuilder builder = Tesselator.getInstance().getBuilder();
 
-            builder.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+            builder.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
             GizmoHandleLayout.collectHandles(layout, new GizmoHandleLayout.HandleSink()
             {
@@ -214,26 +214,26 @@ final class GizmoGeometryPass
                 }
             });
 
-            BuiltBuffer built = builder.endNullable();
+            RenderedBuffer built = builder.endOrDiscardIfEmpty();
 
             if (built != null)
             {
-                RenderSystem.setShader(GameRenderer::getPositionColorProgram);
-                BufferRenderer.drawWithGlobalProgram(built);
+                RenderSystem.setShader(GameRenderer::getPositionColorShader);
+                BufferUploader.drawWithShader(built);
             }
         }
 
         /* All of the inside of the circle grabs, and over the bars that end there */
         if (layout.centre != null)
         {
-            rings.drawSphere(stack.peek().getPositionMatrix(), RenderSystem.getProjectionMatrix(), layout.centre.index / 255F, 0F, 0F, 1F, layout.centreRadius / (GizmoRings.SPHERE_RADIUS * layout.scale));
+            rings.drawSphere(stack.last().pose(), RenderSystem.getProjectionMatrix(), layout.centre.index / 255F, 0F, 0F, 1F, layout.centreRadius / (GizmoRings.SPHERE_RADIUS * layout.scale));
         }
 
         RenderSystem.enableDepthTest();
     }
 
     static void drawInfiniteLine(
-        MatrixStack stack,
+        PoseStack stack,
         int debugIndex,
         TransformGesture currentGesture,
         boolean hasLastCameraView,
@@ -249,12 +249,12 @@ final class GizmoGeometryPass
         float thicknessMul = BBSSettings.gizmoGuideThickness == null ? 2F : BBSSettings.gizmoGuideThickness.get();
         float alpha = BBSSettings.gizmoGuideOpacity == null ? 0.35F : BBSSettings.gizmoGuideOpacity.get();
 
-        stack.push();
+        stack.pushPose();
         orientGuide(stack, currentGesture, hasLastCameraView, lastCameraView);
 
-        BufferBuilder builder = Tessellator.getInstance().getBuffer();
+        BufferBuilder builder = Tesselator.getInstance().getBuilder();
 
-        builder.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+        builder.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
         float size = 50F * lengthMul;
         float t = 0.0025F * thicknessMul;
 
@@ -273,23 +273,23 @@ final class GizmoGeometryPass
             Draw.fillBox(builder, stack, -t, -t, -size, t, t, size, Colors.setA(Colors.BLUE, alpha));
         }
 
-        BuiltBuffer built = builder.endNullable();
+        RenderedBuffer built = builder.endOrDiscardIfEmpty();
 
         if (built != null)
         {
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
-            RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+            RenderSystem.setShader(GameRenderer::getPositionColorShader);
             RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
             RenderSystem.depthFunc(GL11.GL_ALWAYS);
-            BufferRenderer.drawWithGlobalProgram(built);
+            BufferUploader.drawWithShader(built);
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
         }
 
-        stack.pop();
+        stack.popPose();
     }
 
-    private static void orientGuide(MatrixStack stack, TransformGesture gesture, boolean hasLastCameraView, Matrix4f lastCameraView)
+    private static void orientGuide(PoseStack stack, TransformGesture gesture, boolean hasLastCameraView, Matrix4f lastCameraView)
     {
         GizmoDrag drag = gesture == null ? null : gesture.drag();
 
@@ -298,7 +298,7 @@ final class GizmoGeometryPass
             return;
         }
 
-        Matrix4f matrix = stack.peek().getPositionMatrix();
+        Matrix4f matrix = stack.last().pose();
         Vector3f translation = matrix.getTranslation(new Vector3f());
         Matrix3f basis = lastCameraView.get3x3(new Matrix3f()).mul(drag.frameBasis(gesture.space()));
 

@@ -5,8 +5,8 @@ import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.RotationAxis;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 
 import java.util.Map;
 
@@ -42,14 +42,14 @@ public class LetterboxPass
         }
 
         boolean transformed = rotation != 0F || zoom != 1F || offsetX != 0F || offsetY != 0F;
-        MatrixStack stack = batcher.getContext().getMatrices();
+        PoseStack stack = batcher.getContext().pose();
 
         if (transformed)
         {
-            stack.push();
+            stack.pushPose();
             stack.translate(offsetX * screenW, offsetY * screenH, 0F);
             stack.translate(screenW / 2F, screenH / 2F, 0F);
-            stack.multiply(RotationAxis.POSITIVE_Z.rotation(MathUtils.toRad(rotation)));
+            stack.mulPose(Axis.ZP.rotation(MathUtils.toRad(rotation)));
             stack.scale(zoom <= 0F ? 1F : zoom, zoom <= 0F ? 1F : zoom, 1F);
             stack.translate(-screenW / 2F, -screenH / 2F, 0F);
         }
@@ -70,7 +70,7 @@ public class LetterboxPass
 
         if (transformed)
         {
-            stack.pop();
+            stack.popPose();
         }
     }
 }

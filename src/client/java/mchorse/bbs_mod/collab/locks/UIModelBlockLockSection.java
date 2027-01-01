@@ -69,7 +69,7 @@ public class UIModelBlockLockSection extends UIElement
     {
         ModelBlockEntity entity = this.block.get();
 
-        return entity == null ? null : AssetLockManager.modelBlockId(entity.getWorld(), entity.getPos());
+        return entity == null ? null : AssetLockManager.modelBlockId(entity.getLevel(), entity.getBlockPos());
     }
 
     private void toggleLock(boolean value)

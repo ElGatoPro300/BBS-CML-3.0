@@ -2,10 +2,8 @@ package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.client.rendering.holes.HoleSources;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.gl.ShaderStage;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.resource.ResourceFactory;
+import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.server.packs.resources.ResourceProvider;
 
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -16,15 +14,18 @@ import org.spongepowered.asm.mixin.injection.At;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
+import com.mojang.blaze3d.shaders.Program;
+import com.mojang.blaze3d.vertex.VertexFormat;
+
 import org.slf4j.LoggerFactory;
 
 /** Loads the programs that draw forms with the holes of a dissolve in them. Every constructor is asked, as NeoForge has another one that does the work. */
-@Mixin(ShaderProgram.class)
+@Mixin(ShaderInstance.class)
 public class ShaderProgramHolesMixin
 {
     @Shadow
     @Final
-    private VertexFormat format;
+    private VertexFormat vertexFormat;
 
     /** The vertices of this program did not take the holes, so its pixels cannot have them. */
     @Unique
@@ -34,13 +35,13 @@ public class ShaderProgramHolesMixin
         method = "<init>*",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/gl/ShaderProgram;loadShader(Lnet/minecraft/resource/ResourceFactory;Lnet/minecraft/client/gl/ShaderStage$Type;Ljava/lang/String;)Lnet/minecraft/client/gl/ShaderStage;"
+            target = "Lnet/minecraft/client/renderer/ShaderInstance;getOrCreate(Lnet/minecraft/server/packs/resources/ResourceProvider;Lcom/mojang/blaze3d/shaders/Program$Type;Ljava/lang/String;)Lcom/mojang/blaze3d/shaders/Program;"
         ),
         require = 0
     )
-    private ShaderStage bbs$loadWithHoles(ResourceFactory factory, ShaderStage.Type type, String name, Operation<ShaderStage> original)
+    private Program bbs$loadWithHoles(ResourceProvider factory, Program.Type type, String name, Operation<Program> original)
     {
-        String slot = this.bbs$whole ? null : HoleSources.slotOf(this.format, name);
+        String slot = this.bbs$whole ? null : HoleSources.slotOf(this.vertexFormat, name);
 
         if (slot == null)
         {

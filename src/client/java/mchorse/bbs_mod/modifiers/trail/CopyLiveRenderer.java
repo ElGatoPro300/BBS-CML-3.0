@@ -18,11 +18,12 @@ import mchorse.bbs_mod.modifiers.step.StepLiveHold;
 import mchorse.bbs_mod.utils.interps.Lerps;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.world.entity.LivingEntity;
 
 import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -52,7 +53,7 @@ public final class CopyLiveRenderer
      *
      * @param base context of the original draw (copied for each copy)
      */
-    public static void renderCopies(Form form, FormRenderingContext base, LivingEntity living, MatrixStack stack, float partial, StepLiveHold.Plan hold)
+    public static void renderCopies(Form form, FormRenderingContext base, LivingEntity living, PoseStack stack, float partial, StepLiveHold.Plan hold)
     {
         FormRenderer<?> renderer = FormUtilsClient.getRenderer(form);
 
@@ -61,7 +62,7 @@ public final class CopyLiveRenderer
             return;
         }
 
-        float clock = living.age + partial;
+        float clock = living.tickCount + partial;
         List<CopySource> sources = CopySource.of(form, null, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
 
         forget(form, sources);
@@ -108,7 +109,7 @@ public final class CopyLiveRenderer
 
     /** @return how far back the poses of the actor are needed for them, in ticks */
     private static double renderCopies(
-        Form form, CopySource source, List<CopySource> sources, FormRenderingContext base, LivingEntity living, MatrixStack stack, float partial, StepLiveHold.Plan hold
+        Form form, CopySource source, List<CopySource> sources, FormRenderingContext base, LivingEntity living, PoseStack stack, float partial, StepLiveHold.Plan hold
     )
     {
         FormRenderer<?> renderer = FormUtilsClient.getRenderer(source.form());
@@ -121,10 +122,10 @@ public final class CopyLiveRenderer
         TrailLiveState state = renderer.trailLive;
         List<Modifier> ordered = source.ordered();
         List<CopyGenerator> trails = source.generators();
-        float clock = living.age + partial;
+        float clock = living.tickCount + partial;
 
         /* The position the original is drawn at is the interpolation up to tick age - 1 + partial. */
-        float now = living.age - 1F + partial;
+        float now = living.tickCount - 1F + partial;
         CopyGenerator generator = source.generator();
         CopyTravels axes = new CopyTravels((t, distance) -> distance ? state.pathAxis() : constantDensity(t), trails, null);
         CopyEnvironment environment = new CopyEnvironment(axes, CopyAdapters.formSize(source.form()), null).with(source.form(), CopyAdapters.BONES);
@@ -140,15 +141,15 @@ public final class CopyLiveRenderer
         }
         Transform offset = form.transform.get();
 
-        state.record(living.age, living.getX(), living.getY(), living.getZ(), living.bodyYaw, (int) Math.ceil(window));
+        state.record(living.tickCount, living.getX(), living.getY(), living.getZ(), living.yBodyRot, (int) Math.ceil(window));
 
         if (base.entity != null)
         {
-            state.recordHeld(living.age, base.entity);
+            state.recordHeld(living.tickCount, base.entity);
         }
 
         state.recordPath(
-            living.age, living.getX() + offset.translate.x, living.getY() + offset.translate.y,
+            living.tickCount, living.getX() + offset.translate.x, living.getY() + offset.translate.y,
             living.getZ() + offset.translate.z, generator.cutDistance()
         );
 
@@ -177,10 +178,10 @@ public final class CopyLiveRenderer
         float shift = hold == null ? 0F : hold.positionShift(now, null);
         /* The baked pose of a copy is read at the real clock minus its delay plus this: the stepped time of the pose minus the real now */
         float poseShift = hold == null ? 0F : hold.poseShift(now, null) + (lead - now);
-        double curX = Lerps.lerp(living.prevX, living.getX(), partial);
-        double curY = Lerps.lerp(living.prevY, living.getY(), partial);
-        double curZ = Lerps.lerp(living.prevZ, living.getZ(), partial);
-        double curYaw = Lerps.lerp(living.prevBodyYaw, living.bodyYaw, partial);
+        double curX = Lerps.lerp(living.xo, living.getX(), partial);
+        double curY = Lerps.lerp(living.yo, living.getY(), partial);
+        double curZ = Lerps.lerp(living.zo, living.getZ(), partial);
+        double curYaw = Lerps.lerp(living.yBodyRotO, living.yBodyRot, partial);
 
         /* With a Step Interpolation the body is drawn at its held position and angle: the copies that travel with the form go there.
          * The other copies stay at the absolute positions of the past (the stack is at the real position of the entity). */
@@ -240,7 +241,7 @@ public final class CopyLiveRenderer
         List<CopySource> sources,
         CopyInstance instance,
         CopyReach reach,
-        MatrixStack stack,
+        PoseStack stack,
         float clock,
         double dx,
         double dy,
@@ -290,7 +291,7 @@ public final class CopyLiveRenderer
         TrailLiveState.Held held = live ? null : heldHistory.sample(Math.floor(at), TrailLiveState.HELD_BLEND);
         HeldScope scope = HeldScope.open(base.entity, held);
 
-        stack.push();
+        stack.pushPose();
         stack.translate(dx, dy, dz);
 
         if (source.isRoot())
@@ -298,9 +299,9 @@ public final class CopyLiveRenderer
             stack.translate(state.translateX(), state.translateY(), state.translateZ());
         }
 
-        stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((float) -yaw));
+        stack.mulPose(Axis.YP.rotationDegrees((float) -yaw));
 
-        Matrix4f actor = new Matrix4f(stack.peek().getPositionMatrix());
+        Matrix4f actor = new Matrix4f(stack.last().pose());
 
         CopyRenderer.place(stack, source, state);
 
@@ -322,7 +323,7 @@ public final class CopyLiveRenderer
             MotionBakes.end(form);
             ItemTimeShift.end(itemShift);
             ItemTimeShift.endFrozen(itemFreeze);
-            stack.pop();
+            stack.popPose();
             scope.close();
             limbs.restore();
             frames.restore();

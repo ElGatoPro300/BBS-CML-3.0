@@ -23,20 +23,21 @@ import mchorse.bbs_mod.modifiers.rope.RopeSettings;
 import mchorse.bbs_mod.modifiers.rope.RopeTable;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.model.json.ModelTransformationMode;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Arm;
-import net.minecraft.util.math.RotationAxis;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -206,13 +207,13 @@ final class RopeAnchors
     /** The place of the held item of a model that declares one, as the item is placed on it; {@code null} for the other forms. */
     private static Vector3f hand(Bones bones, IEntity entity, RopeHand hand, boolean fromBase)
     {
-        MatrixStack stack = entity == null ? null : itemSlot(bones, entity, hand, fromBase);
+        PoseStack stack = entity == null ? null : itemSlot(bones, entity, hand, fromBase);
 
-        return stack == null ? null : stack.peek().getPositionMatrix().getTranslation(new Vector3f());
+        return stack == null ? null : stack.last().pose().getTranslation(new Vector3f());
     }
 
     /** The stack a model places the item of a hand with, {@code null} for a form that has no such place. */
-    private static MatrixStack itemSlot(Bones bones, IEntity entity, RopeHand hand, boolean fromBase)
+    private static PoseStack itemSlot(Bones bones, IEntity entity, RopeHand hand, boolean fromBase)
     {
         if (!(bones.form instanceof ModelForm) || !(FormUtilsClient.getRenderer(bones.form) instanceof ModelFormRenderer renderer))
         {
@@ -236,11 +237,11 @@ final class RopeAnchors
         }
 
         /* The same steps the held item is placed with */
-        MatrixStack stack = new MatrixStack();
+        PoseStack stack = new PoseStack();
 
         MatrixStackUtils.multiply(stack, matrix);
-        stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90F));
-        stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180F));
+        stack.mulPose(Axis.XP.rotationDegrees(90F));
+        stack.mulPose(Axis.YP.rotationDegrees(180F));
         stack.translate(0F, 0.125F, 0F);
         MatrixStackUtils.applyTransform(stack, slots.get(0).transform);
 
@@ -266,7 +267,7 @@ final class RopeAnchors
         }
 
         boolean left = entity.getPlayerAnimationState().has(PlayerAnimationState.LEFT_HANDED) != (hand == RopeHand.OFF);
-        MatrixStack stack = bones.form instanceof MobForm ? mobArm(bones, left) : itemSlot(bones, entity, hand, true);
+        PoseStack stack = bones.form instanceof MobForm ? mobArm(bones, left) : itemSlot(bones, entity, hand, true);
 
         if (stack == null)
         {
@@ -274,17 +275,17 @@ final class RopeAnchors
         }
 
         /* And the ones the game draws the item with, those of the resource packs included */
-        ModelTransformationMode mode = left ? ModelTransformationMode.THIRD_PERSON_LEFT_HAND : ModelTransformationMode.THIRD_PERSON_RIGHT_HAND;
+        ItemDisplayContext mode = left ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
 
-        MinecraftClient.getInstance().getItemRenderer().getModel(rod, MinecraftClient.getInstance().world, null, 0)
-            .getTransformation().getTransformation(mode).apply(left, stack);
+        Minecraft.getInstance().getItemRenderer().getModel(rod, Minecraft.getInstance().level, null, 0)
+            .getTransforms().getTransform(mode).apply(left, stack);
         stack.translate(-0.5F, -0.5F, -0.5F);
 
-        return stack.peek().getPositionMatrix().transformPosition(new Vector3f(ROD_TIP, ROD_TIP, ROD_TIP_DEPTH));
+        return stack.last().pose().transformPosition(new Vector3f(ROD_TIP, ROD_TIP, ROD_TIP_DEPTH));
     }
 
     /** The stack the game places the item of an arm of a mob with, {@code null} for a mob without those arms. */
-    private static MatrixStack mobArm(Bones bones, boolean left)
+    private static PoseStack mobArm(Bones bones, boolean left)
     {
         Matrix4f arm = bones.fromBase(left ? "left_arm" : "right_arm");
 
@@ -293,11 +294,11 @@ final class RopeAnchors
             return null;
         }
 
-        MatrixStack stack = new MatrixStack();
+        PoseStack stack = new PoseStack();
 
         MatrixStackUtils.multiply(stack, arm);
-        stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-90F));
-        stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180F));
+        stack.mulPose(Axis.XP.rotationDegrees(-90F));
+        stack.mulPose(Axis.YP.rotationDegrees(180F));
         stack.translate((left ? -1F : 1F) / 16F, 0.125F, -0.625F);
 
         return stack;
@@ -322,14 +323,14 @@ final class RopeAnchors
                 {
                     if (rod)
                     {
-                        return rodTip(hand == RopeHand.OFF, mob.getEyeHeight(mob.getPose()), mob.isInSneakingPose());
+                        return rodTip(hand == RopeHand.OFF, mob.getEyeHeight(mob.getPose()), mob.isCrouching());
                     }
 
-                    Vec3d offset = mob.getLeashPos(1F).subtract(mob.getLerpedPos(1F));
+                    Vec3 offset = mob.getRopeHoldPosition(1F).subtract(mob.getPosition(1F));
                     Vector3f point = new Vector3f((float) offset.x, (float) offset.y, (float) offset.z);
 
                     /* Only a player has a side to hold with */
-                    if (hand == RopeHand.OFF && mob instanceof PlayerEntity)
+                    if (hand == RopeHand.OFF && mob instanceof Player)
                     {
                         point.x = -point.x;
                     }
@@ -345,7 +346,7 @@ final class RopeAnchors
         }
 
         boolean left = entity.getPlayerAnimationState().has(PlayerAnimationState.LEFT_HANDED);
-        float side = (left != (hand == RopeHand.OFF) ? Arm.LEFT : Arm.RIGHT) == Arm.RIGHT ? -PLAYER_SIDE : PLAYER_SIDE;
+        float side = (left != (hand == RopeHand.OFF) ? HumanoidArm.LEFT : HumanoidArm.RIGHT) == HumanoidArm.RIGHT ? -PLAYER_SIDE : PLAYER_SIDE;
         boolean sneaking = entity.isSneaking();
 
         if (rod)
@@ -381,7 +382,7 @@ final class RopeAnchors
 
             try (MobAnimationRenderScope posture = new MobAnimationRenderScope(mob, mobForm, transition))
             {
-                point.y = mob.getHeight() * HOOKED_HEIGHT;
+                point.y = mob.getBbHeight() * HOOKED_HEIGHT;
             }
         }
         else if (form instanceof ModelForm)
@@ -404,11 +405,11 @@ final class RopeAnchors
 
         FormRenderer<?> renderer = FormUtilsClient.getRenderer(form);
 
-        if (form instanceof MobForm mobForm && renderer instanceof MobFormRenderer mobRenderer && mobRenderer.getRenderEntity() instanceof LivingEntity mob && !(mob instanceof PlayerEntity))
+        if (form instanceof MobForm mobForm && renderer instanceof MobFormRenderer mobRenderer && mobRenderer.getRenderEntity() instanceof LivingEntity mob && !(mob instanceof Player))
         {
             try (MobAnimationRenderScope posture = new MobAnimationRenderScope(mob, mobForm, transition))
             {
-                Vec3d offset = mob.getLeashOffset(transition);
+                Vec3 offset = mob.getLeashOffset(transition);
 
                 point.set((float) offset.x, (float) offset.y, (float) offset.z);
             }

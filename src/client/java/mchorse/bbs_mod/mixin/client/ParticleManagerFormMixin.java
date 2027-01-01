@@ -9,18 +9,15 @@ import mchorse.bbs_mod.forms.particles.VanillaParticleScope;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.ui.film.views.MatteWorld;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.Particle;
-import net.minecraft.client.particle.ParticleManager;
-import net.minecraft.client.particle.ParticleTextureSheet;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.texture.TextureManager;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.particle.ParticleEffect;
+import net.minecraft.client.particle.ParticleEngine;
+import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.core.particles.ParticleOptions;
 
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -35,21 +32,25 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+
 import java.util.ArrayDeque;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Queue;
 
-@Mixin(ParticleManager.class)
+@Mixin(ParticleEngine.class)
 public abstract class ParticleManagerFormMixin implements VanillaParticleFactory, IsolatedParticleHost
 {
-    @Shadow @Final @Mutable private Map<ParticleTextureSheet, Queue<Particle>> particles;
+    @Shadow @Final @Mutable private Map<ParticleRenderType, Queue<Particle>> particles;
     @Unique private VanillaParticleScope bbs$particleScope;
     @Unique private int bbs$filmDepth;
 
     @Shadow
-    public abstract void renderParticles(MatrixStack matrices, VertexConsumerProvider.Immediate consumers, LightmapTextureManager lightmap, Camera camera, float transition);
+    public abstract void render(PoseStack matrices, MultiBufferSource.BufferSource consumers, LightTexture lightmap, Camera camera, float transition);
 
     @Override
     public VanillaParticleScope bbs$getParticleScope()
@@ -76,15 +77,15 @@ public abstract class ParticleManagerFormMixin implements VanillaParticleFactory
     }
 
     @Override
-    public void bbs$renderIsolated(List<Particle> particles, LightmapTextureManager lightmap, Camera camera, float transition, boolean translucent)
+    public void bbs$renderIsolated(List<Particle> particles, LightTexture lightmap, Camera camera, float transition, boolean translucent)
     {
-        Map<ParticleTextureSheet, Queue<Particle>> saved = this.particles;
-        Map<ParticleTextureSheet, Queue<Particle>> isolated = new IdentityHashMap<>();
+        Map<ParticleRenderType, Queue<Particle>> saved = this.particles;
+        Map<ParticleRenderType, Queue<Particle>> isolated = new IdentityHashMap<>();
         for (Particle particle : particles)
         {
             if (particle.isAlive())
             {
-                isolated.computeIfAbsent(particle.getType(), type -> new ArrayDeque<>()).add(particle);
+                isolated.computeIfAbsent(particle.getRenderType(), type -> new ArrayDeque<>()).add(particle);
             }
         }
         try (RenderPassState state = new RenderPassState(); VanillaParticleScope scope = VanillaParticleScope.isolated(translucent))
@@ -92,7 +93,7 @@ public abstract class ParticleManagerFormMixin implements VanillaParticleFactory
             this.particles = isolated;
             try
             {
-                this.renderParticles(new MatrixStack(), MinecraftClient.getInstance().getBufferBuilders().getEntityVertexConsumers(),
+                this.render(new PoseStack(), Minecraft.getInstance().renderBuffers().bufferSource(),
                     lightmap, camera, transition);
             }
             finally
@@ -102,8 +103,8 @@ public abstract class ParticleManagerFormMixin implements VanillaParticleFactory
         }
     }
 
-    @WrapOperation(method = "renderParticles", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/particle/ParticleTextureSheet;begin(Lnet/minecraft/client/render/BufferBuilder;Lnet/minecraft/client/texture/TextureManager;)V"))
-    private void bbs$isolatedOpacity(ParticleTextureSheet sheet, BufferBuilder builder, TextureManager textures, Operation<Void> original)
+    @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/particle/ParticleRenderType;begin(Lcom/mojang/blaze3d/vertex/BufferBuilder;Lnet/minecraft/client/renderer/texture/TextureManager;)V"))
+    private void bbs$isolatedOpacity(ParticleRenderType sheet, BufferBuilder builder, TextureManager textures, Operation<Void> original)
     {
         original.call(sheet, builder, textures);
         if (VanillaParticleScope.translucent())
@@ -112,7 +113,7 @@ public abstract class ParticleManagerFormMixin implements VanillaParticleFactory
         }
     }
 
-    @Inject(method = "addParticle(Lnet/minecraft/client/particle/Particle;)V", at = @At("HEAD"))
+    @Inject(method = "add(Lnet/minecraft/client/particle/Particle;)V", at = @At("HEAD"))
     private void bbs$markOfFilm(Particle particle, CallbackInfo info)
     {
         if (this.bbs$isInFilm())
@@ -121,8 +122,8 @@ public abstract class ParticleManagerFormMixin implements VanillaParticleFactory
         }
     }
 
-    @Invoker("createParticle")
-    public abstract Particle bbs$createParticle(ParticleEffect effect, double x, double y, double z, double vx, double vy, double vz);
+    @Invoker("makeParticle")
+    public abstract Particle bbs$createParticle(ParticleOptions effect, double x, double y, double z, double vx, double vy, double vz);
 
     @WrapOperation(method = "tickParticle", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/particle/Particle;tick()V"))
     private void bbs$tickOwned(Particle particle, Operation<Void> original)
@@ -150,7 +151,7 @@ public abstract class ParticleManagerFormMixin implements VanillaParticleFactory
         }
     }
 
-    @WrapOperation(method = "renderParticles", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/particle/Particle;buildGeometry(Lnet/minecraft/client/render/VertexConsumer;Lnet/minecraft/client/render/Camera;F)V"))
+    @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/particle/Particle;render(Lcom/mojang/blaze3d/vertex/VertexConsumer;Lnet/minecraft/client/Camera;F)V"))
     private void bbs$renderOwned(Particle particle, VertexConsumer vertices, Camera camera, float transition, Operation<Void> original)
     {
         VanillaParticleEmitter emitter = ((ManagedVanillaParticle) particle).bbs$getEmitter();

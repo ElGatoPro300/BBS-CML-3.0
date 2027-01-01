@@ -7,18 +7,15 @@ import mchorse.bbs_mod.ui.film.views.MatteWorld;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.WorldRenderer;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.RotationAxis;
-import net.minecraft.world.BlockRenderView;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.block.state.BlockState;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -31,19 +28,22 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 
 import org.lwjgl.opengl.GL11;
 
-@Mixin(WorldRenderer.class)
+@Mixin(LevelRenderer.class)
 public class WorldRendererMixin
 {
-    @Inject(method = "render", at = @At("HEAD"))
-    private void bbs$captureDiffuseView(MatrixStack matrices, float tickDelta, long limitTime, boolean renderBlockOutline, Camera camera, GameRenderer gameRenderer, LightmapTextureManager lightmapTextureManager, Matrix4f projectionMatrix, CallbackInfo ci)
+    @Inject(method = "renderLevel", at = @At("HEAD"))
+    private void bbs$captureDiffuseView(PoseStack matrices, float tickDelta, long limitTime, boolean renderBlockOutline, Camera camera, GameRenderer gameRenderer, LightTexture lightmapTextureManager, Matrix4f projectionMatrix, CallbackInfo ci)
     {
         if (!BBSRendering.isIrisShadowPass())
         {
-            BBSRendering.setWorldDiffuseViewMatrix(matrices.peek().getPositionMatrix());
+            BBSRendering.setWorldDiffuseViewMatrix(matrices.last().pose());
 
             if (!SecondarySceneRenderer.get().isRendering())
             {
@@ -52,17 +52,17 @@ public class WorldRendererMixin
         }
     }
 
-    @Inject(method = "render", at = @At("TAIL"))
-    private void bbs$endDynamicLights(MatrixStack matrices, float tickDelta, long limitTime, boolean renderBlockOutline, Camera camera, GameRenderer gameRenderer, LightmapTextureManager lightmapTextureManager, Matrix4f projectionMatrix, CallbackInfo ci)
+    @Inject(method = "renderLevel", at = @At("TAIL"))
+    private void bbs$endDynamicLights(PoseStack matrices, float tickDelta, long limitTime, boolean renderBlockOutline, Camera camera, GameRenderer gameRenderer, LightTexture lightmapTextureManager, Matrix4f projectionMatrix, CallbackInfo ci)
     {
         if (!SecondarySceneRenderer.get().isRendering() && !BBSRendering.isIrisShadowPass())
         {
-            BBSDynamicLights.endFrame(MinecraftClient.getInstance(), tickDelta);
+            BBSDynamicLights.endFrame(Minecraft.getInstance(), tickDelta);
         }
     }
 
-    @Inject(method = "getLightmapCoordinates(Lnet/minecraft/world/BlockRenderView;Lnet/minecraft/block/BlockState;Lnet/minecraft/util/math/BlockPos;)I", at = @At("RETURN"), cancellable = true)
-    private static void bbs$applyDynamicBlockLight(BlockRenderView world, BlockState state, BlockPos pos, CallbackInfoReturnable<Integer> cir)
+    @Inject(method = "getLightColor(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)I", at = @At("RETURN"), cancellable = true)
+    private static void bbs$applyDynamicBlockLight(BlockAndTintGetter world, BlockState state, BlockPos pos, CallbackInfoReturnable<Integer> cir)
     {
         int original = cir.getReturnValue();
         int updated = BBSDynamicLights.applyToPackedLightmap(original, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D);
@@ -73,8 +73,8 @@ public class WorldRendererMixin
         }
     }
 
-    @Inject(method = "render", at = @At(value = "INVOKE",
-        target = "Lcom/mojang/blaze3d/systems/RenderSystem;getModelViewStack()Lnet/minecraft/client/util/math/MatrixStack;"))
+    @Inject(method = "renderLevel", at = @At(value = "INVOKE",
+        target = "Lcom/mojang/blaze3d/systems/RenderSystem;getModelViewStack()Lcom/mojang/blaze3d/vertex/PoseStack;"))
     private void bbs$restoreEntityViewport(CallbackInfo ci)
     {
         SecondarySceneRenderer renderer = SecondarySceneRenderer.get();
@@ -82,11 +82,11 @@ public class WorldRendererMixin
         if (renderer.isRendering() && !BBSRendering.isIrisShadersEnabled())
         {
             /* Outline and fabulous buffers use the primary window dimensions. */
-            renderer.getActiveTarget().beginWrite(true);
+            renderer.getActiveTarget().bindWrite(true);
         }
     }
 
-    @Inject(method = "canDrawEntityOutlines", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "shouldShowEntityOutlines", at = @At("HEAD"), cancellable = true)
     private void bbs$skipPrimaryOutlines(CallbackInfoReturnable<Boolean> cir)
     {
         if (SecondarySceneRenderer.get().isRendering())
@@ -95,9 +95,9 @@ public class WorldRendererMixin
         }
     }
 
-    @ModifyVariable(method = "renderSky(Lnet/minecraft/client/util/math/MatrixStack;Lorg/joml/Matrix4f;FLnet/minecraft/client/render/Camera;ZLjava/lang/Runnable;)V",
+    @ModifyVariable(method = "renderSky(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V",
         at = @At("HEAD"), argsOnly = true, ordinal = 0)
-    private MatrixStack bbs$rotateSkyView(MatrixStack view)
+    private PoseStack bbs$rotateSkyView(PoseStack view)
     {
         float degrees = BBSRendering.getSunPathRotationDegrees();
 
@@ -106,18 +106,18 @@ public class WorldRendererMixin
             return view;
         }
 
-        MatrixStack rotated = new MatrixStack();
-        rotated.peek().getPositionMatrix().set(view.peek().getPositionMatrix());
-        rotated.peek().getNormalMatrix().set(view.peek().getNormalMatrix());
-        rotated.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(degrees));
+        PoseStack rotated = new PoseStack();
+        rotated.last().pose().set(view.last().pose());
+        rotated.last().normal().set(view.last().normal());
+        rotated.mulPose(Axis.YP.rotationDegrees(degrees));
 
         return rotated;
     }
 
     @Shadow
-    public Framebuffer entityOutlinesFramebuffer;
+    public RenderTarget entityTarget;
 
-    @Inject(method = "renderSky(Lnet/minecraft/client/util/math/MatrixStack;Lorg/joml/Matrix4f;FLnet/minecraft/client/render/Camera;ZLjava/lang/Runnable;)V", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "renderSky(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V", at = @At("HEAD"), cancellable = true)
     public void onRenderSky(CallbackInfo info)
     {
         if (BBSRendering.isChromaSkyEnabled())
@@ -139,7 +139,7 @@ public class WorldRendererMixin
         }
     }
 
-    @Inject(method = "renderWeather", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "renderSnowAndRain", at = @At("HEAD"), cancellable = true)
     private void bbs$matteWeather(CallbackInfo info)
     {
         MatteWorld world = MatteWorld.current();
@@ -150,7 +150,7 @@ public class WorldRendererMixin
         }
     }
 
-    @Inject(method = "renderClouds(Lnet/minecraft/client/util/math/MatrixStack;Lorg/joml/Matrix4f;FDDD)V", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "renderClouds(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;FDDD)V", at = @At("HEAD"), cancellable = true)
     private void bbs$chromaClouds(CallbackInfo info)
     {
         if (BBSRendering.isChromaSkyEnabled() && !BBSRendering.isChromaSkyClouds() || this.bbs$isFlatView()) info.cancel();
@@ -163,12 +163,12 @@ public class WorldRendererMixin
         return SecondarySceneRenderer.get().isFlat() && !BBSRendering.isIrisShadersEnabled();
     }
 
-    @Inject(method = "renderLayer", at = @At("HEAD"), cancellable = true)
-    public void onRenderLayer(RenderLayer renderLayer, MatrixStack matrices, double cameraX, double cameraY, double cameraZ, Matrix4f positionMatrix, CallbackInfo info)
+    @Inject(method = "renderSectionLayer", at = @At("HEAD"), cancellable = true)
+    public void onRenderLayer(RenderType renderLayer, PoseStack matrices, double cameraX, double cameraY, double cameraZ, Matrix4f positionMatrix, CallbackInfo info)
     {
         if (BBSRendering.isChromaSkyEnabled() && !BBSRendering.isChromaSkyTerrain())
         {
-            if (renderLayer == RenderLayer.getSolid())
+            if (renderLayer == RenderType.solid())
             {
                 BBSRendering.onRenderChunkLayer(matrices);
             }
@@ -177,25 +177,25 @@ public class WorldRendererMixin
         }
     }
 
-    @Inject(method = "renderLayer", at = @At("TAIL"))
-    public void onRenderChunkLayer(RenderLayer layer, MatrixStack stack, double x, double y, double z, Matrix4f positionMatrix, CallbackInfo info)
+    @Inject(method = "renderSectionLayer", at = @At("TAIL"))
+    public void onRenderChunkLayer(RenderType layer, PoseStack stack, double x, double y, double z, Matrix4f positionMatrix, CallbackInfo info)
     {
-        if (layer == RenderLayer.getSolid())
+        if (layer == RenderType.solid())
         {
             BBSRendering.onRenderChunkLayer(stack);
         }
     }
 
-    @Inject(at = @At("RETURN"), method = "loadEntityOutlinePostProcessor")
+    @Inject(at = @At("RETURN"), method = "initOutline")
     private void onLoadEntityOutlineShader(CallbackInfo info)
     {
         BBSRendering.resizeExtraFramebuffers();
     }
 
-    @Inject(at = @At("RETURN"), method = "onResized")
+    @Inject(at = @At("RETURN"), method = "resize")
     private void onResized(CallbackInfo info)
     {
-        if (this.entityOutlinesFramebuffer == null)
+        if (this.entityTarget == null)
         {
             return;
         }

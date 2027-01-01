@@ -2,28 +2,29 @@ package mchorse.bbs_mod.client.rendering.armor;
 
 import mchorse.bbs_mod.cubic.bend.BendStrips;
 
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.model.geom.ModelPart;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+
 import java.util.Set;
 
 /** A cube of an armor bent with the limb that wears it. Its box, which the soft armor is sorted by, is the one of the bent quads. */
-final class BentCuboid extends ModelPart.Cuboid
+final class BentCuboid extends ModelPart.Cube
 {
     private static final float NO_AREA = 1.0E-12F;
 
-    private final ModelPart.Cuboid source;
+    private final ModelPart.Cube source;
     private final Matrix4f matrix;
     private final BendStrips strips;
     private final float[] quads;
     private final float[] normals;
 
     /** @param matrix where the cube is in the space of the armor */
-    static BentCuboid create(ModelPart.Cuboid source, Matrix4f matrix, BendStrips strips)
+    static BentCuboid create(ModelPart.Cube source, Matrix4f matrix, BendStrips strips)
     {
         ArmorGlintMesh.Recorder recorder = ArmorGlintMesh.record(source);
         float[][] bent = new float[recorder.quads.size()][];
@@ -109,7 +110,7 @@ final class BentCuboid extends ModelPart.Cuboid
         return moved;
     }
 
-    private BentCuboid(ModelPart.Cuboid source, Matrix4f matrix, BendStrips strips, float[] quads, float[] normals, Vector3f min, Vector3f size)
+    private BentCuboid(ModelPart.Cube source, Matrix4f matrix, BendStrips strips, float[] quads, float[] normals, Vector3f min, Vector3f size)
     {
         super(0, 0, min.x, min.y, min.z, size.x, size.y, size.z, 0F, 0F, 0F, false, 64F, 32F, Set.of());
 
@@ -121,7 +122,7 @@ final class BentCuboid extends ModelPart.Cuboid
     }
 
     /** The cube before the bend, which what is made from its texture is kept by. */
-    ModelPart.Cuboid getSource()
+    ModelPart.Cube getSource()
     {
         return this.source;
     }
@@ -133,7 +134,7 @@ final class BentCuboid extends ModelPart.Cuboid
     }
 
     @Override
-    public void renderCuboid(MatrixStack.Entry entry, VertexConsumer consumer, int light, int overlay, float red, float green, float blue, float alpha)
+    public void compile(PoseStack.Pose entry, VertexConsumer consumer, int light, int overlay, float red, float green, float blue, float alpha)
     {
         Vector3f point = new Vector3f();
         Vector3f normal = new Vector3f();
@@ -144,10 +145,10 @@ final class BentCuboid extends ModelPart.Cuboid
 
             if (i % BendStrips.QUAD == 0)
             {
-                entry.getNormalMatrix().transform(this.normals[index], this.normals[index + 1], this.normals[index + 2], normal);
+                entry.normal().transform(this.normals[index], this.normals[index + 1], this.normals[index + 2], normal);
             }
 
-            entry.getPositionMatrix().transformPosition(this.quads[i], this.quads[i + 1], this.quads[i + 2], point);
+            entry.pose().transformPosition(this.quads[i], this.quads[i + 1], this.quads[i + 2], point);
             consumer.vertex(point.x, point.y, point.z, red, green, blue, alpha, this.quads[i + 3], this.quads[i + 4], overlay, light, normal.x, normal.y, normal.z);
         }
     }

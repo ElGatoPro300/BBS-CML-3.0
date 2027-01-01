@@ -3,8 +3,8 @@ package mchorse.bbs_mod.mixin.client;
 import mchorse.bbs_mod.forms.renderers.mob.MobFeatureModels;
 import mchorse.bbs_mod.forms.renderers.mob.MobSkeleton;
 
-import net.minecraft.client.render.entity.feature.FeatureRenderer;
-import net.minecraft.client.render.entity.model.EntityModel;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Map;
 
 /** Keeps baked feature skeletons with the renderer that owns their models. */
-@Mixin(FeatureRenderer.class)
+@Mixin(RenderLayer.class)
 public abstract class FeatureRendererMixin implements MobFeatureModels
 {
     @Unique
@@ -31,7 +31,7 @@ public abstract class FeatureRendererMixin implements MobFeatureModels
         {
             this.bbs$modelFields = new ArrayList<>();
 
-            for (Class<?> type = this.getClass(); type != FeatureRenderer.class; type = type.getSuperclass())
+            for (Class<?> type = this.getClass(); type != RenderLayer.class; type = type.getSuperclass())
             {
                 for (Field field : type.getDeclaredFields())
                 {

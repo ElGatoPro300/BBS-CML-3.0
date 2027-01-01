@@ -15,45 +15,46 @@ import mchorse.bbs_mod.utils.MathUtils;
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandler;
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry;
 
-import net.minecraft.block.BlockEntityProvider;
-import net.minecraft.block.BlockRenderType;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.ChestBlock;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.ChestBlockEntity;
-import net.minecraft.block.entity.ChestLidAnimator;
-import net.minecraft.block.entity.EnchantingTableBlockEntity;
-import net.minecraft.block.entity.EnderChestBlockEntity;
-import net.minecraft.block.entity.ShulkerBoxBlockEntity;
-import net.minecraft.block.enums.ChestType;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.OverlayVertexConsumer;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderLayers;
-import net.minecraft.client.render.TexturedRenderLayers;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.block.BlockRenderManager;
-import net.minecraft.client.render.block.entity.BlockEntityRenderDispatcher;
-import net.minecraft.client.render.block.entity.BlockEntityRenderer;
-import net.minecraft.client.render.model.BakedModel;
-import net.minecraft.client.render.model.BakedQuad;
-import net.minecraft.client.render.model.ModelLoader;
-import net.minecraft.client.texture.Sprite;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.fluid.FluidState;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.StringNbtReader;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3i;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.world.World;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.ItemBlockRenderTypes;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.ModelBakery;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Vec3i;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.TagParser;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.ChestLidController;
+import net.minecraft.world.level.block.entity.EnchantmentTableBlockEntity;
+import net.minecraft.world.level.block.entity.EnderChestBlockEntity;
+import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.ChestType;
+import net.minecraft.world.level.material.FluidState;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.SheetedDecalTextureGenerator;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import java.util.Collections;
 import java.util.HashSet;
@@ -74,22 +75,22 @@ public class BlockFormMeshDrawer
 
     private final SingleBlockRenderView view = new SingleBlockRenderView();
     private final BakedBlockGrid bakedGrid = new BakedBlockGrid();
-    private final Random random = Random.create();
-    private final Set<Sprite> cachedSprites = new HashSet<>();
+    private final RandomSource random = RandomSource.create();
+    private final Set<TextureAtlasSprite> cachedSprites = new HashSet<>();
     private final FluidEntityConsumer fluidConsumer = new FluidEntityConsumer();
 
     private BlockState spriteState;
     private BlockState entityState;
     private String entityNbt;
-    private ClientWorld entityClientWorld;
+    private ClientLevel entityClientWorld;
     private BlockEntity blockEntity;
-    private World blockWorld;
+    private Level blockWorld;
     private boolean entityErrored;
 
     public void draw(
         BlockForm form,
         BlockState state,
-        MatrixStack matrices,
+        PoseStack matrices,
         CustomVertexConsumerProvider consumers,
         int light,
         int overlay,
@@ -102,8 +103,8 @@ public class BlockFormMeshDrawer
             return;
         }
 
-        MinecraftClient mc = MinecraftClient.getInstance();
-        BlockRenderManager manager = mc.getBlockRenderManager();
+        Minecraft mc = Minecraft.getInstance();
+        BlockRenderDispatcher manager = mc.getBlockRenderer();
 
         this.view.configure(state, form.biome.get(), light);
         this.ensureSprites(manager, state);
@@ -118,25 +119,25 @@ public class BlockFormMeshDrawer
             return;
         }
 
-        BlockRenderType renderType = state.getRenderType();
+        RenderShape renderType = state.getRenderShape();
 
-        if (renderType == BlockRenderType.MODEL)
+        if (renderType == RenderShape.MODEL)
         {
-            BakedModel model = manager.getModel(state);
-            RenderLayer layer = RenderLayers.getEntityBlockLayer(state, false);
+            BakedModel model = manager.getBlockModel(state);
+            RenderType layer = ItemBlockRenderTypes.getRenderType(state, false);
 
             this.random.setSeed(42L);
-            manager.getModelRenderer().render(this.view, model, state, BlockPos.ORIGIN, matrices, consumers.getBuffer(layer), false, this.random, 42L, overlay);
+            manager.getModelRenderer().tesselateBlock(this.view, model, state, BlockPos.ZERO, matrices, consumers.getBuffer(layer), false, this.random, 42L, overlay);
         }
 
         FluidState fluid = state.getFluidState();
 
         if (form.renderFluid.get() && !fluid.isEmpty())
         {
-            MatrixStack.Entry entry = matrices.peek();
+            PoseStack.Pose entry = matrices.last();
 
-            this.fluidConsumer.configure(consumers.getBuffer(TexturedRenderLayers.getEntityTranslucentCull()), entry.getPositionMatrix(), entry.getNormalMatrix(), overlay);
-            manager.renderFluid(BlockPos.ORIGIN, this.view, this.fluidConsumer, state, fluid);
+            this.fluidConsumer.configure(consumers.getBuffer(Sheets.translucentCullBlockSheet()), entry.pose(), entry.normal(), overlay);
+            manager.renderLiquid(BlockPos.ZERO, this.view, this.fluidConsumer, state, fluid);
         }
 
         boolean drewBlockEntity = false;
@@ -146,12 +147,12 @@ public class BlockFormMeshDrawer
             drewBlockEntity = this.renderBlockEntity(form, state, matrices, consumers, light, overlay, transition);
         }
 
-        if (!drewBlockEntity && renderType == BlockRenderType.ENTITYBLOCK_ANIMATED)
+        if (!drewBlockEntity && renderType == RenderShape.ENTITYBLOCK_ANIMATED)
         {
-            manager.renderBlockAsEntity(state, matrices, consumers, light, overlay);
+            manager.renderSingleBlock(state, matrices, consumers, light, overlay);
         }
 
-        if (includeDamage && renderType == BlockRenderType.MODEL)
+        if (includeDamage && renderType == RenderShape.MODEL)
         {
             this.renderDamage(form, state, manager, matrices, consumers);
         }
@@ -169,8 +170,8 @@ public class BlockFormMeshDrawer
         BlockForm form,
         BlockState state,
         BlockGridLayout layout,
-        BlockRenderManager manager,
-        MatrixStack matrices,
+        BlockRenderDispatcher manager,
+        PoseStack matrices,
         CustomVertexConsumerProvider consumers,
         int light,
         int overlay,
@@ -178,32 +179,32 @@ public class BlockFormMeshDrawer
         boolean includeDamage
     )
     {
-        BlockRenderType renderType = state.getRenderType();
+        RenderShape renderType = state.getRenderShape();
 
-        matrices.push();
+        matrices.pushPose();
 
         try
         {
             matrices.translate(layout.originOffsetX(), layout.originOffsetY(), layout.originOffsetZ());
 
-            if (renderType == BlockRenderType.MODEL || (form.renderFluid.get() && !state.getFluidState().isEmpty()))
+            if (renderType == RenderShape.MODEL || (form.renderFluid.get() && !state.getFluidState().isEmpty()))
             {
                 this.bakedGrid.draw(state, form.biome.get(), form.renderFluid.get(), layout, matrices, consumers, light, overlay);
             }
 
-            if (state.hasBlockEntity() || renderType == BlockRenderType.ENTITYBLOCK_ANIMATED)
+            if (state.hasBlockEntity() || renderType == RenderShape.ENTITYBLOCK_ANIMATED)
             {
                 this.drawRepeatedBlockEntities(form, state, layout, manager, matrices, consumers, light, overlay, transition);
             }
 
-            if (includeDamage && renderType == BlockRenderType.MODEL && form.destroyStage.get() > 0F)
+            if (includeDamage && renderType == RenderShape.MODEL && form.destroyStage.get() > 0F)
             {
                 this.renderRepeatedDamage(form, state, layout, manager, matrices, consumers);
             }
         }
         finally
         {
-            matrices.pop();
+            matrices.popPose();
         }
     }
 
@@ -211,8 +212,8 @@ public class BlockFormMeshDrawer
         BlockForm form,
         BlockState state,
         BlockGridLayout layout,
-        BlockRenderManager manager,
-        MatrixStack matrices,
+        BlockRenderDispatcher manager,
+        PoseStack matrices,
         CustomVertexConsumerProvider consumers,
         int light,
         int overlay,
@@ -232,17 +233,17 @@ public class BlockFormMeshDrawer
                         continue;
                     }
 
-                    matrices.push();
+                    matrices.pushPose();
                     matrices.translate(layout.cellOffset(x), layout.cellOffset(y), layout.cellOffset(z));
 
                     boolean ok = state.hasBlockEntity() && this.renderBlockEntity(form, state, matrices, consumers, light, overlay, transition);
 
-                    if (!ok && state.getRenderType() == BlockRenderType.ENTITYBLOCK_ANIMATED)
+                    if (!ok && state.getRenderShape() == RenderShape.ENTITYBLOCK_ANIMATED)
                     {
-                        manager.renderBlockAsEntity(state, matrices, consumers, light, overlay);
+                        manager.renderSingleBlock(state, matrices, consumers, light, overlay);
                     }
 
-                    matrices.pop();
+                    matrices.popPose();
                     drawn += 1;
                 }
             }
@@ -253,13 +254,13 @@ public class BlockFormMeshDrawer
         BlockForm form,
         BlockState state,
         BlockGridLayout layout,
-        BlockRenderManager manager,
-        MatrixStack matrices,
+        BlockRenderDispatcher manager,
+        PoseStack matrices,
         CustomVertexConsumerProvider consumers
     )
     {
-        int stage = MathUtils.clamp((int) Math.ceil(form.destroyStage.get()) - 1, 0, ModelLoader.BLOCK_DESTRUCTION_RENDER_LAYERS.size() - 1);
-        RenderLayer layer = ModelLoader.BLOCK_DESTRUCTION_RENDER_LAYERS.get(stage);
+        int stage = MathUtils.clamp((int) Math.ceil(form.destroyStage.get()) - 1, 0, ModelBakery.DESTROY_TYPES.size() - 1);
+        RenderType layer = ModelBakery.DESTROY_TYPES.get(stage);
         boolean skipInterior = layout.hasTouchingNeighbors() && !layout.hollow;
         int drawn = 0;
 
@@ -274,20 +275,20 @@ public class BlockFormMeshDrawer
                         continue;
                     }
 
-                    matrices.push();
+                    matrices.pushPose();
                     matrices.translate(layout.cellOffset(x), layout.cellOffset(y), layout.cellOffset(z));
 
-                    VertexConsumer consumer = new OverlayVertexConsumer(consumers.getBuffer(layer), matrices.peek().getPositionMatrix(), matrices.peek().getNormalMatrix(), 1F);
+                    VertexConsumer consumer = new SheetedDecalTextureGenerator(consumers.getBuffer(layer), matrices.last().pose(), matrices.last().normal(), 1F);
 
-                    manager.renderDamage(state, BlockPos.ORIGIN, this.view, matrices, consumer);
-                    matrices.pop();
+                    manager.renderBreakingTexture(state, BlockPos.ZERO, this.view, matrices, consumer);
+                    matrices.popPose();
                     drawn += 1;
                 }
             }
         }
     }
 
-    private void renderDamage(BlockForm form, BlockState state, BlockRenderManager manager, MatrixStack matrices, CustomVertexConsumerProvider consumers)
+    private void renderDamage(BlockForm form, BlockState state, BlockRenderDispatcher manager, PoseStack matrices, CustomVertexConsumerProvider consumers)
     {
         float stageValue = form.destroyStage.get();
 
@@ -296,17 +297,17 @@ public class BlockFormMeshDrawer
             return;
         }
 
-        int stage = MathUtils.clamp((int) Math.ceil(stageValue) - 1, 0, ModelLoader.BLOCK_DESTRUCTION_RENDER_LAYERS.size() - 1);
-        RenderLayer layer = ModelLoader.BLOCK_DESTRUCTION_RENDER_LAYERS.get(stage);
-        VertexConsumer consumer = new OverlayVertexConsumer(consumers.getBuffer(layer), matrices.peek().getPositionMatrix(), matrices.peek().getNormalMatrix(), 1F);
+        int stage = MathUtils.clamp((int) Math.ceil(stageValue) - 1, 0, ModelBakery.DESTROY_TYPES.size() - 1);
+        RenderType layer = ModelBakery.DESTROY_TYPES.get(stage);
+        VertexConsumer consumer = new SheetedDecalTextureGenerator(consumers.getBuffer(layer), matrices.last().pose(), matrices.last().normal(), 1F);
 
-        manager.renderDamage(state, BlockPos.ORIGIN, this.view, matrices, consumer);
+        manager.renderBreakingTexture(state, BlockPos.ZERO, this.view, matrices, consumer);
     }
 
     private boolean renderBlockEntity(
         BlockForm form,
         BlockState state,
-        MatrixStack matrices,
+        PoseStack matrices,
         CustomVertexConsumerProvider consumers,
         int light,
         int overlay,
@@ -320,19 +321,19 @@ public class BlockFormMeshDrawer
             return false;
         }
 
-        BlockEntityRenderDispatcher dispatcher = MinecraftClient.getInstance().getBlockEntityRenderDispatcher();
-        BlockEntityRenderer<BlockEntity> renderer = dispatcher.get(this.blockEntity);
+        BlockEntityRenderDispatcher dispatcher = Minecraft.getInstance().getBlockEntityRenderDispatcher();
+        BlockEntityRenderer<BlockEntity> renderer = dispatcher.getRenderer(this.blockEntity);
 
         if (renderer == null)
         {
             return false;
         }
 
-        World targetWorld = this.blockWorld != null ? this.blockWorld : MinecraftClient.getInstance().world;
+        Level targetWorld = this.blockWorld != null ? this.blockWorld : Minecraft.getInstance().level;
 
         if (targetWorld != null)
         {
-            this.blockEntity.setWorld(targetWorld);
+            this.blockEntity.setLevel(targetWorld);
         }
 
         this.applyOpenProgress(this.blockEntity, MathUtils.clamp(getOpenProgress(form), 0F, 1F));
@@ -357,8 +358,8 @@ public class BlockFormMeshDrawer
         float progress = form.openProgress.get();
         BlockState state = form.blockState.get();
 
-        if (state.getBlock() instanceof ChestBlock && state.get(ChestBlock.CHEST_TYPE) != ChestType.SINGLE
-            && form.getParentForm() instanceof BlockForm other && other.blockState.get().isOf(state.getBlock()))
+        if (state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE
+            && form.getParentForm() instanceof BlockForm other && other.blockState.get().is(state.getBlock()))
         {
             return Math.max(progress, other.openProgress.get());
         }
@@ -370,14 +371,14 @@ public class BlockFormMeshDrawer
     {
         if (entity instanceof ChestBlockEntity chest)
         {
-            ChestLidAnimator animator = ((ChestBlockEntityAccessor) chest).bbs$getLidAnimator();
+            ChestLidController animator = ((ChestBlockEntityAccessor) chest).bbs$getLidAnimator();
 
             ((ChestLidAnimatorAccessor) animator).bbs$setProgress(progress);
             ((ChestLidAnimatorAccessor) animator).bbs$setLastProgress(progress);
         }
         else if (entity instanceof EnderChestBlockEntity enderChest)
         {
-            ChestLidAnimator animator = ((EnderChestBlockEntityAccessor) enderChest).bbs$getLidAnimator();
+            ChestLidController animator = ((EnderChestBlockEntityAccessor) enderChest).bbs$getLidAnimator();
 
             ((ChestLidAnimatorAccessor) animator).bbs$setProgress(progress);
             ((ChestLidAnimatorAccessor) animator).bbs$setLastProgress(progress);
@@ -387,16 +388,16 @@ public class BlockFormMeshDrawer
             ((ShulkerBoxBlockEntityAccessor) shulker).bbs$setAnimationProgress(progress);
             ((ShulkerBoxBlockEntityAccessor) shulker).bbs$setPrevAnimationProgress(progress);
         }
-        else if (entity instanceof EnchantingTableBlockEntity table)
+        else if (entity instanceof EnchantmentTableBlockEntity table)
         {
-            table.pageTurningSpeed = progress;
-            table.nextPageTurningSpeed = progress;
+            table.oOpen = progress;
+            table.open = progress;
         }
     }
 
     private void ensureBlockEntity(BlockState state, String nbtText)
     {
-        ClientWorld client = MinecraftClient.getInstance().world;
+        ClientLevel client = Minecraft.getInstance().level;
 
         if (client == null)
         {
@@ -418,7 +419,7 @@ public class BlockFormMeshDrawer
         this.blockEntity = null;
         this.blockWorld = null;
 
-        if (!(state.getBlock() instanceof BlockEntityProvider provider))
+        if (!(state.getBlock() instanceof EntityBlock provider))
         {
             return;
         }
@@ -426,25 +427,25 @@ public class BlockFormMeshDrawer
         try
         {
             BlockEntity created = null;
-            NbtCompound parsedNbt = null;
+            CompoundTag parsedNbt = null;
 
             if (nbtText != null && !nbtText.trim().isEmpty())
             {
-                parsedNbt = StringNbtReader.parse(nbtText.trim());
+                parsedNbt = TagParser.parseTag(nbtText.trim());
             }
 
             if (parsedNbt != null && parsedNbt.contains("id"))
             {
-                created = BlockEntity.createFromNbt(BlockPos.ORIGIN, state, parsedNbt);
+                created = BlockEntity.loadStatic(BlockPos.ZERO, state, parsedNbt);
             }
 
             if (created == null)
             {
-                created = provider.createBlockEntity(BlockPos.ORIGIN, state);
+                created = provider.newBlockEntity(BlockPos.ZERO, state);
 
                 if (created != null && parsedNbt != null)
                 {
-                    created.readNbt(parsedNbt);
+                    created.load(parsedNbt);
                 }
             }
 
@@ -452,17 +453,17 @@ public class BlockFormMeshDrawer
             {
                 this.blockEntity = created;
 
-                Map<BlockPos, NbtCompound> entityMap = parsedNbt != null
-                    ? Collections.singletonMap(BlockPos.ORIGIN, parsedNbt)
+                Map<BlockPos, CompoundTag> entityMap = parsedNbt != null
+                    ? Collections.singletonMap(BlockPos.ZERO, parsedNbt)
                     : Collections.emptyMap();
                 StructureRenderData data = StructureRenderData.create(
                     "bbs:block_form",
                     new Vec3i(1, 1, 1),
-                    Collections.singletonMap(BlockPos.ORIGIN, state),
+                    Collections.singletonMap(BlockPos.ZERO, state),
                     entityMap
                 );
 
-                this.blockWorld = StructureWorld.create(data, Collections.singletonMap(BlockPos.ORIGIN, created));
+                this.blockWorld = StructureWorld.create(data, Collections.singletonMap(BlockPos.ZERO, created));
             }
         }
         catch (Exception ex)
@@ -471,7 +472,7 @@ public class BlockFormMeshDrawer
         }
     }
 
-    private void ensureSprites(BlockRenderManager manager, BlockState state)
+    private void ensureSprites(BlockRenderDispatcher manager, BlockState state)
     {
         if (Objects.equals(this.spriteState, state))
         {
@@ -481,9 +482,9 @@ public class BlockFormMeshDrawer
         this.spriteState = state;
         this.cachedSprites.clear();
 
-        if (state.getRenderType() == BlockRenderType.MODEL)
+        if (state.getRenderShape() == RenderShape.MODEL)
         {
-            BakedModel model = manager.getModel(state);
+            BakedModel model = manager.getBlockModel(state);
 
             this.random.setSeed(42L);
 
@@ -505,11 +506,11 @@ public class BlockFormMeshDrawer
 
         if (!fluid.isEmpty())
         {
-            FluidRenderHandler handler = FluidRenderHandlerRegistry.INSTANCE.get(fluid.getFluid());
+            FluidRenderHandler handler = FluidRenderHandlerRegistry.INSTANCE.get(fluid.getType());
 
             if (handler != null)
             {
-                for (Sprite sprite : handler.getFluidSprites(this.view, BlockPos.ORIGIN, fluid))
+                for (TextureAtlasSprite sprite : handler.getFluidSprites(this.view, BlockPos.ZERO, fluid))
                 {
                     if (sprite != null)
                     {
@@ -561,26 +562,26 @@ public class BlockFormMeshDrawer
         }
 
         @Override
-        public VertexConsumer texture(float u, float v)
+        public VertexConsumer uv(float u, float v)
         {
-            this.delegate.texture(u, v);
-            this.delegate.overlay(this.overlay);
+            this.delegate.uv(u, v);
+            this.delegate.overlayCoords(this.overlay);
 
             return this;
         }
 
         @Override
-        public VertexConsumer overlay(int u, int v)
+        public VertexConsumer overlayCoords(int u, int v)
         {
-            this.delegate.overlay(u, v);
+            this.delegate.overlayCoords(u, v);
 
             return this;
         }
 
         @Override
-        public VertexConsumer light(int u, int v)
+        public VertexConsumer uv2(int u, int v)
         {
-            this.delegate.light(u, v);
+            this.delegate.uv2(u, v);
 
             return this;
         }
@@ -596,21 +597,21 @@ public class BlockFormMeshDrawer
         }
 
         @Override
-        public void next()
+        public void endVertex()
         {
-            this.delegate.next();
+            this.delegate.endVertex();
         }
 
         @Override
-        public void fixedColor(int red, int green, int blue, int alpha)
+        public void defaultColor(int red, int green, int blue, int alpha)
         {
-            this.delegate.fixedColor(red, green, blue, alpha);
+            this.delegate.defaultColor(red, green, blue, alpha);
         }
 
         @Override
-        public void unfixColor()
+        public void unsetDefaultColor()
         {
-            this.delegate.unfixColor();
+            this.delegate.unsetDefaultColor();
         }
     }
 }

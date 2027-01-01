@@ -4,7 +4,7 @@ import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.input.GamepadInputMath;
 import mchorse.bbs_mod.ui.windows.DetachedWindow;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 /**
  * The cursor a gamepad or a finger moves. There is one, and it belongs to the menu whose window has the focus.
@@ -102,11 +102,11 @@ public final class GamepadPointer
 
     private int getWindowWidth()
     {
-        return this.window == null ? MinecraftClient.getInstance().getWindow().getWidth() : this.window.getNativeWidth();
+        return this.window == null ? Minecraft.getInstance().getWindow().getScreenWidth() : this.window.getNativeWidth();
     }
 
     private int getWindowHeight()
     {
-        return this.window == null ? MinecraftClient.getInstance().getWindow().getHeight() : this.window.getNativeHeight();
+        return this.window == null ? Minecraft.getInstance().getWindow().getScreenHeight() : this.window.getNativeHeight();
     }
 }

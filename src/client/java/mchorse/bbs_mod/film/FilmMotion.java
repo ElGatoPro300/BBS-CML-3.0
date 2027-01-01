@@ -19,10 +19,10 @@ import mchorse.bbs_mod.modifiers.trail.TrailAxis;
 import mchorse.bbs_mod.modifiers.trail.TrailFilmAxes;
 import mchorse.bbs_mod.utils.Pair;
 
-import net.minecraft.client.util.math.MatrixStack;
-
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -131,12 +131,12 @@ final class FilmMotion
 
     private ActorPlace place(Matrix4f target, float groupTick)
     {
-        MatrixStack stack = new MatrixStack();
+        PoseStack stack = new PoseStack();
 
-        stack.peek().getPositionMatrix().set(target);
+        stack.last().pose().set(target);
         GroupApplication.applyTransforms(stack, this.context.replay, groupTick);
 
-        Matrix4f matrix = stack.peek().getPositionMatrix();
+        Matrix4f matrix = stack.last().pose();
         Vector3d position = new Vector3d(this.cx + matrix.m30(), this.cy + matrix.m31(), this.cz + matrix.m32());
 
         return new ActorPlace(position, new Matrix4f(matrix).setTranslation(0F, 0F, 0F));

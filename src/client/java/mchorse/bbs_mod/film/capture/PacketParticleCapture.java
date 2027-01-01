@@ -9,7 +9,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.UIKeys;
 
-import net.minecraft.network.packet.s2c.play.ParticleS2CPacket;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -57,13 +57,13 @@ final class PacketParticleCapture
      *
      * @return whether the take keeps it, so the particles it makes are not recorded again from the point of view
      */
-    boolean note(ParticleS2CPacket packet, int tick)
+    boolean note(ClientboundLevelParticlesPacket packet, int tick)
     {
         ParticleSettings settings;
 
         try
         {
-            settings = PovClientParticles.settingsOf(packet.getParameters());
+            settings = PovClientParticles.settingsOf(packet.getParticle());
         }
         catch (RuntimeException exception)
         {
@@ -78,8 +78,8 @@ final class PacketParticleCapture
         }
 
         PacketParticleEvent event = new PacketParticleEvent(particle, settings.arguments == null ? "" : settings.arguments,
-            packet.getX(), packet.getY(), packet.getZ(), (float) packet.getOffsetX(), (float) packet.getOffsetY(), (float) packet.getOffsetZ(),
-            packet.getSpeed(), packet.getCount());
+            packet.getX(), packet.getY(), packet.getZ(), (float) packet.getXDist(), (float) packet.getYDist(), (float) packet.getZDist(),
+            packet.getMaxSpeed(), packet.getCount());
         boolean kept = this.sorter.add(tick, event);
 
         if (!kept && this.sorter.takeWarning())

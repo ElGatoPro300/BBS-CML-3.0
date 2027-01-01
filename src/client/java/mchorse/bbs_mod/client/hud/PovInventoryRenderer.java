@@ -6,16 +6,17 @@ import mchorse.bbs_mod.film.replays.pov.PovHudTracks;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 /** Recorded slots and carried item are presentation only; no live ScreenHandler is changed. */
 public final class PovInventoryRenderer
 {
-    public static void render(MatrixStack matrices, Batcher2D batcher, PovPlaybackFrame frame)
+    public static void render(PoseStack matrices, Batcher2D batcher, PovPlaybackFrame frame)
     {
         PovHudTracks hud = frame.replay().pov.hud;
         float tick = frame.tick();
@@ -40,11 +41,11 @@ public final class PovInventoryRenderer
         }
     }
 
-    private static void inventory(DrawContext context, PovPlaybackFrame frame)
+    private static void inventory(GuiGraphics context, PovPlaybackFrame frame)
     {
         float tick = frame.tick();
         PovHudTracks hud = frame.replay().pov.hud;
-        context.drawTexture(new Identifier("textures/gui/container/inventory.png"), 0, 0, 0F, 76F, 176, 90, 256, 256);
+        context.blit(new ResourceLocation("textures/gui/container/inventory.png"), 0, 0, 0F, 76F, 176, 90, 256, 256);
         for (int i = 0; i < hud.inventory.size(); i++)
         {
             item(context, hud.inventory.get(i).interpolate(tick, ""), 8 + i % 9 * 18, 8 + i / 9 * 18);
@@ -57,24 +58,24 @@ public final class PovInventoryRenderer
         }
     }
 
-    private static void cursor(DrawContext context, PovHudTracks hud, float tick, PovPointerRenderer.Pointer pointer)
+    private static void cursor(GuiGraphics context, PovHudTracks hud, float tick, PovPointerRenderer.Pointer pointer)
     {
         item(context, hud.cursorItem.interpolate(tick, ""), 10, 10);
         PovPointerRenderer.draw(context, pointer, 0, 0);
     }
 
-    public static void drawPointer(DrawContext context, int x, int top)
+    public static void drawPointer(GuiGraphics context, int x, int top)
     {
         PovPointerRenderer.draw(context, null, 0F, x, top);
     }
 
-    private static void item(DrawContext context, String snapshot, int x, int y)
+    private static void item(GuiGraphics context, String snapshot, int x, int y)
     {
         ItemStack item = HotbarClientItems.decode(snapshot);
         if (!item.isEmpty())
         {
-            context.drawItem(item, x, y);
-            context.drawItemInSlot(MinecraftClient.getInstance().textRenderer, item, x, y);
+            context.renderItem(item, x, y);
+            context.renderItemDecorations(Minecraft.getInstance().font, item, x, y);
         }
     }
 

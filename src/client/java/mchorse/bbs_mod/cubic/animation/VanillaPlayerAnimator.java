@@ -10,12 +10,12 @@ import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.minecraft.client.model.Dilation;
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.model.ModelTransform;
-import net.minecraft.client.render.entity.model.BipedEntityModel;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
 /** Evaluates vanilla limb poses once, then maps them onto either supported rig. */
 public final class VanillaPlayerAnimator extends ProceduralAnimator
@@ -23,7 +23,7 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
     /** The yaw and the roll, in radians, that vanilla leaves on the legs of a player that is standing (0.005) and a little more for the float error. */
     private static final float LEG_NUDGE = 0.0051F;
 
-    private final BipedEntityModel<PlayerAnimationEntity> biped = new BipedEntityModel<>(BipedEntityModel.getModelData(Dilation.NONE, 0F).getRoot().createPart(64, 64));
+    private final HumanoidModel<PlayerAnimationEntity> biped = new HumanoidModel<>(HumanoidModel.createMesh(CubeDeformation.NONE, 0F).getRoot().bake(64, 64));
     private PlayerAnimationEntity entity;
 
     @Override
@@ -34,7 +34,7 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
             return;
         }
 
-        if (this.entity == null || this.entity.getWorld() != target.getWorld())
+        if (this.entity == null || this.entity.level() != target.getWorld())
         {
             this.entity = new PlayerAnimationEntity(target);
         }
@@ -101,25 +101,25 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
     {
         /* Vanilla leaves some pivots untouched in individual poses. Start each
          * evaluation from the model's own neutral pivots, including after seeking. */
-        this.biped.head.resetTransform();
-        this.biped.body.resetTransform();
-        this.biped.rightArm.resetTransform();
-        this.biped.leftArm.resetTransform();
-        this.biped.rightLeg.resetTransform();
-        this.biped.leftLeg.resetTransform();
+        this.biped.head.resetPose();
+        this.biped.body.resetPose();
+        this.biped.rightArm.resetPose();
+        this.biped.leftArm.resetPose();
+        this.biped.rightLeg.resetPose();
+        this.biped.leftLeg.resetPose();
 
         PlayerAnimationState state = target.getPlayerAnimationState();
-        this.biped.sneaking = this.entity.isSneaking() && !ownSneak;
+        this.biped.crouching = this.entity.isShiftKeyDown() && !ownSneak;
         this.biped.riding = state.has(PlayerAnimationState.RIDING);
-        this.biped.handSwingProgress = target.getHandSwingProgress(transition);
-        this.biped.leaningPitch = target.getLeaningPitch(transition);
-        float headYaw = MathHelper.lerpAngleDegrees(transition, target.getPrevHeadYaw(), target.getHeadYaw());
-        float bodyYaw = MathHelper.lerpAngleDegrees(transition, target.getPrevBodyYaw(), target.getBodyYaw());
-        float pitch = MathHelper.lerp(transition, target.getPrevPitch(), target.getPitch());
+        this.biped.attackTime = target.getHandSwingProgress(transition);
+        this.biped.swimAmount = target.getLeaningPitch(transition);
+        float headYaw = Mth.rotLerp(transition, target.getPrevHeadYaw(), target.getHeadYaw());
+        float bodyYaw = Mth.rotLerp(transition, target.getPrevBodyYaw(), target.getBodyYaw());
+        float pitch = Mth.lerp(transition, target.getPrevPitch(), target.getPitch());
         boolean sleeping = state.isSleeping();
 
         this.entity.setTransition(transition);
-        this.biped.setAngles(this.entity, sleeping ? 0F : target.getLimbPos(transition), sleeping ? 0F : target.getLimbSpeed(transition),
+        this.biped.setupAnim(this.entity, sleeping ? 0F : target.getLimbPos(transition), sleeping ? 0F : target.getLimbSpeed(transition),
             target.getAnimationAge(transition), sleeping ? 0F : headYaw - bodyYaw, sleeping ? 0F : pitch);
         this.entity.setTransition(Float.NaN);
     }
@@ -138,8 +138,8 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
         float factor = bone.isRotationInDegrees() ? (float) (180D / Math.PI) : 1F;
         float units = bone.isRotationInDegrees() ? 1F : 1F / 16F;
 
-        float yaw = part.yaw;
-        float roll = part.roll;
+        float yaw = part.yRot;
+        float roll = part.zRot;
 
         /* Vanilla gives the legs of a standing player a yaw and a roll of 0.005 (a nudge of its own rig, to stop its legs from fighting over the same pixels): on the rig of a model it shows as the legs
          * a little apart, so it is left out unless the model asks for it (procedural_leg_nudge). A pose that really turns them (riding, with 0.31 and 0.08) is far from it */
@@ -149,13 +149,13 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
             roll = 0F;
         }
 
-        transform.rotate.add((flipped ? part.pitch : -part.pitch) * factor, -yaw * factor, (flipped ? -roll : roll) * factor);
-        ModelTransform rest = part.getDefaultTransform();
+        transform.rotate.add((flipped ? part.xRot : -part.xRot) * factor, -yaw * factor, (flipped ? -roll : roll) * factor);
+        PartPose rest = part.getInitialPose();
 
         /* Transfer only animation displacement; the destination rig retains its
          * own rest offsets instead of inheriting the vanilla player's dimensions. */
-        transform.translate.add(-(part.pivotX - rest.pivotX) * units,
-            -(part.pivotY - rest.pivotY) * units, (part.pivotZ - rest.pivotZ) * units);
+        transform.translate.add(-(part.x - rest.x) * units,
+            -(part.y - rest.y) * units, (part.z - rest.z) * units);
     }
 
     private void applyRoot(IEntity target, IModel model, PlayerAnimationState state, float transition)
@@ -168,7 +168,7 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
         }
 
         Transform transform = root.getBoneTransform();
-        float pitch = MathHelper.lerp(transition, target.getPrevPitch(), target.getPitch());
+        float pitch = Mth.lerp(transition, target.getPrevPitch(), target.getPitch());
         float degrees = root.fromDegrees();
         float units = root.isRotationInDegrees() ? 1F : 1F / 16F;
 
@@ -177,7 +177,7 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
             /* World actors already receive this rotation in ActorEntityRenderer. */
             if (!(target instanceof MCEntity entity && entity.getMcEntity() instanceof ActorEntity actor && actor.deathTime > 0))
             {
-                transform.rotate.z += Math.min(1F, MathHelper.sqrt(Math.max(0F, (state.deathTicks() + transition - 1F) / 20F * 1.6F))) * 90F * degrees;
+                transform.rotate.z += Math.min(1F, Mth.sqrt(Math.max(0F, (state.deathTicks() + transition - 1F) / 20F * 1.6F))) * 90F * degrees;
             }
         }
         else if (state.isSleeping())
@@ -185,15 +185,15 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
             /* Sleeping entity coordinates already sit above the bed. Rotate face-up,
              * remove the rig's standing pivot height and keep the head at that origin. */
             float pivotHeight = root.getRestTranslation().y;
-            float bodyYaw = MathHelper.lerpAngleDegrees(transition, target.getPrevBodyYaw(), target.getBodyYaw());
+            float bodyYaw = Mth.rotLerp(transition, target.getPrevBodyYaw(), target.getBodyYaw());
             float yaw = bodyYaw + 180F - state.sleepYaw();
             float headOffset = 28F * units - pivotHeight;
 
             transform.rotate.x += 90F * degrees;
             transform.rotate.y += yaw * degrees;
             transform.translate.y += 3F * units - pivotHeight;
-            transform.translate.x += MathHelper.sin(yaw * MathHelper.RADIANS_PER_DEGREE) * headOffset;
-            transform.translate.z -= MathHelper.cos(yaw * MathHelper.RADIANS_PER_DEGREE) * headOffset;
+            transform.translate.x += Mth.sin(yaw * Mth.DEG_TO_RAD) * headOffset;
+            transform.translate.z -= Mth.cos(yaw * Mth.DEG_TO_RAD) * headOffset;
         }
         else if (state.has(PlayerAnimationState.RIPTIDE))
         {
@@ -204,17 +204,17 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
         {
             float ticks = state.flightTicks() + transition;
 
-            transform.rotate.x += MathHelper.clamp(ticks * ticks / 100F, 0F, 1F) * (-90F - pitch) * degrees;
-            Vec3d look = target.getRotationVec(transition);
-            Vec3d velocity = target.lerpVelocity(transition);
-            double length = look.horizontalLengthSquared() * velocity.horizontalLengthSquared();
+            transform.rotate.x += Mth.clamp(ticks * ticks / 100F, 0F, 1F) * (-90F - pitch) * degrees;
+            Vec3 look = target.getRotationVec(transition);
+            Vec3 velocity = target.lerpVelocity(transition);
+            double length = look.horizontalDistanceSqr() * velocity.horizontalDistanceSqr();
 
             if (length > 0D)
             {
                 double dot = (velocity.x * look.x + velocity.z * look.z) / Math.sqrt(length);
                 double cross = velocity.x * look.z - velocity.z * look.x;
 
-                transform.rotate.y += (float) Math.toDegrees(Math.signum(cross) * Math.acos(MathHelper.clamp(dot, -1D, 1D))) * degrees;
+                transform.rotate.y += (float) Math.toDegrees(Math.signum(cross) * Math.acos(Mth.clamp(dot, -1D, 1D))) * degrees;
             }
         }
         else if (target.getLeaningPitch(transition) > 0F)

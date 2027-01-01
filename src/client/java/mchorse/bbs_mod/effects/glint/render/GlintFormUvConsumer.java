@@ -1,10 +1,10 @@
 package mchorse.bbs_mod.effects.glint.render;
 
-import net.minecraft.client.render.VertexConsumer;
-
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 /**
  * Replaces the UV of every vertex by the position of the vertex in the space of the form, projected on the plane its face looks
@@ -51,19 +51,19 @@ public final class GlintFormUvConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer texture(float u, float v)
+    public VertexConsumer uv(float u, float v)
     {
         return this;
     }
 
     @Override
-    public VertexConsumer overlay(int u, int v)
+    public VertexConsumer overlayCoords(int u, int v)
     {
         return this;
     }
 
     @Override
-    public VertexConsumer light(int u, int v)
+    public VertexConsumer uv2(int u, int v)
     {
         return this;
     }
@@ -77,7 +77,7 @@ public final class GlintFormUvConsumer implements VertexConsumer
     }
 
     @Override
-    public void next()
+    public void endVertex()
     {
         this.toForm.transformPosition(this.position, this.local);
 
@@ -103,14 +103,14 @@ public final class GlintFormUvConsumer implements VertexConsumer
             v = this.local.y;
         }
 
-        this.consumer.vertex(this.position.x, this.position.y, this.position.z).texture(u * UNITS_PER_BLOCK, v * UNITS_PER_BLOCK).next();
+        this.consumer.vertex(this.position.x, this.position.y, this.position.z).uv(u * UNITS_PER_BLOCK, v * UNITS_PER_BLOCK).endVertex();
     }
 
     @Override
-    public void fixedColor(int red, int green, int blue, int alpha)
+    public void defaultColor(int red, int green, int blue, int alpha)
     {}
 
     @Override
-    public void unfixColor()
+    public void unsetDefaultColor()
     {}
 }

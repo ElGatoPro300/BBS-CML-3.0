@@ -6,29 +6,29 @@ import mchorse.bbs_mod.forms.forms.StructureForm;
 import mchorse.bbs_mod.forms.forms.utils.BlockGridLayout;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.minecraft.block.AbstractBannerBlock;
-import net.minecraft.block.AbstractSignBlock;
-import net.minecraft.block.BellBlock;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.ChestBlock;
-import net.minecraft.block.DoorBlock;
-import net.minecraft.block.EnderChestBlock;
-import net.minecraft.block.FenceGateBlock;
-import net.minecraft.block.HangingSignBlock;
-import net.minecraft.block.LeverBlock;
-import net.minecraft.block.ShulkerBoxBlock;
-import net.minecraft.block.TrapdoorBlock;
-import net.minecraft.block.WallHangingSignBlock;
-import net.minecraft.block.enums.ChestType;
-import net.minecraft.block.enums.DoubleBlockHalf;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.state.property.Properties;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.math.Vec3i;
-import net.minecraft.world.EmptyBlockView;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Vec3i;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.AbstractBannerBlock;
+import net.minecraft.world.level.block.BellBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.CeilingHangingSignBlock;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.EnderChestBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.LeverBlock;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
+import net.minecraft.world.level.block.SignBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
+import net.minecraft.world.level.block.WallHangingSignBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.ChestType;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 import org.joml.Vector3f;
 
@@ -118,8 +118,8 @@ public final class StructureParts
     private static boolean isMoving(Block block)
     {
         return block instanceof ChestBlock || block instanceof EnderChestBlock || block instanceof ShulkerBoxBlock
-            || block instanceof DoorBlock || block instanceof TrapdoorBlock || block instanceof FenceGateBlock
-            || block instanceof AbstractSignBlock || block instanceof AbstractBannerBlock
+            || block instanceof DoorBlock || block instanceof TrapDoorBlock || block instanceof FenceGateBlock
+            || block instanceof SignBlock || block instanceof AbstractBannerBlock
             || block instanceof LeverBlock || block instanceof BellBlock;
     }
 
@@ -130,11 +130,11 @@ public final class StructureParts
 
         if (state.getBlock() instanceof DoorBlock)
         {
-            other = isSecond(state) ? pos.down() : pos.up();
+            other = isSecond(state) ? pos.below() : pos.above();
         }
-        else if (state.getBlock() instanceof ChestBlock && state.get(ChestBlock.CHEST_TYPE) != ChestType.SINGLE)
+        else if (state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE)
         {
-            other = pos.offset(ChestBlock.getFacing(state));
+            other = pos.relative(ChestBlock.getConnectedDirection(state));
         }
 
         if (other == null)
@@ -144,14 +144,14 @@ public final class StructureParts
 
         BlockState half = data.getBlockState(other);
 
-        return half.isOf(state.getBlock()) && isSecond(half) != isSecond(state) && (!half.contains(ChestBlock.CHEST_TYPE) || half.get(ChestBlock.CHEST_TYPE) != ChestType.SINGLE) ? other : null;
+        return half.is(state.getBlock()) && isSecond(half) != isSecond(state) && (!half.hasProperty(ChestBlock.TYPE) || half.getValue(ChestBlock.TYPE) != ChestType.SINGLE) ? other : null;
     }
 
     /** Whether it is the half that hangs from the other one. */
     private static boolean isSecond(BlockState state)
     {
-        return state.contains(Properties.DOUBLE_BLOCK_HALF) && state.get(Properties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER
-            || state.contains(ChestBlock.CHEST_TYPE) && state.get(ChestBlock.CHEST_TYPE) == ChestType.RIGHT;
+        return state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) && state.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER
+            || state.hasProperty(ChestBlock.TYPE) && state.getValue(ChestBlock.TYPE) == ChestType.RIGHT;
     }
 
     /** Makes a body part of each block, and the structure does not draw them anymore. */
@@ -207,7 +207,7 @@ public final class StructureParts
     {
         BlockForm block = new BlockForm();
         BodyPart part = new BodyPart("");
-        NbtCompound nbt = data.getBlockEntities().get(pos);
+        CompoundTag nbt = data.getBlockEntities().get(pos);
         Transform transform = new Transform();
 
         block.blockState.set(data.getBlockState(pos));
@@ -229,16 +229,16 @@ public final class StructureParts
     {
         Transform transform = new Transform();
 
-        if (state.getBlock() instanceof DoorBlock || state.getBlock() instanceof TrapdoorBlock)
+        if (state.getBlock() instanceof DoorBlock || state.getBlock() instanceof TrapDoorBlock)
         {
             /* The open one and the closed one only have the hinge in common */
-            Box closed = getBox(state.with(Properties.OPEN, false));
-            Box open = getBox(state.with(Properties.OPEN, true));
-            Vec3d hinge = closed.intersection(open).getCenter();
+            AABB closed = getBox(state.setValue(BlockStateProperties.OPEN, false));
+            AABB open = getBox(state.setValue(BlockStateProperties.OPEN, true));
+            Vec3 hinge = closed.intersect(open).getCenter();
 
             transform.pivot.set((float) hinge.x - 0.5F, state.getBlock() instanceof DoorBlock ? 0F : (float) hinge.y, (float) hinge.z - 0.5F);
         }
-        else if (state.getBlock() instanceof HangingSignBlock || state.getBlock() instanceof WallHangingSignBlock || state.getBlock() instanceof BellBlock)
+        else if (state.getBlock() instanceof CeilingHangingSignBlock || state.getBlock() instanceof WallHangingSignBlock || state.getBlock() instanceof BellBlock)
         {
             transform.pivot.set(0F, 1F, 0F);
         }
@@ -246,9 +246,9 @@ public final class StructureParts
         return transform;
     }
 
-    private static Box getBox(BlockState state)
+    private static AABB getBox(BlockState state)
     {
-        return state.getOutlineShape(EmptyBlockView.INSTANCE, BlockPos.ORIGIN).getBoundingBox();
+        return state.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).bounds();
     }
 
     private static StructureHidden.Cell toCell(BlockPos pos)

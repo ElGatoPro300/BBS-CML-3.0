@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.items;
 
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -31,8 +31,8 @@ public final class StructurePickerRegion
 
     public static StructurePickerRegion box(BlockPos a, BlockPos b)
     {
-        BlockPos p1 = a.toImmutable();
-        BlockPos p2 = b.toImmutable();
+        BlockPos p1 = a.immutable();
+        BlockPos p2 = b.immutable();
 
         return new StructurePickerRegion(
             new BlockPos(Math.min(p1.getX(), p2.getX()), Math.min(p1.getY(), p2.getY()), Math.min(p1.getZ(), p2.getZ())),
@@ -72,7 +72,7 @@ public final class StructurePickerRegion
 
         for (BlockPos pos : blocks)
         {
-            copy.add(pos.toImmutable());
+            copy.add(pos.immutable());
         }
 
         BlockPos min = new BlockPos(minX, minY, minZ);
@@ -125,14 +125,14 @@ public final class StructurePickerRegion
 
         if (this.blocks == null)
         {
-            return box(this.pos1.add(dx, dy, dz), this.pos2.add(dx, dy, dz));
+            return box(this.pos1.offset(dx, dy, dz), this.pos2.offset(dx, dy, dz));
         }
 
         Set<BlockPos> shifted = new HashSet<>();
 
         for (BlockPos pos : this.blocks)
         {
-            shifted.add(pos.add(dx, dy, dz));
+            shifted.add(pos.offset(dx, dy, dz));
         }
 
         return blocks(shifted);

@@ -13,15 +13,15 @@ import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -127,7 +127,7 @@ public final class StripPaint
     /** Draws a strip whose triangles have one color each, with the program of the game. */
     public void draw(RenderStrip strip, int texture, Matrix4f matrix, int light, float opacity)
     {
-        this.draw(strip, texture, matrix, light, opacity, strip.bounds(), GameRenderer::getRenderTypeEntityTranslucentProgram, false);
+        this.draw(strip, texture, matrix, light, opacity, strip.bounds(), GameRenderer::getRendertypeEntityTranslucentShader, false);
     }
 
     /**
@@ -139,33 +139,33 @@ public final class StripPaint
      * @param plain   the program where no effect has one of its own
      * @param smooth  as in {@link StripDraw#emit}
      */
-    public void draw(RenderStrip strip, int texture, Matrix4f matrix, int light, float opacity, ColorBounds bounds, Supplier<ShaderProgram> plain, boolean smooth)
+    public void draw(RenderStrip strip, int texture, Matrix4f matrix, int light, float opacity, ColorBounds bounds, Supplier<ShaderInstance> plain, boolean smooth)
     {
-        MatrixStack root = new MatrixStack();
+        PoseStack root = new PoseStack();
 
         if (matrix != null)
         {
-            root.peek().getPositionMatrix().set(matrix);
+            root.last().pose().set(matrix);
         }
 
         StripDraw.asEntity(() ->
         {
             VanillaFormColorPass.run(this.plan.forLimb(this.limb).visibleIn(bounds), bounds, root, Color.white(), light, plain, (program, shade, illumination) ->
             {
-                ShaderProgram effect = VanillaFormColorPass.shaderOf(program);
+                ShaderInstance effect = VanillaFormColorPass.shaderOf(program);
 
                 RenderSystem.setShaderTexture(0, texture);
                 RenderSystem.setShader(() -> effect != null ? effect : plain.get());
-                StripDraw.emit(strip, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, matrix, shade, illumination == light ? -1 : illumination, smooth);
+                StripDraw.emit(strip, DefaultVertexFormat.NEW_ENTITY, matrix, shade, illumination == light ? -1 : illumination, smooth);
             });
 
             if (this.glint != null)
             {
                 GlintModelPass.render(this.glint, opacity, GlintFamily.ENTITY, null, root, texture, light, (program, tint, illumination) ->
                 {
-                    MinecraftClient.getInstance().gameRenderer.getLightmapTextureManager().enable();
+                    Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightLayer();
                     RenderSystem.setShader(program);
-                    StripDraw.emit(strip, program.get().getFormat(), matrix, null, illumination, false);
+                    StripDraw.emit(strip, program.get().getVertexFormat(), matrix, null, illumination, false);
                 });
             }
         });

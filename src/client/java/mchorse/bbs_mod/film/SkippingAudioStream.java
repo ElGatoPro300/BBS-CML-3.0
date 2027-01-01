@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.film;
 
-import net.minecraft.client.sound.AudioStream;
+import net.minecraft.client.sounds.AudioStream;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -30,11 +30,11 @@ public final class SkippingAudioStream implements AudioStream
     }
 
     @Override
-    public ByteBuffer getBuffer(int size) throws IOException
+    public ByteBuffer read(int size) throws IOException
     {
         while (this.skip > 0L)
         {
-            ByteBuffer thrown = this.stream.getBuffer((int) Math.min(this.skip, CHUNK));
+            ByteBuffer thrown = this.stream.read((int) Math.min(this.skip, CHUNK));
 
             if (thrown == null || !thrown.hasRemaining())
             {
@@ -46,7 +46,7 @@ public final class SkippingAudioStream implements AudioStream
             this.skip -= thrown.remaining();
         }
 
-        return this.stream.getBuffer(size);
+        return this.stream.read(size);
     }
 
     @Override

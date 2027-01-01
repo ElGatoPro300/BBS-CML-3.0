@@ -6,7 +6,7 @@ import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.round.ModelRounder;
 import mchorse.bbs_mod.modifiers.bevel.BevelPlan;
 
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 
 import java.util.HashMap;
 import java.util.Iterator;
@@ -143,7 +143,7 @@ public final class RoundedModels
                 return this.shown(base);
             }
 
-            entry = new Entry(base, CompletableFuture.supplyAsync(() -> this.make(base, key), Util.getIoWorkerExecutor()));
+            entry = new Entry(base, CompletableFuture.supplyAsync(() -> this.make(base, key), Util.ioPool()));
             this.entries.put(key, entry);
         }
 

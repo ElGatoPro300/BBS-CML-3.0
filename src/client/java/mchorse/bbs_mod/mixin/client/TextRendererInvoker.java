@@ -1,15 +1,15 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.client.font.FontStorage;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.font.FontSet;
+import net.minecraft.resources.ResourceLocation;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-@Mixin(TextRenderer.class)
+@Mixin(Font.class)
 public interface TextRendererInvoker
 {
-    @Invoker("getFontStorage")
-    FontStorage bbs$getFontStorage(Identifier id);
+    @Invoker("getFontSet")
+    FontSet bbs$getFontStorage(ResourceLocation id);
 }

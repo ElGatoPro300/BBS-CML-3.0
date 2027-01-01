@@ -11,10 +11,11 @@ import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.ShaderInstance;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 
@@ -34,14 +35,14 @@ public final class PackColorPasses
     @FunctionalInterface
     public interface PackDraw
     {
-        void render(Color shade, int illumination, Consumer<RenderLayer> hook);
+        void render(Color shade, int illumination, Consumer<RenderType> hook);
     }
 
     /** One draw of the form with a program of BBS in every layer ({@code null}: the layers of vanilla keep their own). */
     @FunctionalInterface
     public interface ShadedDraw
     {
-        void render(ShaderProgram effect, Color shade, int illumination);
+        void render(ShaderInstance effect, Color shade, int illumination);
     }
 
     private PackColorPasses()
@@ -52,7 +53,7 @@ public final class PackColorPasses
      *
      * @param root the stack of the form where the bounds are measured, before the form moves its own origin
      */
-    public static void run(ColorPassPlan plan, ColorBounds bounds, MatrixStack root, Color base, int light, PackDraw pack, ShadedDraw shaded)
+    public static void run(ColorPassPlan plan, ColorBounds bounds, PoseStack root, Color base, int light, PackDraw pack, ShadedDraw shaded)
     {
         if (plan.isEmpty() || !MobPackColorPass.isActive())
         {
@@ -117,7 +118,7 @@ public final class PackColorPasses
     {
         try (RenderPassState state = new RenderPassState(); pass)
         {
-            pack.render(color, LightmapTextureManager.MAX_LIGHT_COORDINATE, pass::layer);
+            pack.render(color, LightTexture.FULL_BRIGHT, pass::layer);
         }
     }
 }

@@ -4,20 +4,20 @@ import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.graphics.RenderPassState;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.Particle;
-import net.minecraft.client.particle.ParticleTextureSheet;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferBuilder.BuiltBuffer;
-import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormatElement;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraft.client.renderer.GameRenderer;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferBuilder.RenderedBuffer;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -26,12 +26,12 @@ import java.util.List;
 /** Draws only the editor's particles under the viewport's projection and clipping. */
 public final class VanillaParticlePreviewRenderer
 {
-    private static final List<ParticleTextureSheet> SHEETS = List.of(
-        ParticleTextureSheet.TERRAIN_SHEET,
-        ParticleTextureSheet.PARTICLE_SHEET_OPAQUE,
-        ParticleTextureSheet.PARTICLE_SHEET_LIT,
-        ParticleTextureSheet.PARTICLE_SHEET_TRANSLUCENT,
-        ParticleTextureSheet.CUSTOM);
+    private static final List<ParticleRenderType> SHEETS = List.of(
+        ParticleRenderType.TERRAIN_SHEET,
+        ParticleRenderType.PARTICLE_SHEET_OPAQUE,
+        ParticleRenderType.PARTICLE_SHEET_LIT,
+        ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT,
+        ParticleRenderType.CUSTOM);
 
     private final PreviewCamera camera = new PreviewCamera();
 
@@ -42,51 +42,51 @@ public final class VanillaParticlePreviewRenderer
             return;
         }
 
-        MinecraftClient client = MinecraftClient.getInstance();
-        MatrixStack modelView = RenderSystem.getModelViewStack();
+        Minecraft client = Minecraft.getInstance();
+        PoseStack modelView = RenderSystem.getModelViewStack();
         float[] color = RenderSystem.getShaderColor().clone();
 
         this.camera.prepare(context.camera);
 
         try (RenderPassState state = new RenderPassState())
         {
-            modelView.push();
-            modelView.loadIdentity();
-            modelView.multiplyPositionMatrix(context.camera.view);
+            modelView.pushPose();
+            modelView.setIdentity();
+            modelView.mulPoseMatrix(context.camera.view);
             RenderSystem.applyModelViewMatrix();
             RenderSystem.enableDepthTest();
             RenderSystem.disableCull();
             RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
-            client.gameRenderer.getLightmapTextureManager().enable();
+            client.gameRenderer.lightTexture().turnOnLightLayer();
 
             try
             {
-                for (ParticleTextureSheet sheet : SHEETS)
+                for (ParticleRenderType sheet : SHEETS)
                 {
                     this.renderSheet(particles, sheet, client, transition, context.light);
                 }
             }
             finally
             {
-                client.gameRenderer.getLightmapTextureManager().disable();
-                modelView.pop();
+                client.gameRenderer.lightTexture().turnOffLightLayer();
+                modelView.popPose();
                 RenderSystem.applyModelViewMatrix();
                 RenderSystem.setShaderColor(color[0], color[1], color[2], color[3]);
             }
         }
     }
 
-    private void renderSheet(List<Particle> particles, ParticleTextureSheet sheet, MinecraftClient client, float transition, int light)
+    private void renderSheet(List<Particle> particles, ParticleRenderType sheet, Minecraft client, float transition, int light)
     {
-        if (particles.stream().noneMatch(particle -> particle.isAlive() && particle.getType() == sheet))
+        if (particles.stream().noneMatch(particle -> particle.isAlive() && particle.getRenderType() == sheet))
         {
             return;
         }
 
-        RenderSystem.setShader(GameRenderer::getParticleProgram);
-        BufferBuilder builder = Tessellator.getInstance().getBuffer();
+        RenderSystem.setShader(GameRenderer::getParticleShader);
+        BufferBuilder builder = Tesselator.getInstance().getBuilder();
 
-        if (builder.isBuilding())
+        if (builder.building())
         {
             return;
         }
@@ -96,7 +96,7 @@ public final class VanillaParticlePreviewRenderer
         {
             sheet.begin(builder, client.getTextureManager());
 
-            if (!builder.isBuilding())
+            if (!builder.building())
             {
                 return;
             }
@@ -104,25 +104,25 @@ public final class VanillaParticlePreviewRenderer
             /* Sodium 0.5 requires its native writer; apply the view through ModelViewMat. */
             for (Particle particle : particles)
             {
-                if (particle.isAlive() && particle.getType() == sheet)
+                if (particle.isAlive() && particle.getRenderType() == sheet)
                 {
-                    particle.buildGeometry(builder, this.camera, transition);
+                    particle.render(builder, this.camera, transition);
                 }
             }
 
-            BuiltBuffer buffer = builder.endNullable();
+            RenderedBuffer buffer = builder.endOrDiscardIfEmpty();
 
             if (buffer != null)
             {
                 this.applyLight(buffer, light);
-                BufferRenderer.drawWithGlobalProgram(buffer);
+                BufferUploader.drawWithShader(buffer);
             }
         }
         finally
         {
-            if (builder.isBuilding())
+            if (builder.building())
             {
-                BuiltBuffer remaining = builder.endNullable();
+                RenderedBuffer remaining = builder.endOrDiscardIfEmpty();
 
                 if (remaining != null)
                 {
@@ -132,19 +132,19 @@ public final class VanillaParticlePreviewRenderer
         }
     }
 
-    private void applyLight(BuiltBuffer buffer, int light)
+    private void applyLight(RenderedBuffer buffer, int light)
     {
-        VertexFormat format = buffer.getParameters().format();
+        VertexFormat format = buffer.drawState().format();
         int offset = 0;
 
         for (VertexFormatElement element : format.getElements())
         {
-            if (element.equals(VertexFormats.LIGHT_ELEMENT))
+            if (element.equals(DefaultVertexFormat.ELEMENT_UV2))
             {
-                ByteBuffer vertices = buffer.getVertexBuffer().order(ByteOrder.nativeOrder());
-                int stride = format.getVertexSizeByte();
+                ByteBuffer vertices = buffer.vertexBuffer().order(ByteOrder.nativeOrder());
+                int stride = format.getVertexSize();
 
-                for (int vertex = 0; vertex < buffer.getParameters().vertexCount(); vertex++)
+                for (int vertex = 0; vertex < buffer.drawState().vertexCount(); vertex++)
                 {
                     vertices.putInt(vertex * stride + offset, light);
                 }
@@ -152,19 +152,19 @@ public final class VanillaParticlePreviewRenderer
                 return;
             }
 
-            offset += element.getByteLength();
+            offset += element.getByteSize();
         }
     }
 
-    private static final class PreviewCamera extends net.minecraft.client.render.Camera
+    private static final class PreviewCamera extends net.minecraft.client.Camera
     {
         private void prepare(Camera camera)
         {
-            this.setPos(camera.position.x, camera.position.y, camera.position.z);
-            this.getRotation().setFromNormalized(camera.view).conjugate();
-            this.getHorizontalPlane().set(1F, 0F, 0F).rotate(this.getRotation());
-            this.getVerticalPlane().set(0F, 1F, 0F).rotate(this.getRotation());
-            this.getDiagonalPlane().set(0F, 0F, 1F).rotate(this.getRotation());
+            this.setPosition(camera.position.x, camera.position.y, camera.position.z);
+            this.rotation().setFromNormalized(camera.view).conjugate();
+            this.getLookVector().set(1F, 0F, 0F).rotate(this.rotation());
+            this.getUpVector().set(0F, 1F, 0F).rotate(this.rotation());
+            this.getLeftVector().set(0F, 0F, 1F).rotate(this.rotation());
         }
     }
 

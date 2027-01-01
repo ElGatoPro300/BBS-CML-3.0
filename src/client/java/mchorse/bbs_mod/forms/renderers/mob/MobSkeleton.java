@@ -1,10 +1,10 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.render.entity.model.BipedEntityModel;
-import net.minecraft.client.render.entity.model.ChickenEntityModel;
-import net.minecraft.client.render.entity.model.EntityModel;
-import net.minecraft.client.render.entity.model.SinglePartEntityModel;
+import net.minecraft.client.model.ChickenModel;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.HierarchicalModel;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.ModelPart;
 
 import java.lang.reflect.Field;
 import java.util.Collections;
@@ -64,7 +64,7 @@ public final class MobSkeleton
 
         for (ModelPart root : roots)
         {
-            if (model instanceof SinglePartEntityModel)
+            if (model instanceof HierarchicalModel)
             {
                 this.add(root, "root");
             }
@@ -77,11 +77,11 @@ public final class MobSkeleton
             }
         }
         /* Vanilla renders these head accessories as siblings, not children. */
-        if (model instanceof BipedEntityModel)
+        if (model instanceof HumanoidModel)
         {
             this.drivers.put("hat", "head");
         }
-        else if (model instanceof ChickenEntityModel)
+        else if (model instanceof ChickenModel)
         {
             this.drivers.put("beak", "head");
             this.drivers.put("red_thing", "head");

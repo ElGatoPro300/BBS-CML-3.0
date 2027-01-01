@@ -1,23 +1,23 @@
 package mchorse.bbs_mod.film.pov.gui;
 
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.GameModeSelectionScreen;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.Identifier;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.debug.GameModeSwitcherScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 
 /** Inert presentation: vanilla's selector render checks F3 and can send a game-mode command. */
 public final class PovGuiModeScreen extends Screen
 {
-    private static final Identifier BACKGROUND = new Identifier("textures/gui/container/gamemode_switcher.png");
-    private static final Identifier SLOT = new Identifier("gamemode_switcher/slot");
-    private static final Identifier SELECTION = new Identifier("gamemode_switcher/selection");
+    private static final ResourceLocation BACKGROUND = new ResourceLocation("textures/gui/container/gamemode_switcher.png");
+    private static final ResourceLocation SLOT = new ResourceLocation("gamemode_switcher/slot");
+    private static final ResourceLocation SELECTION = new ResourceLocation("gamemode_switcher/selection");
     private int selected;
 
     public PovGuiModeScreen()
     {
-        super(Text.empty());
+        super(Component.empty());
     }
 
     public void setSelected(int selected)
@@ -26,22 +26,22 @@ public final class PovGuiModeScreen extends Screen
     }
 
     @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta)
+    public void render(GuiGraphics context, int mouseX, int mouseY, float delta)
     {
-        GameModeSelectionScreen.GameModeSelection[] modes = GameModeSelectionScreen.GameModeSelection.values();
-        context.drawTexture(BACKGROUND, this.width / 2 - 62, this.height / 2 - 58, 0F, 0F, 125, 75, 128, 128);
-        context.drawCenteredTextWithShadow(this.textRenderer, modes[this.selected].getText(), this.width / 2, this.height / 2 - 51, 0xFFFFFF);
-        Text footer = Text.translatable("debug.gamemodes.select_next", Text.translatable("debug.gamemodes.press_f4").formatted(Formatting.AQUA));
-        context.drawCenteredTextWithShadow(this.textRenderer, footer, this.width / 2, this.height / 2 + 5, 0xFFFFFF);
+        GameModeSwitcherScreen.GameModeIcon[] modes = GameModeSwitcherScreen.GameModeIcon.values();
+        context.blit(BACKGROUND, this.width / 2 - 62, this.height / 2 - 58, 0F, 0F, 125, 75, 128, 128);
+        context.drawCenteredString(this.font, modes[this.selected].getName(), this.width / 2, this.height / 2 - 51, 0xFFFFFF);
+        Component footer = Component.translatable("debug.gamemodes.select_next", Component.translatable("debug.gamemodes.press_f4").withStyle(ChatFormatting.AQUA));
+        context.drawCenteredString(this.font, footer, this.width / 2, this.height / 2 + 5, 0xFFFFFF);
         for (int i = 0; i < modes.length; i++)
         {
             int x = this.width / 2 - 59 + i * 31;
             int y = this.height / 2 - 31;
-            context.drawGuiTexture(SLOT, x, y, 26, 26);
-            modes[i].renderIcon(context, x + 5, y + 5);
+            context.blitSprite(SLOT, x, y, 26, 26);
+            modes[i].drawIcon(context, x + 5, y + 5);
             if (i == this.selected)
             {
-                context.drawGuiTexture(SELECTION, x, y, 26, 26);
+                context.blitSprite(SELECTION, x, y, 26, 26);
             }
         }
     }

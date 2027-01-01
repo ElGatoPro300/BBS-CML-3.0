@@ -3,20 +3,20 @@ package mchorse.bbs_mod.modifiers.geometry;
 import mchorse.bbs_mod.cubic.data.model.GroupShape;
 import mchorse.bbs_mod.utils.AABB;
 
-import net.minecraft.client.util.math.MatrixStack;
-
 import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 /**
  * The stack of a form that a geometry modifier changes as one thing, which knows what part of it is the modifier: a shell around the form has to be as thick as
  * without it. The copies that wait in a queue know it too.
  */
-public final class ShapedStack extends MatrixStack
+public final class ShapedStack extends PoseStack
 {
     private final Matrix4f stretch;
 
     /** @return a stack at the place of another one, which also knows what a geometry modifier did if the other one does */
-    public static MatrixStack copyOf(MatrixStack stack)
+    public static PoseStack copyOf(PoseStack stack)
     {
         return of(stack, stretchOf(stack));
     }
@@ -25,18 +25,18 @@ public final class ShapedStack extends MatrixStack
      * @param stretch what a geometry modifier did, which the stack has already, in the space it started in; {@code null} for nothing
      * @return a stack at the place of another one
      */
-    public static MatrixStack of(MatrixStack stack, Matrix4f stretch)
+    public static PoseStack of(PoseStack stack, Matrix4f stretch)
     {
-        MatrixStack copy = stretch == null ? new MatrixStack() : new ShapedStack(stretch);
+        PoseStack copy = stretch == null ? new PoseStack() : new ShapedStack(stretch);
 
-        copy.peek().getPositionMatrix().set(stack.peek().getPositionMatrix());
-        copy.peek().getNormalMatrix().set(stack.peek().getNormalMatrix());
+        copy.last().pose().set(stack.last().pose());
+        copy.last().normal().set(stack.last().normal());
 
         return copy;
     }
 
     /** @return what a geometry modifier did to a stack, or {@code null} */
-    public static Matrix4f stretchOf(MatrixStack stack)
+    public static Matrix4f stretchOf(PoseStack stack)
     {
         return stack instanceof ShapedStack shaped ? shaped.stretch : null;
     }
@@ -46,7 +46,7 @@ public final class ShapedStack extends MatrixStack
      * @param distance how far from it the shell is, in blocks
      * @return the stack to draw the shell with: the same one when no geometry modifier did anything
      */
-    public static MatrixStack around(MatrixStack stack, AABB box, float distance)
+    public static PoseStack around(PoseStack stack, AABB box, float distance)
     {
         Matrix4f stretch = stretchOf(stack);
 
@@ -55,14 +55,14 @@ public final class ShapedStack extends MatrixStack
             return stack;
         }
 
-        Matrix4f drawn = stack.peek().getPositionMatrix();
+        Matrix4f drawn = stack.last().pose();
         Matrix4f posed = new Matrix4f(stretch).invert().mul(drawn);
         Matrix4f shell = new Matrix4f(posed).mul(new GroupShape(new Matrix4f(posed).invert().mul(drawn), null).around(box, distance).position());
-        MatrixStack around = copyOf(stack);
+        PoseStack around = copyOf(stack);
 
         if (shell.isFinite())
         {
-            around.peek().getPositionMatrix().set(shell);
+            around.last().pose().set(shell);
         }
 
         return around;
@@ -72,6 +72,6 @@ public final class ShapedStack extends MatrixStack
     {
         this.stretch = stretch;
         /* So it knows that its normals do not keep their length; the matrices themselves are set after */
-        this.multiplyPositionMatrix(stretch);
+        this.mulPoseMatrix(stretch);
     }
 }

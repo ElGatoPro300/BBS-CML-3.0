@@ -5,7 +5,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.Timer;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 /**
  * Handles infinite cursor-wrapping relative value dragging for {@link UITrackpad}.
@@ -28,8 +28,8 @@ final class TrackpadDragController
 
     void updateRelativeDrag(UIContext context, int initialX, int initialY, double lastValue, boolean expressionActive)
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        int ww = mc.getWindow().getWidth();
+        Minecraft mc = Minecraft.getInstance();
+        int ww = mc.getWindow().getScreenWidth();
         double factor = Math.ceil(ww / (double) context.menu.width);
         int mouseX = context.globalX(context.mouseX);
 
@@ -41,7 +41,7 @@ final class TrackpadDragController
 
             if (mouseX <= border)
             {
-                Window.moveCursor(ww - (int) (factor * borderPadding), (int) mc.mouse.getY());
+                Window.moveCursor(ww - (int) (factor * borderPadding), (int) mc.mouseHandler.ypos());
 
                 this.shiftX -= context.menu.width - borderPadding * 2;
                 this.changed.mark();
@@ -49,7 +49,7 @@ final class TrackpadDragController
             }
             else if (mouseX >= context.menu.width - border)
             {
-                Window.moveCursor((int) (factor * borderPadding), (int) mc.mouse.getY());
+                Window.moveCursor((int) (factor * borderPadding), (int) mc.mouseHandler.ypos());
 
                 this.shiftX += context.menu.width - borderPadding * 2;
                 this.changed.mark();

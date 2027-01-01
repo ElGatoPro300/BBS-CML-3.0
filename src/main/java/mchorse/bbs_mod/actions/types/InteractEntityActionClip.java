@@ -10,15 +10,15 @@ import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
 import mchorse.bbs_mod.utils.clips.Clip;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.entity.passive.AbstractHorseEntity;
-import net.minecraft.entity.passive.TameableEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Items;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.animal.horse.AbstractHorse;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
 
 public final class InteractEntityActionClip extends ItemActionClip
 {
@@ -59,37 +59,37 @@ public final class InteractEntityActionClip extends ItemActionClip
             return;
         }
 
-        PlayerEntity user = actor instanceof PlayerEntity actual ? actual : player;
+        Player user = actor instanceof Player actual ? actual : player;
 
         /* A lead tied to the stand-in would hang from nobody and drop on its own later: the ropes of the film show it */
-        if (user == player && this.itemStack.get().isOf(Items.LEAD) && entity instanceof MobEntity mob && mob.canBeLeashedBy(player))
+        if (user == player && this.itemStack.get().is(Items.LEAD) && entity instanceof Mob mob && mob.canBeLeashed(player))
         {
             return;
         }
 
         BBSMod.getActions().changedEntity(entity);
         this.applyPositionRotation(player, replay, tick);
-        Hand hand = this.hand.get() ? Hand.MAIN_HAND : Hand.OFF_HAND;
-        user.setStackInHand(hand, this.itemStack.get().copy());
+        InteractionHand hand = this.hand.get() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+        user.setItemInHand(hand, this.itemStack.get().copy());
 
         if (this.precise.get())
         {
-            entity.interactAt(user, new Vec3d(this.hitX.get(), this.hitY.get(), this.hitZ.get()), hand);
+            entity.interactAt(user, new Vec3(this.hitX.get(), this.hitY.get(), this.hitZ.get()), hand);
         }
         else
         {
-            user.interact(entity, hand);
+            user.interactOn(entity, hand);
         }
 
         if (actor != null && user == player)
         {
-            if (entity instanceof TameableEntity tameable && player.getUuid().equals(tameable.getOwnerUuid()))
+            if (entity instanceof TamableAnimal tameable && player.getUUID().equals(tameable.getOwnerUUID()))
             {
-                tameable.setOwnerUuid(actor.getUuid());
+                tameable.setOwnerUUID(actor.getUUID());
             }
-            else if (entity instanceof AbstractHorseEntity horse && player.getUuid().equals(horse.getOwnerUuid()))
+            else if (entity instanceof AbstractHorse horse && player.getUUID().equals(horse.getOwnerUUID()))
             {
-                horse.setOwnerUuid(actor.getUuid());
+                horse.setOwnerUUID(actor.getUUID());
             }
         }
     }

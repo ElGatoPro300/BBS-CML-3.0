@@ -9,16 +9,16 @@ import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 import mchorse.bbs_mod.utils.iris.IrisDepthBridge;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.systems.VertexSorter;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexSorting;
 
 import org.lwjgl.opengl.GL11;
 
@@ -55,9 +55,9 @@ public class UIEffectsRenderer
 
     private static Batcher2D createBatcher()
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
-        return new Batcher2D(new DrawContext(client, client.getBufferBuilders().getEntityVertexConsumers()));
+        return new Batcher2D(new GuiGraphics(client, client.renderBuffers().bufferSource()));
     }
 
     public void delete()
@@ -96,7 +96,7 @@ public class UIEffectsRenderer
 
     private Texture captureScreen()
     {
-        Framebuffer fb = MinecraftClient.getInstance().getFramebuffer();
+        RenderTarget fb = Minecraft.getInstance().getMainRenderTarget();
 
         this.screenScratchTex = PostProcessShaderHelper.captureFramebuffer(fb, this.screenScratchTex);
 
@@ -296,14 +296,14 @@ public class UIEffectsRenderer
     {
         float zExtent = Math.max(1000F, Math.max(width, height) * 8F);
 
-        RenderSystem.setProjectionMatrix(new Matrix4f().ortho(0, width, height, 0, -zExtent, zExtent), VertexSorter.BY_Z);
+        RenderSystem.setProjectionMatrix(new Matrix4f().ortho(0, width, height, 0, -zExtent, zExtent), VertexSorting.ORTHOGRAPHIC_Z);
         RenderSystem.depthFunc(GL11.GL_ALWAYS);
         RenderSystem.disableCull();
         RenderSystem.enableBlend();
-        RenderSystem.blendFuncSeparate(GlStateManager.SrcFactor.SRC_ALPHA, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SrcFactor.ONE, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA);
+        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
     }
 
-    public void renderEffects(MatrixStack stack, Batcher2D batcher, ClipContext context)
+    public void renderEffects(PoseStack stack, Batcher2D batcher, ClipContext context)
     {
         if (context == null || batcher == null)
         {

@@ -4,15 +4,15 @@ import mchorse.bbs_mod.forms.forms.ItemForm;
 import mchorse.bbs_mod.mixin.client.LivingEntityItemAccessor;
 import mchorse.bbs_mod.utils.MathUtils;
 
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.decoration.ArmorStandEntity;
-import net.minecraft.item.BowItem;
-import net.minecraft.item.BrushItem;
-import net.minecraft.item.CrossbowItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.world.World;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.BrushItem;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 
 /**
  * Prepares per-frame {@link ItemStack} NBT overrides (custom model data, glint override)
@@ -24,8 +24,8 @@ public class ItemRenderStateAdapter
 {
     private static final int USING_ITEM_FLAG = 1;
 
-    private World cachedWorld;
-    private ArmorStandEntity user;
+    private Level cachedWorld;
+    private ArmorStand user;
 
     public ItemStack prepareStack(ItemForm form)
     {
@@ -48,22 +48,22 @@ public class ItemRenderStateAdapter
 
         if (cmd >= 0)
         {
-            copy.getOrCreateNbt().putInt("CustomModelData", cmd);
+            copy.getOrCreateTag().putInt("CustomModelData", cmd);
         }
 
         if (glint == ItemForm.GLINT_ON)
         {
-            copy.getOrCreateNbt().putBoolean(ItemForm.GLINT_OVERRIDE_NBT, true);
+            copy.getOrCreateTag().putBoolean(ItemForm.GLINT_OVERRIDE_NBT, true);
         }
         else if (glint == ItemForm.GLINT_OFF)
         {
-            copy.getOrCreateNbt().putBoolean(ItemForm.GLINT_OVERRIDE_NBT, false);
+            copy.getOrCreateTag().putBoolean(ItemForm.GLINT_OVERRIDE_NBT, false);
         }
 
         return copy;
     }
 
-    public LivingEntity prepareEntity(ItemForm form, ItemStack stack, World world)
+    public LivingEntity prepareEntity(ItemForm form, ItemStack stack, Level world)
     {
         if (world == null || stack == null || stack.isEmpty())
         {
@@ -81,11 +81,11 @@ public class ItemRenderStateAdapter
         if (this.user == null || this.cachedWorld != world)
         {
             this.cachedWorld = world;
-            this.user = new ArmorStandEntity(EntityType.ARMOR_STAND, world);
+            this.user = new ArmorStand(EntityType.ARMOR_STAND, world);
         }
 
         LivingEntityItemAccessor accessor = (LivingEntityItemAccessor) this.user;
-        int maxUse = stack.getMaxUseTime();
+        int maxUse = stack.getUseDuration();
         int remaining = this.computeRemainingTicks(stack, this.user, maxUse, progress);
 
         accessor.setActiveItemStack(stack);
@@ -106,7 +106,7 @@ public class ItemRenderStateAdapter
 
         if (item instanceof CrossbowItem)
         {
-            int pullTime = Math.max(1, CrossbowItem.getPullTime(stack));
+            int pullTime = Math.max(1, CrossbowItem.getChargeDuration(stack));
 
             return Math.max(0, maxUse - Math.round(progress * pullTime));
         }

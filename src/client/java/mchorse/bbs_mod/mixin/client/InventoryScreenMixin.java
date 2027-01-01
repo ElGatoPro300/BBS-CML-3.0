@@ -2,9 +2,9 @@ package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.morphing.Morph;
 
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.ingame.InventoryScreen;
-import net.minecraft.entity.LivingEntity;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.world.entity.LivingEntity;
 
 import org.spongepowered.asm.mixin.Mixin;
 
@@ -18,8 +18,8 @@ import org.joml.Vector3f;
 @Mixin(InventoryScreen.class)
 public class InventoryScreenMixin
 {
-    @WrapMethod(method = "drawEntity(Lnet/minecraft/client/gui/DrawContext;FFILorg/joml/Vector3f;Lorg/joml/Quaternionf;Lorg/joml/Quaternionf;Lnet/minecraft/entity/LivingEntity;)V")
-    private static void bbs$inventoryContext(DrawContext context, float x, float y, int size,
+    @WrapMethod(method = "renderEntityInInventory(Lnet/minecraft/client/gui/GuiGraphics;FFILorg/joml/Vector3f;Lorg/joml/Quaternionf;Lorg/joml/Quaternionf;Lnet/minecraft/world/entity/LivingEntity;)V")
+    private static void bbs$inventoryContext(GuiGraphics context, float x, float y, int size,
         Vector3f offset, Quaternionf rotation, Quaternionf camera, LivingEntity entity, Operation<Void> original)
     {
         Morph morph = Morph.getMorph(entity);

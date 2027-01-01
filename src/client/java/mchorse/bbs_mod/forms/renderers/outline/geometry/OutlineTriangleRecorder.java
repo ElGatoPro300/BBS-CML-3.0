@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
-import net.minecraft.client.render.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 /**
  * A vertex consumer that writes nothing to the screen: it keeps the position, the normal and the UV of every vertex it is given, in a {@link OutlineRecordedMesh}. Drawing a block, an item
@@ -32,7 +32,7 @@ public final class OutlineTriangleRecorder implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer texture(float u, float v)
+    public VertexConsumer uv(float u, float v)
     {
         this.corners.texture(u, v);
 
@@ -40,13 +40,13 @@ public final class OutlineTriangleRecorder implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer overlay(int u, int v)
+    public VertexConsumer overlayCoords(int u, int v)
     {
         return this;
     }
 
     @Override
-    public VertexConsumer light(int u, int v)
+    public VertexConsumer uv2(int u, int v)
     {
         return this;
     }
@@ -60,15 +60,15 @@ public final class OutlineTriangleRecorder implements VertexConsumer
     }
 
     @Override
-    public void next()
+    public void endVertex()
     {}
 
     @Override
-    public void fixedColor(int red, int green, int blue, int alpha)
+    public void defaultColor(int red, int green, int blue, int alpha)
     {}
 
     @Override
-    public void unfixColor()
+    public void unsetDefaultColor()
     {}
 
     /** Keeps the last quad (or triangle), which is still waiting for the vertex that would end it. */

@@ -8,7 +8,7 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.network.ClientNetwork;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -36,8 +36,8 @@ public class FilmRepository implements IRepository<Film>
     @Override
     public void load(String id, Consumer<Film> callback)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
-        boolean remote = CollabFilmClientNetwork.isConnected() && (client == null || client.getServer() == null);
+        Minecraft client = Minecraft.getInstance();
+        boolean remote = CollabFilmClientNetwork.isConnected() && (client == null || client.getSingleplayerServer() == null);
 
         if (remote)
         {

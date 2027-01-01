@@ -6,7 +6,7 @@ import mchorse.bbs_mod.graphics.FullscreenPass;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.modifiers.outline.OutlineScreenGradient;
 
-import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.renderer.ShaderInstance;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -175,7 +175,7 @@ final class OutlineView implements AutoCloseable
             this.buildTiles(stretch);
             this.targets.horizontal.apply();
 
-            ShaderProgram horizontal = BBSShaders.getOutlineHorizontal();
+            ShaderInstance horizontal = BBSShaders.getOutlineHorizontal();
             RenderSystem.setShaderTexture(0, this.targets.mask.textures.get(1).id);
             RenderSystem.setShaderTexture(1, this.targets.mask.textures.get(2).id);
             RenderSystem.setShaderTexture(2, this.targets.sceneDepth.id);
@@ -195,7 +195,7 @@ final class OutlineView implements AutoCloseable
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
 
-            ShaderProgram composite = BBSShaders.getOutlineComposite();
+            ShaderInstance composite = BBSShaders.getOutlineComposite();
             RenderSystem.setShaderTexture(0, this.targets.mask.textures.get(0).id);
             RenderSystem.setShaderTexture(1, this.targets.mask.textures.get(1).id);
             RenderSystem.setShaderTexture(2, this.targets.mask.textures.get(2).id);
@@ -221,7 +221,7 @@ final class OutlineView implements AutoCloseable
      */
     private void buildTiles(float[] stretch)
     {
-        ShaderProgram tiles = BBSShaders.getOutlineTiles();
+        ShaderInstance tiles = BBSShaders.getOutlineTiles();
         int radius = (int) Math.ceil(this.radius);
         int reachX = (int) Math.ceil((radius + 0.5F) * stretch[0]) - 1;
         int reachY = (int) Math.ceil((radius + 0.5F) * stretch[1]) - 1;

@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.client.toast.Toast;
-import net.minecraft.client.toast.ToastManager;
+import net.minecraft.client.gui.components.toasts.Toast;
+import net.minecraft.client.gui.components.toasts.ToastComponent;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
@@ -9,12 +9,12 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 import java.util.Deque;
 import java.util.List;
 
-@Mixin(ToastManager.class)
+@Mixin(ToastComponent.class)
 public interface PovToastManagerAccessor
 {
-    @Accessor("visibleEntries")
+    @Accessor("visible")
     List<?> bbs$getPovToastEntries();
 
-    @Accessor("toastQueue")
+    @Accessor("queued")
     Deque<Toast> bbs$getPovToastQueue();
 }

@@ -17,10 +17,10 @@ import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.joml.Matrices;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.util.Identifier;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 
 public class GunProperties extends ModelProperties
 {
@@ -73,7 +73,7 @@ public class GunProperties extends ModelProperties
 
     public static GunProperties get(ItemStack stack)
     {
-        NbtCompound nbt = stack.getNbt();
+        CompoundTag nbt = stack.getTag();
         GunProperties properties = new GunProperties();
 
         if (nbt == null)
@@ -106,7 +106,7 @@ public class GunProperties extends ModelProperties
         Transform tp = properties.getTransformThirdPerson();
         Transform fp = properties.getTransformFirstPerson();
 
-        value.particle = new Identifier("minecraft:falling_water");
+        value.particle = new ResourceLocation("minecraft:falling_water");
         projectileForm.settings.set(value);
         projectileForm.frequency.set(1);
         projectileForm.offsetX.set(0.1F);
@@ -147,7 +147,7 @@ public class GunProperties extends ModelProperties
         this.zoomForm = this.processForm(zoomForm);
     }
 
-    public void fromNetwork(PacketByteBuf buf)
+    public void fromNetwork(FriendlyByteBuf buf)
     {
         BaseType type = DataStorageUtils.readFromPacket(buf);
 
@@ -171,7 +171,7 @@ public class GunProperties extends ModelProperties
         this.collideEntities = buf.readBoolean();
     }
 
-    public void toNetwork(PacketByteBuf buf)
+    public void toNetwork(FriendlyByteBuf buf)
     {
         DataStorageUtils.writeToPacket(buf, this.projectileTransform.toData());
         buf.writeBoolean(this.useTarget);

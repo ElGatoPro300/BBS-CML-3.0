@@ -5,20 +5,20 @@ import mchorse.bbs_mod.ui.forms.UIFormPalette;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
-import net.minecraft.util.Hand;
+import net.minecraft.world.InteractionHand;
 
 import java.util.function.Consumer;
 
 /** Adds a first-person scene to the existing palette/editor shell without another layout or undo stack. */
 public final class PovHandFormEditor
 {
-    public static void configure(UIFormPalette palette, Consumer<Hand> editItem)
+    public static void configure(UIFormPalette palette, Consumer<InteractionHand> editItem)
     {
         configure(palette);
-        for (Hand hand : Hand.values())
+        for (InteractionHand hand : InteractionHand.values())
         {
-            UIIcon item = new UIIcon(hand == Hand.MAIN_HAND ? Icons.SWORD : Icons.BLOCK, button -> leave(palette, () -> editItem.accept(hand)));
-            item.tooltip(hand == Hand.MAIN_HAND ? UIKeys.ACTIONS_ITEM_MAIN_HAND : UIKeys.HOTBAR.get("offhand"));
+            UIIcon item = new UIIcon(hand == InteractionHand.MAIN_HAND ? Icons.SWORD : Icons.BLOCK, button -> leave(palette, () -> editItem.accept(hand)));
+            item.tooltip(hand == InteractionHand.MAIN_HAND ? UIKeys.ACTIONS_ITEM_MAIN_HAND : UIKeys.HOTBAR.get("offhand"));
             palette.editor.icons.add(item);
         }
         palette.editor.updateStatesEditorLayout();

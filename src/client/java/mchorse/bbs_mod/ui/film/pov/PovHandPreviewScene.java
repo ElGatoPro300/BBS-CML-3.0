@@ -13,17 +13,18 @@ import mchorse.bbs_mod.ui.forms.editors.utils.IFormPreviewScene;
 import mchorse.bbs_mod.ui.forms.editors.utils.UIPickableFormRenderer;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Hand;
+import net.minecraft.world.InteractionHand;
 
 import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 /** First-person resting placement; the same native arm/attachment paths feed mesh, stencil and matrices. */
 public final class PovHandPreviewScene implements IFormPreviewScene
 {
-    public static Matrix4f armBase(Hand hand)
+    public static Matrix4f armBase(InteractionHand hand)
     {
-        float side = hand == Hand.MAIN_HAND ? 1F : -1F;
+        float side = hand == InteractionHand.MAIN_HAND ? 1F : -1F;
         return new Matrix4f().translate(side * 0.64000005F, -0.6F, -0.71999997F)
             .rotateY((float) Math.toRadians(side * 45F)).translate(side * -1F, 3.6F, 3.5F)
             .rotateZ((float) Math.toRadians(side * 120F)).rotateX((float) Math.toRadians(200F))
@@ -59,9 +60,9 @@ public final class PovHandPreviewScene implements IFormPreviewScene
     private void draw(Form form, FormRenderingContext context)
     {
         ModelFormRenderer renderer = (ModelFormRenderer) FormUtilsClient.getRenderer(form);
-        for (Hand hand : Hand.values())
+        for (InteractionHand hand : InteractionHand.values())
         {
-            context.stack.push();
+            context.stack.pushPose();
             try
             {
                 MatrixStackUtils.multiply(context.stack, armBase(hand));
@@ -69,10 +70,10 @@ public final class PovHandPreviewScene implements IFormPreviewScene
             }
             finally
             {
-                context.stack.pop();
+                context.stack.popPose();
             }
         }
-        context.stack.push();
+        context.stack.pushPose();
         try
         {
             MatrixStackUtils.multiply(context.stack, cameraBase());
@@ -83,7 +84,7 @@ public final class PovHandPreviewScene implements IFormPreviewScene
         }
         finally
         {
-            context.stack.pop();
+            context.stack.popPose();
         }
     }
 
@@ -93,9 +94,9 @@ public final class PovHandPreviewScene implements IFormPreviewScene
         MatrixCache matrices = new MatrixCache();
         matrices.put("", new Matrix4f(), new Matrix4f());
         ModelFormRenderer renderer = (ModelFormRenderer) FormUtilsClient.getRenderer(form);
-        for (Hand hand : Hand.values())
+        for (InteractionHand hand : InteractionHand.values())
         {
-            MatrixStack stack = new MatrixStack();
+            PoseStack stack = new PoseStack();
             MatrixStackUtils.multiply(stack, armBase(hand));
             renderer.collectArmMatrices(entity, stack, matrices, hand, transition);
         }
@@ -104,7 +105,7 @@ public final class PovHandPreviewScene implements IFormPreviewScene
         {
             if (part.bone.get().isBlank() && part.getForm() != null)
             {
-                MatrixStack stack = new MatrixStack();
+                PoseStack stack = new PoseStack();
                 MatrixStackUtils.multiply(stack, cameraBase());
                 MatrixStackUtils.applyTransform(stack, part.transform.get());
                 FormUtilsClient.collectMatrices(part.getForm(), part.useTarget.get() ? entity : part.getEntity(), stack, matrices, String.valueOf(index), transition);

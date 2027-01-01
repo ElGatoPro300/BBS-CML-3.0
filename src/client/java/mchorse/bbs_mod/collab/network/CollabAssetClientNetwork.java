@@ -9,9 +9,9 @@ import mchorse.bbs_mod.network.ClientNetwork;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
 
@@ -49,7 +49,7 @@ public final class CollabAssetClientNetwork
             CollabAssetNetwork.CLIENT_MODEL_DELETED,
             (client, handler, buf, responseSender) ->
             {
-                String modelId = buf.readString();
+                String modelId = buf.readUtf();
 
                 CollabAssetSyncClient.handleModelDeleted(client, modelId);
             }
@@ -63,7 +63,7 @@ public final class CollabAssetClientNetwork
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
         buf.writeLong(version);
         ClientPlayNetworking.send(CollabAssetNetwork.SERVER_ASSET_RESYNC, buf);
@@ -76,7 +76,7 @@ public final class CollabAssetClientNetwork
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
         buf.writeBoolean(receive);
         ClientPlayNetworking.send(CollabAssetNetwork.SERVER_SYNC_PREF, buf);
@@ -89,13 +89,13 @@ public final class CollabAssetClientNetwork
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
         buf.writeInt(paths.size());
 
         for (String path : paths)
         {
-            buf.writeString(path);
+            buf.writeUtf(path);
         }
 
         ClientPlayNetworking.send(CollabAssetNetwork.SERVER_ASSET_REQUEST, buf);
@@ -110,11 +110,11 @@ public final class CollabAssetClientNetwork
 
         ClientNetwork.sendCrushed(CollabAssetNetwork.SERVER_ASSET_UPLOAD, slice, (out) ->
         {
-            out.writeString(relPath);
+            out.writeUtf(relPath);
             out.writeInt(seq);
             out.writeInt(totalSlices);
             out.writeLong(totalSize);
-            out.writeString(sha1);
+            out.writeUtf(sha1);
             out.writeLong(mtime);
             out.writeLong(baseMtime);
         });
@@ -122,7 +122,7 @@ public final class CollabAssetClientNetwork
 
     public static void sendAssetReport(MapType report, boolean delta)
     {
-        Identifier channel = delta ? CollabAssetNetwork.SERVER_ASSET_REPORT_DELTA : CollabAssetNetwork.SERVER_ASSET_REPORT;
+        ResourceLocation channel = delta ? CollabAssetNetwork.SERVER_ASSET_REPORT_DELTA : CollabAssetNetwork.SERVER_ASSET_REPORT;
 
         if (report == null || !canSend(channel))
         {
@@ -139,9 +139,9 @@ public final class CollabAssetClientNetwork
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
-        buf.writeString(modelId == null ? "" : modelId);
+        buf.writeUtf(modelId == null ? "" : modelId);
         ClientPlayNetworking.send(CollabAssetNetwork.SERVER_MODEL_DELETE_REQUEST, buf);
     }
 
@@ -152,28 +152,28 @@ public final class CollabAssetClientNetwork
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
         buf.writeLong(entryId);
         buf.writeBoolean(approve);
         ClientPlayNetworking.send(CollabAssetNetwork.SERVER_MODEL_DELETE_DECISION, buf);
     }
 
-    private static boolean canSend(Identifier channel)
+    private static boolean canSend(ResourceLocation channel)
     {
         return CollabAssetSyncClient.isConnected()
-            && MinecraftClient.getInstance().player != null
+            && Minecraft.getInstance().player != null
             && ClientPlayNetworking.canSend(channel);
     }
 
-    private static void handleServerLimits(MinecraftClient client, PacketByteBuf buf)
+    private static void handleServerLimits(Minecraft client, FriendlyByteBuf buf)
     {
         int maxMb = buf.isReadable(4) ? buf.readInt() : 256;
 
         CollabAssetSyncClient.handleServerLimits(client, maxMb);
     }
 
-    private static void handleAssetManifest(MinecraftClient client, PacketByteBuf buf)
+    private static void handleAssetManifest(Minecraft client, FriendlyByteBuf buf)
     {
         ClientNetwork.receiveCrushed(buf, (bytes, header) ->
         {
@@ -194,7 +194,7 @@ public final class CollabAssetClientNetwork
         });
     }
 
-    private static void handleAssetHint(MinecraftClient client, PacketByteBuf buf)
+    private static void handleAssetHint(Minecraft client, FriendlyByteBuf buf)
     {
         ClientNetwork.receiveCrushed(buf, (bytes, header) ->
         {
@@ -214,18 +214,18 @@ public final class CollabAssetClientNetwork
         });
     }
 
-    private static void handleAssetFile(MinecraftClient client, PacketByteBuf buf)
+    private static void handleAssetFile(Minecraft client, FriendlyByteBuf buf)
     {
         ClientNetwork.receiveCrushed(buf, (bytes, header) ->
         {
             if (bytes != null && header != null && header.isReadable())
             {
-                String relPath = header.readString();
+                String relPath = header.readUtf();
                 boolean isPush = header.readBoolean();
                 int seq = header.readInt();
                 int totalSlices = header.readInt();
                 long totalSize = header.readLong();
-                String expectedSha1 = header.readString();
+                String expectedSha1 = header.readUtf();
                 long serverMtime = header.isReadable(8) ? header.readLong() : 0L;
 
                 CollabAssetSyncClient.handleAssetFileSlice(client, relPath, isPush, seq, totalSlices, totalSize, expectedSha1, serverMtime, bytes);

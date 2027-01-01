@@ -9,74 +9,74 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.structure.ModelBlockSolidCollisions;
 import mchorse.bbs_mod.network.ServerNetwork;
 
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockEntityProvider;
-import net.minecraft.block.BlockRenderType;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.ShapeContext;
-import net.minecraft.block.Waterloggable;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.BlockEntityTicker;
-import net.minecraft.block.entity.BlockEntityType;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.fluid.FluidState;
-import net.minecraft.fluid.Fluids;
-import net.minecraft.item.ItemPlacementContext;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.state.StateManager;
-import net.minecraft.state.property.IntProperty;
-import net.minecraft.state.property.Properties;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.ItemScatterer;
-import net.minecraft.util.collection.DefaultedList;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.util.shape.VoxelShapes;
-import net.minecraft.world.BlockView;
-import net.minecraft.world.World;
-import net.minecraft.world.WorldView;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.NonNullList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Containers;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.SimpleWaterloggedBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 import org.jetbrains.annotations.Nullable;
 
-public class ModelBlock extends Block implements BlockEntityProvider, Waterloggable
+public class ModelBlock extends Block implements EntityBlock, SimpleWaterloggedBlock
 {
-    public static final IntProperty LIGHT_LEVEL = IntProperty.of("light_level", 0, 15);
+    public static final IntegerProperty LIGHT_LEVEL = IntegerProperty.create("light_level", 0, 15);
 
     public static <E extends BlockEntity, A extends BlockEntity> BlockEntityTicker<A> validateTicker(BlockEntityType<A> givenType, BlockEntityType<E> expectedType, BlockEntityTicker<? super E> ticker)
     {
         return expectedType == givenType ? (BlockEntityTicker<A>) ticker : null;
     }
 
-    public ModelBlock(Settings settings)
+    public ModelBlock(Properties settings)
     {
         super(settings);
 
-        this.setDefaultState(getDefaultState()
-            .with(Properties.WATERLOGGED, false)
-            .with(LIGHT_LEVEL, 0));
+        this.registerDefaultState(defaultBlockState()
+            .setValue(BlockStateProperties.WATERLOGGED, false)
+            .setValue(LIGHT_LEVEL, 0));
     }
 
     @Override
-    protected void appendProperties(StateManager.Builder<Block, BlockState> builder)
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
     {
-        builder.add(Properties.WATERLOGGED, LIGHT_LEVEL);
+        builder.add(BlockStateProperties.WATERLOGGED, LIGHT_LEVEL);
     }
 
     @Nullable
     @Override
-    public BlockState getPlacementState(ItemPlacementContext ctx)
+    public BlockState getStateForPlacement(BlockPlaceContext ctx)
     {
-        return this.getDefaultState()
-            .with(Properties.WATERLOGGED, ctx.getWorld().getFluidState(ctx.getBlockPos()).isOf(Fluids.WATER));
+        return this.defaultBlockState()
+            .setValue(BlockStateProperties.WATERLOGGED, ctx.getLevel().getFluidState(ctx.getClickedPos()).is(Fluids.WATER));
     }
 
     @Override
-    public ItemStack getPickStack(WorldView world, BlockPos pos, BlockState state)
+    public ItemStack getCloneItemStack(LevelReader world, BlockPos pos, BlockState state)
     {
         if (!ModelBlockPickCallback.EVENT.invoker().allowPick(world, pos))
         {
@@ -88,29 +88,29 @@ public class ModelBlock extends Block implements BlockEntityProvider, Waterlogga
         if (entity instanceof ModelBlockEntity modelBlock)
         {
             ItemStack stack = new ItemStack(this);
-            NbtCompound compound = new NbtCompound();
+            CompoundTag compound = new CompoundTag();
 
-            compound.put("BlockEntityTag", modelBlock.createNbtWithId());
-            stack.setNbt(compound);
+            compound.put("BlockEntityTag", modelBlock.saveWithId());
+            stack.setTag(compound);
 
             return stack;
         }
 
-        return super.getPickStack(world, pos, state);
+        return super.getCloneItemStack(world, pos, state);
     }
 
     @Override
-    public VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context)
+    public VoxelShape getShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context)
     {
-        return VoxelShapes.fullCube();
+        return Shapes.block();
     }
 
     @Override
-    public VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context)
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context)
     {
         try
         {
-            if (world instanceof World w && w.getBlockEntity(pos) instanceof ModelBlockEntity model && model.getProperties().isHitbox())
+            if (world instanceof Level w && w.getBlockEntity(pos) instanceof ModelBlockEntity model && model.getProperties().isHitbox())
             {
                 return this.getHitboxShape(model);
             }
@@ -118,7 +118,7 @@ public class ModelBlock extends Block implements BlockEntityProvider, Waterlogga
         catch (Exception ignored)
         {}
 
-        return VoxelShapes.empty();
+        return Shapes.empty();
     }
 
     /** The shape of a block with the hitbox on: the solid voxels are injected elsewhere, otherwise the hitbox of the form or the full cube. */
@@ -127,7 +127,7 @@ public class ModelBlock extends Block implements BlockEntityProvider, Waterlogga
         if (ModelBlockSolidCollisions.hasSolidFormHitbox(model))
         {
             /* Without the baked voxels yet, keep a cube so the block cannot be passed through */
-            return ModelBlockSolidCollisions.hasSolidCollisionGeometry(model) ? VoxelShapes.empty() : VoxelShapes.fullCube();
+            return ModelBlockSolidCollisions.hasSolidCollisionGeometry(model) ? Shapes.empty() : Shapes.block();
         }
 
         Form form = model.getProperties().getForm();
@@ -142,30 +142,30 @@ public class ModelBlock extends Block implements BlockEntityProvider, Waterlogga
 
             if (halfWidth > 0D && height > 0D && minX < maxX && maxY > 0D)
             {
-                return VoxelShapes.cuboid(minX, 0D, minX, maxX, maxY, maxX);
+                return Shapes.box(minX, 0D, minX, maxX, maxY, maxX);
             }
         }
 
-        return VoxelShapes.fullCube();
+        return Shapes.block();
     }
 
     @Override
-    public BlockRenderType getRenderType(BlockState state)
+    public RenderShape getRenderShape(BlockState state)
     {
-        return BlockRenderType.INVISIBLE;
+        return RenderShape.INVISIBLE;
     }
 
     @Override
-    public boolean isTransparent(BlockState state, BlockView world, BlockPos pos)
+    public boolean propagatesSkylightDown(BlockState state, BlockGetter world, BlockPos pos)
     {
         return true;
     }
 
     @Nullable
     @Override
-    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(World world, BlockState state, BlockEntityType<T> type)
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level world, BlockState state, BlockEntityType<T> type)
     {
-        if (world.isClient())
+        if (world.isClientSide())
         {
             return validateTicker(type, BBSMod.MODEL_BLOCK_ENTITY, (theWorld, blockPos, blockState, blockEntity) -> blockEntity.tick(theWorld, blockPos, blockState));
         }
@@ -175,25 +175,25 @@ public class ModelBlock extends Block implements BlockEntityProvider, Waterlogga
 
     @Nullable
     @Override
-    public BlockEntity createBlockEntity(BlockPos pos, BlockState state)
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state)
     {
         return new ModelBlockEntity(pos, state);
     }
 
     @Override
-    public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit)
+    public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit)
     {
-        if (hand == Hand.MAIN_HAND)
+        if (hand == InteractionHand.MAIN_HAND)
         {
-            if (player instanceof ServerPlayerEntity serverPlayer)
+            if (player instanceof ServerPlayer serverPlayer)
             {
                 ServerNetwork.sendClickedModelBlock(serverPlayer, pos);
             }
 
-            return ActionResult.SUCCESS;
+            return InteractionResult.SUCCESS;
         }
 
-        return super.onUse(state, world, pos, player, hand, hit);
+        return super.use(state, world, pos, player, hand, hit);
     }
 
     /* Waterloggable implementation */
@@ -201,29 +201,29 @@ public class ModelBlock extends Block implements BlockEntityProvider, Waterlogga
     @Override
     public FluidState getFluidState(BlockState state)
     {
-        return state.get(Properties.WATERLOGGED) ? Fluids.WATER.getStill(false) : super.getFluidState(state);
+        return state.getValue(BlockStateProperties.WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
     }
 
     @Override
-    public void afterBreak(World world, PlayerEntity player, BlockPos pos, BlockState state, BlockEntity be, ItemStack tool)
+    public void playerDestroy(Level world, Player player, BlockPos pos, BlockState state, BlockEntity be, ItemStack tool)
     {
-        if (!world.isClient && !player.getAbilities().creativeMode)
+        if (!world.isClientSide && !player.getAbilities().instabuild)
         {
             if (be instanceof ModelBlockEntity model)
             {
                 ItemStack stack = new ItemStack(this);
-                NbtCompound wrapper = new NbtCompound();
+                CompoundTag wrapper = new CompoundTag();
 
-                wrapper.put("BlockEntityTag", model.createNbtWithId());
-                stack.setNbt(wrapper);
+                wrapper.put("BlockEntityTag", model.saveWithId());
+                stack.setTag(wrapper);
 
-                ItemScatterer.spawn(world, pos, DefaultedList.ofSize(1, stack));
+                Containers.dropContents(world, pos, NonNullList.withSize(1, stack));
             }
         }
 
-        super.afterBreak(world, player, pos, state, be, tool);
+        super.playerDestroy(world, player, pos, state, be, tool);
 
-        if (world instanceof ServerWorld serverWorld)
+        if (world instanceof ServerLevel serverWorld)
         {
             AssetLockManager.removeForAsset(serverWorld.getServer(), AssetLockType.MODEL_BLOCK, AssetLockManager.modelBlockId(world, pos));
         }

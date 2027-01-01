@@ -4,11 +4,11 @@ import mchorse.bbs_mod.film.replays.pov.actions.PovParticleClip;
 import mchorse.bbs_mod.utils.clips.Clips;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.Particle;
-import net.minecraft.item.ItemStack;
-import net.minecraft.particle.ItemStackParticleEffect;
-import net.minecraft.particle.ParticleEffect;
+import net.minecraft.core.particles.ItemParticleOption;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.world.item.ItemStack;
 
 import org.joml.Vector3f;
 
@@ -37,23 +37,23 @@ public final class PovParticleCapture
         this.queued = 0;
     }
 
-    public void queue(ParticleEffect effect, Particle particle, double x, double y, double z, double vx, double vy, double vz)
+    public void queue(ParticleOptions effect, Particle particle, double x, double y, double z, double vx, double vy, double vz)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
         if (client.player == null || particle == null || this.queued >= MAX_SPAWNS_PER_TICK
-            || client.player.squaredDistanceTo(x, y, z) > 4.5D * 4.5D)
+            || client.player.distanceToSqr(x, y, z) > 4.5D * 4.5D)
         {
             return;
         }
         try
         {
             String settings = PovClientParticles.capture(effect);
-            float yaw = (float) Math.toRadians(client.player.getYaw());
+            float yaw = (float) Math.toRadians(client.player.getYRot());
             Vector3f position = new Vector3f((float) (x - client.player.getX()), (float) (y - client.player.getY()), (float) (z - client.player.getZ())).rotateY(yaw);
             Vector3f velocity = new Vector3f((float) vx, (float) vy, (float) vz).rotateY(yaw);
-            boolean itemUse = client.player.isUsingItem() && effect instanceof ItemStackParticleEffect item
-                && ItemStack.canCombine(item.getItemStack(), client.player.getActiveItem());
-            this.pending.computeIfAbsent(new Emission(settings, itemUse), key -> new Burst()).add(position, velocity, particle.getMaxAge());
+            boolean itemUse = client.player.isUsingItem() && effect instanceof ItemParticleOption item
+                && ItemStack.isSameItemSameTags(item.getItem(), client.player.getUseItem());
+            this.pending.computeIfAbsent(new Emission(settings, itemUse), key -> new Burst()).add(position, velocity, particle.getLifetime());
             this.queued++;
         }
         catch (RuntimeException ignored)

@@ -92,15 +92,16 @@ import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.impl.client.rendering.BlockEntityRendererRegistryImpl;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.util.InputUtil;
-import net.minecraft.client.util.Window;
-import net.minecraft.item.ItemStack;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.util.math.random.Random;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.Holder;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemStack;
 
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.Window;
 
 import org.lwjgl.glfw.GLFW;
 
@@ -133,20 +134,20 @@ public class BBSModClient implements ClientModInitializer
     private static EntitySelectors selectors;
     private static ParticleManager particles;
 
-    private static KeyBinding keyDashboard;
-    private static KeyBinding keyItemEditor;
-    private static KeyBinding keyPlayFilm;
-    private static KeyBinding keyPauseFilm;
-    private static KeyBinding keyRecordReplay;
-    private static KeyBinding keyRecordVideo;
-    private static KeyBinding keyPlayFilmAndRecord;
-    private static KeyBinding keyOpenReplays;
-    private static KeyBinding keyOpenQuickReplays;
-    private static KeyBinding keyOpenMorphing;
-    private static KeyBinding keyDemorph;
-    private static KeyBinding keyTeleport;
-    private static KeyBinding keyToggleReplayHud;
-    private static KeyBinding keyZoom;
+    private static KeyMapping keyDashboard;
+    private static KeyMapping keyItemEditor;
+    private static KeyMapping keyPlayFilm;
+    private static KeyMapping keyPauseFilm;
+    private static KeyMapping keyRecordReplay;
+    private static KeyMapping keyRecordVideo;
+    private static KeyMapping keyPlayFilmAndRecord;
+    private static KeyMapping keyOpenReplays;
+    private static KeyMapping keyOpenQuickReplays;
+    private static KeyMapping keyOpenMorphing;
+    private static KeyMapping keyDemorph;
+    private static KeyMapping keyTeleport;
+    private static KeyMapping keyToggleReplayHud;
+    private static KeyMapping keyZoom;
 
     private static UIDashboard dashboard;
     /* Goes up on every world joined or left, so that what was opened in one is never saved into another */
@@ -283,26 +284,26 @@ public class BBSModClient implements ClientModInitializer
         return gunZoom;
     }
 
-    public static KeyBinding getKeyZoom()
+    public static KeyMapping getKeyZoom()
     {
         return keyZoom;
     }
 
-    public static KeyBinding getKeyOpenQuickReplays()
+    public static KeyMapping getKeyOpenQuickReplays()
     {
         return keyOpenQuickReplays;
     }
 
-    public static KeyBinding getKeyRecordVideo()
+    public static KeyMapping getKeyRecordVideo()
     {
         return keyRecordVideo;
     }
 
     public static boolean matchesPlaybackControlKey(int key, int scancode)
     {
-        for (KeyBinding binding : new KeyBinding[] {keyPlayFilm, keyPauseFilm, keyRecordVideo, keyPlayFilmAndRecord, keyDashboard})
+        for (KeyMapping binding : new KeyMapping[] {keyPlayFilm, keyPauseFilm, keyRecordVideo, keyPlayFilmAndRecord, keyDashboard})
         {
-            if (binding != null && binding.matchesKey(key, scancode))
+            if (binding != null && binding.matches(key, scancode))
             {
                 return true;
             }
@@ -343,7 +344,7 @@ public class BBSModClient implements ClientModInitializer
             return;
         }
 
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
         inWorld = false;
         worldSession += 1;
@@ -389,18 +390,18 @@ public class BBSModClient implements ClientModInitializer
 
     public static float getGUIScale()
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
-        if (client.currentScreen instanceof UIScreen)
+        if (client.screen instanceof UIScreen)
         {
-            return (float) Math.max(UIScreenScale.MIN_SCALE, client.getWindow().getScaleFactor());
+            return (float) Math.max(UIScreenScale.MIN_SCALE, client.getWindow().getGuiScale());
         }
 
         double scale = UIScreenScale.resolve(BBSSettings.userIntefaceScale.get());
 
         if (scale <= 0D)
         {
-            return (float) Math.max(UIScreenScale.MIN_SCALE, client.getWindow().getScaleFactor());
+            return (float) Math.max(UIScreenScale.MIN_SCALE, client.getWindow().getGuiScale());
         }
 
         return (float) scale;
@@ -437,11 +438,11 @@ public class BBSModClient implements ClientModInitializer
 
     public static boolean stopPovClipTake(long window, int key, int scancode)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
         Recorder recorder = films == null ? null : films.getRecorder();
 
-        if (recorder == null || !recorder.isPovClipTake() || window != client.getWindow().getHandle()
-            || !keyRecordReplay.matchesKey(key, scancode))
+        if (recorder == null || !recorder.isPovClipTake() || window != client.getWindow().getWindow()
+            || !keyRecordReplay.matches(key, scancode))
         {
             return false;
         }
@@ -460,7 +461,7 @@ public class BBSModClient implements ClientModInitializer
     {
         if (key.isEmpty())
         {
-            key = MinecraftClient.getInstance().options.language;
+            key = Minecraft.getInstance().options.languageCode;
         }
 
         return key;
@@ -471,11 +472,11 @@ public class BBSModClient implements ClientModInitializer
         l10n.reload(language, BBSMod.getProvider());
         RtlFontManager.invalidate();
 
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
-        if (mc != null && mc.currentScreen instanceof UIScreen screen)
+        if (mc != null && mc.screen instanceof UIScreen screen)
         {
-            screen.resize(mc, mc.getWindow().getScaledWidth(), mc.getWindow().getScaledHeight());
+            screen.resize(mc, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
         }
         else if (dashboard != null)
         {
@@ -500,13 +501,13 @@ public class BBSModClient implements ClientModInitializer
 
         /* The game plays a positioned sound with a seed in a client world only for the local player */
         ClientSoundBridge.setPlayer((world, event, category, x, y, z, volume, pitch, seed) ->
-            world.playSound(MinecraftClient.getInstance().player, x, y, z, RegistryEntry.of(event), category, volume, pitch, seed));
+            world.playSeededSound(Minecraft.getInstance().player, x, y, z, Holder.direct(event), category, volume, pitch, seed));
 
         ClientSoundBridge.setFollower((world, event, category, entity, moves, loop, x, y, z, volume, curve, pitch, seed, lifetime, phase, alive) ->
         {
-            FollowingSoundInstance instance = new FollowingSoundInstance(event, category, entity, moves, loop, x, y, z, volume, curve, pitch, Random.create(seed), lifetime, phase, alive);
+            FollowingSoundInstance instance = new FollowingSoundInstance(event, category, entity, moves, loop, x, y, z, volume, curve, pitch, RandomSource.create(seed), lifetime, phase, alive);
 
-            MinecraftClient.getInstance().getSoundManager().play(instance);
+            Minecraft.getInstance().getSoundManager().play(instance);
 
             return instance;
         });
@@ -616,8 +617,8 @@ public class BBSModClient implements ClientModInitializer
             ClientNetwork.resetHandshake();
             BBSDynamicLights.clear();
 
-            BBSMod.setRegistryManager(handler.getRegistryManager());
-            BBSMod.setClientRegistryManager(handler.getRegistryManager());
+            BBSMod.setRegistryManager(handler.registryAccess());
+            BBSMod.setClientRegistryManager(handler.registryAccess());
             ClientSessionApi.notifySessionChanged();
             models.preloadAllAsync();
         });
@@ -656,7 +657,7 @@ public class BBSModClient implements ClientModInitializer
 
         ClientTickEvents.END_WORLD_TICK.register((client) ->
         {
-            MinecraftClient mc = MinecraftClient.getInstance();
+            Minecraft mc = Minecraft.getInstance();
 
             if (!mc.isPaused())
             {
@@ -668,7 +669,7 @@ public class BBSModClient implements ClientModInitializer
 
         ClientTickEvents.END_CLIENT_TICK.register((client) ->
         {
-            MinecraftClient mc = MinecraftClient.getInstance();
+            Minecraft mc = Minecraft.getInstance();
 
             windows.tick();
             liveFluids.tick();
@@ -677,13 +678,13 @@ public class BBSModClient implements ClientModInitializer
             DiscordPresenceManager.INSTANCE.tick();
             McpServerManager.INSTANCE.tick();
 
-            if (BBSMod.getRegistryManager() == null && client.world != null)
+            if (BBSMod.getRegistryManager() == null && client.level != null)
             {
-                BBSMod.setRegistryManager(client.world.getRegistryManager());
-                BBSMod.setClientRegistryManager(client.world.getRegistryManager());
+                BBSMod.setRegistryManager(client.level.registryAccess());
+                BBSMod.setClientRegistryManager(client.level.registryAccess());
             }
 
-            if (mc.currentScreen instanceof UIScreen screen)
+            if (mc.screen instanceof UIScreen screen)
             {
                 screen.update();
             }
@@ -714,36 +715,36 @@ public class BBSModClient implements ClientModInitializer
 
             videoExport.tick(films, videoRecorder);
 
-            while (keyDashboard.wasPressed()) UIScreen.open(getDashboard());
-            while (keyItemEditor.wasPressed()) ClientKeyActions.openModelBlockEditor(mc, modelBlockItemRenderer, gunItemRenderer);
-            while (keyPlayFilm.wasPressed()) ClientKeyActions.playFilm();
-            while (keyPauseFilm.wasPressed()) ClientKeyActions.pauseFilm();
-            while (keyRecordReplay.wasPressed()) ClientKeyActions.recordReplay();
-            while (keyRecordVideo.wasPressed()) videoExport.keyRecordVideo(mc, films, videoRecorder);
-            while (keyPlayFilmAndRecord.wasPressed()) videoExport.keyPlayFilmAndRecord(films, videoRecorder);
-            while (keyOpenReplays.wasPressed()) ClientKeyActions.openReplays();
-            while (keyOpenQuickReplays.wasPressed())
+            while (keyDashboard.consumeClick()) UIScreen.open(getDashboard());
+            while (keyItemEditor.consumeClick()) ClientKeyActions.openModelBlockEditor(mc, modelBlockItemRenderer, gunItemRenderer);
+            while (keyPlayFilm.consumeClick()) ClientKeyActions.playFilm();
+            while (keyPauseFilm.consumeClick()) ClientKeyActions.pauseFilm();
+            while (keyRecordReplay.consumeClick()) ClientKeyActions.recordReplay();
+            while (keyRecordVideo.consumeClick()) videoExport.keyRecordVideo(mc, films, videoRecorder);
+            while (keyPlayFilmAndRecord.consumeClick()) videoExport.keyPlayFilmAndRecord(films, videoRecorder);
+            while (keyOpenReplays.consumeClick()) ClientKeyActions.openReplays();
+            while (keyOpenQuickReplays.consumeClick())
             {
                 if (!UIQuickReplayOverlayPanel.isOpened())
                 {
                     ClientKeyActions.openQuickReplays();
                 }
             }
-            while (keyOpenMorphing.wasPressed())
+            while (keyOpenMorphing.consumeClick())
             {
                 UIDashboard d = getDashboard();
 
                 UIScreen.open(d);
                 d.setPanel(d.getPanel(UIMorphingPanel.class));
             }
-            while (keyDemorph.wasPressed()) ClientNetwork.sendPlayerForm(null);
-            while (keyTeleport.wasPressed()) ClientKeyActions.teleport();
-            while (keyToggleReplayHud.wasPressed()) BBSSettings.replayHud.set(!BBSSettings.replayHud.get());
+            while (keyDemorph.consumeClick()) ClientNetwork.sendPlayerForm(null);
+            while (keyTeleport.consumeClick()) ClientKeyActions.teleport();
+            while (keyToggleReplayHud.consumeClick()) BBSSettings.replayHud.set(!BBSSettings.replayHud.get());
 
             if (mc.player != null)
             {
-                boolean zoom = keyZoom.isPressed();
-                ItemStack stack = mc.player.getMainHandStack();
+                boolean zoom = keyZoom.isDown();
+                ItemStack stack = mc.player.getMainHandItem();
 
                 if (gunZoom == null && zoom && stack.getItem() == BBSMod.GUN_ITEM)
                 {
@@ -761,7 +762,7 @@ public class BBSModClient implements ClientModInitializer
 
             if (gunZoom != null)
             {
-                gunZoom.update(keyZoom.isPressed(), MinecraftClient.getInstance().getLastFrameDuration());
+                gunZoom.update(keyZoom.isDown(), Minecraft.getInstance().getDeltaFrameTime());
 
                 if (gunZoom.canBeRemoved())
                 {
@@ -810,9 +811,9 @@ public class BBSModClient implements ClientModInitializer
             BBSRendering.setupFramebuffer();
             provider.register(new MinecraftSourcePack());
 
-            Window window = MinecraftClient.getInstance().getWindow();
+            Window window = Minecraft.getInstance().getWindow();
 
-            originalFramebufferScale = window.getFramebufferWidth() / window.getWidth();
+            originalFramebufferScale = window.getWidth() / window.getScreenWidth();
 
             models.preloadAllAsync();
             DiscordPresenceManager.INSTANCE.init();
@@ -821,21 +822,21 @@ public class BBSModClient implements ClientModInitializer
         });
     }
 
-    private KeyBinding createKey(String id, int key)
+    private KeyMapping createKey(String id, int key)
     {
-        return KeyBindingHelper.registerKeyBinding(new KeyBinding(
+        return KeyBindingHelper.registerKeyBinding(new KeyMapping(
             "key." + BBSMod.MOD_ID + "." + id,
-            InputUtil.Type.KEYSYM,
+            InputConstants.Type.KEYSYM,
             key,
             "category." + BBSMod.MOD_ID + ".main"
         ));
     }
 
-    private KeyBinding createKeyMouse(String id, int button)
+    private KeyMapping createKeyMouse(String id, int button)
     {
-        return KeyBindingHelper.registerKeyBinding(new KeyBinding(
+        return KeyBindingHelper.registerKeyBinding(new KeyMapping(
             "key." + BBSMod.MOD_ID + "." + id,
-            InputUtil.Type.MOUSE,
+            InputConstants.Type.MOUSE,
             button,
             "category." + BBSMod.MOD_ID + ".main"
         ));

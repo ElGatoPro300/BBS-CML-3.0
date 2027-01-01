@@ -5,9 +5,9 @@ import mchorse.bbs_mod.client.rendering.holes.HoleTarget;
 import mchorse.bbs_mod.client.rendering.holes.Spots;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryQuads;
 
-import net.minecraft.client.render.VertexConsumer;
-
 import org.joml.Vector3f;
+
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 /**
  * Takes the vertices of some quads, and writes the quads as the {@link GeometryStream} of each one leaves them: maybe more of them. What a vertex has besides its place and
@@ -146,7 +146,7 @@ public final class DeformingVertexConsumer implements VertexConsumer
 
         if ((this.has & TEXTURE) != 0)
         {
-            this.buffer.texture(this.mixUv(0, weights), this.mixUv(1, weights));
+            this.buffer.uv(this.mixUv(0, weights), this.mixUv(1, weights));
         }
 
         if ((this.has & OVERLAY) != 0 && !this.placed)
@@ -159,7 +159,7 @@ public final class DeformingVertexConsumer implements VertexConsumer
             boolean told = this.spots != null && this.slot == LIGHT;
             int spot = told ? this.spots.at(weights) : 0;
 
-            this.buffer.light(told ? spot & 0xFFFF : this.mix(6, weights), told ? spot >>> 16 : this.mix(7, weights));
+            this.buffer.uv2(told ? spot & 0xFFFF : this.mix(6, weights), told ? spot >>> 16 : this.mix(7, weights));
         }
 
         if ((this.has & NORMAL) != 0)
@@ -172,7 +172,7 @@ public final class DeformingVertexConsumer implements VertexConsumer
             this.writeOverlay(weights);
         }
 
-        this.buffer.next();
+        this.buffer.endVertex();
     }
 
     private void writeOverlay(float[] weights)
@@ -180,7 +180,7 @@ public final class DeformingVertexConsumer implements VertexConsumer
         boolean told = this.spots != null && this.slot == OVERLAY;
         int spot = told ? this.spots.at(weights) : 0;
 
-        this.buffer.overlay(told ? spot & 0xFFFF : this.mix(4, weights), told ? spot >>> 16 : this.mix(5, weights));
+        this.buffer.overlayCoords(told ? spot & 0xFFFF : this.mix(4, weights), told ? spot >>> 16 : this.mix(5, weights));
     }
 
     private int mix(int number, float[] weights)
@@ -231,7 +231,7 @@ public final class DeformingVertexConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer texture(float u, float v)
+    public VertexConsumer uv(float u, float v)
     {
         int at = this.current() / NUMBERS * 2;
 
@@ -243,7 +243,7 @@ public final class DeformingVertexConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer overlay(int u, int v)
+    public VertexConsumer overlayCoords(int u, int v)
     {
         this.numbers[this.current() + 4] = u;
         this.numbers[this.current() + 5] = v;
@@ -253,7 +253,7 @@ public final class DeformingVertexConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer light(int u, int v)
+    public VertexConsumer uv2(int u, int v)
     {
         this.numbers[this.current() + 6] = u;
         this.numbers[this.current() + 7] = v;
@@ -273,20 +273,20 @@ public final class DeformingVertexConsumer implements VertexConsumer
 
     /** The quad is whole with the end of the fourth vertex. */
     @Override
-    public void next()
+    public void endVertex()
     {
         this.flush();
     }
 
     @Override
-    public void fixedColor(int red, int green, int blue, int alpha)
+    public void defaultColor(int red, int green, int blue, int alpha)
     {
-        this.consumer.fixedColor(red, green, blue, alpha);
+        this.consumer.defaultColor(red, green, blue, alpha);
     }
 
     @Override
-    public void unfixColor()
+    public void unsetDefaultColor()
     {
-        this.consumer.unfixColor();
+        this.consumer.unsetDefaultColor();
     }
 }

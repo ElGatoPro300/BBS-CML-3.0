@@ -5,13 +5,14 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.rendering.holes.HoleScope;
 import mchorse.bbs_mod.modifiers.color.ColorLimits;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.resource.Resource;
-import net.minecraft.resource.ResourceFactory;
-import net.minecraft.resource.ResourceManager;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.ResourceProvider;
+
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
@@ -26,45 +27,45 @@ import java.util.Optional;
 
 public class BBSShaders
 {
-    private static ShaderProgram model;
-    private static ShaderProgram textModel;
-    private static ShaderProgram textEmission;
-    private static ShaderProgram textGlowCapture;
-    private static ShaderProgram colorEffects;
-    private static ShaderProgram glowCapture;
-    private static ShaderProgram glowVisibility;
-    private static ShaderProgram glowBlur;
-    private static ShaderProgram glowComposite;
-    private static ShaderProgram surfaceEmission;
-    private static ShaderProgram surfaceDarkening;
-    private static ShaderProgram multiLink;
-    private static ShaderProgram subtitles;
-    private static ShaderProgram imageOverlay;
-    private static ShaderProgram flatImage;
-    private static ShaderProgram fadedImage;
-    private static ShaderProgram fadedParticle;
-    private static ShaderProgram outlineMask;
-    private static ShaderProgram outlineGeometry;
-    private static ShaderProgram outlineGeometryCapture;
-    private static ShaderProgram outlineTiles;
-    private static ShaderProgram outlineSeed;
-    private static ShaderProgram outlineFlood;
-    private static ShaderProgram outlineRange;
-    private static ShaderProgram outlineHorizontal;
-    private static ShaderProgram outlineComposite;
-    private static ShaderProgram softArmorGlint;
-    private static ShaderProgram enchantGlint;
-    private static ShaderProgram particleMask;
-    private static ShaderProgram povHandDepth;
-    private static ShaderProgram uiSharpBilinear;
-    private static ShaderProgram uiTextSharp;
-    private static ShaderProgram textSoft;
+    private static ShaderInstance model;
+    private static ShaderInstance textModel;
+    private static ShaderInstance textEmission;
+    private static ShaderInstance textGlowCapture;
+    private static ShaderInstance colorEffects;
+    private static ShaderInstance glowCapture;
+    private static ShaderInstance glowVisibility;
+    private static ShaderInstance glowBlur;
+    private static ShaderInstance glowComposite;
+    private static ShaderInstance surfaceEmission;
+    private static ShaderInstance surfaceDarkening;
+    private static ShaderInstance multiLink;
+    private static ShaderInstance subtitles;
+    private static ShaderInstance imageOverlay;
+    private static ShaderInstance flatImage;
+    private static ShaderInstance fadedImage;
+    private static ShaderInstance fadedParticle;
+    private static ShaderInstance outlineMask;
+    private static ShaderInstance outlineGeometry;
+    private static ShaderInstance outlineGeometryCapture;
+    private static ShaderInstance outlineTiles;
+    private static ShaderInstance outlineSeed;
+    private static ShaderInstance outlineFlood;
+    private static ShaderInstance outlineRange;
+    private static ShaderInstance outlineHorizontal;
+    private static ShaderInstance outlineComposite;
+    private static ShaderInstance softArmorGlint;
+    private static ShaderInstance enchantGlint;
+    private static ShaderInstance particleMask;
+    private static ShaderInstance povHandDepth;
+    private static ShaderInstance uiSharpBilinear;
+    private static ShaderInstance uiTextSharp;
+    private static ShaderInstance textSoft;
 
-    private static ShaderProgram pickerPreview;
-    private static ShaderProgram pickerBillboard;
-    private static ShaderProgram pickerBillboardNoShading;
-    private static ShaderProgram pickerParticles;
-    private static ShaderProgram pickerModels;
+    private static ShaderInstance pickerPreview;
+    private static ShaderInstance pickerBillboard;
+    private static ShaderInstance pickerBillboardNoShading;
+    private static ShaderInstance pickerParticles;
+    private static ShaderInstance pickerModels;
 
     static
     {
@@ -121,47 +122,47 @@ public class BBSShaders
 
         try
         {
-            ResourceFactory factory = new ProxyResourceFactory(MinecraftClient.getInstance().getResourceManager());
+            ResourceProvider factory = new ProxyResourceFactory(Minecraft.getInstance().getResourceManager());
 
-            model = new ShaderProgram(factory, "model", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
-            textModel = new ShaderProgram(factory, "text_model", VertexFormats.POSITION_COLOR_TEXTURE_LIGHT);
-            textEmission = new ShaderProgram(factory, "text_emission", VertexFormats.POSITION_COLOR_TEXTURE_LIGHT);
-            textGlowCapture = new ShaderProgram(factory, "text_glow_capture", VertexFormats.POSITION_COLOR_TEXTURE_LIGHT);
-            colorEffects = new ShaderProgram(factory, "color_effects", VertexFormats.POSITION_TEXTURE);
-            glowCapture = new ShaderProgram(factory, "glow_capture", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
-            glowVisibility = new ShaderProgram(factory, "glow_visibility", VertexFormats.POSITION_TEXTURE);
-            glowBlur = new ShaderProgram(factory, "glow_blur", VertexFormats.POSITION_TEXTURE);
-            glowComposite = new ShaderProgram(factory, "glow_composite", VertexFormats.POSITION_TEXTURE);
-            surfaceEmission = new ShaderProgram(factory, "surface_emission", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
-            surfaceDarkening = new ShaderProgram(factory, "surface_darkening", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
-            multiLink = new ShaderProgram(factory, "multilink", VertexFormats.POSITION_TEXTURE_COLOR);
-            subtitles = new ShaderProgram(factory, "subtitles", VertexFormats.POSITION_TEXTURE_COLOR);
-            imageOverlay = new ShaderProgram(factory, "image_overlay", VertexFormats.POSITION_TEXTURE_COLOR);
-            flatImage = new ShaderProgram(factory, "flat_image", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
-            fadedImage = new ShaderProgram(factory, "faded_image", VertexFormats.POSITION_TEXTURE_COLOR);
-            fadedParticle = new ShaderProgram(factory, "faded_particle", VertexFormats.POSITION_TEXTURE_COLOR_LIGHT);
-            outlineMask = new ShaderProgram(factory, "outline_mask", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
-            outlineGeometry = new ShaderProgram(factory, "outline_geometry", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
-            outlineGeometryCapture = new ShaderProgram(factory, "outline_geometry_capture", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
-            outlineTiles = new ShaderProgram(factory, "outline_tiles", VertexFormats.POSITION_TEXTURE);
-            outlineSeed = new ShaderProgram(factory, "outline_seed", VertexFormats.POSITION_TEXTURE);
-            outlineFlood = new ShaderProgram(factory, "outline_flood", VertexFormats.POSITION_TEXTURE);
-            outlineRange = new ShaderProgram(factory, "outline_range", VertexFormats.POSITION_TEXTURE);
-            outlineHorizontal = new ShaderProgram(factory, "outline_horizontal", VertexFormats.POSITION_TEXTURE);
-            outlineComposite = new ShaderProgram(factory, "outline_composite", VertexFormats.POSITION_TEXTURE);
-            softArmorGlint = new ShaderProgram(factory, "soft_armor_glint", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
-            enchantGlint = new ShaderProgram(factory, "enchant_glint", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
-            povHandDepth = new ShaderProgram(factory, "pov_hand_depth", VertexFormats.POSITION_TEXTURE);
-            uiSharpBilinear = new ShaderProgram(factory, "ui_sharp_bilinear", VertexFormats.POSITION_TEXTURE_COLOR);
-            uiTextSharp = new ShaderProgram(factory, "ui_text_sharp", VertexFormats.POSITION_COLOR_TEXTURE_LIGHT);
-            textSoft = new ShaderProgram(factory, "text_soft", VertexFormats.POSITION_COLOR_TEXTURE_LIGHT);
+            model = new ShaderInstance(factory, "model", DefaultVertexFormat.NEW_ENTITY);
+            textModel = new ShaderInstance(factory, "text_model", DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP);
+            textEmission = new ShaderInstance(factory, "text_emission", DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP);
+            textGlowCapture = new ShaderInstance(factory, "text_glow_capture", DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP);
+            colorEffects = new ShaderInstance(factory, "color_effects", DefaultVertexFormat.POSITION_TEX);
+            glowCapture = new ShaderInstance(factory, "glow_capture", DefaultVertexFormat.NEW_ENTITY);
+            glowVisibility = new ShaderInstance(factory, "glow_visibility", DefaultVertexFormat.POSITION_TEX);
+            glowBlur = new ShaderInstance(factory, "glow_blur", DefaultVertexFormat.POSITION_TEX);
+            glowComposite = new ShaderInstance(factory, "glow_composite", DefaultVertexFormat.POSITION_TEX);
+            surfaceEmission = new ShaderInstance(factory, "surface_emission", DefaultVertexFormat.NEW_ENTITY);
+            surfaceDarkening = new ShaderInstance(factory, "surface_darkening", DefaultVertexFormat.NEW_ENTITY);
+            multiLink = new ShaderInstance(factory, "multilink", DefaultVertexFormat.POSITION_TEX_COLOR);
+            subtitles = new ShaderInstance(factory, "subtitles", DefaultVertexFormat.POSITION_TEX_COLOR);
+            imageOverlay = new ShaderInstance(factory, "image_overlay", DefaultVertexFormat.POSITION_TEX_COLOR);
+            flatImage = new ShaderInstance(factory, "flat_image", DefaultVertexFormat.NEW_ENTITY);
+            fadedImage = new ShaderInstance(factory, "faded_image", DefaultVertexFormat.POSITION_TEX_COLOR);
+            fadedParticle = new ShaderInstance(factory, "faded_particle", DefaultVertexFormat.PARTICLE);
+            outlineMask = new ShaderInstance(factory, "outline_mask", DefaultVertexFormat.NEW_ENTITY);
+            outlineGeometry = new ShaderInstance(factory, "outline_geometry", DefaultVertexFormat.NEW_ENTITY);
+            outlineGeometryCapture = new ShaderInstance(factory, "outline_geometry_capture", DefaultVertexFormat.NEW_ENTITY);
+            outlineTiles = new ShaderInstance(factory, "outline_tiles", DefaultVertexFormat.POSITION_TEX);
+            outlineSeed = new ShaderInstance(factory, "outline_seed", DefaultVertexFormat.POSITION_TEX);
+            outlineFlood = new ShaderInstance(factory, "outline_flood", DefaultVertexFormat.POSITION_TEX);
+            outlineRange = new ShaderInstance(factory, "outline_range", DefaultVertexFormat.POSITION_TEX);
+            outlineHorizontal = new ShaderInstance(factory, "outline_horizontal", DefaultVertexFormat.POSITION_TEX);
+            outlineComposite = new ShaderInstance(factory, "outline_composite", DefaultVertexFormat.POSITION_TEX);
+            softArmorGlint = new ShaderInstance(factory, "soft_armor_glint", DefaultVertexFormat.NEW_ENTITY);
+            enchantGlint = new ShaderInstance(factory, "enchant_glint", DefaultVertexFormat.NEW_ENTITY);
+            povHandDepth = new ShaderInstance(factory, "pov_hand_depth", DefaultVertexFormat.POSITION_TEX);
+            uiSharpBilinear = new ShaderInstance(factory, "ui_sharp_bilinear", DefaultVertexFormat.POSITION_TEX_COLOR);
+            uiTextSharp = new ShaderInstance(factory, "ui_text_sharp", DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP);
+            textSoft = new ShaderInstance(factory, "text_soft", DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP);
 
-            pickerPreview = new ShaderProgram(factory, "picker_preview", VertexFormats.POSITION_TEXTURE_COLOR);
-            pickerBillboard = new ShaderProgram(factory, "picker_billboard", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
-            pickerBillboardNoShading = new ShaderProgram(factory, "picker_billboard_no_shading", VertexFormats.POSITION_TEXTURE_LIGHT_COLOR);
-            pickerParticles = new ShaderProgram(factory, "picker_particles", VertexFormats.POSITION_COLOR_TEXTURE_LIGHT);
-            pickerModels = new ShaderProgram(factory, "picker_models", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
-            particleMask = new ShaderProgram(factory, "particle_mask", VertexFormats.POSITION_TEXTURE_COLOR_LIGHT);
+            pickerPreview = new ShaderInstance(factory, "picker_preview", DefaultVertexFormat.POSITION_TEX_COLOR);
+            pickerBillboard = new ShaderInstance(factory, "picker_billboard", DefaultVertexFormat.NEW_ENTITY);
+            pickerBillboardNoShading = new ShaderInstance(factory, "picker_billboard_no_shading", DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR);
+            pickerParticles = new ShaderInstance(factory, "picker_particles", DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP);
+            pickerModels = new ShaderInstance(factory, "picker_models", DefaultVertexFormat.NEW_ENTITY);
+            particleMask = new ShaderInstance(factory, "particle_mask", DefaultVertexFormat.PARTICLE);
 
             /* They are put in while a program loads (ShaderProgramHolesMixin). Without them all is drawn, only slower */
             if (!HoleScope.supports(model))
@@ -181,72 +182,72 @@ public class BBSShaders
         return ColorLimits.compiled();
     }
 
-    public static ShaderProgram getModel()
+    public static ShaderInstance getModel()
     {
         return model;
     }
 
     /** The model shader for the text layers of vanilla, which have no normal or overlay. */
-    public static ShaderProgram getTextModel()
+    public static ShaderInstance getTextModel()
     {
         return textModel;
     }
 
     /** The emission shader (glow and luminous redraws) for the text layers of vanilla. */
-    public static ShaderProgram getTextEmission()
+    public static ShaderInstance getTextEmission()
     {
         return textEmission;
     }
 
     /** The glow capture shader for the text layers of vanilla. */
-    public static ShaderProgram getTextGlowCapture()
+    public static ShaderInstance getTextGlowCapture()
     {
         return textGlowCapture;
     }
 
-    public static ShaderProgram getPovHandDepth()
+    public static ShaderInstance getPovHandDepth()
     {
         return povHandDepth;
     }
 
-    public static ShaderProgram getColorEffects()
+    public static ShaderInstance getColorEffects()
     {
         return colorEffects;
     }
 
-    public static ShaderProgram getGlowCapture()
+    public static ShaderInstance getGlowCapture()
     {
         return glowCapture;
     }
 
-    public static ShaderProgram getGlowVisibility()
+    public static ShaderInstance getGlowVisibility()
     {
         return glowVisibility;
     }
 
-    public static ShaderProgram getGlowBlur()
+    public static ShaderInstance getGlowBlur()
     {
         return glowBlur;
     }
 
-    public static ShaderProgram getGlowComposite()
+    public static ShaderInstance getGlowComposite()
     {
         return glowComposite;
     }
 
-    public static ShaderProgram getSurfaceEmission(boolean darkening)
+    public static ShaderInstance getSurfaceEmission(boolean darkening)
     {
         return darkening ? surfaceDarkening : surfaceEmission;
     }
 
     /** The enchantment glint of the Glint modifier on a model: masked by the texture of the model, with the glow in the dark and the form mapping. */
-    public static ShaderProgram getEnchantGlint()
+    public static ShaderInstance getEnchantGlint()
     {
         return enchantGlint;
     }
 
     /** The enchantment glint masked by the armor texture, for the armor of soft forms. */
-    public static ShaderProgram getSoftArmorGlint()
+    public static ShaderInstance getSoftArmorGlint()
     {
         return softArmorGlint;
     }
@@ -255,140 +256,140 @@ public class BBSShaders
      * Shaders whose blend state is controlled dynamically by the caller via {@code RenderSystem}
      * (matching 1.21.1 behavior where {@code ShaderProgram#bind()} no longer applies {@code GlBlendState}).
      */
-    public static boolean keepsCallerBlend(ShaderProgram program)
+    public static boolean keepsCallerBlend(ShaderInstance program)
     {
         return program != null && (program == enchantGlint || program == softArmorGlint || program == particleMask);
     }
 
     /** The program of the outline that writes the radiance of a halo, as the capture of a glow does (no blending of its own). */
-    public static ShaderProgram getOutlineGeometryCapture()
+    public static ShaderInstance getOutlineGeometryCapture()
     {
         return outlineGeometryCapture;
     }
 
-    public static ShaderProgram getOutlineGeometry()
+    public static ShaderInstance getOutlineGeometry()
     {
         return outlineGeometry;
     }
 
-    public static ShaderProgram getOutlineMask()
+    public static ShaderInstance getOutlineMask()
     {
         return outlineMask;
     }
 
-    public static ShaderProgram getOutlineTiles()
+    public static ShaderInstance getOutlineTiles()
     {
         return outlineTiles;
     }
 
-    public static ShaderProgram getOutlineSeed()
+    public static ShaderInstance getOutlineSeed()
     {
         return outlineSeed;
     }
 
-    public static ShaderProgram getOutlineFlood()
+    public static ShaderInstance getOutlineFlood()
     {
         return outlineFlood;
     }
 
-    public static ShaderProgram getOutlineRange()
+    public static ShaderInstance getOutlineRange()
     {
         return outlineRange;
     }
 
-    public static ShaderProgram getOutlineHorizontal()
+    public static ShaderInstance getOutlineHorizontal()
     {
         return outlineHorizontal;
     }
 
-    public static ShaderProgram getOutlineComposite()
+    public static ShaderInstance getOutlineComposite()
     {
         return outlineComposite;
     }
 
-    public static ShaderProgram getMultilinkProgram()
+    public static ShaderInstance getMultilinkProgram()
     {
         return multiLink;
     }
 
-    public static ShaderProgram getSubtitlesProgram()
+    public static ShaderInstance getSubtitlesProgram()
     {
         return subtitles;
     }
 
     /** An image with no light, as {@code position_tex_color} of the game, that can have the holes of a dissolve. */
-    public static ShaderProgram getFlatImage()
+    public static ShaderInstance getFlatImage()
     {
         return flatImage;
     }
 
     /** {@code position_tex_color} of the game, that is seen until its opacity is 0. */
-    public static ShaderProgram getFadedImage()
+    public static ShaderInstance getFadedImage()
     {
         return fadedImage;
     }
 
     /** {@code particle} of the game, that is seen until its opacity is 0. */
-    public static ShaderProgram getFadedParticle()
+    public static ShaderInstance getFadedParticle()
     {
         return fadedParticle;
     }
 
-    public static ShaderProgram getImageOverlayProgram()
+    public static ShaderInstance getImageOverlayProgram()
     {
         return imageOverlay;
     }
 
-    public static ShaderProgram getPickerPreviewProgram()
+    public static ShaderInstance getPickerPreviewProgram()
     {
         return pickerPreview;
     }
 
-    public static ShaderProgram getPickerBillboardProgram()
+    public static ShaderInstance getPickerBillboardProgram()
     {
         return pickerBillboard;
     }
 
-    public static ShaderProgram getPickerBillboardNoShadingProgram()
+    public static ShaderInstance getPickerBillboardNoShadingProgram()
     {
         return pickerBillboardNoShading;
     }
 
     /** The program a particle form draws with when its colour masks are read inside each particle; {@code null} if it did not compile. */
-    public static ShaderProgram getParticleMaskProgram()
+    public static ShaderInstance getParticleMaskProgram()
     {
         return particleMask;
     }
 
-    public static ShaderProgram getPickerParticlesProgram()
+    public static ShaderInstance getPickerParticlesProgram()
     {
         return pickerParticles;
     }
 
-    public static ShaderProgram getPickerModelsProgram()
+    public static ShaderInstance getPickerModelsProgram()
     {
         return pickerModels;
     }
 
     /** Sharp-bilinear UI shader for icons/textures at fractional GUI scales. */
-    public static ShaderProgram getUiSharpBilinear()
+    public static ShaderInstance getUiSharpBilinear()
     {
         return uiSharpBilinear;
     }
 
     /** The text of the game, that also draws the faintest pixels of a soft edge. */
-    public static ShaderProgram getTextSoft()
+    public static ShaderInstance getTextSoft()
     {
         return textSoft;
     }
 
     /** Sharp-bilinear text shader for vanilla bitmap glyphs at fractional GUI scales. */
-    public static ShaderProgram getUiTextSharp()
+    public static ShaderInstance getUiTextSharp()
     {
         return uiTextSharp;
     }
 
-    private static class ProxyResourceFactory implements ResourceFactory
+    private static class ProxyResourceFactory implements ResourceProvider
     {
         private ResourceManager manager;
 
@@ -398,11 +399,11 @@ public class BBSShaders
         }
 
         @Override
-        public Optional<Resource> getResource(Identifier id)
+        public Optional<Resource> getResource(ResourceLocation id)
         {
             if (id.getPath().contains("/core/"))
             {
-                return this.manager.getResource(new Identifier(BBSMod.MOD_ID, id.getPath()));
+                return this.manager.getResource(new ResourceLocation(BBSMod.MOD_ID, id.getPath()));
             }
 
             /* The colour include is written with the limits the shader is compiled with */
@@ -410,9 +411,9 @@ public class BBSShaders
             {
                 Optional<Resource> include = this.manager.getResource(id);
 
-                return include.map((resource) -> new Resource(resource.getPack(), () ->
+                return include.map((resource) -> new Resource(resource.source(), () ->
                 {
-                    try (InputStream stream = resource.getInputStream())
+                    try (InputStream stream = resource.open())
                     {
                         return new ByteArrayInputStream(ColorLimits.compiled().patch(new String(stream.readAllBytes(), StandardCharsets.UTF_8)).getBytes(StandardCharsets.UTF_8));
                     }

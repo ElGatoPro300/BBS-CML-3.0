@@ -2,8 +2,8 @@ package mchorse.bbs_mod.collab.network;
 
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.network.PacketByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
  * Guards vanilla block entity update packets against exceeding Minecraft's 8 MiB play-packet
@@ -26,16 +26,16 @@ public final class ModelBlockPacketGuard
 
     public static int nbtSize(BlockEntity entity)
     {
-        if (entity == null || entity.getWorld() == null)
+        if (entity == null || entity.getLevel() == null)
         {
             return 0;
         }
 
-        PacketByteBuf buffer = PacketByteBufs.create();
+        FriendlyByteBuf buffer = PacketByteBufs.create();
 
         try
         {
-            buffer.writeNbt(entity.toInitialChunkDataNbt());
+            buffer.writeNbt(entity.getUpdateTag());
 
             return buffer.readableBytes();
         }

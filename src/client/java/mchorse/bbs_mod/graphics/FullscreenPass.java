@@ -1,30 +1,30 @@
 package mchorse.bbs_mod.graphics;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
+import net.minecraft.client.renderer.ShaderInstance;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 /** Clip-space quad shared by offscreen effects. The caller owns GL state and samplers. */
 public final class FullscreenPass
 {
-    public static void draw(ShaderProgram shader)
+    public static void draw(ShaderInstance shader)
     {
         RenderSystem.setShader(() -> shader);
-        BufferBuilder builder = Tessellator.getInstance().getBuffer();
-        builder.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_TEXTURE);
+        BufferBuilder builder = Tesselator.getInstance().getBuilder();
+        builder.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_TEX);
 
-        builder.vertex(-1F, -1F, 0F).texture(0F, 0F).next();
-        builder.vertex(1F, -1F, 0F).texture(1F, 0F).next();
-        builder.vertex(1F, 1F, 0F).texture(1F, 1F).next();
-        builder.vertex(-1F, -1F, 0F).texture(0F, 0F).next();
-        builder.vertex(1F, 1F, 0F).texture(1F, 1F).next();
-        builder.vertex(-1F, 1F, 0F).texture(0F, 1F).next();
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        builder.vertex(-1F, -1F, 0F).uv(0F, 0F).endVertex();
+        builder.vertex(1F, -1F, 0F).uv(1F, 0F).endVertex();
+        builder.vertex(1F, 1F, 0F).uv(1F, 1F).endVertex();
+        builder.vertex(-1F, -1F, 0F).uv(0F, 0F).endVertex();
+        builder.vertex(1F, 1F, 0F).uv(1F, 1F).endVertex();
+        builder.vertex(-1F, 1F, 0F).uv(0F, 1F).endVertex();
+        BufferUploader.drawWithShader(builder.end());
     }
 
     private FullscreenPass()

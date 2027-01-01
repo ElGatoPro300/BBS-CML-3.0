@@ -150,7 +150,7 @@ final class FilmGizmoDrag
 
             if (this.replay.isCameraRelative())
             {
-                axes.rotate(this.renderContext.camera().getRotation());
+                axes.rotate(this.renderContext.camera().rotation());
             }
 
             drag.setRotateAxes(axes);
@@ -254,10 +254,10 @@ final class FilmGizmoDrag
 
     private Matrix4f entityMatrix()
     {
-        net.minecraft.client.render.Camera camera = this.renderContext.camera();
-        double x = camera.getPos().x;
-        double y = camera.getPos().y;
-        double z = camera.getPos().z;
+        net.minecraft.client.Camera camera = this.renderContext.camera();
+        double x = camera.getPosition().x;
+        double y = camera.getPosition().y;
+        double z = camera.getPosition().z;
 
         if (this.replay.isCameraRelative())
         {
@@ -270,7 +270,7 @@ final class FilmGizmoDrag
 
         if (this.replay.isCameraRelative())
         {
-            return new Matrix4f().rotate(camera.getRotation()).mul(matrix);
+            return new Matrix4f().rotate(camera.rotation()).mul(matrix);
         }
 
         Matrix4f anchored = BaseFilmController.getTotalMatrix(this.host.entities(), this.form.getHold(), matrix, x, y, z, this.transition, 0).a;

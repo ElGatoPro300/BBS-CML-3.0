@@ -21,9 +21,9 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 
 import java.util.HashMap;
 import java.util.List;
@@ -295,13 +295,13 @@ public final class CoopSessionClient
         }
 
         /* Only the host has the films of this world on its disk */
-        return MinecraftClient.getInstance().isIntegratedServerRunning() ? BBSMod.getFilms().load(filmId) : null;
+        return Minecraft.getInstance().hasSingleplayerServer() ? BBSMod.getFilms().load(filmId) : null;
     }
 
     public static void openRoomScreen()
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        Screen current = mc.currentScreen;
+        Minecraft mc = Minecraft.getInstance();
+        Screen current = mc.screen;
 
         if (current != null && !(current instanceof UIScreen))
         {
@@ -322,7 +322,7 @@ public final class CoopSessionClient
 
     public static void closeRoomScreen()
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
         if (UIScreen.getCurrentMenu() instanceof UICoopRoomMenu menu)
         {
@@ -334,7 +334,7 @@ public final class CoopSessionClient
     {
         if (roomPendingOpen && room != null)
         {
-            Screen current = MinecraftClient.getInstance().currentScreen;
+            Screen current = Minecraft.getInstance().screen;
 
             if (current == null || current instanceof UIScreen)
             {
@@ -405,7 +405,7 @@ public final class CoopSessionClient
             return;
         }
 
-        Screen current = MinecraftClient.getInstance().currentScreen;
+        Screen current = Minecraft.getInstance().screen;
         boolean allow;
 
         if (current == null)
@@ -492,11 +492,11 @@ public final class CoopSessionClient
 
     private static void showChat(String langKey)
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
         if (mc.player != null)
         {
-            mc.player.sendMessage(Text.translatable(langKey), false);
+            mc.player.displayClientMessage(Component.translatable(langKey), false);
         }
     }
 }

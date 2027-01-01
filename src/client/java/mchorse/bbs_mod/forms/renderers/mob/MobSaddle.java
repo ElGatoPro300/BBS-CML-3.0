@@ -2,9 +2,9 @@ package mchorse.bbs_mod.forms.renderers.mob;
 
 import mchorse.bbs_mod.mixin.client.HorseSaddleInvoker;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.passive.AbstractHorseEntity;
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.animal.horse.AbstractHorse;
 
 /**
  * The saddle of horses, donkeys, mules and camels. The client only knows it by a flag of the data tracker: it does not
@@ -20,16 +20,16 @@ public final class MobSaddle
     {}
 
     /** Makes the NBT written by a mob of the world say whether it is saddled. */
-    public static void write(Entity entity, NbtCompound compound)
+    public static void write(Entity entity, CompoundTag compound)
     {
-        if (!(entity instanceof AbstractHorseEntity horse))
+        if (!(entity instanceof AbstractHorse horse))
         {
             return;
         }
 
         if (horse.isSaddled())
         {
-            NbtCompound saddle = new NbtCompound();
+            CompoundTag saddle = new CompoundTag();
 
             saddle.putString("id", "minecraft:saddle");
             saddle.putInt("count", 1);
@@ -42,9 +42,9 @@ public final class MobSaddle
     }
 
     /** Puts the saddle on a mob of a form, or takes it off, as the NBT it was given says. */
-    public static void apply(Entity entity, NbtCompound compound)
+    public static void apply(Entity entity, CompoundTag compound)
     {
-        if (entity instanceof AbstractHorseEntity)
+        if (entity instanceof AbstractHorse)
         {
             ((HorseSaddleInvoker) entity).bbs$setHorseFlag(SADDLED_FLAG, compound.contains(KEY));
         }

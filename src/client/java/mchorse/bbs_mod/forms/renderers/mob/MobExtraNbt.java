@@ -2,8 +2,8 @@ package mchorse.bbs_mod.forms.renderers.mob;
 
 import mchorse.bbs_mod.data.NbtPathOverlay;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.Entity;
 
 /**
  * Gives the entity of a mob form the keys of the form's NBT that it does not write itself, so what reads an entity's NBT
@@ -27,7 +27,7 @@ public final class MobExtraNbt
      * Works out which keys of {@code effective} the entity does not write and gives it those. Call it after the entity read
      * {@code effective}. An entity that cannot write its NBT gets nothing.
      */
-    public static void expose(Entity entity, NbtCompound effective)
+    public static void expose(Entity entity, CompoundTag effective)
     {
         if (!(entity instanceof ExtraNbtHolder holder))
         {
@@ -38,7 +38,7 @@ public final class MobExtraNbt
 
         try
         {
-            NbtCompound extra = NbtPathOverlay.missing(effective, entity.writeNbt(new NbtCompound()));
+            CompoundTag extra = NbtPathOverlay.missing(effective, entity.saveWithoutId(new CompoundTag()));
 
             /* The id is put there to read the NBT; it is not a key of the mob */
             extra.remove("id");

@@ -8,7 +8,7 @@ import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.utils.window.WindowViewport;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import org.lwjgl.opengl.GLCapabilities;
 
@@ -32,7 +32,7 @@ public final class DetachedWindow
     DetachedWindow(DetachedWindowManager manager, String title, DetachedWindowPlacement placement)
     {
         this.manager = manager;
-        this.guiScale = Math.max(1D, MinecraftClient.getInstance().getWindow().getScaleFactor());
+        this.guiScale = Math.max(1D, Minecraft.getInstance().getWindow().getGuiScale());
         this.surface = NativeWindowFactory.create(title);
 
         if (placement != null)

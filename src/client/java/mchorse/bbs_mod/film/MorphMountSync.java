@@ -12,10 +12,10 @@ import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 
 import io.netty.util.collection.IntObjectMap;
 
@@ -201,11 +201,11 @@ public final class MorphMountSync
             rider.startRiding(vehicle, true);
         }
 
-        rider.setVelocity(0D, 0D, 0D);
+        rider.setDeltaMovement(0D, 0D, 0D);
         rider.setSprinting(false);
         rider.fallDistance = 0F;
 
-        if (rider instanceof LivingEntity living && living.limbAnimator instanceof LimbAnimatorAccessor accessor)
+        if (rider instanceof LivingEntity living && living.walkAnimation instanceof LimbAnimatorAccessor accessor)
         {
             accessor.setPrevSpeed(0F);
             accessor.setSpeed(0F);
@@ -225,7 +225,7 @@ public final class MorphMountSync
                 rider.startRiding(seat, true);
             }
         }
-        else if (rider.hasVehicle())
+        else if (rider.isPassenger())
         {
             rider.stopRiding();
         }
@@ -238,7 +238,7 @@ public final class MorphMountSync
 
         if (seat == null)
         {
-            seat = EntityType.ARMOR_STAND.create(rider.getWorld());
+            seat = EntityType.ARMOR_STAND.create(rider.level());
             SEATS.put(rider, new WeakReference<>(seat));
         }
 
@@ -349,7 +349,7 @@ public final class MorphMountSync
     /** Entities face (-sin(yaw), 0, cos(yaw)): a world offset becomes right and forward of the mount. */
     private static double[] worldOffsetToLocal(double worldX, double worldZ, float bodyYaw)
     {
-        float rad = bodyYaw * MathHelper.RADIANS_PER_DEGREE;
+        float rad = bodyYaw * Mth.DEG_TO_RAD;
         double sin = Math.sin(rad);
         double cos = Math.cos(rad);
 
@@ -358,7 +358,7 @@ public final class MorphMountSync
 
     private static double[] localOffsetToWorld(double localRight, double localForward, float bodyYaw)
     {
-        float rad = bodyYaw * MathHelper.RADIANS_PER_DEGREE;
+        float rad = bodyYaw * Mth.DEG_TO_RAD;
         double sin = Math.sin(rad);
         double cos = Math.cos(rad);
 

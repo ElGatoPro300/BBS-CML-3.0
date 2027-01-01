@@ -6,8 +6,8 @@ import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.utils.repos.IRepository;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 
 import java.util.concurrent.CompletableFuture;
 
@@ -33,7 +33,7 @@ public final class FilmThumbnailEntry
             Runnable load = () -> this.repository.load(this.id, data ->
             {
                 String image = data instanceof Film film ? film.thumbnail.get() : "";
-                MinecraftClient.getInstance().execute(() -> this.encoded = image);
+                Minecraft.getInstance().execute(() -> this.encoded = image);
             });
             if (this.repository.getFolder() == null)
             {
@@ -41,7 +41,7 @@ public final class FilmThumbnailEntry
             }
             else
             {
-                CompletableFuture.runAsync(load, Util.getIoWorkerExecutor());
+                CompletableFuture.runAsync(load, Util.ioPool());
             }
         }
         return BBSModClient.getTextures().getFilmThumbnails().get(this.encoded);

@@ -4,9 +4,9 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.particles.preset.ParticlePreset;
 import mchorse.bbs_mod.particles.preset.ParticlePresetFiles;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.resource.Resource;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.Resource;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -60,15 +60,15 @@ public final class ParticlePresetCatalog
 
     private static void readResources(Map<String, Entry> entries, List<String> problems)
     {
-        Map<Identifier, Resource> found = MinecraftClient.getInstance().getResourceManager().findResources(RESOURCES, (id) -> id.getPath().endsWith(".json"));
+        Map<ResourceLocation, Resource> found = Minecraft.getInstance().getResourceManager().listResources(RESOURCES, (id) -> id.getPath().endsWith(".json"));
 
-        for (Map.Entry<Identifier, Resource> file : found.entrySet())
+        for (Map.Entry<ResourceLocation, Resource> file : found.entrySet())
         {
-            Identifier location = file.getKey();
+            ResourceLocation location = file.getKey();
             String path = location.getPath().substring(RESOURCES.length() + 1, location.getPath().length() - ".json".length());
             String id = location.getNamespace().equals(BBSMod.MOD_ID) ? path : location.getNamespace() + "/" + path;
 
-            try (Reader reader = file.getValue().getReader())
+            try (Reader reader = file.getValue().openAsReader())
             {
                 ParticlePresetFiles.read(reader, id, problems).ifPresent((preset) -> entries.put(id, new Entry(id, preset, false)));
             }

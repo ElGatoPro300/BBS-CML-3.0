@@ -1,9 +1,9 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.TexturedRenderLayers;
-import net.minecraft.client.texture.SpriteAtlasTexture;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * The atlases of the game that the models of block entities and items draw their sprites from (chests, beds, signs, shulker boxes, banners, shields, pots, armor trims, blocks): a
@@ -11,10 +11,10 @@ import net.minecraft.util.Identifier;
  */
 final class OutlineAtlases
 {
-    private static final Identifier[] ATLASES = {
-        SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE, TexturedRenderLayers.CHEST_ATLAS_TEXTURE, TexturedRenderLayers.BEDS_ATLAS_TEXTURE, TexturedRenderLayers.SIGNS_ATLAS_TEXTURE,
-        TexturedRenderLayers.SHULKER_BOXES_ATLAS_TEXTURE, TexturedRenderLayers.BANNER_PATTERNS_ATLAS_TEXTURE, TexturedRenderLayers.SHIELD_PATTERNS_ATLAS_TEXTURE,
-        TexturedRenderLayers.DECORATED_POT_ATLAS_TEXTURE, TexturedRenderLayers.ARMOR_TRIMS_ATLAS_TEXTURE
+    private static final ResourceLocation[] ATLASES = {
+        TextureAtlas.LOCATION_BLOCKS, Sheets.CHEST_SHEET, Sheets.BED_SHEET, Sheets.SIGN_SHEET,
+        Sheets.SHULKER_SHEET, Sheets.BANNER_SHEET, Sheets.SHIELD_SHEET,
+        Sheets.DECORATED_POT_SHEET, Sheets.ARMOR_TRIMS_SHEET
     };
 
     private OutlineAtlases()
@@ -28,11 +28,11 @@ final class OutlineAtlases
             return false;
         }
 
-        for (Identifier id : ATLASES)
+        for (ResourceLocation id : ATLASES)
         {
-            SpriteAtlasTexture atlas = MinecraftClient.getInstance().getBakedModelManager().getAtlas(id);
+            TextureAtlas atlas = Minecraft.getInstance().getModelManager().getAtlas(id);
 
-            if (atlas != null && atlas.getGlId() == texture)
+            if (atlas != null && atlas.getId() == texture)
             {
                 return true;
             }

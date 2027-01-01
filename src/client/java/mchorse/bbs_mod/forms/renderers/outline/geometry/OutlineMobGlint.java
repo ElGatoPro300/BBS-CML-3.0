@@ -13,18 +13,18 @@ import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferBuilder.BuiltBuffer;
-import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferBuilder.RenderedBuffer;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -124,7 +124,7 @@ final class OutlineMobGlint
         planes.run();
     }
 
-    private static void shells(OutlineMobShells.Scope scope, ShaderProgram program, float r, float g, float b, int light, String bone, boolean restricted)
+    private static void shells(OutlineMobShells.Scope scope, ShaderInstance program, float r, float g, float b, int light, String bone, boolean restricted)
     {
         if (program == null)
         {
@@ -197,7 +197,7 @@ final class OutlineMobGlint
      * The flat parts that the pass of the flat forms outlines (a sheet, not a box): their sheet is drawn with the program of the glint too, its UV reading the silhouette of the part
      * grown by the width, which goes in the slot 1 so the glint stays inside the outline (and inside the texture of the part, where it is opaque).
      */
-    private static void flatSheets(OutlineMobShells.Scope scope, ShaderProgram program, OutlineGeometryLayer layer, float r, float g, float b, int light, String bone, boolean restricted)
+    private static void flatSheets(OutlineMobShells.Scope scope, ShaderInstance program, OutlineGeometryLayer layer, float r, float g, float b, int light, String bone, boolean restricted)
     {
         int at = scope.layers.indexOf(layer);
 
@@ -234,7 +234,7 @@ final class OutlineMobGlint
                 if (scope.geometry.contains(cuboid))
                 {
                     /* The sheet is exact geometry: nothing to limit the glint to but the sheet itself (a white texture whose alpha is one) */
-                    int white = MinecraftClient.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getGlId();
+                    int white = Minecraft.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getId();
 
                     for (OutlineMobCuboid.FlatFace face : cuboid.flat)
                     {
@@ -269,34 +269,34 @@ final class OutlineMobGlint
     }
 
     /** Draws a mesh with the program of the glint: position and UV when that is its format (the color is the one of the program), the format of the shells otherwise. */
-    static void draw(ShaderProgram program, OutlineMobShells.Scope.Mesh mesh, float r, float g, float b, float a, int light)
+    static void draw(ShaderInstance program, OutlineMobShells.Scope.Mesh mesh, float r, float g, float b, float a, int light)
     {
-        boolean positionOnly = program.getFormat() == VertexFormats.POSITION_TEXTURE;
+        boolean positionOnly = program.getVertexFormat() == DefaultVertexFormat.POSITION_TEX;
         ShellHoles holes = Holes.areSupportedBy(program) ? mesh.holes() : null;
-        VertexFormat position = holes == null ? VertexFormats.POSITION_TEXTURE : PlacedFormats.of(VertexFormats.POSITION_TEXTURE);
-        BufferBuilder builder = Tessellator.getInstance().getBuffer();
+        VertexFormat position = holes == null ? DefaultVertexFormat.POSITION_TEX : PlacedFormats.of(DefaultVertexFormat.POSITION_TEX);
+        BufferBuilder builder = Tesselator.getInstance().getBuilder();
 
-        builder.begin(VertexFormat.DrawMode.TRIANGLES, positionOnly ? position : VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
+        builder.begin(VertexFormat.Mode.TRIANGLES, positionOnly ? position : DefaultVertexFormat.NEW_ENTITY);
 
         for (int i = 0; i < mesh.at(); i++)
         {
             if (positionOnly)
             {
-                builder.vertex(mesh.drawn()[i * 3], mesh.drawn()[i * 3 + 1], mesh.drawn()[i * 3 + 2]).texture(mesh.uvs()[i * 2], mesh.uvs()[i * 2 + 1]).overlay(ShellHoles.overlayOf(holes, i)).next();
+                builder.vertex(mesh.drawn()[i * 3], mesh.drawn()[i * 3 + 1], mesh.drawn()[i * 3 + 2]).uv(mesh.uvs()[i * 2], mesh.uvs()[i * 2 + 1]).overlayCoords(ShellHoles.overlayOf(holes, i)).endVertex();
             }
             else
             {
                 builder.vertex(mesh.drawn()[i * 3], mesh.drawn()[i * 3 + 1], mesh.drawn()[i * 3 + 2])
                     .color(r, g, b, a)
-                    .texture(mesh.uvs()[i * 2], mesh.uvs()[i * 2 + 1])
-                    .overlay(ShellHoles.overlayOf(holes, i))
-                    .light(light)
+                    .uv(mesh.uvs()[i * 2], mesh.uvs()[i * 2 + 1])
+                    .overlayCoords(ShellHoles.overlayOf(holes, i))
+                    .uv2(light)
                     .normal(mesh.normals()[i * 3], mesh.normals()[i * 3 + 1], mesh.normals()[i * 3 + 2])
-                    .next();
+                    .endVertex();
             }
         }
 
-        BuiltBuffer built = builder.endNullable();
+        RenderedBuffer built = builder.endOrDiscardIfEmpty();
 
         if (built == null)
         {
@@ -314,7 +314,7 @@ final class OutlineMobGlint
         {
             /* A framebuffer form being filled: the effect programs write (or darken) its second attachment and keep the alpha of the buffer (see FramebufferEmission) */
             FramebufferEmission.onProgram(program);
-            ShellHoles.during(holes, program, () -> BufferRenderer.drawWithGlobalProgram(built));
+            ShellHoles.during(holes, program, () -> BufferUploader.drawWithShader(built));
             FramebufferEmission.afterDraw();
         }
         finally

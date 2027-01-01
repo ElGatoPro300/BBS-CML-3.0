@@ -6,7 +6,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.network.ClientNetwork;
 
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.world.entity.player.Player;
 
 /**
  * Public client-side facade for reading/applying local visual morphs and accessing the
@@ -21,7 +21,7 @@ public final class ClientMorphApi
         return TRANSPORTS;
     }
 
-    public static Form getMorph(PlayerEntity player)
+    public static Form getMorph(Player player)
     {
         if (player == null)
         {
@@ -37,7 +37,7 @@ public final class ClientMorphApi
      * Applies a visual-only morph locally to any client-side player entity without sending
      * network packets. Intended for external morph transports/relays on servers without BBS.
      */
-    public static void setLocalMorph(PlayerEntity player, Form form)
+    public static void setLocalMorph(Player player, Form form)
     {
         if (player == null)
         {

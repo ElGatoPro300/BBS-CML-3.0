@@ -12,13 +12,13 @@ import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.utils.NaturalOrderComparator;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.trim.ArmorTrimMaterial;
-import net.minecraft.item.trim.ArmorTrimPattern;
-import net.minecraft.registry.Registry;
-import net.minecraft.text.Text;
-import net.minecraft.text.TextColor;
-import net.minecraft.util.Identifier;
+import net.minecraft.core.Registry;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.armortrim.TrimMaterial;
+import net.minecraft.world.item.armortrim.TrimPattern;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -40,23 +40,23 @@ public final class UITrimOverlayPanel extends UIOverlayPanel
 
     public static void openPattern(
         UIContext context,
-        Registry<ArmorTrimPattern> registry,
+        Registry<TrimPattern> registry,
         String currentId,
         Consumer<String> callback
     )
     {
         List<TrimEntry> entries = new ArrayList<>();
 
-        for (Identifier id : registry.getIds())
+        for (ResourceLocation id : registry.keySet())
         {
-            ArmorTrimPattern pattern = registry.get(id);
+            TrimPattern pattern = registry.get(id);
 
             if (pattern == null)
             {
                 continue;
             }
 
-            Text desc = pattern.description();
+            Component desc = pattern.description();
             String name = desc != null ? desc.getString() : id.toString();
             ItemStack stack = pattern.templateItem() != null
                 ? new ItemStack(pattern.templateItem().value())
@@ -74,29 +74,29 @@ public final class UITrimOverlayPanel extends UIOverlayPanel
 
     public static void openMaterial(
         UIContext context,
-        Registry<ArmorTrimMaterial> registry,
+        Registry<TrimMaterial> registry,
         String currentId,
         Consumer<String> callback
     )
     {
         List<TrimEntry> entries = new ArrayList<>();
 
-        for (Identifier id : registry.getIds())
+        for (ResourceLocation id : registry.keySet())
         {
-            ArmorTrimMaterial material = registry.get(id);
+            TrimMaterial material = registry.get(id);
 
             if (material == null)
             {
                 continue;
             }
 
-            Text desc = material.description();
+            Component desc = material.description();
             String name = desc != null ? desc.getString() : id.toString();
             ItemStack stack = material.ingredient() != null
                 ? new ItemStack(material.ingredient().value())
                 : ItemStack.EMPTY;
             TextColor textColor = desc != null ? desc.getStyle().getColor() : null;
-            int swatch = textColor != null ? (Colors.A100 | (textColor.getRgb() & 0xFFFFFF)) : 0;
+            int swatch = textColor != null ? (Colors.A100 | (textColor.getValue() & 0xFFFFFF)) : 0;
 
             entries.add(new TrimEntry(id.toString(), name, stack, swatch));
         }
@@ -193,7 +193,7 @@ public final class UITrimOverlayPanel extends UIOverlayPanel
 
             if (!element.icon().isEmpty())
             {
-                context.batcher.getContext().drawItem(element.icon(), cursorX, y + 4);
+                context.batcher.getContext().renderItem(element.icon(), cursorX, y + 4);
                 cursorX += 20;
             }
 

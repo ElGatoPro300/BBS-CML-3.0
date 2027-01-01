@@ -1,34 +1,34 @@
 package mchorse.bbs_mod.items;
 
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.SwordItem;
-import net.minecraft.item.ToolMaterials;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.Tiers;
 
 /** A sword that kills in one hit anything that is not a player, to clean a scene while filming. */
 public class MobKillerItem extends SwordItem
 {
-    public MobKillerItem(Settings settings)
+    public MobKillerItem(Properties settings)
     {
         /* Without an attack of its own, as the tool of 1.21 that has none */
-        super(ToolMaterials.WOOD, 0, 0F, settings);
+        super(Tiers.WOOD, 0, 0F, settings);
     }
 
     @Override
-    public boolean hasGlint(ItemStack stack)
+    public boolean isFoil(ItemStack stack)
     {
         return true;
     }
 
     @Override
-    public boolean postHit(ItemStack stack, LivingEntity target, LivingEntity attacker)
+    public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker)
     {
-        if (!target.getWorld().isClient && !(target instanceof PlayerEntity))
+        if (!target.level().isClientSide && !(target instanceof Player))
         {
             target.kill();
         }
 
-        return super.postHit(stack, target, attacker);
+        return super.hurtEnemy(stack, target, attacker);
     }
 }

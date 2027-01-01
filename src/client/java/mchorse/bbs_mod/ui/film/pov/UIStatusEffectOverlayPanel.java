@@ -16,12 +16,12 @@ import mchorse.bbs_mod.ui.utils.ScrollDirection;
 import mchorse.bbs_mod.utils.NaturalOrderComparator;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.texture.Sprite;
-import net.minecraft.entity.effect.StatusEffect;
-import net.minecraft.entity.effect.StatusEffectCategory;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.entry.RegistryEntry;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectCategory;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -39,14 +39,14 @@ public final class UIStatusEffectOverlayPanel extends UIOverlayPanel
     private enum FilterTab
     {
         ALL(null, UIKeys.OVERLAYS_EFFECTS_CATEGORY_ALL),
-        BENEFICIAL(StatusEffectCategory.BENEFICIAL, UIKeys.OVERLAYS_EFFECTS_CATEGORY_BENEFICIAL),
-        HARMFUL(StatusEffectCategory.HARMFUL, UIKeys.OVERLAYS_EFFECTS_CATEGORY_HARMFUL),
-        NEUTRAL(StatusEffectCategory.NEUTRAL, UIKeys.OVERLAYS_EFFECTS_CATEGORY_NEUTRAL);
+        BENEFICIAL(MobEffectCategory.BENEFICIAL, UIKeys.OVERLAYS_EFFECTS_CATEGORY_BENEFICIAL),
+        HARMFUL(MobEffectCategory.HARMFUL, UIKeys.OVERLAYS_EFFECTS_CATEGORY_HARMFUL),
+        NEUTRAL(MobEffectCategory.NEUTRAL, UIKeys.OVERLAYS_EFFECTS_CATEGORY_NEUTRAL);
 
-        final StatusEffectCategory category;
+        final MobEffectCategory category;
         final IKey label;
 
-        FilterTab(StatusEffectCategory category, IKey label)
+        FilterTab(MobEffectCategory category, IKey label)
         {
             this.category = category;
             this.label = label;
@@ -57,8 +57,8 @@ public final class UIStatusEffectOverlayPanel extends UIOverlayPanel
         String id,
         String displayName,
         int color,
-        StatusEffectCategory category,
-        RegistryEntry<StatusEffect> registryEntry
+        MobEffectCategory category,
+        Holder<MobEffect> registryEntry
     )
     {}
 
@@ -118,11 +118,11 @@ public final class UIStatusEffectOverlayPanel extends UIOverlayPanel
     {
         List<EffectEntry> entries = new ArrayList<>();
 
-        Registries.STATUS_EFFECT.streamEntries().forEach((entry) ->
+        BuiltInRegistries.MOB_EFFECT.holders().forEach((entry) ->
         {
-            StatusEffect effect = entry.value();
-            String id = entry.registryKey().getValue().toString();
-            String name = effect.getName().getString();
+            MobEffect effect = entry.value();
+            String id = entry.key().location().toString();
+            String name = effect.getDisplayName().getString();
             int color = Colors.A100 | (effect.getColor() & 0xFFFFFF);
 
             entries.add(new EffectEntry(id, name, color, effect.getCategory(), entry));
@@ -230,12 +230,12 @@ public final class UIStatusEffectOverlayPanel extends UIOverlayPanel
 
             context.batcher.box(x + 2, y + 3, x + 5, y + ROW_HEIGHT - 3, element.color());
 
-            MinecraftClient client = MinecraftClient.getInstance();
-            Sprite sprite = client.getStatusEffectSpriteManager().getSprite(element.registryEntry().value());
+            Minecraft client = Minecraft.getInstance();
+            TextureAtlasSprite sprite = client.getMobEffectTextures().get(element.registryEntry().value());
 
             if (sprite != null)
             {
-                context.batcher.getContext().drawSprite(x + 9, y + 3, 0, 18, 18, sprite);
+                context.batcher.getContext().blit(x + 9, y + 3, 0, 18, 18, sprite);
             }
 
             FontRenderer font = context.batcher.getFont();

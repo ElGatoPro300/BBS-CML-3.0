@@ -4,8 +4,8 @@ import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.system.MemoryUtil;
@@ -66,7 +66,7 @@ public final class FilmThumbnailLibrary
                 {
                     return null;
                 }
-            }, Util.getIoWorkerExecutor()).thenAccept(image -> MinecraftClient.getInstance().execute(() ->
+            }, Util.ioPool()).thenAccept(image -> Minecraft.getInstance().execute(() ->
             {
                 if (image != null && this.entries.get(encoded) == pending)
                 {

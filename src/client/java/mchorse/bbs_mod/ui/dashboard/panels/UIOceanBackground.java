@@ -4,16 +4,16 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
+import net.minecraft.client.renderer.GameRenderer;
 
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.Arrays;
 import java.util.Random;
@@ -297,9 +297,9 @@ public class UIOceanBackground
      */
     private void renderAbyssAndSurfaceCaustics(UIContext context, Area area, float energy, float effectIntensity, float timeSec)
     {
-        Matrix4f mat = context.batcher.getContext().getMatrices().peek().getPositionMatrix();
-        BufferBuilder builder = Tessellator.getInstance().getBuffer();
-        builder.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+        Matrix4f mat = context.batcher.getContext().pose().last().pose();
+        BufferBuilder builder = Tesselator.getInstance().getBuilder();
+        builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
 
         int midY = area.y + (int) (area.h * 0.48F);
 
@@ -345,9 +345,9 @@ public class UIOceanBackground
         }
 
         RenderSystem.enableBlend();
-        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
-        BufferRenderer.drawWithGlobalProgram(builder.end());
-        context.batcher.getContext().draw();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        BufferUploader.drawWithShader(builder.end());
+        context.batcher.getContext().flush();
     }
 
     /**
@@ -408,9 +408,9 @@ public class UIOceanBackground
      */
     private void renderCurvedGodRays(UIContext context, Area area, float energy, float timeSec)
     {
-        Matrix4f mat = context.batcher.getContext().getMatrices().peek().getPositionMatrix();
-        BufferBuilder builder = Tessellator.getInstance().getBuffer();
-        builder.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+        Matrix4f mat = context.batcher.getContext().pose().last().pose();
+        BufferBuilder builder = Tesselator.getInstance().getBuilder();
+        builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
 
         for (int i = 0; i < RAY_COUNT; i++)
         {
@@ -500,9 +500,9 @@ public class UIOceanBackground
         }
 
         RenderSystem.enableBlend();
-        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
-        BufferRenderer.drawWithGlobalProgram(builder.end());
-        context.batcher.getContext().draw();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        BufferUploader.drawWithShader(builder.end());
+        context.batcher.getContext().flush();
     }
 
     /**
@@ -515,9 +515,9 @@ public class UIOceanBackground
             return;
         }
 
-        Matrix4f mat = context.batcher.getContext().getMatrices().peek().getPositionMatrix();
-        BufferBuilder builder = Tessellator.getInstance().getBuffer();
-        builder.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+        Matrix4f mat = context.batcher.getContext().pose().last().pose();
+        BufferBuilder builder = Tesselator.getInstance().getBuilder();
+        builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
 
         if (energy > 0.001F)
         {
@@ -591,33 +591,33 @@ public class UIOceanBackground
         }
 
         RenderSystem.enableBlend();
-        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
-        BufferRenderer.drawWithGlobalProgram(builder.end());
-        context.batcher.getContext().draw();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        BufferUploader.drawWithShader(builder.end());
+        context.batcher.getContext().flush();
     }
 
     private static void pushQuad(BufferBuilder builder, Matrix4f mat, float x, float y, float w, float h, int cTopLeft, int cTopRight, int cBotLeft, int cBotRight)
     {
-        builder.vertex(mat, x, y, 0).color(cTopLeft).next();
-        builder.vertex(mat, x, y + h, 0).color(cBotLeft).next();
-        builder.vertex(mat, x + w, y + h, 0).color(cBotRight).next();
-        builder.vertex(mat, x + w, y, 0).color(cTopRight).next();
+        builder.vertex(mat, x, y, 0).color(cTopLeft).endVertex();
+        builder.vertex(mat, x, y + h, 0).color(cBotLeft).endVertex();
+        builder.vertex(mat, x + w, y + h, 0).color(cBotRight).endVertex();
+        builder.vertex(mat, x + w, y, 0).color(cTopRight).endVertex();
     }
 
     private static void pushQuadPoints(BufferBuilder builder, Matrix4f mat, float x1, float y1, float x2, float y2, int cTopLeft, int cTopRight, int cBotLeft, int cBotRight)
     {
-        builder.vertex(mat, x1, y1, 0).color(cTopLeft).next();
-        builder.vertex(mat, x1, y2, 0).color(cBotLeft).next();
-        builder.vertex(mat, x2, y2, 0).color(cBotRight).next();
-        builder.vertex(mat, x2, y1, 0).color(cTopRight).next();
+        builder.vertex(mat, x1, y1, 0).color(cTopLeft).endVertex();
+        builder.vertex(mat, x1, y2, 0).color(cBotLeft).endVertex();
+        builder.vertex(mat, x2, y2, 0).color(cBotRight).endVertex();
+        builder.vertex(mat, x2, y1, 0).color(cTopRight).endVertex();
     }
 
     private static void pushQuadSkewed(BufferBuilder builder, Matrix4f mat, float xTL, float yTL, float xTR, float yTR, float xBL, float yBL, float xBR, float yBR, int cTL, int cTR, int cBL, int cBR)
     {
-        builder.vertex(mat, xTL, yTL, 0).color(cTL).next();
-        builder.vertex(mat, xBL, yBL, 0).color(cBL).next();
-        builder.vertex(mat, xBR, yBR, 0).color(cBR).next();
-        builder.vertex(mat, xTR, yTR, 0).color(cTR).next();
+        builder.vertex(mat, xTL, yTL, 0).color(cTL).endVertex();
+        builder.vertex(mat, xBL, yBL, 0).color(cBL).endVertex();
+        builder.vertex(mat, xBR, yBR, 0).color(cBR).endVertex();
+        builder.vertex(mat, xTR, yTR, 0).color(cTR).endVertex();
     }
 
     private static void pushSmoothRadialGlow(BufferBuilder builder, Matrix4f mat, float cx, float cy, float radius, int centerColor)

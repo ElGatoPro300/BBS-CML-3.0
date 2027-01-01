@@ -2,15 +2,15 @@ package mchorse.bbs_mod.forms.structure;
 
 import mchorse.bbs_mod.utils.NaturalOrderComparator;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.resource.DefaultResourcePack;
-import net.minecraft.resource.InputSupplier;
-import net.minecraft.resource.Resource;
-import net.minecraft.resource.ResourceManager;
-import net.minecraft.resource.ResourceType;
-import net.minecraft.resource.VanillaDataPackProvider;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.Identifier;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.VanillaPackResources;
+import net.minecraft.server.packs.repository.ServerPacksSource;
+import net.minecraft.server.packs.resources.IoSupplier;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -29,7 +29,7 @@ import java.util.Set;
  *
  * <p>Uses the integrated server's {@link ResourceManager} when available (discovering vanilla,
  * datapack, and mod structures across all namespaces), and falls back to the client's
- * built-in {@link VanillaDataPackProvider#createDefaultPack()} so vanilla structures stay
+ * built-in {@link ServerPacksSource#createVanillaPackSource()} so vanilla structures stay
  * available on multiplayer servers as well.</p>
  */
 public final class VanillaStructureSource
@@ -38,7 +38,7 @@ public final class VanillaStructureSource
     private static final String DIR_PLURAL = "structures";
     private static final String EXTENSION_NBT = ".nbt";
 
-    private static DefaultResourcePack fallbackPack;
+    private static VanillaPackResources fallbackPack;
     private static List<String> cachedIds;
     private static MinecraftServer cachedServer;
 
@@ -54,7 +54,7 @@ public final class VanillaStructureSource
      */
     public static List<String> getStructureIds()
     {
-        MinecraftServer server = MinecraftClient.getInstance().getServer();
+        MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
 
         if (cachedIds != null && cachedServer == server)
         {
@@ -94,7 +94,7 @@ public final class VanillaStructureSource
             return null;
         }
 
-        MinecraftServer server = MinecraftClient.getInstance().getServer();
+        MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
 
         if (server != null)
         {
@@ -124,12 +124,12 @@ public final class VanillaStructureSource
     {
         try
         {
-            Map<Identifier, Resource> resources = manager.findResources(
+            Map<ResourceLocation, Resource> resources = manager.listResources(
                 directory,
                 (id) -> id.getPath().toLowerCase(Locale.ROOT).endsWith(EXTENSION_NBT)
             );
 
-            for (Identifier id : resources.keySet())
+            for (ResourceLocation id : resources.keySet())
             {
                 String structureId = toStructureId(id, directory);
 
@@ -147,25 +147,25 @@ public final class VanillaStructureSource
 
     private static void collectFromFallbackPack(Set<String> out)
     {
-        DefaultResourcePack pack = getFallbackPack();
+        VanillaPackResources pack = getFallbackPack();
 
         if (pack == null)
         {
             return;
         }
 
-        for (String namespace : pack.getNamespaces(ResourceType.SERVER_DATA))
+        for (String namespace : pack.getNamespaces(PackType.SERVER_DATA))
         {
             collectPackDirectory(pack, namespace, DIR_SINGULAR, out);
             collectPackDirectory(pack, namespace, DIR_PLURAL, out);
         }
     }
 
-    private static void collectPackDirectory(DefaultResourcePack pack, String namespace, String directory, Set<String> out)
+    private static void collectPackDirectory(VanillaPackResources pack, String namespace, String directory, Set<String> out)
     {
         try
         {
-            pack.findResources(ResourceType.SERVER_DATA, namespace, directory, (id, supplier) ->
+            pack.listResources(PackType.SERVER_DATA, namespace, directory, (id, supplier) ->
             {
                 if (id.getPath().toLowerCase(Locale.ROOT).endsWith(EXTENSION_NBT))
                 {
@@ -203,7 +203,7 @@ public final class VanillaStructureSource
 
     private static InputStream tryOpenResource(ResourceManager manager, String namespace, String fullPath) throws IOException
     {
-        Identifier identifier = Identifier.tryParse(namespace + ":" + fullPath);
+        ResourceLocation identifier = ResourceLocation.tryParse(namespace + ":" + fullPath);
 
         if (identifier == null)
         {
@@ -212,12 +212,12 @@ public final class VanillaStructureSource
 
         Optional<Resource> resource = manager.getResource(identifier);
 
-        return resource.isPresent() ? resource.get().getInputStream() : null;
+        return resource.isPresent() ? resource.get().open() : null;
     }
 
     private static InputStream openFromFallbackPack(String namespace, String pathWithExt) throws IOException
     {
-        DefaultResourcePack pack = getFallbackPack();
+        VanillaPackResources pack = getFallbackPack();
 
         if (pack == null)
         {
@@ -234,27 +234,27 @@ public final class VanillaStructureSource
         return tryOpenPack(pack, namespace, DIR_PLURAL + "/" + pathWithExt);
     }
 
-    private static InputStream tryOpenPack(DefaultResourcePack pack, String namespace, String fullPath) throws IOException
+    private static InputStream tryOpenPack(VanillaPackResources pack, String namespace, String fullPath) throws IOException
     {
-        Identifier identifier = Identifier.tryParse(namespace + ":" + fullPath);
+        ResourceLocation identifier = ResourceLocation.tryParse(namespace + ":" + fullPath);
 
         if (identifier == null)
         {
             return null;
         }
 
-        InputSupplier<InputStream> supplier = pack.open(ResourceType.SERVER_DATA, identifier);
+        IoSupplier<InputStream> supplier = pack.getResource(PackType.SERVER_DATA, identifier);
 
         return supplier == null ? null : supplier.get();
     }
 
-    private static DefaultResourcePack getFallbackPack()
+    private static VanillaPackResources getFallbackPack()
     {
         if (fallbackPack == null)
         {
             try
             {
-                fallbackPack = VanillaDataPackProvider.createDefaultPack();
+                fallbackPack = ServerPacksSource.createVanillaPackSource();
             }
             catch (Exception e)
             {
@@ -265,7 +265,7 @@ public final class VanillaStructureSource
         return fallbackPack;
     }
 
-    private static String toStructureId(Identifier id, String directory)
+    private static String toStructureId(ResourceLocation id, String directory)
     {
         String path = id.getPath();
         String prefix = directory + "/";

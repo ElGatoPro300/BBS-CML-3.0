@@ -9,7 +9,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.utils.MathUtils;
 
-import net.minecraft.client.util.math.MatrixStack;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.glfw.GLFW;
 
@@ -658,11 +658,11 @@ public class UICreatorCanvas extends UIElement
 
         context.batcher.clip(this.area, context);
 
-        MatrixStack matrices = context.batcher.getContext().getMatrices();
+        PoseStack matrices = context.batcher.getContext().pose();
         float cx = this.area.mx();
         float cy = this.area.my();
 
-        matrices.push();
+        matrices.pushPose();
         matrices.translate(cx + this.panX, cy + this.panY, 0F);
         matrices.scale(this.zoom, this.zoom, 1F);
         matrices.translate(-cx, -cy, 0F);
@@ -696,7 +696,7 @@ public class UICreatorCanvas extends UIElement
 
         this.gizmo.render(context);
 
-        matrices.pop();
+        matrices.popPose();
 
         context.batcher.unclip(context);
 

@@ -14,23 +14,23 @@ import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.modifiers.motion.LiveMotion;
 import mchorse.bbs_mod.modifiers.motion.MotionBakes;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.model.Dilation;
-import net.minecraft.client.model.TexturedModelData;
-import net.minecraft.client.render.Frustum;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.EntityRenderer;
-import net.minecraft.client.render.entity.EntityRendererFactory;
-import net.minecraft.client.render.entity.LivingEntityRenderer;
-import net.minecraft.client.render.entity.model.ArmorEntityModel;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.HumanoidArmorModel;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 
 import org.lwjgl.opengl.GL11;
 
@@ -38,14 +38,14 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity>
 {
     public static ArmorRenderer armorRenderer;
 
-    public ActorEntityRenderer(EntityRendererFactory.Context ctx)
+    public ActorEntityRenderer(EntityRendererProvider.Context ctx)
     {
         super(ctx);
 
         /* Private copies: the renderer moves and scales the parts, which must never reach the armor of vanilla players. */
         armorRenderer = new ArmorRenderer(
-            new ArmorEntityModel(TexturedModelData.of(ArmorEntityModel.getModelData(new Dilation(0.5F)), 64, 32).createModel()),
-            new ArmorEntityModel(TexturedModelData.of(ArmorEntityModel.getModelData(new Dilation(1F)), 64, 32).createModel()),
+            new HumanoidArmorModel(LayerDefinition.create(HumanoidArmorModel.createBodyLayer(new CubeDeformation(0.5F)), 64, 32).bakeRoot()),
+            new HumanoidArmorModel(LayerDefinition.create(HumanoidArmorModel.createBodyLayer(new CubeDeformation(1F)), 64, 32).bakeRoot()),
             ctx.getModelManager()
         );
 
@@ -53,13 +53,13 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity>
     }
 
     @Override
-    public Identifier getTexture(ActorEntity entity)
+    public ResourceLocation getTextureLocation(ActorEntity entity)
     {
-        return new Identifier("minecraft:textures/entity/player/wide/steve.png");
+        return new ResourceLocation("minecraft:textures/entity/player/wide/steve.png");
     }
 
     @Override
-    public void render(ActorEntity livingEntity, float yaw, float tickDelta, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light)
+    public void render(ActorEntity livingEntity, float yaw, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light)
     {
         this.shadowRadius = 0.5F;
 
@@ -96,7 +96,7 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity>
         }
     }
 
-    private void renderActor(ActorEntity livingEntity, float yaw, float tickDelta, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light)
+    private void renderActor(ActorEntity livingEntity, float yaw, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light)
     {
         if (ActorReplayPresentation.render(livingEntity, matrices, vertexConsumers, tickDelta))
         {
@@ -105,12 +105,12 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity>
             return;
         }
 
-        matrices.push();
+        matrices.pushPose();
 
-        float bodyYaw = MathHelper.lerpAngleDegrees(tickDelta, livingEntity.prevBodyYaw, livingEntity.bodyYaw);
-        int overlay = LivingEntityRenderer.getOverlay(livingEntity, 0F);
+        float bodyYaw = Mth.rotLerp(tickDelta, livingEntity.yBodyRotO, livingEntity.yBodyRot);
+        int overlay = LivingEntityRenderer.getOverlayCoords(livingEntity, 0F);
 
-        Matrix4f place = new Matrix4f(matrices.peek().getPositionMatrix());
+        Matrix4f place = new Matrix4f(matrices.last().pose());
 
         this.setupTransforms(livingEntity, matrices, bodyYaw, tickDelta);
 
@@ -124,7 +124,7 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity>
             {
                 FormUtilsClient.render(livingEntity.getForm(), new FormRenderingContext()
                     .set(FormRenderType.ENTITY, livingEntity.getEntity(), matrices, light, overlay, tickDelta)
-                    .camera(MinecraftClient.getInstance().gameRenderer.getCamera()));
+                    .camera(Minecraft.getInstance().gameRenderer.getMainCamera()));
             }
             finally
             {
@@ -134,7 +134,7 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity>
 
         RenderSystem.disableBlend();
 
-        matrices.pop();
+        matrices.popPose();
 
         super.render(livingEntity, yaw, tickDelta, matrices, vertexConsumers, light);
     }
@@ -164,15 +164,15 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity>
         return model != null && model.getAnimationController() != null;
     }
 
-    protected void setupTransforms(ActorEntity entity, MatrixStack matrices, float bodyYaw, float tickDelta)
+    protected void setupTransforms(ActorEntity entity, PoseStack matrices, float bodyYaw, float tickDelta)
     {
-        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-bodyYaw));
+        matrices.mulPose(Axis.YP.rotationDegrees(-bodyYaw));
 
         if (entity.deathTime > 0 && !this.fallsByItself(entity.getForm()))
         {
             float deathAngle = (entity.deathTime + tickDelta - 1F) / 20F * 1.6F;
 
-            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(Math.min(MathHelper.sqrt(deathAngle), 1F) * 90F));
+            matrices.mulPose(Axis.ZP.rotationDegrees(Math.min(Mth.sqrt(deathAngle), 1F) * 90F));
         }
     }
 }

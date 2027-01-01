@@ -25,17 +25,17 @@ import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.systems.VertexSorter;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexSorting;
 
 import org.lwjgl.opengl.GL11;
 
@@ -111,7 +111,7 @@ public final class StructurePickerWorldGizmo implements GizmoViewport
         this.captured = false;
     }
 
-    public void captureWorld(Vec3d cameraPos, Matrix4f projection, Matrix4f view)
+    public void captureWorld(Vec3 cameraPos, Matrix4f projection, Matrix4f view)
     {
         this.lastCameraPos.set(cameraPos.x, cameraPos.y, cameraPos.z);
         this.lastProjection.set(projection);
@@ -163,7 +163,7 @@ public final class StructurePickerWorldGizmo implements GizmoViewport
             (float) (worldPos.y - this.lastCameraPos.y),
             (float) (worldPos.z - this.lastCameraPos.z)
         );
-        MatrixStack matrices = new MatrixStack();
+        PoseStack matrices = new PoseStack();
 
         MatrixStackUtils.multiply(matrices, placement);
 
@@ -194,7 +194,7 @@ public final class StructurePickerWorldGizmo implements GizmoViewport
         this.interaction.renderReadout(context);
     }
 
-    private void renderStencil(UIContext context, Area area, MatrixStack matrices)
+    private void renderStencil(UIContext context, Area area, PoseStack matrices)
     {
         if (!area.isInside(context))
         {
@@ -208,13 +208,13 @@ public final class StructurePickerWorldGizmo implements GizmoViewport
         Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix());
 
         context.batcher.flush();
-        RenderSystem.getModelViewStack().push();
-        RenderSystem.getModelViewStack().loadIdentity();
+        RenderSystem.getModelViewStack().pushPose();
+        RenderSystem.getModelViewStack().setIdentity();
         RenderSystem.applyModelViewMatrix();
 
         try
         {
-            RenderSystem.setProjectionMatrix(this.lastProjection, VertexSorter.BY_Z);
+            RenderSystem.setProjectionMatrix(this.lastProjection, VertexSorting.ORTHOGRAPHIC_Z);
             GL11.glDisable(GL11.GL_SCISSOR_TEST);
             this.stencil.setup(Link.bbs("structure_picker_gizmo"));
             this.stencil.resizeGUI(area.w, area.h);
@@ -225,10 +225,10 @@ public final class StructurePickerWorldGizmo implements GizmoViewport
         }
         finally
         {
-            MinecraftClient.getInstance().getFramebuffer().beginWrite(false);
+            Minecraft.getInstance().getMainRenderTarget().bindWrite(false);
             UIUtils.restoreViewport(viewport);
-            RenderSystem.setProjectionMatrix(projection, VertexSorter.BY_Z);
-            RenderSystem.getModelViewStack().pop();
+            RenderSystem.setProjectionMatrix(projection, VertexSorting.ORTHOGRAPHIC_Z);
+            RenderSystem.getModelViewStack().popPose();
             RenderSystem.applyModelViewMatrix();
 
             if (scissor)
@@ -323,13 +323,13 @@ public final class StructurePickerWorldGizmo implements GizmoViewport
 
         dir.normalize();
 
-        Vec3d origin = new Vec3d(this.lastCameraPos.x, this.lastCameraPos.y, this.lastCameraPos.z);
-        Vec3d direction = new Vec3d(dir.x, dir.y, dir.z);
+        Vec3 origin = new Vec3(this.lastCameraPos.x, this.lastCameraPos.y, this.lastCameraPos.z);
+        Vec3 direction = new Vec3(dir.x, dir.y, dir.z);
 
         session.setHovered(findClosestRegion(session, origin, direction));
     }
 
-    private static int findClosestRegion(StructurePickerSession session, Vec3d origin, Vec3d direction)
+    private static int findClosestRegion(StructurePickerSession session, Vec3 origin, Vec3 direction)
     {
         List<StructurePickerRegion> regions = session.getRegions();
         int bestIndex = -1;
@@ -390,8 +390,8 @@ public final class StructurePickerWorldGizmo implements GizmoViewport
 
         dir.normalize();
 
-        Vec3d origin = new Vec3d(this.lastCameraPos.x, this.lastCameraPos.y, this.lastCameraPos.z);
-        Vec3d direction = new Vec3d(dir.x, dir.y, dir.z);
+        Vec3 origin = new Vec3(this.lastCameraPos.x, this.lastCameraPos.y, this.lastCameraPos.z);
+        Vec3 direction = new Vec3(dir.x, dir.y, dir.z);
         StructurePickerSession session = StructurePickerClient.get().getSession();
         int activeBox = session.getScalableIndex();
 
@@ -440,7 +440,7 @@ public final class StructurePickerWorldGizmo implements GizmoViewport
         return true;
     }
 
-    private static double intersectBlock(Vec3d origin, Vec3d direction, BlockPos pos)
+    private static double intersectBlock(Vec3 origin, Vec3 direction, BlockPos pos)
     {
         return StructurePickerRay.intersectBox(
             origin, direction,
@@ -533,11 +533,11 @@ public final class StructurePickerWorldGizmo implements GizmoViewport
 
         if (this.dragBaseRegion.isBox() && this.target == Target.POS1)
         {
-            updated = this.dragBaseRegion.withPos1(this.dragBaseRegion.getPos1().add(dx, dy, dz));
+            updated = this.dragBaseRegion.withPos1(this.dragBaseRegion.getPos1().offset(dx, dy, dz));
         }
         else if (this.dragBaseRegion.isBox() && this.target == Target.POS2)
         {
-            updated = this.dragBaseRegion.withPos2(this.dragBaseRegion.getPos2().add(dx, dy, dz));
+            updated = this.dragBaseRegion.withPos2(this.dragBaseRegion.getPos2().offset(dx, dy, dz));
         }
         else
         {

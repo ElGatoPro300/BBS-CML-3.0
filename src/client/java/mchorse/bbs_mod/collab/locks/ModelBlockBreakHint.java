@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.collab.locks;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 
 /**
  * Action-bar notice when a player tries to break a locked model block.
@@ -23,11 +23,11 @@ public final class ModelBlockBreakHint
 
         lastAt = now;
 
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
-        if (client.inGameHud != null)
+        if (client.gui != null)
         {
-            client.inGameHud.setOverlayMessage(Text.translatable("bbs.collab.locks.notify.model_block_locked"), false);
+            client.gui.setOverlayMessage(Component.translatable("bbs.collab.locks.notify.model_block_locked"), false);
         }
     }
 

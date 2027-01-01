@@ -3,11 +3,11 @@ package mchorse.bbs_mod.commands;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.network.ServerNetwork;
 
-import net.minecraft.command.EntitySelector;
-import net.minecraft.command.argument.EntityArgumentType;
-import net.minecraft.server.command.CommandManager;
-import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.selector.EntitySelector;
+import net.minecraft.server.level.ServerPlayer;
 
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -25,7 +25,7 @@ import java.util.function.Predicate;
  */
 public final class FilmCommands
 {
-    private static final SuggestionProvider<ServerCommandSource> FILM_SUGGESTIONS = (ctx, builder) ->
+    private static final SuggestionProvider<CommandSourceStack> FILM_SUGGESTIONS = (ctx, builder) ->
     {
         for (String key : BBSMod.getFilms().getKeys())
         {
@@ -39,19 +39,19 @@ public final class FilmCommands
         return builder.buildFuture();
     };
 
-    public static LiteralArgumentBuilder<ServerCommandSource> buildNode(Predicate<ServerCommandSource> hasPermissions)
+    public static LiteralArgumentBuilder<CommandSourceStack> buildNode(Predicate<CommandSourceStack> hasPermissions)
     {
-        LiteralArgumentBuilder<ServerCommandSource> film = CommandManager.literal("film")
+        LiteralArgumentBuilder<CommandSourceStack> film = Commands.literal("film")
             .requires(hasPermissions);
 
-        LiteralArgumentBuilder<ServerCommandSource> play = CommandManager.literal("play");
-        LiteralArgumentBuilder<ServerCommandSource> stop = CommandManager.literal("stop");
-        RequiredArgumentBuilder<ServerCommandSource, EntitySelector> target = CommandManager.argument("target", EntityArgumentType.players());
-        RequiredArgumentBuilder<ServerCommandSource, String> playFilm = CommandManager.argument("film", StringArgumentType.string())
+        LiteralArgumentBuilder<CommandSourceStack> play = Commands.literal("play");
+        LiteralArgumentBuilder<CommandSourceStack> stop = Commands.literal("stop");
+        RequiredArgumentBuilder<CommandSourceStack, EntitySelector> target = Commands.argument("target", EntityArgument.players());
+        RequiredArgumentBuilder<CommandSourceStack, String> playFilm = Commands.argument("film", StringArgumentType.string())
             .suggests(FILM_SUGGESTIONS);
-        RequiredArgumentBuilder<ServerCommandSource, String> stopFilm = CommandManager.argument("film", StringArgumentType.string())
+        RequiredArgumentBuilder<CommandSourceStack, String> stopFilm = Commands.argument("film", StringArgumentType.string())
             .suggests(FILM_SUGGESTIONS);
-        RequiredArgumentBuilder<ServerCommandSource, Boolean> camera = CommandManager.argument("camera", BoolArgumentType.bool());
+        RequiredArgumentBuilder<CommandSourceStack, Boolean> camera = Commands.argument("camera", BoolArgumentType.bool());
 
         film.then(target
             .then(play.then(playFilm
@@ -60,20 +60,20 @@ public final class FilmCommands
             .then(stop.then(stopFilm
                 .executes(FilmCommands::stopFilm))));
 
-        film.then(CommandManager.literal("dc")
-            .then(CommandManager.literal("start").executes(FilmCommands::startDamageControl))
-            .then(CommandManager.literal("stop").executes(FilmCommands::stopDamageControl))
-            .then(CommandManager.literal("shutdown").executes(FilmCommands::shutdownDamageControl)));
+        film.then(Commands.literal("dc")
+            .then(Commands.literal("start").executes(FilmCommands::startDamageControl))
+            .then(Commands.literal("stop").executes(FilmCommands::stopDamageControl))
+            .then(Commands.literal("shutdown").executes(FilmCommands::shutdownDamageControl)));
 
         return film;
     }
 
-    private static int playFilm(CommandContext<ServerCommandSource> source, boolean withCamera) throws CommandSyntaxException
+    private static int playFilm(CommandContext<CommandSourceStack> source, boolean withCamera) throws CommandSyntaxException
     {
-        Collection<ServerPlayerEntity> players = EntityArgumentType.getPlayers(source, "target");
+        Collection<ServerPlayer> players = EntityArgument.getPlayers(source, "target");
         String filmId = StringArgumentType.getString(source, "film");
 
-        for (ServerPlayerEntity player : players)
+        for (ServerPlayer player : players)
         {
             ServerNetwork.sendPlayFilm(player, filmId, withCamera);
         }
@@ -81,16 +81,16 @@ public final class FilmCommands
         return 1;
     }
 
-    private static int stopFilm(CommandContext<ServerCommandSource> source) throws CommandSyntaxException
+    private static int stopFilm(CommandContext<CommandSourceStack> source) throws CommandSyntaxException
     {
-        Collection<ServerPlayerEntity> players = EntityArgumentType.getPlayers(source, "target");
+        Collection<ServerPlayer> players = EntityArgument.getPlayers(source, "target");
         String filmId = StringArgumentType.getString(source, "film");
 
         /* The playback runs on the server, so stopping only the clients would leave it driving
          * the bound player and the actors: sprint, item use, sounds and so on. */
         BBSMod.getActions().stop(filmId);
 
-        for (ServerPlayerEntity player : players)
+        for (ServerPlayer player : players)
         {
             ServerNetwork.sendStopFilm(player, filmId);
         }
@@ -98,23 +98,23 @@ public final class FilmCommands
         return 1;
     }
 
-    private static int startDamageControl(CommandContext<ServerCommandSource> source)
+    private static int startDamageControl(CommandContext<CommandSourceStack> source)
     {
-        BBSMod.getActions().trackDamage(source.getSource().getWorld());
+        BBSMod.getActions().trackDamage(source.getSource().getLevel());
 
         return 1;
     }
 
-    private static int stopDamageControl(CommandContext<ServerCommandSource> source)
+    private static int stopDamageControl(CommandContext<CommandSourceStack> source)
     {
-        BBSMod.getActions().stopDamage(source.getSource().getWorld());
+        BBSMod.getActions().stopDamage(source.getSource().getLevel());
 
         return 1;
     }
 
-    private static int shutdownDamageControl(CommandContext<ServerCommandSource> source)
+    private static int shutdownDamageControl(CommandContext<CommandSourceStack> source)
     {
-        BBSMod.getActions().resetDamage(source.getSource().getWorld());
+        BBSMod.getActions().resetDamage(source.getSource().getLevel());
 
         return 1;
     }

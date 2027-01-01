@@ -6,14 +6,14 @@ import mchorse.bbs_mod.film.replays.pov.actions.PovMenuClip;
 import mchorse.bbs_mod.mixin.client.PovDeathScreenAccessor;
 import mchorse.bbs_mod.utils.clips.Clips;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.Element;
-import net.minecraft.client.gui.screen.DeathScreen;
-import net.minecraft.client.gui.screen.GameMenuScreen;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.SleepingChatScreen;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.gui.widget.ClickableWidget;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.DeathScreen;
+import net.minecraft.client.gui.screens.InBedChatScreen;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.Screen;
 
 /** Capture only the reference's supported menus. The editor/options screens are excluded. */
 public final class PovMenuCapture
@@ -22,7 +22,7 @@ public final class PovMenuCapture
     private PovMenuClip clip;
     private Screen screen;
 
-    public static void writeButton(PovMenuButton button, ClickableWidget widget, int tick)
+    public static void writeButton(PovMenuButton button, AbstractWidget widget, int tick)
     {
         PovRecording.write(button.text, tick, PovClientText.capture(widget.getMessage()));
         PovRecording.write(button.active, tick, widget.active);
@@ -44,13 +44,13 @@ public final class PovMenuCapture
         this.screen = null;
     }
 
-    public void capture(MinecraftClient client, int tick)
+    public void capture(Minecraft client, int tick)
     {
-        Screen screen = client.currentScreen;
+        Screen screen = client.screen;
         int sleep = client.player.getSleepTimer();
         String type = screen instanceof DeathScreen ? "death"
-            : screen instanceof SleepingChatScreen || sleep > 0 ? "sleep"
-            : screen instanceof GameMenuScreen menu && menu.shouldShowMenu() ? "game_menu" : null;
+            : screen instanceof InBedChatScreen || sleep > 0 ? "sleep"
+            : screen instanceof PauseScreen menu && menu.showsPauseMenu() ? "game_menu" : null;
         if (type == null)
         {
             if (this.clip != null && this.clip.type.get().equals("sleep"))
@@ -67,8 +67,8 @@ public final class PovMenuCapture
             this.reset();
             return;
         }
-        int width = screen == null ? client.getWindow().getScaledWidth() : screen.width;
-        int height = screen == null ? client.getWindow().getScaledHeight() : screen.height;
+        int width = screen == null ? client.getWindow().getGuiScaledWidth() : screen.width;
+        int height = screen == null ? client.getWindow().getGuiScaledHeight() : screen.height;
         boolean wakeTail = type.equals("sleep") && screen == null && this.clip != null && this.clip.type.get().equals("sleep");
         if (this.clip == null || !this.clip.type.get().equals(type) || !wakeTail && this.screen != screen
             || this.clip.canvasWidth.get() != width || this.clip.canvasHeight.get() != height)
@@ -88,8 +88,8 @@ public final class PovMenuCapture
         PovRecording.write(this.clip.shade, local, type.equals("sleep")
             ? PovMenuClip.sleepOpacity(sleep) : 1F);
         PovRecording.write(this.clip.cursorVisible, local, screen != null);
-        PovRecording.write(this.clip.cursorX, local, client.mouse.getX() / Math.max(1D, client.getWindow().getWidth()));
-        PovRecording.write(this.clip.cursorY, local, client.mouse.getY() / Math.max(1D, client.getWindow().getHeight()));
+        PovRecording.write(this.clip.cursorX, local, client.mouseHandler.xpos() / Math.max(1D, client.getWindow().getScreenWidth()));
+        PovRecording.write(this.clip.cursorY, local, client.mouseHandler.ypos() / Math.max(1D, client.getWindow().getScreenHeight()));
         if (screen != null)
         {
             PovRecording.write(this.clip.heading, local, PovClientText.capture(screen.getTitle()));
@@ -103,9 +103,9 @@ public final class PovMenuCapture
         int index = 0;
         if (screen != null)
         {
-            for (Element element : screen.children())
+            for (GuiEventListener element : screen.children())
             {
-                if (element instanceof ButtonWidget widget)
+                if (element instanceof Button widget)
                 {
                     writeButton(this.clip.button(index++), widget, local);
                 }

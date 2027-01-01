@@ -2,9 +2,9 @@ package mchorse.bbs_mod.modifiers.bevel;
 
 import mchorse.bbs_mod.cubic.round.QuadBox;
 
-import net.minecraft.client.render.VertexConsumer;
-
 import org.joml.Vector3f;
+
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -85,17 +85,17 @@ public final class RoundingVertexConsumer implements VertexConsumer
 
         if ((this.has & TEXTURE) != 0)
         {
-            this.consumer.texture(this.mixUv(0, first, weights), this.mixUv(1, first, weights));
+            this.consumer.uv(this.mixUv(0, first, weights), this.mixUv(1, first, weights));
         }
 
         if ((this.has & OVERLAY) != 0)
         {
-            this.consumer.overlay(this.mix(4, first, weights), this.mix(5, first, weights));
+            this.consumer.overlayCoords(this.mix(4, first, weights), this.mix(5, first, weights));
         }
 
         if ((this.has & LIGHT) != 0)
         {
-            this.consumer.light(this.mix(6, first, weights), this.mix(7, first, weights));
+            this.consumer.uv2(this.mix(6, first, weights), this.mix(7, first, weights));
         }
 
         if ((this.has & NORMAL) != 0)
@@ -103,7 +103,7 @@ public final class RoundingVertexConsumer implements VertexConsumer
             this.consumer.normal(normal.x, normal.y, normal.z);
         }
 
-        this.consumer.next();
+        this.consumer.endVertex();
     }
 
     private int mix(int number, int first, float[] weights)
@@ -163,7 +163,7 @@ public final class RoundingVertexConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer texture(float u, float v)
+    public VertexConsumer uv(float u, float v)
     {
         int at = Math.max(this.positions.size() - 1, 0) * 2;
 
@@ -175,7 +175,7 @@ public final class RoundingVertexConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer overlay(int u, int v)
+    public VertexConsumer overlayCoords(int u, int v)
     {
         this.has |= this.set(OVERLAY, 4, u) | this.set(OVERLAY, 5, v);
 
@@ -183,7 +183,7 @@ public final class RoundingVertexConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer light(int u, int v)
+    public VertexConsumer uv2(int u, int v)
     {
         this.has |= this.set(LIGHT, 6, u) | this.set(LIGHT, 7, v);
 
@@ -204,20 +204,20 @@ public final class RoundingVertexConsumer implements VertexConsumer
     }
 
     @Override
-    public void next()
+    public void endVertex()
     {
         /* The vertices end when they are written */
     }
 
     @Override
-    public void fixedColor(int red, int green, int blue, int alpha)
+    public void defaultColor(int red, int green, int blue, int alpha)
     {
-        this.consumer.fixedColor(red, green, blue, alpha);
+        this.consumer.defaultColor(red, green, blue, alpha);
     }
 
     @Override
-    public void unfixColor()
+    public void unsetDefaultColor()
     {
-        this.consumer.unfixColor();
+        this.consumer.unsetDefaultColor();
     }
 }

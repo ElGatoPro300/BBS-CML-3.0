@@ -3,10 +3,11 @@ package mchorse.bbs_mod.forms.renderers.fluid;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.renderers.FluidFormRenderer;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Minecraft;
 
 import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -25,7 +26,7 @@ public final class FluidLiveManager
 
     public void tick()
     {
-        if (MinecraftClient.getInstance().world == null || MinecraftClient.getInstance().isPaused())
+        if (Minecraft.getInstance().level == null || Minecraft.getInstance().isPaused())
         {
             return;
         }
@@ -48,10 +49,10 @@ public final class FluidLiveManager
         return new BlockScope(owner, stackToWorld);
     }
 
-    public Matrix4f blockSurface(IEntity owner, MatrixStack stack)
+    public Matrix4f blockSurface(IEntity owner, PoseStack stack)
     {
         return this.block != null && this.block.owner == owner
-            ? new Matrix4f(this.block.stackToWorld).mul(stack.peek().getPositionMatrix()) : null;
+            ? new Matrix4f(this.block.stackToWorld).mul(stack.last().pose()) : null;
     }
 
     public void clear()

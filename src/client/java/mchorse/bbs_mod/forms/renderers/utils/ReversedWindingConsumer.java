@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.utils;
 
-import net.minecraft.client.render.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 /**
  * Passes quads on with the vertex order reversed and the normals flipped, so
@@ -58,7 +58,7 @@ public class ReversedWindingConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer texture(float u, float v)
+    public VertexConsumer uv(float u, float v)
     {
         Vertex vertex = this.current();
 
@@ -69,7 +69,7 @@ public class ReversedWindingConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer overlay(int u, int v)
+    public VertexConsumer overlayCoords(int u, int v)
     {
         Vertex vertex = this.current();
 
@@ -80,7 +80,7 @@ public class ReversedWindingConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer light(int u, int v)
+    public VertexConsumer uv2(int u, int v)
     {
         Vertex vertex = this.current();
 
@@ -102,7 +102,7 @@ public class ReversedWindingConsumer implements VertexConsumer
     }
 
     @Override
-    public void next()
+    public void endVertex()
     {
         this.count += 1;
 
@@ -113,7 +113,7 @@ public class ReversedWindingConsumer implements VertexConsumer
     }
 
     @Override
-    public void fixedColor(int red, int green, int blue, int alpha)
+    public void defaultColor(int red, int green, int blue, int alpha)
     {
         for (Vertex vertex : this.quad)
         {
@@ -125,7 +125,7 @@ public class ReversedWindingConsumer implements VertexConsumer
     }
 
     @Override
-    public void unfixColor()
+    public void unsetDefaultColor()
     {}
 
     private void flush()
@@ -138,11 +138,11 @@ public class ReversedWindingConsumer implements VertexConsumer
              * trim atlas) return their delegate from vertex(), so a chain would skip them (no alpha, no atlas mapping). */
             this.consumer.vertex(v.x, v.y, v.z);
             this.consumer.color(v.red, v.green, v.blue, v.alpha);
-            this.consumer.texture(v.u, v.v);
-            this.consumer.overlay(v.overlayU, v.overlayV);
-            this.consumer.light(v.lightU, v.lightV);
+            this.consumer.uv(v.u, v.v);
+            this.consumer.overlayCoords(v.overlayU, v.overlayV);
+            this.consumer.uv2(v.lightU, v.lightV);
             this.consumer.normal(-v.nx, -v.ny, -v.nz);
-            this.consumer.next();
+            this.consumer.endVertex();
         }
 
         this.count = 0;

@@ -10,13 +10,13 @@ import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
 import mchorse.bbs_mod.utils.MathUtils;
 
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.CrossbowItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.util.UseAction;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.UseAnim;
 
 /**
  * Reads what an entity is using or holding and poses the arms of a procedural
@@ -91,7 +91,7 @@ public final class ItemUseArms
         return false;
     }
 
-    private static Kind usingKind(UseAction action)
+    private static Kind usingKind(UseAnim action)
     {
         return switch (action)
         {
@@ -108,7 +108,7 @@ public final class ItemUseArms
 
     private static boolean isChargedCrossbow(ItemStack stack)
     {
-        return stack.isOf(Items.CROSSBOW) && CrossbowItem.isCharged(stack);
+        return stack.is(Items.CROSSBOW) && CrossbowItem.isCharged(stack);
     }
 
     private static float pull(IEntity target, ItemStack stack, PlayerAnimationState state, float transition)
@@ -117,10 +117,10 @@ public final class ItemUseArms
 
         if (target instanceof MCEntity mc && mc.getMcEntity() instanceof LivingEntity living)
         {
-            pullTime = Math.max(1F, CrossbowItem.getPullTime(stack));
+            pullTime = Math.max(1F, CrossbowItem.getChargeDuration(stack));
         }
 
-        return MathHelper.clamp((state.useTicks() + transition) / pullTime, 0F, 1F);
+        return Mth.clamp((state.useTicks() + transition) / pullTime, 0F, 1F);
     }
 
     /** Model arms keep degrees on the transform of the group. */

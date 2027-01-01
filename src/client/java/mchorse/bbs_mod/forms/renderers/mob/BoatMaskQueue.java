@@ -1,11 +1,11 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 /**
  * Holds the water masks of the boats of a film until every form of the frame is drawn. A boat draws a plane that only writes
@@ -18,7 +18,7 @@ public final class BoatMaskQueue
 
     private static boolean active;
     private static BufferBuilder builder;
-    private static RenderLayer layer;
+    private static RenderType layer;
 
     private BoatMaskQueue()
     {}
@@ -39,18 +39,18 @@ public final class BoatMaskQueue
             return;
         }
 
-        RenderLayer held = layer;
+        RenderType held = layer;
         BufferBuilder heldBuilder = builder;
 
         builder = null;
         layer = null;
 
         /* The layer ends the builder and draws it, as the game does with a layer it holds */
-        held.draw(heldBuilder, RenderSystem.getVertexSorting());
+        held.end(heldBuilder, RenderSystem.getVertexSorting());
     }
 
     /** Where the mask of a boat goes: held when a film is drawing its forms, the buffer of the provider otherwise. */
-    public static VertexConsumer consumer(RenderLayer maskLayer, VertexConsumerProvider base)
+    public static VertexConsumer consumer(RenderType maskLayer, MultiBufferSource base)
     {
         if (!active)
         {
@@ -61,7 +61,7 @@ public final class BoatMaskQueue
         {
             layer = maskLayer;
             builder = new BufferBuilder(SIZE);
-            builder.begin(maskLayer.getDrawMode(), maskLayer.getVertexFormat());
+            builder.begin(maskLayer.mode(), maskLayer.format());
         }
 
         return builder;

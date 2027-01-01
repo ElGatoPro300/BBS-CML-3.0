@@ -3,9 +3,9 @@ package mchorse.bbs_mod.mixin.client.iris;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.pov.PovScreenEffects;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.LightType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.LightLayer;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -53,12 +53,12 @@ public class PovEffectUniformsMixin
     private static void bbs$cameraLight(CallbackInfoReturnable<Vector2i> info)
     {
         PovPlaybackFrame frame = PovScreenEffects.current();
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (frame != null && client.world != null)
+        Minecraft client = Minecraft.getInstance();
+        if (frame != null && client.level != null)
         {
-            BlockPos position = BlockPos.ofFloored(client.gameRenderer.getCamera().getPos());
-            info.setReturnValue(new Vector2i(client.world.getLightLevel(LightType.BLOCK, position) * 16,
-                client.world.getLightLevel(LightType.SKY, position) * 16));
+            BlockPos position = BlockPos.containing(client.gameRenderer.getMainCamera().getPosition());
+            info.setReturnValue(new Vector2i(client.level.getBrightness(LightLayer.BLOCK, position) * 16,
+                client.level.getBrightness(LightLayer.SKY, position) * 16));
         }
     }
 }

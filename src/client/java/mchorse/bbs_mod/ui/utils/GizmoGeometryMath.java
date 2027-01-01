@@ -6,12 +6,12 @@ import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformGesture;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformOp;
 import mchorse.bbs_mod.utils.Axis;
 
-import net.minecraft.client.util.math.MatrixStack;
-
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 /**
  * Placement matrix math, world-axis extraction, flip-sign hysteresis, and active-handle lookup
@@ -72,14 +72,14 @@ final class GizmoGeometryMath
         return true;
     }
 
-    static void removePlacementScale(MatrixStack stack)
+    static void removePlacementScale(PoseStack stack)
     {
-        Matrix4f matrix = stack.peek().getPositionMatrix();
+        Matrix4f matrix = stack.last().pose();
         Vector3f translation = matrix.getTranslation(new Vector3f());
         Matrix3f basis = GizmoDrag.basisOf(matrix);
 
         matrix.set(new Matrix4f(basis).setTranslation(translation));
-        stack.peek().getNormalMatrix().set(basis);
+        stack.last().normal().set(basis);
     }
 
     static Matrix4f composeVisualMatrix(Matrix4f captured, Matrix4f cameraMatrix, Matrix4f dest)

@@ -23,11 +23,10 @@ import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -35,7 +34,8 @@ import org.joml.Vector3d;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.systems.VertexSorter;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexSorting;
 
 /**
  * Manages 3D world-space model-block ray picking, bounding-box overlays,
@@ -164,18 +164,18 @@ final class ModelBlockWorldOverlay
 
         this.worldRenderContext = context;
         this.lastProjection.set(RenderSystem.getProjectionMatrix());
-        this.lastView.set(context.matrixStack().peek().getPositionMatrix());
+        this.lastView.set(context.matrixStack().last().pose());
 
         Camera camera = context.camera();
-        Vec3d pos = camera.getPos();
-        MinecraftClient mc = MinecraftClient.getInstance();
-        double x = mc.mouse.getX();
-        double y = mc.mouse.getY();
+        Vec3 pos = camera.getPosition();
+        Minecraft mc = Minecraft.getInstance();
+        double x = mc.mouseHandler.xpos();
+        double y = mc.mouseHandler.ypos();
 
         this.mouseDirection.set(CameraUtils.getMouseDirection(
             this.lastProjection,
             this.lastView,
-            (int) x, (int) y, 0, 0, mc.getWindow().getWidth(), mc.getWindow().getHeight()
+            (int) x, (int) y, 0, 0, mc.getWindow().getScreenWidth(), mc.getWindow().getScreenHeight()
         ));
         this.hovered = this.getClosestObject(new Vector3d(pos.x, pos.y, pos.z), this.mouseDirection);
 
@@ -185,11 +185,11 @@ final class ModelBlockWorldOverlay
 
         for (ModelBlockEntity entity : this.panel.modelBlocks.getList())
         {
-            BlockPos blockPos = entity.getPos();
+            BlockPos blockPos = entity.getBlockPos();
 
             if (!this.panel.isEditing(entity))
             {
-                context.matrixStack().push();
+                context.matrixStack().pushPose();
                 context.matrixStack().translate(blockPos.getX() - pos.x, blockPos.getY() - pos.y, blockPos.getZ() - pos.z);
 
                 if (this.hovered == entity || entity == selected)
@@ -206,7 +206,7 @@ final class ModelBlockWorldOverlay
                     this.renderFormHitbox(context.matrixStack(), entity);
                 }
 
-                context.matrixStack().pop();
+                context.matrixStack().popPose();
             }
         }
 
@@ -244,9 +244,9 @@ final class ModelBlockWorldOverlay
         this.stencil.apply();
 
         MatrixStackUtils.cacheMatrices();
-        RenderSystem.setProjectionMatrix(this.lastProjection, VertexSorter.BY_Z);
+        RenderSystem.setProjectionMatrix(this.lastProjection, VertexSorting.ORTHOGRAPHIC_Z);
 
-        MatrixStack stack = new MatrixStack();
+        PoseStack stack = new PoseStack();
 
         Gizmo.INSTANCE.setViewportHeight(viewport.h);
         MatrixStackUtils.multiply(stack, this.gizmoComposed);
@@ -262,7 +262,7 @@ final class ModelBlockWorldOverlay
         this.stencil.pick(x, y, radius, Gizmo.STENCIL_MAX);
         this.stencil.unbind(this.stencilMap);
 
-        MinecraftClient.getInstance().getFramebuffer().beginWrite(true);
+        Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
     }
 
     private void ensureStencilFramebuffer()
@@ -279,20 +279,20 @@ final class ModelBlockWorldOverlay
         }
     }
 
-    private void captureGizmoPlacement(Vec3d cameraPos)
+    private void captureGizmoPlacement(Vec3 cameraPos)
     {
         ModelBlockEntity block = this.panel.getModelBlock();
-        BlockPos blockPos = block.getPos();
+        BlockPos blockPos = block.getBlockPos();
         Transform transform = block.getProperties().getTransform();
         double px = blockPos.getX() + 0.5D + transform.translate.x;
         double py = blockPos.getY() + transform.translate.y;
         double pz = blockPos.getZ() + 0.5D + transform.translate.z;
 
-        MatrixStack gizmoStack = new MatrixStack();
+        PoseStack gizmoStack = new PoseStack();
 
         gizmoStack.translate(px - cameraPos.x, py - cameraPos.y, pz - cameraPos.z);
-        gizmoStack.multiply(transform.createRotation());
-        this.gizmoPlacement.set(gizmoStack.peek().getPositionMatrix());
+        gizmoStack.mulPose(transform.createRotation());
+        this.gizmoPlacement.set(gizmoStack.last().pose());
 
         this.hasGizmoPlacement = true;
     }
@@ -308,7 +308,7 @@ final class ModelBlockWorldOverlay
 
         this.gizmoComposed.set(this.lastView).mul(this.gizmoPlacement);
 
-        MatrixStack stack = new MatrixStack();
+        PoseStack stack = new PoseStack();
 
         MatrixStackUtils.multiply(stack, this.gizmoComposed);
         Gizmo.INSTANCE.setViewportHeight(this.panel.getGizmoArea().h);
@@ -346,7 +346,7 @@ final class ModelBlockWorldOverlay
     }
 
     /** Draws the hitbox of the form of the selected block, from the origin of the block and following its transform. */
-    private void renderFormHitbox(MatrixStack matrices, ModelBlockEntity entity)
+    private void renderFormHitbox(PoseStack matrices, ModelBlockEntity entity)
     {
         ModelProperties properties = entity.getProperties();
         Form form = properties.getForm();
@@ -364,17 +364,17 @@ final class ModelBlockWorldOverlay
             return;
         }
 
-        matrices.push();
+        matrices.pushPose();
         matrices.translate(0.5D, 0D, 0.5D);
         MatrixStackUtils.applyTransform(matrices, properties.getTransform());
         Draw.renderBox(matrices, -width / 2D, 0D, -width / 2D, width, height, width, 0F, 0.5F, 1F);
-        matrices.pop();
+        matrices.popPose();
     }
 
     /** The box the mouse picks: the area of the form hitbox that fits in the block when the hitbox is on, otherwise the whole block. */
     private AABB getHitbox(ModelBlockEntity closest)
     {
-        BlockPos pos = closest.getPos();
+        BlockPos pos = closest.getBlockPos();
         Form form = closest.getProperties().getForm();
 
         if (closest.getProperties().isHitbox() && form != null && form.hitbox.get())

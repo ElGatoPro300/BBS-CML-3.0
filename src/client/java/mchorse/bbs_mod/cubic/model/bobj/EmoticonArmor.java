@@ -18,19 +18,19 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.iris.IrisArmorHooks;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.texture.Sprite;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.ArmorItem;
-import net.minecraft.item.DyeableArmorItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.trim.ArmorTrim;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.DyeableArmorItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.armortrim.ArmorTrim;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -46,7 +46,7 @@ public final class EmoticonArmor
     private final List<EmoticonArmorVAO> vaos = new ArrayList<>();
     private final boolean bend;
 
-    private void renderTrim(EmoticonArmorVAO vao, Sprite sprite, MatrixStack stack, Supplier<ShaderProgram> shader,
+    private void renderTrim(EmoticonArmorVAO vao, TextureAtlasSprite sprite, PoseStack stack, Supplier<ShaderInstance> shader,
         Color color, float alpha, int light, int overlay, ArmorTrim trim)
     {
         try (RenderPassState state = new RenderPassState())
@@ -59,7 +59,7 @@ public final class EmoticonArmor
                 RenderSystem.depthMask(false);
             }
 
-            RenderSystem.setShaderTexture(0, sprite.getAtlasId());
+            RenderSystem.setShaderTexture(0, sprite.atlasLocation());
             IrisArmorHooks.beginTrim(trim);
             try
             {
@@ -134,7 +134,7 @@ public final class EmoticonArmor
     }
 
     /** @param formApplies whether the form asks its armor to follow its opacity ({@code color.a}) */
-    public void render(IEntity target, MatrixStack stack, Supplier<ShaderProgram> shader, Color color, boolean formApplies, boolean ui, int light, int overlay)
+    public void render(IEntity target, PoseStack stack, Supplier<ShaderInstance> shader, Color color, boolean formApplies, boolean ui, int light, int overlay)
     {
         /* A glint redraw replaces the layers of the vertex consumers, which this armor does not use: it would only be drawn again */
         if (target == null || GlintContext.isActive())
@@ -144,16 +144,16 @@ public final class EmoticonArmor
 
         /* The same distance as the body, which is one entry too: the far faces go before it and the near ones after it */
         double distance = SoftFlatDraw.eyeDistanceSq(stack);
-        MatrixStack turned = SoftFlatDraw.copyOf(stack);
+        PoseStack turned = SoftFlatDraw.copyOf(stack);
 
-        turned.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180F));
+        turned.mulPose(Axis.YP.rotationDegrees(180F));
 
         for (int index = 0; index < this.vaos.size(); index++)
         {
             Piece piece = this.pieces.get(index);
             ItemStack equipped = target.getEquipmentStack(piece.slot());
 
-            if (equipped == null || equipped.isEmpty() || !(equipped.getItem() instanceof ArmorItem item) || item.getSlotType() != piece.slot())
+            if (equipped == null || equipped.isEmpty() || !(equipped.getItem() instanceof ArmorItem item) || item.getEquipmentSlot() != piece.slot())
             {
                 continue;
             }
@@ -170,7 +170,7 @@ public final class EmoticonArmor
     }
 
     /** Queues a translucent piece with the pose the armature has now, or draws it. */
-    private void submit(EmoticonArmorVAO vao, MatrixStack stack, double distance, float alpha, boolean ui, Runnable draw)
+    private void submit(EmoticonArmorVAO vao, PoseStack stack, double distance, float alpha, boolean ui, Runnable draw)
     {
         if (!BBSModClient.getSoftTransparency().getGate().shouldDefer(alpha, ui, false))
         {
@@ -189,25 +189,25 @@ public final class EmoticonArmor
             return;
         }
 
-        boolean flip = SoftFaceReplay.flipsWinding(RenderSystem.getModelViewMatrix(), stack.peek().getPositionMatrix());
+        boolean flip = SoftFaceReplay.flipsWinding(RenderSystem.getModelViewMatrix(), stack.last().pose());
 
         SoftFlatDraw.tryDefer(alpha, ui, false, false, key.withTieBreak(-1), () -> pose.during(() -> SoftFaceReplay.single(true, flip, draw)));
         SoftFlatDraw.tryDefer(alpha, ui, false, false, key.withTieBreak(1), () -> pose.during(() -> SoftFaceReplay.single(false, flip, draw)));
     }
 
-    private void renderPiece(IEntity target, ItemStack equipped, ArmorItem item, EmoticonArmorVAO vao, MatrixStack stack, Supplier<ShaderProgram> shader, Color color, boolean formApplies, int light, int overlay)
+    private void renderPiece(IEntity target, ItemStack equipped, ArmorItem item, EmoticonArmorVAO vao, PoseStack stack, Supplier<ShaderInstance> shader, Color color, boolean formApplies, int light, int overlay)
     {
-        GameRenderer renderer = MinecraftClient.getInstance().gameRenderer;
+        GameRenderer renderer = Minecraft.getInstance().gameRenderer;
         int original = RenderSystem.getShaderTexture(0);
-        boolean leggings = item.getSlotType() == EquipmentSlot.LEGS;
+        boolean leggings = item.getEquipmentSlot() == EquipmentSlot.LEGS;
         float alpha = vao.setOpacity(formApplies, color.a);
 
         vao.armature.setupMatrices();
         vao.updateMesh(null);
 
         /* The body turns them off once it is drawn, and without the lightmap the armor is black */
-        renderer.getLightmapTextureManager().enable();
-        renderer.getOverlayTexture().setupOverlayColor();
+        renderer.lightTexture().turnOnLightLayer();
+        renderer.overlayTexture().setupOverlayColor();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
 
@@ -225,11 +225,11 @@ public final class EmoticonArmor
                 vao.render(shader.get(), stack, color.r, color.g, color.b, alpha, null, light, overlay, Map.of());
             }
 
-            ArmorTrim trim = ArmorTrim.getTrim(target.getWorld().getRegistryManager(), equipped, true).orElse(null);
+            ArmorTrim trim = ArmorTrim.getTrim(target.getWorld().registryAccess(), equipped, true).orElse(null);
 
             if (trim != null && ActorEntityRenderer.armorRenderer != null)
             {
-                Sprite sprite = ActorEntityRenderer.armorRenderer.getTrimSprite(item, trim, leggings);
+                TextureAtlasSprite sprite = ActorEntityRenderer.armorRenderer.getTrimSprite(item, trim, leggings);
 
                 this.renderTrim(vao, sprite, stack, shader, color, alpha, light, overlay, trim);
             }
@@ -238,8 +238,8 @@ public final class EmoticonArmor
         {
             RenderSystem.setShaderTexture(0, original);
             RenderSystem.disableBlend();
-            renderer.getOverlayTexture().teardownOverlayColor();
-            renderer.getLightmapTextureManager().disable();
+            renderer.overlayTexture().teardownOverlayColor();
+            renderer.lightTexture().turnOffLightLayer();
         }
     }
 }

@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
-import net.minecraft.client.render.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 /** Evaluates vanilla hierarchy transforms for gizmos without submitting geometry. */
 public final class DiscardingVertexConsumer implements VertexConsumer
@@ -27,19 +27,19 @@ public final class DiscardingVertexConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer texture(float u, float v)
+    public VertexConsumer uv(float u, float v)
     {
         return this;
     }
 
     @Override
-    public VertexConsumer overlay(int u, int v)
+    public VertexConsumer overlayCoords(int u, int v)
     {
         return this;
     }
 
     @Override
-    public VertexConsumer light(int u, int v)
+    public VertexConsumer uv2(int u, int v)
     {
         return this;
     }
@@ -50,14 +50,14 @@ public final class DiscardingVertexConsumer implements VertexConsumer
         return this;
     }
     @Override
-    public void next()
+    public void endVertex()
     {}
 
     @Override
-    public void fixedColor(int r, int g, int b, int a)
+    public void defaultColor(int r, int g, int b, int a)
     {}
 
     @Override
-    public void unfixColor()
+    public void unsetDefaultColor()
     {}
 }

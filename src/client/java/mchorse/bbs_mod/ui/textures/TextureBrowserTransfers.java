@@ -7,7 +7,7 @@ import mchorse.bbs_mod.textures.browser.BrowserFileOperations;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 
 import java.io.File;
 import java.io.InputStream;
@@ -246,7 +246,7 @@ public final class TextureBrowserTransfers
             {
                 throw new CompletionException(exception);
             }
-        }, Util.getIoWorkerExecutor());
+        }, Util.ioPool());
     }
 
     public void poll()

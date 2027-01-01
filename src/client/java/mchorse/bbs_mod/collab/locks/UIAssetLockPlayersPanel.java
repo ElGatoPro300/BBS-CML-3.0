@@ -9,8 +9,8 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIWindowOverlayPanel;
 import mchorse.bbs_mod.ui.utils.UI;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.PlayerListEntry;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.PlayerInfo;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -83,12 +83,12 @@ public class UIAssetLockPlayersPanel extends UIWindowOverlayPanel
             }
         }
 
-        MinecraftClient mc = MinecraftClient.getInstance();
-        UUID self = mc == null || mc.player == null ? null : mc.player.getUuid();
+        Minecraft mc = Minecraft.getInstance();
+        UUID self = mc == null || mc.player == null ? null : mc.player.getUUID();
 
-        if (mc != null && mc.getNetworkHandler() != null)
+        if (mc != null && mc.getConnection() != null)
         {
-            for (PlayerListEntry entry : mc.getNetworkHandler().getPlayerList())
+            for (PlayerInfo entry : mc.getConnection().getOnlinePlayers())
             {
                 if (entry.getProfile() != null)
                 {

@@ -8,8 +8,8 @@ import mchorse.bbs_mod.network.ClientNetwork;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.network.PacketByteBuf;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.FriendlyByteBuf;
 
 import java.util.UUID;
 
@@ -33,7 +33,7 @@ public final class CollabBehaviorClientNetwork
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
         buf.writeLong(afterId);
         buf.writeLong(version);
@@ -48,9 +48,9 @@ public final class CollabBehaviorClientNetwork
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
-        buf.writeUuid(targetId);
+        buf.writeUUID(targetId);
         buf.writeBoolean(op);
 
         ClientPlayNetworking.send(CollabBehaviorNetwork.SERVER_SET_OPERATOR, buf);
@@ -63,14 +63,14 @@ public final class CollabBehaviorClientNetwork
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
-        buf.writeUuid(targetId);
+        buf.writeUUID(targetId);
 
         ClientPlayNetworking.send(CollabBehaviorNetwork.SERVER_REMOVE_PLAYER_LOGS, buf);
     }
 
-    private static void handleSnapshot(MinecraftClient client, PacketByteBuf buf)
+    private static void handleSnapshot(Minecraft client, FriendlyByteBuf buf)
     {
         ClientNetwork.receiveCrushed(buf, (bytes, packetBuf) ->
         {

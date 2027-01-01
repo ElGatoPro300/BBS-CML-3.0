@@ -3,14 +3,14 @@ package mchorse.bbs_mod.client.rendering.soft;
 import mchorse.bbs_mod.api.client.events.SoftTransparencyEvents;
 import mchorse.bbs_mod.rendering.soft.SoftDrawSpec;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Minecraft;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.systems.VertexSorter;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexSorting;
 
 import org.lwjgl.opengl.GL11;
 
@@ -38,8 +38,8 @@ public class SoftEntryRunner
     {
         boolean savedDepthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         Matrix4f savedProjection = new Matrix4f(RenderSystem.getProjectionMatrix());
-        MatrixStack modelViewStack = RenderSystem.getModelViewStack();
-        Matrix4f savedModelView = new Matrix4f(modelViewStack.peek().getPositionMatrix());
+        PoseStack modelViewStack = RenderSystem.getModelViewStack();
+        Matrix4f savedModelView = new Matrix4f(modelViewStack.last().pose());
         boolean savedDepthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
         SoftFogSnapshot savedFog = SoftFogSnapshot.capture();
         Vector3f savedLight0 = new Vector3f(RenderSystem.shaderLightDirections[0]);
@@ -47,7 +47,7 @@ public class SoftEntryRunner
 
         try
         {
-            RenderSystem.setProjectionMatrix(entry.projection(), VertexSorter.BY_Z);
+            RenderSystem.setProjectionMatrix(entry.projection(), VertexSorting.ORTHOGRAPHIC_Z);
 
             /* The light the form was lit with when it was submitted: what is set when the queue is flushed is the one of whatever drew last (the previews of the forms list), not the world's */
             RenderSystem.setShaderLights(entry.light0(), entry.light1());
@@ -55,7 +55,7 @@ public class SoftEntryRunner
             /* The matrices of the moment of the submit reproduce the live draw in both the Iris and the BBS
              * model shader. The model-view stack is only set, never pushed or popped: an unbalanced pose
              * stack trips the world renderer. */
-            modelViewStack.peek().getPositionMatrix().set(entry.modelView());
+            modelViewStack.last().pose().set(entry.modelView());
             RenderSystem.applyModelViewMatrix();
             entry.fog().apply();
             if (depthTest && spec.depthTest())
@@ -98,7 +98,7 @@ public class SoftEntryRunner
         }
     }
 
-    private void restore(Matrix4f projection, MatrixStack modelViewStack, Matrix4f modelView, boolean depthMask, SoftFogSnapshot fog)
+    private void restore(Matrix4f projection, PoseStack modelViewStack, Matrix4f modelView, boolean depthMask, SoftFogSnapshot fog)
     {
         RenderSystem.colorMask(true, true, true, true);
         RenderSystem.enableBlend();
@@ -107,17 +107,17 @@ public class SoftEntryRunner
         RenderSystem.depthMask(depthMask);
         fog.apply();
 
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
         /* A callback may leave the lightmap or overlay off, which darkens the next entry. */
         if (mc.gameRenderer != null)
         {
-            mc.gameRenderer.getLightmapTextureManager().enable();
-            mc.gameRenderer.getOverlayTexture().setupOverlayColor();
+            mc.gameRenderer.lightTexture().turnOnLightLayer();
+            mc.gameRenderer.overlayTexture().setupOverlayColor();
         }
 
-        RenderSystem.setProjectionMatrix(projection, VertexSorter.BY_Z);
-        modelViewStack.peek().getPositionMatrix().set(modelView);
+        RenderSystem.setProjectionMatrix(projection, VertexSorting.ORTHOGRAPHIC_Z);
+        modelViewStack.last().pose().set(modelView);
         RenderSystem.applyModelViewMatrix();
     }
 }

@@ -2,8 +2,8 @@ package mchorse.bbs_mod.ui.film.views;
 
 import mchorse.bbs_mod.mixin.client.iris.IrisPipelineManagerAccessor;
 
-import net.minecraft.block.Block;
-import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.world.level.block.Block;
 
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.compat.sodium.impl.shader_overrides.IrisChunkProgramOverrides;
@@ -81,7 +81,7 @@ final class SceneShaderPipeline implements AutoCloseable
         boolean lights = settings.shouldVoxelizeLightBlocks();
         float level = settings.getAmbientOcclusionLevel();
         boolean extended = settings.shouldUseExtendedVertexFormat();
-        Map<Block, RenderLayer> types = settings.getBlockTypeIds();
+        Map<Block, RenderType> types = settings.getBlockTypeIds();
 
         try
         {

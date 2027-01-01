@@ -50,17 +50,17 @@ import mchorse.bbs_mod.utils.skin.SkinManager;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.util.Hand;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.GameMode;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 import java.io.IOException;
 import java.util.HashMap;
@@ -76,7 +76,7 @@ public class ClientNetwork
 
     private static boolean isBBSModOnServer;
 
-    public static void receiveCrushed(PacketByteBuf buf, IBufferReceiver receiver)
+    public static void receiveCrushed(FriendlyByteBuf buf, IBufferReceiver receiver)
     {
         if (buf != null && receiver != null)
         {
@@ -84,14 +84,14 @@ public class ClientNetwork
         }
     }
 
-    public static void sendCrushed(Identifier channel, BaseType data, Consumer<PacketByteBuf> header)
+    public static void sendCrushed(ResourceLocation channel, BaseType data, Consumer<FriendlyByteBuf> header)
     {
         if (!isBBSModOnServer)
         {
             return;
         }
 
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
         if (client != null && client.player != null && data != null)
         {
@@ -102,14 +102,14 @@ public class ClientNetwork
         }
     }
 
-    public static void sendCrushed(Identifier channel, byte[] bytes, Consumer<PacketByteBuf> header)
+    public static void sendCrushed(ResourceLocation channel, byte[] bytes, Consumer<FriendlyByteBuf> header)
     {
         if (!isBBSModOnServer)
         {
             return;
         }
 
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
         if (client != null && client.player != null && bytes != null)
         {
@@ -178,13 +178,13 @@ public class ClientNetwork
 
     /* Handlers */
 
-    private static void handleClientModelBlockPacket(MinecraftClient client, PacketByteBuf buf)
+    private static void handleClientModelBlockPacket(Minecraft client, FriendlyByteBuf buf)
     {
         BlockPos pos = buf.readBlockPos();
 
         client.execute(() ->
         {
-            BlockEntity entity = client.world.getBlockEntity(pos);
+            BlockEntity entity = client.level.getBlockEntity(pos);
 
             if (!(entity instanceof ModelBlockEntity))
             {
@@ -206,7 +206,7 @@ public class ClientNetwork
         });
     }
 
-    private static void handlePlayerFormPacket(MinecraftClient client, PacketByteBuf buf)
+    private static void handlePlayerFormPacket(Minecraft client, FriendlyByteBuf buf)
     {
         crusher.receive(buf, (bytes, packetByteBuf) ->
         {
@@ -217,7 +217,7 @@ public class ClientNetwork
 
             client.execute(() ->
             {
-                Entity entity = client.world.getEntityById(id);
+                Entity entity = client.level.getEntity(id);
                 Morph morph = Morph.getMorph(entity);
 
                 if (morph != null)
@@ -228,11 +228,11 @@ public class ClientNetwork
         });
     }
 
-    private static void handlePlayFilmPacket(MinecraftClient client, PacketByteBuf buf)
+    private static void handlePlayFilmPacket(Minecraft client, FriendlyByteBuf buf)
     {
         crusher.receive(buf, (bytes, packetByteBuf) ->
         {
-            String filmId = packetByteBuf.readString();
+            String filmId = packetByteBuf.readUtf();
             boolean withCamera = packetByteBuf.readBoolean();
             Film film = new Film();
 
@@ -243,7 +243,7 @@ public class ClientNetwork
         });
     }
 
-    private static void handleManagerDataPacket(MinecraftClient client, PacketByteBuf buf)
+    private static void handleManagerDataPacket(Minecraft client, FriendlyByteBuf buf)
     {
         crusher.receive(buf, (bytes, packetByteBuf) ->
         {
@@ -263,14 +263,14 @@ public class ClientNetwork
         });
     }
 
-    private static void handleStopFilmPacket(MinecraftClient client, PacketByteBuf buf)
+    private static void handleStopFilmPacket(Minecraft client, FriendlyByteBuf buf)
     {
-        String filmId = buf.readString();
+        String filmId = buf.readUtf();
 
         client.execute(() -> Films.stopFilm(filmId));
     }
 
-    private static void handleHandshakePacket(MinecraftClient client, PacketByteBuf buf)
+    private static void handleHandshakePacket(Minecraft client, FriendlyByteBuf buf)
     {
         isBBSModOnServer = true;
         client.execute(() ->
@@ -281,11 +281,11 @@ public class ClientNetwork
         });
     }
 
-    private static void handleRecordedActionsPacket(MinecraftClient client, PacketByteBuf buf)
+    private static void handleRecordedActionsPacket(Minecraft client, FriendlyByteBuf buf)
     {
         crusher.receive(buf, (bytes, packetByteBuf) ->
         {
-            String filmId = packetByteBuf.readString();
+            String filmId = packetByteBuf.readUtf();
             int replayId = packetByteBuf.readInt();
             int tick = packetByteBuf.readInt();
             BaseType data = DataStorageUtils.readFromBytes(bytes);
@@ -297,15 +297,15 @@ public class ClientNetwork
         });
     }
 
-    private static void handleFormTriggerPacket(MinecraftClient client, PacketByteBuf buf)
+    private static void handleFormTriggerPacket(Minecraft client, FriendlyByteBuf buf)
     {
         int id = buf.readInt();
-        String triggerId = buf.readString();
+        String triggerId = buf.readUtf();
         int type = buf.readInt();
 
         client.execute(() ->
         {
-            Entity entity = client.world.getEntityById(id);
+            Entity entity = client.level.getEntity(id);
             Morph morph = Morph.getMorph(entity);
 
             if (morph != null && morph.getForm() != null)
@@ -315,7 +315,7 @@ public class ClientNetwork
 
             if (entity instanceof LivingEntity livingEntity && type > 0)
             {
-                ItemStack stackInHand = livingEntity.getStackInHand(type == 1 ? Hand.MAIN_HAND : Hand.OFF_HAND);
+                ItemStack stackInHand = livingEntity.getItemInHand(type == 1 ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND);
                 ModelProperties properties = BBSModClient.getItemStackProperties(stackInHand);
 
                 if (properties != null && properties.getForm() != null)
@@ -326,9 +326,9 @@ public class ClientNetwork
         });
     }
 
-    private static void handleSkinPacket(MinecraftClient client, PacketByteBuf buf)
+    private static void handleSkinPacket(Minecraft client, FriendlyByteBuf buf)
     {
-        String playerName = buf.readString(64);
+        String playerName = buf.readUtf(64);
         byte[] bytes = buf.readByteArray(SkinDownloader.MAX_BYTES);
 
         client.execute(() ->
@@ -344,7 +344,7 @@ public class ClientNetwork
         });
     }
 
-    private static void handleItemCollectedPacket(MinecraftClient client, PacketByteBuf buf)
+    private static void handleItemCollectedPacket(Minecraft client, FriendlyByteBuf buf)
     {
         int itemId = buf.readInt();
         double x = buf.readDouble();
@@ -358,17 +358,17 @@ public class ClientNetwork
         CollectedItemFlight.fly(client, itemId, x, y, z);
     }
 
-    private static void handleCheatsPermissionPacket(MinecraftClient client, PacketByteBuf buf)
+    private static void handleCheatsPermissionPacket(Minecraft client, FriendlyByteBuf buf)
     {
         boolean cheats = buf.readBoolean();
 
         client.execute(() ->
         {
-            client.player.setClientPermissionLevel(cheats ? 4 : 0);
+            client.player.setPermissionLevel(cheats ? 4 : 0);
         });
     }
 
-    private static void handleShareFormPacket(MinecraftClient client, PacketByteBuf buf)
+    private static void handleShareFormPacket(Minecraft client, FriendlyByteBuf buf)
     {
         crusher.receive(buf, (bytes, packetByteBuf) ->
         {
@@ -396,7 +396,7 @@ public class ClientNetwork
         });
     }
 
-    private static void handleEntityFormPacket(MinecraftClient client, PacketByteBuf buf)
+    private static void handleEntityFormPacket(Minecraft client, FriendlyByteBuf buf)
     {
         crusher.receive(buf, (bytes, packetByteBuf) ->
         {
@@ -411,7 +411,7 @@ public class ClientNetwork
 
             client.execute(() ->
             {
-                Entity entity = client.world.getEntityById(entityId);
+                Entity entity = client.level.getEntity(entityId);
 
                 if (entity instanceof IEntityFormProvider provider)
                 {
@@ -421,14 +421,14 @@ public class ClientNetwork
         });
     }
 
-    private static void handleActorsPacket(MinecraftClient client, PacketByteBuf buf)
+    private static void handleActorsPacket(Minecraft client, FriendlyByteBuf buf)
     {
         Map<String, Integer> actors = new HashMap<>();
-        String filmId = buf.readString();
+        String filmId = buf.readUtf();
 
         for (int i = 0, c = buf.readInt(); i < c; i++)
         {
-            String key = buf.readString();
+            String key = buf.readUtf();
             int entityId = buf.readInt();
 
             actors.put(key, entityId);
@@ -444,7 +444,7 @@ public class ClientNetwork
         });
     }
 
-    private static void handleGunPropertiesPacket(MinecraftClient client, PacketByteBuf buf)
+    private static void handleGunPropertiesPacket(Minecraft client, FriendlyByteBuf buf)
     {
         GunProperties properties = new GunProperties();
         int entityId = buf.readInt();
@@ -453,19 +453,19 @@ public class ClientNetwork
 
         client.execute(() ->
         {
-            Entity entity = client.world.getEntityById(entityId);
+            Entity entity = client.level.getEntity(entityId);
 
             if (entity instanceof GunProjectileEntity projectile)
             {
                 projectile.setProperties(properties);
-                projectile.calculateDimensions();
+                projectile.refreshDimensions();
             }
         });
     }
 
-    private static void handlePauseFilmPacket(MinecraftClient client, PacketByteBuf buf)
+    private static void handlePauseFilmPacket(Minecraft client, FriendlyByteBuf buf)
     {
-        String filmId = buf.readString();
+        String filmId = buf.readUtf();
 
         client.execute(() ->
         {
@@ -473,17 +473,17 @@ public class ClientNetwork
         });
     }
 
-    private static void handleSelectedSlotPacket(MinecraftClient client, PacketByteBuf buf)
+    private static void handleSelectedSlotPacket(Minecraft client, FriendlyByteBuf buf)
     {
         int slot = buf.readInt();
 
         client.execute(() ->
         {
-            client.player.getInventory().selectedSlot = slot;
+            client.player.getInventory().selected = slot;
         });
     }
 
-    private static void handleMobCombatPacket(MinecraftClient client, PacketByteBuf buf)
+    private static void handleMobCombatPacket(Minecraft client, FriendlyByteBuf buf)
     {
         int victimId = buf.readInt();
         int sourceId = buf.readInt();
@@ -494,7 +494,7 @@ public class ClientNetwork
         client.execute(() -> MobCaptureHooks.onCombat(victimId, sourceId, projectileId, amount, kind));
     }
 
-    private static void handleMobConversionPacket(MinecraftClient client, PacketByteBuf buf)
+    private static void handleMobConversionPacket(Minecraft client, FriendlyByteBuf buf)
     {
         int oldEntityId = buf.readInt();
         int newEntityId = buf.readInt();
@@ -502,28 +502,28 @@ public class ClientNetwork
         client.execute(() -> MobCaptureHooks.onConversion(oldEntityId, newEntityId));
     }
 
-    private static void handleEntitySpawnedPacket(MinecraftClient client, PacketByteBuf buf)
+    private static void handleEntitySpawnedPacket(Minecraft client, FriendlyByteBuf buf)
     {
         int entityId = buf.readInt();
 
         client.execute(() -> MobCaptureHooks.onEntitySpawned(entityId));
     }
 
-    private static void handleFilmEntityPacket(MinecraftClient client, PacketByteBuf buf)
+    private static void handleFilmEntityPacket(Minecraft client, FriendlyByteBuf buf)
     {
         int entityId = buf.readInt();
 
         client.execute(() -> BBSModClient.getFilms().getWorldEntities().add(entityId));
     }
 
-    private static void handleAnimationStateModelBlockPacket(MinecraftClient client, PacketByteBuf buf)
+    private static void handleAnimationStateModelBlockPacket(Minecraft client, FriendlyByteBuf buf)
     {
         BlockPos pos = buf.readBlockPos();
-        String state = buf.readString();
+        String state = buf.readUtf();
 
         client.execute(() ->
         {
-            BlockEntity blockEntity = client.world.getBlockEntity(pos);
+            BlockEntity blockEntity = client.level.getBlockEntity(pos);
 
             if (blockEntity instanceof ModelBlockEntity block)
             {
@@ -535,7 +535,7 @@ public class ClientNetwork
         });
     }
 
-    private static void handleRefreshModelBlocksPacket(MinecraftClient client, PacketByteBuf buf)
+    private static void handleRefreshModelBlocksPacket(Minecraft client, FriendlyByteBuf buf)
     {
         int range = buf.readInt();
 
@@ -560,7 +560,7 @@ public class ClientNetwork
 
     /* API */
 
-    private static void sendIfConnected(Identifier channel, PacketByteBuf buf)
+    private static void sendIfConnected(ResourceLocation channel, FriendlyByteBuf buf)
     {
         if (!isBBSModOnServer)
         {
@@ -577,7 +577,7 @@ public class ClientNetwork
             return;
         }
 
-        crusher.send(MinecraftClient.getInstance().player, ServerNetwork.SERVER_MODEL_BLOCK_FORM_PACKET, modelBlock.getProperties().toData(), (packetByteBuf) ->
+        crusher.send(Minecraft.getInstance().player, ServerNetwork.SERVER_MODEL_BLOCK_FORM_PACKET, modelBlock.getProperties().toData(), (packetByteBuf) ->
         {
             packetByteBuf.writeBlockPos(pos);
         });
@@ -587,12 +587,12 @@ public class ClientNetwork
     {
         if (!isBBSModOnServer)
         {
-            MinecraftClient client = MinecraftClient.getInstance();
+            Minecraft client = Minecraft.getInstance();
 
             if (client != null && client.player != null)
             {
                 ClientMorphApi.setLocalMorph(client.player, form);
-                ClientMorphApi.getTransports().notifyMorphChanged(client.player.getUuid(), form);
+                ClientMorphApi.getTransports().notifyMorphChanged(client.player.getUUID(), form);
             }
 
             return;
@@ -600,7 +600,7 @@ public class ClientNetwork
 
         MapType mapType = FormUtils.toData(form);
 
-        crusher.send(MinecraftClient.getInstance().player, ServerNetwork.SERVER_PLAYER_FORM_PACKET, mapType == null ? new MapType() : mapType, (packetByteBuf) ->
+        crusher.send(Minecraft.getInstance().player, ServerNetwork.SERVER_PLAYER_FORM_PACKET, mapType == null ? new MapType() : mapType, (packetByteBuf) ->
         {});
     }
 
@@ -611,7 +611,7 @@ public class ClientNetwork
             return;
         }
 
-        crusher.send(MinecraftClient.getInstance().player, ServerNetwork.SERVER_MODEL_BLOCK_TRANSFORMS_PACKET, data, (packetByteBuf) ->
+        crusher.send(Minecraft.getInstance().player, ServerNetwork.SERVER_MODEL_BLOCK_TRANSFORMS_PACKET, data, (packetByteBuf) ->
         {});
     }
 
@@ -645,7 +645,7 @@ public class ClientNetwork
             return;
         }
 
-        crusher.send(MinecraftClient.getInstance().player, ServerNetwork.SERVER_MANAGER_DATA_PACKET, data, (packetByteBuf) ->
+        crusher.send(Minecraft.getInstance().player, ServerNetwork.SERVER_MANAGER_DATA_PACKET, data, (packetByteBuf) ->
         {
             packetByteBuf.writeInt(callbackId);
             packetByteBuf.writeInt(op.ordinal());
@@ -659,9 +659,9 @@ public class ClientNetwork
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
-        buf.writeString(filmId);
+        buf.writeUtf(filmId);
         buf.writeInt(replayId);
         buf.writeInt(tick);
         buf.writeInt(countdown);
@@ -691,7 +691,7 @@ public class ClientNetwork
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
         buf.writeBoolean(running);
         buf.writeBoolean(births);
@@ -706,9 +706,9 @@ public class ClientNetwork
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
-        buf.writeString(filmId);
+        buf.writeUtf(filmId);
         buf.writeBoolean(withCamera);
 
         sendIfConnected(ServerNetwork.SERVER_TOGGLE_FILM, buf);
@@ -721,9 +721,9 @@ public class ClientNetwork
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
-        buf.writeString(filmId);
+        buf.writeUtf(filmId);
         buf.writeByte(state.ordinal());
         buf.writeInt(tick);
 
@@ -737,23 +737,23 @@ public class ClientNetwork
             return;
         }
 
-        crusher.send(MinecraftClient.getInstance().player, ServerNetwork.SERVER_FILM_DATA_SYNC, data.toData(), (packetByteBuf) ->
+        crusher.send(Minecraft.getInstance().player, ServerNetwork.SERVER_FILM_DATA_SYNC, data.toData(), (packetByteBuf) ->
         {
             DataPath path = data.getPath();
 
-            packetByteBuf.writeString(filmId);
+            packetByteBuf.writeUtf(filmId);
             packetByteBuf.writeInt(path.strings.size());
 
             for (String string : path.strings)
             {
-                packetByteBuf.writeString(string);
+                packetByteBuf.writeUtf(string);
             }
         });
     }
 
-    public static void sendTeleport(PlayerEntity entity, double x, double y, double z)
+    public static void sendTeleport(Player entity, double x, double y, double z)
     {
-        sendTeleport(x, y, z, entity.getHeadYaw(), entity.getHeadYaw(), entity.getPitch());
+        sendTeleport(x, y, z, entity.getYHeadRot(), entity.getYHeadRot(), entity.getXRot());
     }
 
     public static void sendTeleport(double x, double y, double z, float yaw, float bodyYaw, float pitch)
@@ -763,7 +763,7 @@ public class ClientNetwork
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
         buf.writeDouble(x);
         buf.writeDouble(y);
@@ -779,19 +779,19 @@ public class ClientNetwork
     {
         if (!isBBSModOnServer)
         {
-            MinecraftClient client = MinecraftClient.getInstance();
+            Minecraft client = Minecraft.getInstance();
 
             if (client != null && client.player != null)
             {
-                ClientMorphApi.getTransports().notifyFormTrigger(client.player.getUuid(), triggerId, type);
+                ClientMorphApi.getTransports().notifyFormTrigger(client.player.getUUID(), triggerId, type);
             }
 
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
-        buf.writeString(triggerId);
+        buf.writeUtf(triggerId);
         buf.writeInt(type);
 
         sendIfConnected(ServerNetwork.SERVER_ANIMATION_STATE_TRIGGER, buf);
@@ -806,9 +806,9 @@ public class ClientNetwork
 
         MapType mapType = FormUtils.toData(form);
 
-        crusher.send(MinecraftClient.getInstance().player, ServerNetwork.SERVER_SHARED_FORM, mapType == null ? new MapType() : mapType, (packetByteBuf) ->
+        crusher.send(Minecraft.getInstance().player, ServerNetwork.SERVER_SHARED_FORM, mapType == null ? new MapType() : mapType, (packetByteBuf) ->
         {
-            packetByteBuf.writeUuid(uuid);
+            packetByteBuf.writeUUID(uuid);
         });
     }
 
@@ -819,7 +819,7 @@ public class ClientNetwork
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
         buf.writeInt(mode);
 
@@ -833,7 +833,7 @@ public class ClientNetwork
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
         buf.writeBoolean(zoom);
 
@@ -847,9 +847,9 @@ public class ClientNetwork
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
-        buf.writeString(filmId);
+        buf.writeUtf(filmId);
 
         sendIfConnected(ServerNetwork.SERVER_PAUSE_FILM, buf);
     }
@@ -857,7 +857,7 @@ public class ClientNetwork
     /**
      * Ask the server to change this client's game mode without chat feedback
      */
-    public static void sendSetGameMode(GameMode mode)
+    public static void sendSetGameMode(GameType mode)
     {
         sendSetGameMode(mode, -1);
     }
@@ -865,14 +865,14 @@ public class ClientNetwork
     /**
      * @param flying 1 or 0 to set the flying flag once the mode changed, -1 to leave it
      */
-    public static void sendSetGameMode(GameMode mode, int flying)
+    public static void sendSetGameMode(GameType mode, int flying)
     {
-        if (!isBBSModOnServer || mode == null || MinecraftClient.getInstance().player == null)
+        if (!isBBSModOnServer || mode == null || Minecraft.getInstance().player == null)
         {
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
         buf.writeVarInt(mode.getId());
         buf.writeVarInt(flying);
@@ -886,7 +886,7 @@ public class ClientNetwork
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
         buf.writeFloat(film.hp.get());
         buf.writeFloat(film.hunger.get());

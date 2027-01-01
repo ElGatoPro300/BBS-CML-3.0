@@ -4,7 +4,7 @@ import mchorse.bbs_mod.api.client.editor.ModelBlockEditorApi;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.mcp.server.ClientThreadCall;
 
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;

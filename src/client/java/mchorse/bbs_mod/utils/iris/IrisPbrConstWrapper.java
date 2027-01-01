@@ -3,8 +3,8 @@ package mchorse.bbs_mod.utils.iris;
 import mchorse.bbs_mod.modifiers.pbr.PbrValues;
 import mchorse.bbs_mod.resources.Link;
 
-import net.minecraft.client.texture.AbstractTexture;
-import net.minecraft.resource.ResourceManager;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.server.packs.resources.ResourceManager;
 
 import java.io.IOException;
 
@@ -33,7 +33,7 @@ public class IrisPbrConstWrapper extends AbstractTexture
     {}
 
     @Override
-    public int getGlId()
+    public int getId()
     {
         return this.glId;
     }

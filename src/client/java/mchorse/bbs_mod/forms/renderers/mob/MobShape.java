@@ -15,14 +15,15 @@ import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySurface;
 import mchorse.bbs_mod.modifiers.runtime.PieceReach;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 
 import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -104,7 +105,7 @@ public final class MobShape
             return this.part ? MobQuadSorter.intercept(buffer) : buffer;
         }
 
-        private VertexConsumer buffer(VertexConsumerProvider provider, RenderLayer layer)
+        private VertexConsumer buffer(MultiBufferSource provider, RenderType layer)
         {
             this.flush();
 
@@ -113,7 +114,7 @@ public final class MobShape
             VertexConsumer buffer = provider instanceof CustomVertexConsumerProvider consumers ? consumers.getBuffer(layer, this.holed) : provider.getBuffer(layer);
             HoleTarget target = HoleTarget.take();
 
-            if (layer.getDrawMode() != VertexFormat.DrawMode.QUADS)
+            if (layer.mode() != VertexFormat.Mode.QUADS)
             {
                 return buffer;
             }
@@ -256,7 +257,7 @@ public final class MobShape
      * @param live      whether it is really drawn, in the order it is written, so an outline can ask for its cubes ({@link CutQuads})
      * @param draw      what is given to the renderer to write to instead
      */
-    static void moving(VertexConsumerProvider consumers, boolean live, Consumer<VertexConsumerProvider> draw)
+    static void moving(MultiBufferSource consumers, boolean live, Consumer<MultiBufferSource> draw)
     {
         Scope scope = current;
 
@@ -299,7 +300,7 @@ public final class MobShape
      *
      * @param place where it is drawn ({@link #place})
      */
-    public static void part(ModelPart part, MatrixStack.Entry place, Consumer<MatrixStack.Entry> draw)
+    public static void part(ModelPart part, PoseStack.Pose place, Consumer<PoseStack.Pose> draw)
     {
         /* The parts of a shield or a trident go with the item */
         if (current.item)
@@ -309,7 +310,7 @@ public final class MobShape
             return;
         }
 
-        current.with(current.of(part, place.getPositionMatrix()), true, false, () -> draw.accept(place));
+        current.with(current.of(part, place.pose()), true, false, () -> draw.accept(place));
     }
 
     /**
@@ -329,7 +330,7 @@ public final class MobShape
     }
 
     /** @return the place a part is drawn at, as the matrix of its bone leaves it */
-    public static MatrixStack.Entry place(ModelPart part, MatrixStack.Entry entry)
+    public static PoseStack.Pose place(ModelPart part, PoseStack.Pose entry)
     {
         Matrix4f stretch = isInStack() ? null : stretch(part);
 
@@ -338,13 +339,13 @@ public final class MobShape
             return entry;
         }
 
-        MatrixStack stack = new MatrixStack();
+        PoseStack stack = new PoseStack();
 
-        stack.peek().getPositionMatrix().set(entry.getPositionMatrix());
-        stack.peek().getNormalMatrix().set(entry.getNormalMatrix());
+        stack.last().pose().set(entry.pose());
+        stack.last().normal().set(entry.normal());
         MatrixStackUtils.stretch(stack, stretch);
 
-        return stack.peek();
+        return stack.last();
     }
 
     /**
@@ -352,7 +353,7 @@ public final class MobShape
      *
      * @param measure measures the item where it is going to be drawn, before anything is done to it
      */
-    public static void item(MatrixStack stack, Consumer<List<GeometryPiece.Part>> measure, Runnable draw)
+    public static void item(PoseStack stack, Consumer<List<GeometryPiece.Part>> measure, Runnable draw)
     {
         Matrix4f stretch = isInStack() ? null : stretch(null);
 
@@ -365,7 +366,7 @@ public final class MobShape
 
         GeometryStream stream = isMoving() ? itemStream(measure) : null;
 
-        stack.push();
+        stack.pushPose();
 
         if (stretch != null)
         {
@@ -378,7 +379,7 @@ public final class MobShape
         }
         finally
         {
-            stack.pop();
+            stack.popPose();
         }
     }
 

@@ -15,7 +15,7 @@ import mchorse.bbs_mod.ui.forms.editors.utils.UIPickableFormRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 
-import net.minecraft.client.render.model.json.ModelTransformationMode;
+import net.minecraft.world.item.ItemDisplayContext;
 
 import org.joml.Matrix4f;
 
@@ -77,18 +77,18 @@ public final class PovHeldItemPreviewScene implements IFormPreviewScene
 
     private void draw(ItemForm item, boolean left, FormRenderingContext context)
     {
-        ModelTransformationMode previous = item.modelTransform.getRuntimeValue();
-        context.stack.push();
+        ItemDisplayContext previous = item.modelTransform.getRuntimeValue();
+        context.stack.pushPose();
         try
         {
             MatrixStackUtils.multiply(context.stack, placement(item, left));
-            item.modelTransform.setRuntimeValue(left ? ModelTransformationMode.FIRST_PERSON_LEFT_HAND : ModelTransformationMode.FIRST_PERSON_RIGHT_HAND);
+            item.modelTransform.setRuntimeValue(left ? ItemDisplayContext.FIRST_PERSON_LEFT_HAND : ItemDisplayContext.FIRST_PERSON_RIGHT_HAND);
             ((ItemFormRenderer) FormUtilsClient.getRenderer(item)).renderHeldItem(context, left);
         }
         finally
         {
             item.modelTransform.setRuntimeValue(previous);
-            context.stack.pop();
+            context.stack.popPose();
         }
     }
 

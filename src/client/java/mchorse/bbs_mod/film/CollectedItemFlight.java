@@ -2,15 +2,15 @@ package mchorse.bbs_mod.film;
 
 import mchorse.bbs_mod.forms.particles.FilmParticleScope;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ItemPickupParticle;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.entity.decoration.ArmorStandEntity;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.math.random.Random;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.item.ItemEntity;
 
 /**
  * The flight of an item that a replay of a film picks up. The one who takes it on the server is a
@@ -27,10 +27,10 @@ public final class CollectedItemFlight
     {}
 
     /** @param itemId the entity that is picked up; the point is the feet of who takes it */
-    public static void fly(MinecraftClient client, int itemId, double x, double y, double z)
+    public static void fly(Minecraft client, int itemId, double x, double y, double z)
     {
-        ClientWorld world = client.world;
-        Entity item = world == null ? null : world.getEntityById(itemId);
+        ClientLevel world = client.level;
+        Entity item = world == null ? null : world.getEntity(itemId);
 
         if (!(item instanceof ItemEntity))
         {
@@ -38,15 +38,15 @@ public final class CollectedItemFlight
         }
 
         /* Never added to the world: the particle of the game only asks an entity where it is */
-        ArmorStandEntity place = new ArmorStandEntity(world, x, y, z);
-        Random random = world.getRandom();
+        ArmorStand place = new ArmorStand(world, x, y, z);
+        RandomSource random = world.getRandom();
 
-        world.playSound(item.getX(), item.getY(), item.getZ(), SoundEvents.ENTITY_ITEM_PICKUP, SoundCategory.PLAYERS, VOLUME,
+        world.playLocalSound(item.getX(), item.getY(), item.getZ(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, VOLUME,
             (random.nextFloat() - random.nextFloat()) * PITCH_SPREAD + PITCH, false);
 
         try (FilmParticleScope scope = FilmParticleScope.open())
         {
-            client.particleManager.addParticle(new ItemPickupParticle(client.getEntityRenderDispatcher(), client.getBufferBuilders(), world, item, place));
+            client.particleEngine.add(new ItemPickupParticle(client.getEntityRenderDispatcher(), client.renderBuffers(), world, item, place));
         }
     }
 }
