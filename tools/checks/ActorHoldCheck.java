@@ -1,14 +1,23 @@
 import mchorse.bbs_mod.BBSSettings;
+
+import mchorse.bbs_mod.modifiers.constraint.ConstraintAxis;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintGoal;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintRequest;
+import mchorse.bbs_mod.modifiers.constraint.CopyAxes;
+import mchorse.bbs_mod.modifiers.constraint.CopyGoal;
+import mchorse.bbs_mod.modifiers.constraint.CopyKind;
+import mchorse.bbs_mod.modifiers.constraint.CopyMix;
+import mchorse.bbs_mod.modifiers.constraint.LookAtGoal;
+import mchorse.bbs_mod.modifiers.constraint.LookAtModifier;
+import mchorse.bbs_mod.modifiers.constraint.LookAtWay;
+import mchorse.bbs_mod.film.replays.runtime.ConstraintResolver;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.film.replays.FormProperties;
 import mchorse.bbs_mod.film.replays.runtime.ActorHold;
-import mchorse.bbs_mod.film.replays.runtime.ActorLinks;
 import mchorse.bbs_mod.film.replays.runtime.AnchorResolver;
-import mchorse.bbs_mod.film.replays.runtime.LinkResolver;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.PathForm;
-import mchorse.bbs_mod.forms.forms.utils.ActorLink;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
 import mchorse.bbs_mod.forms.path.PathCurve;
 import mchorse.bbs_mod.forms.path.PathCurveKind;
@@ -23,9 +32,7 @@ import mchorse.bbs_mod.forms.path.PathView;
 import mchorse.bbs_mod.forms.path.ValuePathPoint;
 import mchorse.bbs_mod.forms.path.ValuePathPoints;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
-import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
-import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import org.joml.Matrix4f;
@@ -68,7 +75,7 @@ public final class ActorHoldCheck
         checkCurve();
         checkPoints();
         checkShape();
-        checkLinks();
+        checkConstraints();
         System.out.println("Anchors and paths hold the actors where they have to.");
     }
 
@@ -78,18 +85,16 @@ public final class ActorHoldCheck
         Matrix4f fallback = new Matrix4f().translation(9F, 9F, 9F);
         Matrix4f held = new Matrix4f(scene.place).mul(scene.hand);
 
-        near(resolve(scene, new Anchor(), 0.5F, fallback), fallback, "nothing holds it");
-        near(resolve(scene, new Anchor(0, "hand", false, false), 0F, fallback), held, "a bone");
-        near(resolve(scene, new Anchor(0, "hand", false, false), 0.7F, fallback), held, "the progress is only for a path");
+        near(resolve(scene, new Anchor(), fallback), fallback, "nothing holds it");
+        near(resolve(scene, new Anchor(0, "hand", false, false), fallback), held, "a bone");
 
         scene.path = new PathForm();
-        near(resolve(scene, new Anchor(0, "hand", false, false), 0.7F, fallback), held, "something that is not the path of the form");
-        near(resolve(scene, new Anchor(0, "", false, false), 0.7F, fallback), new Matrix4f(scene.place).mul(scene.path.getCurve().getMatrix(0.7F)), "a path");
+        near(resolve(scene, new Anchor(0, "", false, false), fallback), scene.place, "a path holds from where it starts, as any other form: a constraint goes along it");
     }
 
-    private static Matrix4f resolve(Scene scene, Anchor anchor, float progress, Matrix4f fallback)
+    private static Matrix4f resolve(Scene scene, Anchor anchor, Matrix4f fallback)
     {
-        return AnchorResolver.resolve(scene, new ActorHold(anchor, progress), fallback).matrix();
+        return AnchorResolver.resolve(scene, new ActorHold(anchor), fallback).matrix();
     }
 
     /** Every triangle of a tube and of a band has to look outside, or it is not seen. */
@@ -538,9 +543,9 @@ public final class ActorHoldCheck
         private final List<AnchorResolver.Node> nodes = new ArrayList<>();
         private final Matrix4f view = new Matrix4f();
 
-        private Actors add(float x, float y, float z, Anchor anchor, ActorLinks links)
+        private Actors add(float x, float y, float z, Anchor anchor, ConstraintRequest... constraints)
         {
-            this.nodes.add(new AnchorResolver.Node(new Matrix4f(this.view).translate(x, y, z), new ActorHold(anchor, 0F, links)));
+            this.nodes.add(new AnchorResolver.Node(new Matrix4f(this.view).translate(x, y, z), new ActorHold(anchor, List.of(constraints))));
 
             return this;
         }
@@ -568,21 +573,28 @@ public final class ActorHoldCheck
         }
     }
 
-    private static ActorLink link(int actor)
+    private static ConstraintRequest request(int actor, String member, float influence, ConstraintGoal goal)
     {
-        ActorLink link = new ActorLink();
-
-        link.actor = actor;
-
-        return link;
+        return new ConstraintRequest(new LookAtModifier(), actor, member, influence, goal instanceof CopyGoal copy && copy.kind() == CopyKind.LOCATION, goal);
     }
 
-    private static ActorLinks links(ActorLinks.Kind kind, ActorLink link)
+    private static ConstraintRequest look(int actor)
     {
-        return new ActorLinks(new ActorLink(), new ActorLink(), new ActorLink(), new ActorLink()).with(kind, link);
+        return request(actor, "", 1F, new LookAtGoal(LookAtWay.UP, ConstraintAxis.Z, ConstraintAxis.Y, ConstraintAxis.Y, 180F, new Vector3f(), null));
     }
 
-    private static void checkLinks()
+    private static CopyGoal copy(CopyKind kind, CopyAxes axes, Vector3f offset)
+    {
+        return new CopyGoal(kind, CopyMix.REPLACE, false, false, axes, new CopyAxes(false, false, false), offset, false);
+    }
+
+    private static ConstraintRequest place(int actor, float influence)
+    {
+        return request(actor, "", influence, copy(CopyKind.LOCATION, new CopyAxes(true, true, true), new Vector3f()));
+    }
+
+    /** What the constraints between actors give, also where the matrices are turned with the view of a first person. */
+    private static void checkConstraints()
     {
         Anchor none = new Anchor();
 
@@ -592,10 +604,7 @@ public final class ActorHoldCheck
 
             scene.view.set(view);
             /* Two that look at each other, one that follows the first and one that is anchored to it */
-            scene.add(0F, 0F, 0F, none, links(ActorLinks.Kind.LOOK, link(1)));
-            scene.add(5F, 5F, 0F, none, links(ActorLinks.Kind.LOOK, link(0)));
-            scene.add(0F, 0F, 9F, none, links(ActorLinks.Kind.PLACE, link(1)));
-            scene.add(0F, 0F, 9F, new Anchor(0, "", false, false), null);
+            scene.add(0F, 0F, 0F, none, look(1)).add(5F, 5F, 0F, none, look(0)).add(0F, 0F, 9F, none, place(1, 1F)).add(0F, 0F, 9F, new Anchor(0, "", false, false));
 
             Vector3f way = new Vector3f(1F, 1F, 0F).normalize();
 
@@ -605,44 +614,31 @@ public final class ActorHoldCheck
             expect(scene.resolve(3).equals(scene.resolve(0), 1E-4F), "what is anchored turns with it");
 
             /* One axis, half of it and what keeps it where it is */
-            ActorLink half = link(1);
-            half.y = half.z = false;
-            half.amount = 0.5F;
-            scene.add(1F, 2F, 3F, none, links(ActorLinks.Kind.PLACE, half));
+            scene.add(1F, 2F, 3F, none, request(1, "", 0.5F, copy(CopyKind.LOCATION, new CopyAxes(true, false, false), new Vector3f())));
             expect(scene.resolve(4).getTranslation(new Vector3f()).distance(3F, 2F, 3F) < 1E-4F, "half of one axis");
 
-            for (ActorLinks.Kind kind : ActorLinks.Kind.values())
+            for (CopyKind kind : CopyKind.values())
             {
-                ActorLink kept = link(0);
-                AnchorResolver.Node own = new AnchorResolver.Node(new Matrix4f(view).translate(-2F, 1F, 4F).rotateY(0.6F), new ActorHold(none, 0F, links(kind, kept)));
+                Vector3f offset = new Vector3f();
+                ConstraintRequest kept = request(0, "", 1F, copy(kind, new CopyAxes(true, true, true), offset));
+                AnchorResolver.Node own = new AnchorResolver.Node(new Matrix4f(view).translate(-2F, 1F, 4F).rotateY(0.6F), new ActorHold(none, List.of(kept)));
 
-                kept.offset.set(LinkResolver.keep(scene, own.hold(), own.matrix(), kind, 9));
+                offset.set(ConstraintResolver.findKept(scene, own.hold(), own.matrix(), 9, kept.source().instanceId.get()));
                 expect(AnchorResolver.resolve(scene, own.hold(), own.matrix()).matrix().equals(own.matrix(), 1E-4F), "keeps where it is: " + kind);
             }
 
-            /* From nobody to one and from one to another */
-            ActorLink to = KeyframeFactories.ACTOR_LINK.interpolate(null, link(1), link(2), null, Interpolations.LINEAR, 0.25F);
-            ActorLink in = KeyframeFactories.ACTOR_LINK.interpolate(null, new ActorLink(), link(1), null, Interpolations.LINEAR, 0.5F);
-            Actors still = new Actors();
-
-            still.view.set(view);
-            still.add(0F, 0F, 0F, none, links(ActorLinks.Kind.PLACE, to)).add(4F, 0F, 0F, none, null).add(8F, 0F, 0F, none, null).add(0F, 2F, 0F, none, links(ActorLinks.Kind.PLACE, in));
-            expect(still.resolve(0).getTranslation(new Vector3f()).distance(5F, 0F, 0F) < 1E-4F, "between two actors");
-            expect(still.resolve(3).getTranslation(new Vector3f()).distance(2F, 1F, 0F) < 1E-4F, "from nobody");
-
             /* What cannot be followed does nothing: nobody, itself through an anchor, a bone that is not there */
             Actors loop = new Actors();
-            ActorLink bone = link(1);
+            ConstraintRequest nobody = place(7, 1F);
 
-            bone.attachment = "bone";
             loop.view.set(view);
-            loop.add(1F, 0F, 0F, none, links(ActorLinks.Kind.PLACE, link(1))).add(3F, 0F, 0F, new Anchor(0, "", false, false), null);
-            loop.add(6F, 0F, 0F, none, links(ActorLinks.Kind.PLACE, link(7))).add(8F, 0F, 0F, none, links(ActorLinks.Kind.PLACE, bone));
+            loop.add(1F, 0F, 0F, none, place(1, 1F)).add(3F, 0F, 0F, new Anchor(0, "", false, false));
+            loop.add(6F, 0F, 0F, none, nobody).add(8F, 0F, 0F, none, request(1, "bone", 1F, copy(CopyKind.LOCATION, new CopyAxes(true, true, true), new Vector3f())));
             expect(loop.resolve(0).getTranslation(new Vector3f()).distance(1F, 0F, 0F) < 1E-4F && loop.resolve(1).equals(loop.resolve(0), 1E-4F), "a loop does nothing");
             expect(loop.resolve(2).getTranslation(new Vector3f()).distance(6F, 0F, 0F) < 1E-4F, "nobody does nothing");
             expect(loop.resolve(3).getTranslation(new Vector3f()).distance(8F, 0F, 0F) < 1E-4F, "no bone does nothing");
-            expect(LinkResolver.check(loop, loop.node(0).hold(), link(1), 0) == AnchorResolver.Status.CYCLE, "a loop is told");
-            expect(LinkResolver.check(loop, loop.node(2).hold(), link(7), 2) == AnchorResolver.Status.MISSING_ACTOR, "nobody is told");
+            expect(ConstraintResolver.check(loop, loop.node(0).hold(), loop.node(0).hold().constraints().get(0).source()) == AnchorResolver.Status.CYCLE, "a loop is told");
+            expect(ConstraintResolver.check(loop, loop.node(2).hold(), nobody.source()) == AnchorResolver.Status.MISSING_ACTOR, "nobody is told");
         }
     }
 

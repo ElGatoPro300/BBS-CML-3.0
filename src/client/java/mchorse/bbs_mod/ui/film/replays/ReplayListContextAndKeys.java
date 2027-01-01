@@ -4,7 +4,6 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
-import mchorse.bbs_mod.film.replays.runtime.ActorLinks;
 import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
@@ -173,7 +172,6 @@ final class ReplayListContextAndKeys
             if (film != null)
             {
                 this.addPathOptions(menu, divide, film);
-                this.entry(menu, divide, Icons.LINK, UIKeys.FILM_REPLAY_LINK_ADD, this::openLinkOptions);
             }
 
             if (film != null && this.list.hasGroups())
@@ -250,25 +248,6 @@ final class ReplayListContextAndKeys
                 }
             });
         }
-    }
-
-    private void openLinkOptions()
-    {
-        List<Replay> replays = this.list.getSelectedReplays();
-
-        this.list.getContext().replaceContextMenu((sub) ->
-        {
-            sub.autoKeys();
-
-            for (ActorLinks.Kind kind : new ActorLinks.Kind[] {ActorLinks.Kind.LOOK, ActorLinks.Kind.PLACE, ActorLinks.Kind.TURN, ActorLinks.Kind.SIZE})
-            {
-                sub.action(ReplayLinkActions.getIcon(kind), ReplayLinkActions.getName(kind), () ->
-                {
-                    replays.forEach((replay) -> ReplayLinkActions.add(replay, kind, this.list.panel.getCursor()));
-                    this.list.updateFilmEditor();
-                });
-            }
-        });
     }
 
     /** Process, offset the time, random textures and paste keyframes: the entries the compacted mode folds into one. */

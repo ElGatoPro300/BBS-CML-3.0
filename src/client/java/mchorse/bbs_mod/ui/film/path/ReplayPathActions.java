@@ -7,7 +7,6 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.film.replays.runtime.ActorHold;
 import mchorse.bbs_mod.film.replays.runtime.AnchorResolver;
-import mchorse.bbs_mod.film.replays.runtime.PathFollowers;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.PathForm;
@@ -23,7 +22,6 @@ import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
-import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import net.minecraft.client.MinecraftClient;
 
@@ -40,6 +38,8 @@ public final class ReplayPathActions
 {
     /** How long going along a whole path takes at first, in ticks. */
     public static final int DURATION = 60;
+
+    private static final String ANCHOR = "anchor";
 
     private ReplayPathActions()
     {}
@@ -85,21 +85,6 @@ public final class ReplayPathActions
         return places;
     }
 
-    /** Makes an actor that is anchored to a path go along all of it, from a tick on. */
-    public static void go(Replay replay, float tick)
-    {
-        KeyframeChannel<Float> progress = getProgress(replay);
-
-        if (progress != null)
-        {
-            BaseValue.edit(progress, IValueListener.FLAG_UNMERGEABLE, (channel) ->
-            {
-                channel.insert(tick, 0F, false);
-                channel.insert(tick + DURATION, 1F, false);
-            });
-        }
-    }
-
     /** The constraints that take a replay along a path at some moment, on its form and in the film. */
     private static List<FollowPathModifier> getConstraints(Replay replay)
     {
@@ -132,7 +117,7 @@ public final class ReplayPathActions
     /** Whether something takes a replay along a path. */
     public static boolean isFollower(Replay replay)
     {
-        return PathFollowers.isFollower(replay) || !getConstraints(replay).isEmpty();
+        return !getConstraints(replay).isEmpty();
     }
 
     /** The tracks that say where a replay is while it goes along a path. */
@@ -140,10 +125,7 @@ public final class ReplayPathActions
     {
         List<KeyframeChannel<?>> tracks = new ArrayList<>();
 
-        for (String track : List.of(PathFollowers.ANCHOR, PathFollowers.PROGRESS))
-        {
-            tracks.add(replay.properties.properties.get(track));
-        }
+        tracks.add(replay.properties.properties.get(ANCHOR));
 
         for (FollowPathModifier constraint : constraints)
         {
@@ -154,36 +136,17 @@ public final class ReplayPathActions
         }
 
         /* With less than all of its influence, or without following the direction, a part of its own movement is seen */
-        if (!constraints.isEmpty())
-        {
-            tracks.addAll(List.of(replay.keyframes.x, replay.keyframes.y, replay.keyframes.z, replay.keyframes.bodyYaw));
-        }
+        tracks.addAll(List.of(replay.keyframes.x, replay.keyframes.y, replay.keyframes.z, replay.keyframes.bodyYaw));
 
         tracks.removeIf((track) -> track == null || track.isEmpty());
 
         return tracks;
     }
 
-    public static boolean hasProgress(Replay replay)
-    {
-        KeyframeChannel<?> channel = replay.properties.properties.get(PathFollowers.PROGRESS);
-
-        return channel != null && !channel.isEmpty();
-    }
-
-    @SuppressWarnings("unchecked")
-    private static KeyframeChannel<Float> getProgress(Replay replay)
-    {
-        KeyframeChannel<?> channel = replay.properties.getOrCreate(replay.form.get(), PathFollowers.PROGRESS);
-
-        return channel != null && channel.getFactory() == KeyframeFactories.FLOAT ? (KeyframeChannel<Float>) channel : null;
-    }
-
     /** Gives an actor keyframes of its own for where the path takes it, and lets the path go. Only its place and its yaw can be kept. */
     public static void bake(Film film, Replay replay)
     {
-        KeyframeChannel<?> anchors = replay.properties.properties.get(PathFollowers.ANCHOR);
-        KeyframeChannel<?> progress = replay.properties.properties.get(PathFollowers.PROGRESS);
+        KeyframeChannel<?> anchors = replay.properties.properties.get(ANCHOR);
         List<FollowPathModifier> constraints = getConstraints(replay);
         Form form = replay.form.get();
         Form posed = FormUtils.copy(form);
@@ -212,7 +175,7 @@ public final class ReplayPathActions
 
             ActorHold hold = posed.getHold();
 
-            matrices.add(AnchorResolver.resolve(source, new ActorHold(hold.anchor().copy(), hold.progress()).with(hold.constraints()), still).matrix());
+            matrices.add(AnchorResolver.resolve(source, new ActorHold(hold.anchor().copy(), hold.constraints()), still).matrix());
             origins.add(source.origin());
         }
 
@@ -247,11 +210,6 @@ public final class ReplayPathActions
             if (anchors != null)
             {
                 anchors.removeAll(false);
-            }
-
-            if (progress != null)
-            {
-                progress.removeAll(false);
             }
 
             form.anchor.setDirect(new Anchor());

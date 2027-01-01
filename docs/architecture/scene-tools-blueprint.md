@@ -1,6 +1,8 @@
 # Scene tools — blueprint (ST1 to ST6)
 
 > **Status:** approved (2026-12-28). All phases are done (ST1 to ST6). Markers, paths, links between actors and motion from sound. The idea comes from Mine-imator Community Build (`MICB-RUST-DEV`, MIT); nothing is copied from it. Unlike [mineimator-tools-blueprint.md](mineimator-tools-blueprint.md), this is for CML itself. The import only gains from it at the end (ST6).
+>
+> **Since 2027-01-01 the paths that are followed by an anchor and the links between actors are constraints** (Follow Path, Look At and the three Copy): see CN7a in [constraint-modifiers-blueprint.md](constraint-modifiers-blueprint.md). What this document says of `Form.pathProgress`, `ActorLinks` and `LinkResolver` is history.
 
 ## 1. Problem
 

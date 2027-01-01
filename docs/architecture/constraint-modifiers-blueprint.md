@@ -147,7 +147,8 @@ One phase, or one part of it, for each request. In-game checks are done by the a
 | CN4 | Look At | ✅ written, not checked in game |
 | CN5 | Copy Location, Copy Rotation, Copy Scale | ✅ written, not checked in game |
 | CN6 | Limit Rotation, with the migration of the rotation limits | ✅ written, not checked in game |
-| CN7 | Remove what was replaced, guide for users | |
+| CN7a | Remove what was replaced between actors: the links and the way along a path of the anchor. The Mine-imator import makes constraints | ✅ written, not checked in game |
+| CN7b | Remove what was replaced in the bones: the look and curve modes of the IK, and the faces of the models with Look At | |
 | CN8a | Bezier curves: handles of the points, in the form editor | |
 | CN8b | The handles in the keyframes of each point | |
 
@@ -284,7 +285,7 @@ The same tool with the same clicks, over the main view of the film.
 - `UIPathTarget` is the picker of this type (only paths). CN4 and CN5 pick any replay or bone: they will use `UIMemberSelector`, as the ropes.
 - A copy of a Trail reads the constraints at its own time, also when the constraint goes after the Trail or the copy keeps only its place. The points of the path are read at that time too, but the actor of the path is where it is now, as an anchor.
 - "Keyframes from its path" works out the constraints as they are in each tick, writes the movement and takes them away. "Create a path from its keyframes" still makes only the path.
-- The Mine-imator import still makes an anchor with a progress. It changes in CN7, when that goes away.
+- The Mine-imator import still makes an anchor with a progress. It changes in CN7a, when that goes away.
 - `ConstraintCheck` (`constraints`): place, distance, axes, size, offset, influence, two of them, tracks, loops and what is not there.
 
 ### CN2c: on body parts and bones
@@ -449,6 +450,21 @@ The rotation limits of the bones (`FormBone.constraints` and the track `constrai
 - The guide is a section of [how-to-modifier.md](how-to-modifier.md), and not a document of its own, as both work almost the same: what is different in a constraint (when it acts, its target, its space), and a tail in three steps, a cart on rails, two eyes that look, a held object. It starts with CN2b, when there is a base to explain.
 
 All but the rotation limits was written by ElGatoPro300 in the last days, so it is agreed with them **before CN2b**.
+
+**Split in two when it started (2027-01-01):** what is between actors (CN7a) and what is in the bones (CN7b) share no code, and each one is long enough for a commit of its own.
+
+**CN7a, as written:**
+
+- **Removed:** `Form.pathProgress`, `linkTurn`, `linkPlace`, `linkLook` and `linkSize` with their tracks, `ActorLinks`, `LinkResolver`, `PathFollowers`, `ValueActorLink`, `ReplayLinkActions`,
+  `UIActorLinkKeyframeFactory`, "Link to another actor" in the menu of the replays and "Go along the path" in the anchor (Follow Path has its own).
+- `ActorHold` is an anchor and its constraints. `ConstraintResolver` has what it took from `LinkResolver` to work in the axes of the world.
+- **An anchor to a path** holds from where the path starts, as the one of any other form.
+- **"Keyframes from the path"** in the menu of the replays works with Follow Path only.
+- **The import** (`MineimatorFollower`) makes the constraints first, asks the same goals that the film will use at each frame, and records only what is left, as before. They go to the film, in the order
+  of a project: turn, place, look, size.
+- `ActorLink` and its factory stay for "IK: reach an actor".
+- No migration: the links and the progress were never released. A film of a 3.1 in development that has them opens without them.
+- `ActorHoldCheck` has the cases of the links as constraints, also with the view of a first person.
 
 ## 13. CN8 — Handles
 

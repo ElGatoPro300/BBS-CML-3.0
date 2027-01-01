@@ -130,7 +130,7 @@ public final class MineimatorFilmBuilder
         {
             if (host.follower != null)
             {
-                host.follower.write(this.film, this.project, this.replays, this.origin);
+                host.follower.write(this.project, this.replays, this.origin);
             }
         }
 
@@ -441,11 +441,6 @@ public final class MineimatorFilmBuilder
         else
         {
             this.write(replay, form.transform, host.getPlaces().getWhole(), MineimatorTracks::createTransform);
-        }
-
-        if (host.follower != null && host.follower.getProgress() != null)
-        {
-            this.write(replay, host.getOuterForm().pathProgress, host.follower.getProgress(), (value) -> (float) value[0]);
         }
 
         if (host.beat != null)

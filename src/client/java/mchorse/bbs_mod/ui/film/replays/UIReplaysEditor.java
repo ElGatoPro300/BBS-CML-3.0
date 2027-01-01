@@ -147,7 +147,6 @@ public class UIReplaysEditor extends UIElement {
         ICONS.put("pose", Icons.POSE);
         ICONS.put("transform", Icons.ALL_DIRECTIONS);
         ICONS.put(PathPointTracks.CHANNEL, Icons.CURVES);
-        ICONS.put("path_progress", Icons.CURVES);
         ICONS.put(IKReaches.TRACK, Icons.LIMB);
         ICONS.put("color", Icons.BUCKET);
         ICONS.put("lighting", Icons.LIGHT);

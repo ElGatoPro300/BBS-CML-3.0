@@ -5,7 +5,6 @@ import mchorse.bbs_mod.camera.clips.modifiers.EntityClip;
 import mchorse.bbs_mod.cubic.ik.IKReaches;
 import mchorse.bbs_mod.forms.forms.utils.ActorLink;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
-import mchorse.bbs_mod.forms.values.ValueActorLink;
 import mchorse.bbs_mod.forms.values.ValueAnchor;
 import mchorse.bbs_mod.forms.values.ValueIKReaches;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
@@ -44,14 +43,6 @@ public final class ReplayReferences
         if (value instanceof Keyframe<?> frame && frame.getValue() instanceof Anchor anchor)
         {
             remap(anchor, indices, anchors);
-        }
-        if (value instanceof ValueActorLink property)
-        {
-            remap(property.getOriginalValue(), indices);
-        }
-        if (value instanceof Keyframe<?> frame && frame.getValue() instanceof ActorLink link)
-        {
-            remap(link, indices);
         }
         if (value instanceof ValueIKReaches property)
         {

@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories;
 
 import mchorse.bbs_mod.film.replays.Replay;
-import mchorse.bbs_mod.film.replays.runtime.PathFollowers;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -9,7 +8,6 @@ import mchorse.bbs_mod.forms.forms.utils.Anchor;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
-import mchorse.bbs_mod.ui.film.path.ReplayPathActions;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
@@ -49,7 +47,6 @@ public class UIAnchorKeyframeFactory extends UIKeyframeFactory<Anchor>
     private final UIButton snap;
     private final UIButton release;
     private final UIButton follow;
-    private final UIButton path;
     private final Supplier<AnchorKeyframeEdit.Context> target;
     private Anchor checked;
     private long checkedTick;
@@ -186,19 +183,7 @@ public class UIAnchorKeyframeFactory extends UIKeyframeFactory<Anchor>
                 this.getContext().notifyError(UIKeys.ANCHOR_INVALID);
             }
         });
-        this.path = new UIButton(UIKeys.ANCHOR_PATH_GO, button ->
-        {
-            Replay replay = this.getOwner(this.target.get());
-
-            if (replay != null)
-            {
-                ReplayPathActions.go(replay, this.keyframe.getTick());
-                this.updateTracks();
-            }
-        });
-        this.path.tooltip(UIKeys.ANCHOR_PATH_GO_TOOLTIP);
-        this.path.setVisible(false);
-        this.scroll.add(this.actor, this.problem, this.attachment, this.path, grab, transfer, this.release, this.follow, this.keepWorld,
+        this.scroll.add(this.actor, this.problem, this.attachment, grab, transfer, this.release, this.follow, this.keepWorld,
             this.instant, this.translate, this.scale, this.snap);
     }
 
@@ -225,30 +210,8 @@ public class UIAnchorKeyframeFactory extends UIKeyframeFactory<Anchor>
                 {
                     this.getContext().notifyError(UIKeys.ANCHOR_INVALID);
                 }
-                else if (PathFollowers.getPath(target.film().replays.getList(), next) != null)
-                {
-                    this.updateTracks();
-                }
             });
         });
-    }
-
-    private Replay getOwner(AnchorKeyframeEdit.Context target)
-    {
-        List<Replay> replays = target == null ? List.of() : target.film().replays.getList();
-
-        return target != null && target.owner() >= 0 && target.owner() < replays.size() ? replays.get(target.owner()) : null;
-    }
-
-    /** The track of the progress is there only when a path is followed. */
-    private void updateTracks()
-    {
-        UIFilmPanel panel = this.getPanel();
-
-        if (panel != null)
-        {
-            panel.replayEditor.updateChannelsList();
-        }
     }
 
     private void displayAttachments()
@@ -330,15 +293,6 @@ public class UIAnchorKeyframeFactory extends UIKeyframeFactory<Anchor>
         this.checkTarget(context, target, value);
         this.attachment.label = value.attachment.isEmpty() ? UIKeys.ANCHOR_ROOT : IKey.constant(value.attachment);
         this.attachment.setEnabled(attached && target != null);
-        boolean go = attached && this.getPanel() != null && PathFollowers.getPath(replays, value) != null && this.getOwner(target) != null
-            && !ReplayPathActions.hasProgress(this.getOwner(target));
-
-        if (go != this.path.isVisible())
-        {
-            this.path.setVisible(go);
-            this.scroll.resize();
-        }
-
         this.translate.setValue(value.translate);
         this.translate.setEnabled(attached);
         this.instant.setValue(value.instant);

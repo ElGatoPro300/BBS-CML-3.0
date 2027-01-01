@@ -19,7 +19,7 @@ import mchorse.bbs_mod.utils.colors.Color;
 import java.util.ArrayList;
 import java.util.List;
 
-/** A curve in the world, which can show a tube or a band along it. What is anchored to it goes along it as far as its own {@link Form#pathProgress} says. */
+/** A curve in the world, which can show a tube or a band along it. The constraints take others along it. */
 public class PathForm extends Form
 {
     public static final int SHAPE_NONE = 0;

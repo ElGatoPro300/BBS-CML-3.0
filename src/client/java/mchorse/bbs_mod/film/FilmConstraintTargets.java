@@ -7,7 +7,6 @@ import mchorse.bbs_mod.film.replays.runtime.AnchorResolver;
 import mchorse.bbs_mod.film.replays.runtime.ConstraintResolver;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.PathForm;
-import mchorse.bbs_mod.forms.forms.utils.ActorLink;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
 import mchorse.bbs_mod.forms.renderers.constraint.OwnConstraintTargets;
 import mchorse.bbs_mod.modifiers.LiveModifierClock;
@@ -27,7 +26,6 @@ import org.joml.Matrix4f;
 
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.IntConsumer;
@@ -159,19 +157,6 @@ public final class FilmConstraintTargets
         if (hold.anchor().previous != null)
         {
             actors.accept(hold.anchor().previous.replay);
-        }
-
-        if (hold.links() != null)
-        {
-            for (ActorLink link : List.of(hold.links().turn(), hold.links().place(), hold.links().look(), hold.links().size()))
-            {
-                actors.accept(link.actor);
-
-                if (link.previous != null)
-                {
-                    actors.accept(link.previous.actor);
-                }
-            }
         }
 
         hold.constraints().forEach((request) -> actors.accept(request.actor()));
