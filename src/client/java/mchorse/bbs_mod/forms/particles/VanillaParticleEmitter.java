@@ -1,5 +1,9 @@
 package mchorse.bbs_mod.forms.particles;
 
+import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
 import mchorse.bbs_mod.forms.forms.utils.ParticleSettings;
 import mchorse.bbs_mod.forms.forms.utils.ParticleShapeSampler;
@@ -11,6 +15,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.world.entity.Entity;
 
 import org.joml.Matrix3f;
 import org.joml.Vector3d;
@@ -63,6 +68,8 @@ public final class VanillaParticleEmitter
     private final Vector3f velocityOverride = new Vector3f();
     private boolean explicitVelocity;
     private boolean collision;
+    private IEntity owner;
+    private ModelBlockEntity modelBlock;
     private IntPredicate emissionFilter;
     private IntFunction<EmissionTransform> emissionTransform;
 
@@ -80,6 +87,41 @@ public final class VanillaParticleEmitter
     public List<Particle> getParticles()
     {
         return this.particleView;
+    }
+
+    /** Whose form it is of. */
+    public void setOwner(IEntity owner, boolean modelBlock)
+    {
+        if (this.owner == owner)
+        {
+            return;
+        }
+
+        this.owner = owner;
+        this.modelBlock = null;
+
+        if (modelBlock)
+        {
+            for (ModelBlockEntity block : BBSRendering.capturedModelBlocks)
+            {
+                if (block.getEntity() == owner)
+                {
+                    this.modelBlock = block;
+                }
+            }
+        }
+    }
+
+    /** @return the model block that has the form, or {@code null} */
+    public ModelBlockEntity getModelBlock()
+    {
+        return this.modelBlock;
+    }
+
+    /** @return the entity of the world that has the form, or {@code null} also for a replay */
+    public Entity getEntity()
+    {
+        return this.owner instanceof MCEntity entity ? entity.getMcEntity() : null;
     }
 
     public void synchronize(Vector3d position, Matrix3f rotation, float tick, float transition)

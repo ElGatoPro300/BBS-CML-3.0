@@ -52,9 +52,11 @@ public final class IKTreeSolver
             }
         }
 
-        boolean broke = false;
+        /* Nothing is left to do after it: the steps, or one more turn to the pole, would only move the elbow away */
+        boolean limb = single && IKTreePrePose.solveLimb(tree, 0, firstPole(poles));
+        boolean broke = limb;
 
-        if (single)
+        if (single && !limb)
         {
             broke = breakExtension(tree, 0, firstPole(poles));
         }
@@ -92,7 +94,7 @@ public final class IKTreeSolver
 
         float previousError = IKTreeJacobianStep.worstError(tree);
 
-        while (iterations < params.maxIterations() && IKTreeJacobianStep.worstError(tree) > params.tolerance() && columns > 0)
+        while (!limb && iterations < params.maxIterations() && IKTreeJacobianStep.worstError(tree) > params.tolerance() && columns > 0)
         {
             iterations++;
 
@@ -113,7 +115,7 @@ public final class IKTreeSolver
 
         float poleTwistDeg = 0F;
 
-        if (single && poles != null)
+        if (single && !limb && poles != null)
         {
             for (Pole pole : poles)
             {

@@ -61,6 +61,7 @@ public final class PovHeldItemPalette extends UIFormPalette
             super.toggleEditor();
             return;
         }
+        if (this.editor.modelSettings.askClose(this::toggleEditor)) return;
         Form edited = this.editor.finish();
         if (!this.original.equals(edited.toData())) this.callback.accept(edited);
         this.removeFromParent();
@@ -87,7 +88,7 @@ public final class PovHeldItemPalette extends UIFormPalette
         public void resize()
         {
             this.forms.setVisible(false);
-            this.rightSidebar.setVisible(true);
+            this.rightSidebar.setVisible(!this.modelSettings.isOpen());
             super.resize();
             this.forms.setVisible(false);
         }

@@ -114,7 +114,7 @@ final class UIModelGeometryViewport implements GizmoViewport
     void attach()
     {
         this.controls.setVisible(false);
-        this.editor.panel.add(this.controls);
+        this.editor.panel.container().add(this.controls);
     }
 
     void stop()
@@ -228,7 +228,7 @@ final class UIModelGeometryViewport implements GizmoViewport
                 }
             }
         }
-        Link texture = this.editor.panel.preview.texture();
+        Link texture = this.editor.panel.preview().texture();
         if (texture != null)
         {
             BBSModClient.getTextures().bindTexture(texture);
@@ -366,7 +366,7 @@ final class UIModelGeometryViewport implements GizmoViewport
 
         /* The matrices of the frame already hold the half turn the model is drawn with */
         this.frames.matrices.get(group.index).transformPosition(point.div(16F));
-        this.editor.panel.preview.pos.set(point);
+        this.editor.panel.preview().pos.set(point);
     }
 
     /** The ways to draw the model, in the tools menu. */
@@ -482,8 +482,8 @@ final class UIModelGeometryViewport implements GizmoViewport
         {
             return false;
         }
-        Vector3f origin = new Vector3f().set(this.editor.panel.preview.camera.position);
-        Vector3f direction = new Vector3f(this.editor.panel.preview.camera.getMouseDirection(context.mouseX, context.mouseY,
+        Vector3f origin = new Vector3f().set(this.editor.panel.preview().camera.position);
+        Vector3f direction = new Vector3f(this.editor.panel.preview().camera.getMouseDirection(context.mouseX, context.mouseY,
             this.getGizmoArea().x, this.getGizmoArea().y, this.getGizmoArea().w, this.getGizmoArea().h));
         float distance = Float.POSITIVE_INFINITY;
         String picked = null;
@@ -532,12 +532,12 @@ final class UIModelGeometryViewport implements GizmoViewport
     @Override
     public Matrix4f getGizmoProjection()
     {
-        return this.editor.panel.preview.camera.projection;
+        return this.editor.panel.preview().camera.projection;
     }
     @Override
     public Area getGizmoArea()
     {
-        return this.editor.panel.preview.area;
+        return this.editor.panel.preview().area;
     }
     @Override
     public void pickGizmoForm(UIContext context, Form form, String bone)
@@ -550,7 +550,7 @@ final class UIModelGeometryViewport implements GizmoViewport
         {
             return false;
         }
-        GizmoDrag drag = GizmoDrag.fromRenderedGizmo(this.editor.panel.preview.camera, this.getGizmoArea());
+        GizmoDrag drag = GizmoDrag.fromRenderedGizmo(this.editor.panel.preview().camera, this.getGizmoArea());
         if (drag == null)
         {
             return false;

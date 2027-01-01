@@ -54,7 +54,7 @@ public final class SoftFlatDraw
         SoftDrawSpec spec = new SoftDrawSpec(
             SoftSortKey.of(0D, distanceSq.getAsDouble()),
             depthWrite && SoftOpacityPolicy.writesDepth(alpha)
-        );
+        ).withAlpha(alpha);
 
         soft.getQueue().submit(spec, replaying(textures, cull, draw));
 
@@ -76,7 +76,7 @@ public final class SoftFlatDraw
 
         SoftTextureState textures = SoftTextureState.capture();
         boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
-        SoftDrawSpec spec = new SoftDrawSpec(SoftSortKey.of(0D, distanceSq.getAsDouble()), SoftOpacityPolicy.writesDepth(alpha));
+        SoftDrawSpec spec = new SoftDrawSpec(SoftSortKey.of(0D, distanceSq.getAsDouble()), SoftOpacityPolicy.writesDepth(alpha)).withAlpha(alpha);
 
         soft.getQueue().submit(spec, replaying(textures, cull, draw));
 
@@ -96,7 +96,7 @@ public final class SoftFlatDraw
         SoftTextureState textures = SoftTextureState.capture();
         boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
-        soft.getQueue().submit(new SoftDrawSpec(key, depthWrite && SoftOpacityPolicy.writesDepth(alpha)), replaying(textures, cull, draw));
+        soft.getQueue().submit(new SoftDrawSpec(key, depthWrite && SoftOpacityPolicy.writesDepth(alpha)).withAlpha(alpha), replaying(textures, cull, draw));
 
         return true;
     }
@@ -126,7 +126,7 @@ public final class SoftFlatDraw
 
         SoftTextureState textures = SoftTextureState.capture();
         boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
-        SoftDrawSpec spec = new SoftDrawSpec(SoftSortKey.of(0D, distanceSq.getAsDouble()), depthWrite && SoftOpacityPolicy.writesDepth(alpha), depthTest, opaqueDepth);
+        SoftDrawSpec spec = new SoftDrawSpec(SoftSortKey.of(0D, distanceSq.getAsDouble()), depthWrite && SoftOpacityPolicy.writesDepth(alpha), depthTest, opaqueDepth).withAlpha(alpha);
 
         soft.getPostComposite().submit(spec, replaying(textures, cull, draw));
 
@@ -167,7 +167,7 @@ public final class SoftFlatDraw
     {
         SoftTransparency soft = BBSModClient.getSoftTransparency();
 
-        return soft.getGate().shouldDefer(alpha, ui, picking) && submit(soft.getQueue(), slices.get(), color, end);
+        return soft.getGate().shouldDefer(alpha, ui, picking) && submit(soft.getQueue(), alpha, slices.get(), color, end);
     }
 
     /** The same with No shading, see {@link #tryDeferPostComposite}. */
@@ -175,10 +175,10 @@ public final class SoftFlatDraw
     {
         SoftTransparency soft = BBSModClient.getSoftTransparency();
 
-        return soft.getGate().shouldDeferPostComposite(alpha, flag, ui, picking) && submit(soft.getPostComposite(), slices.get(), color, end);
+        return soft.getGate().shouldDeferPostComposite(alpha, flag, ui, picking) && submit(soft.getPostComposite(), alpha, slices.get(), color, end);
     }
 
-    private static boolean submit(SoftDrawQueue queue, SoftSlices slices, Consumer<SoftRange> color, Runnable end)
+    private static boolean submit(SoftDrawQueue queue, float alpha, SoftSlices slices, Consumer<SoftRange> color, Runnable end)
     {
         SoftTextureState textures = SoftTextureState.capture();
         boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
@@ -187,10 +187,10 @@ public final class SoftFlatDraw
         {
             int slice = i;
 
-            queue.submit(new SoftDrawSpec(slices.key(i), false), replaying(textures, cull, () -> color.accept(slices.range(slice))), slices, i);
+            queue.submit(new SoftDrawSpec(slices.key(i), false).withAlpha(alpha), replaying(textures, cull, () -> color.accept(slices.range(slice))), slices, i);
         }
 
-        queue.submit(new SoftDrawSpec(slices.end(), false), replaying(textures, cull, end));
+        queue.submit(new SoftDrawSpec(slices.end(), false).withAlpha(alpha), replaying(textures, cull, end));
 
         return true;
     }

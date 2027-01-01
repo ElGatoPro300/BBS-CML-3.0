@@ -17,9 +17,11 @@ import mchorse.bbs_mod.film.replays.pov.PovHurtSample;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.graphics.FormLighting;
 import mchorse.bbs_mod.graphics.InverseView;
+import mchorse.bbs_mod.graphics.RenderBackend;
 import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
 import mchorse.bbs_mod.graphics.window.SceneRenderBackend;
 import mchorse.bbs_mod.modifiers.runtime.ModifierFrameClock;
+import mchorse.bbs_mod.ui.film.views.MatteCapture;
 import mchorse.bbs_mod.ui.film.views.PanoramaCapture;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.ui.framework.UIScreen;
@@ -43,6 +45,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -52,6 +55,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import org.joml.Matrix3f;
+import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector4f;
 
@@ -83,6 +87,14 @@ public abstract class GameRendererMixin implements ModelGlowRenderer.Host, Model
 
     @Unique
     private final SecondarySceneRenderer bbs$secondaryViews = new SecondarySceneRenderer();
+
+    /** The bobbing and the roll of the camera of the game in this frame. */
+    @Unique
+    private final Matrix4f bbs$worldBob = new Matrix4f();
+
+    /** The projection of the camera of the game in this frame. Iris keeps the bobbing out of it. */
+    @Unique
+    private final Matrix4f bbs$worldProjection = new Matrix4f();
 
     @Shadow @Final @Mutable private Camera mainCamera;
 
@@ -170,7 +182,7 @@ public abstract class GameRendererMixin implements ModelGlowRenderer.Host, Model
             /* The state of the world is taken from its camera, so it cannot be taken for other views once the main one is being drawn */
             panorama.render(this.mainCamera);
         }
-        else
+        else if (!BBSModClient.getVideoRecorder().getMatte().isOpen())
         {
             this.bbs$secondaryViews.renderRequested();
         }
@@ -267,6 +279,55 @@ public abstract class GameRendererMixin implements ModelGlowRenderer.Host, Model
         BBSModClient.getWindows().renderAll();
     }
 
+    @ModifyArg(method = "renderLevel", at = @At(value = "INVOKE", target = "Lorg/joml/Matrix4f;mul(Lorg/joml/Matrix4fc;)Lorg/joml/Matrix4f;"))
+    private Matrix4fc bbs$keepWorldBob(Matrix4fc bob)
+    {
+        if (!this.bbs$secondaryViews.isRendering())
+        {
+            this.bbs$worldBob.set(bob);
+        }
+
+        return bob;
+    }
+
+    /** The nausea of the player is of the camera of the game, and a view that matches it has it in its matrix. */
+    @ModifyArg(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/ProjectionMatrixBuffer;getBuffer(Lorg/joml/Matrix4f;)Lcom/mojang/blaze3d/buffers/GpuBufferSlice;"))
+    private Matrix4f bbs$secondaryLens(Matrix4f projection)
+    {
+        if (this.bbs$secondaryViews.isRendering())
+        {
+            return projection.set(this.gameRenderState.levelRenderState.cameraRenderState.projectionMatrix);
+        }
+
+        this.bbs$worldProjection.set(projection);
+
+        return projection;
+    }
+
+    /** Draws the pictures of a transparent video in place of the world. Each one takes its own state of the world, and the one of the camera of the game is put back at the end. */
+    @Unique
+    private void bbs$renderMatte(MatteCapture matte, DeltaTracker ticks)
+    {
+        Matrix4f view = this.mainCamera.getViewRotationMatrix(new Matrix4f());
+
+        if (BBSRendering.isIrisShadersEnabled())
+        {
+            view.mulLocal(this.bbs$worldBob);
+        }
+
+        this.gameRenderState.levelRenderState.reset();
+
+        try (RenderBackend.ProjectionState state = new RenderBackend.ProjectionState())
+        {
+            matte.render(this.mainCamera, view, this.bbs$worldProjection);
+        }
+        finally
+        {
+            this.extractCamera(ticks, ticks.getGameTimeDeltaPartialTick(false), this.mainCamera.getCameraEntityPartialTicks(ticks));
+            this.bbs$placeGlobals(Minecraft.getInstance(), ticks);
+        }
+    }
+
     /** The front of the six views, which are drawn already, takes the place of the world. */
     @WrapOperation(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;render(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/renderer/state/level/CameraRenderState;Lorg/joml/Matrix4fc;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lorg/joml/Vector4f;Z)V"))
     private void bbs$showPanorama(LevelRenderer world, GraphicsResourceAllocator allocator, DeltaTracker ticks, boolean outline, CameraRenderState camera,
@@ -279,6 +340,15 @@ public abstract class GameRendererMixin implements ModelGlowRenderer.Host, Model
             panorama.show();
             /* What was taken from the world is dropped once it has been drawn */
             this.gameRenderState.levelRenderState.reset();
+
+            return;
+        }
+
+        MatteCapture matte = BBSModClient.getVideoRecorder().getMatte();
+
+        if (matte.isOpen() && !this.bbs$secondaryViews.isRendering())
+        {
+            this.bbs$renderMatte(matte, ticks);
 
             return;
         }
@@ -315,6 +385,11 @@ public abstract class GameRendererMixin implements ModelGlowRenderer.Host, Model
     @WrapOperation(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;bobView(Lnet/minecraft/client/renderer/state/level/CameraRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;)V"))
     private void bbs$bobReplayCamera(GameRenderer renderer, CameraRenderState cameraState, PoseStack matrices, Operation<Void> original, DeltaTracker tickCounter)
     {
+        if (this.bbs$secondaryViews.isRendering())
+        {
+            return;
+        }
+
         float tickDelta = renderer.mainCamera().getCameraEntityPartialTicks(tickCounter);
         FirstPersonHandBobbing.Sample sample = FirstPersonHandBobbing.findCamera(tickDelta);
 
@@ -335,6 +410,14 @@ public abstract class GameRendererMixin implements ModelGlowRenderer.Host, Model
     @Inject(method = "bobHurt", at = @At("HEAD"), cancellable = true)
     public void onTiltViewWhenHurt(CameraRenderState cameraState, PoseStack matrices, CallbackInfo info)
     {
+        /* The roll and the blows are of the camera of the game */
+        if (this.bbs$secondaryViews.isRendering())
+        {
+            info.cancel();
+
+            return;
+        }
+
         Minecraft client = Minecraft.getInstance();
         float tickDelta = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         CameraController controller = BBSModClient.getCameraController();

@@ -25,15 +25,29 @@ public abstract class ColorModifier extends Modifier
         return LimbReach.of(this, env, target.prefix());
     }
 
+    /** Receives a part of the form this modifier colours, with how strong it is there, 0 to 1. */
+    @FunctionalInterface
+    protected interface PartVisitor
+    {
+        void visit(LimbReach reach, float strength);
+    }
+
+    /** Every part of the form being drawn this modifier colours, with its strength: the envelope times the weight of the limbs. */
+    protected void eachPart(ColorTarget target, ModifierEnv env, PartVisitor visitor)
+    {
+        float strength = this.strengthAt(env);
+
+        for (LimbReach.Part part : LimbReach.parts(this, env, target.prefix()))
+        {
+            visitor.visit(part.reach(), part.weight() * strength);
+        }
+    }
+
     /** The limbs to write on a table entry for a reach: none (the whole form) when it covers it. */
     protected static List<String> limbsOf(LimbReach reach)
     {
         return reach.whole() ? List.of() : reach.limbs();
     }
-
-
-
-
 
     /**
      * What this effect is for the colour shader, judged from its stored values ({@link ColorLimitOverflow}), or {@code null}

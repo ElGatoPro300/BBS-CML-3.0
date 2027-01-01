@@ -3,7 +3,6 @@ package mchorse.bbs_mod.modifiers.color;
 import mchorse.bbs_mod.modifiers.effects.ColorTarget;
 import mchorse.bbs_mod.modifiers.effects.IColorModifier;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
-import mchorse.bbs_mod.modifiers.runtime.LimbReach;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 
@@ -26,19 +25,13 @@ public class ColorGradeModifier extends ColorModifier implements IColorModifier
     @Override
     public void contributeColor(ColorTarget target, ModifierEnv env)
     {
-        LimbReach reach = this.reach(target, env);
-
-        if (reach.isNone())
-        {
-            return;
-        }
-
         float resolvedBrightness = this.keyedFloat(env, "brightness", this.brightness.get());
         float resolvedContrast = this.keyedFloat(env, "contrast", this.contrast.get());
         float resolvedHue = this.keyedFloat(env, "hue", this.hue.get());
         float resolvedSaturation = this.keyedFloat(env, "saturation", this.saturation.get());
 
-        target.table().addGrade(this.instanceId.get(), resolvedBrightness, resolvedContrast, resolvedHue, resolvedSaturation, limbsOf(reach), this.renderLayers.reach());
+        this.eachPart(target, env, (reach, strength) ->
+            target.table().addGrade(this.instanceId.get(), resolvedBrightness * strength, 1F + (resolvedContrast - 1F) * strength, resolvedHue * strength, 1F + (resolvedSaturation - 1F) * strength, limbsOf(reach), this.renderLayers.reach()));
     }
 
     @Override

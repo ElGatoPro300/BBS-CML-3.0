@@ -316,6 +316,12 @@ public final class ItemEditorGizmo implements GizmoViewport
     }
 
     @Override
+    public Area getFreeArea()
+    {
+        return this.preview.getViewport();
+    }
+
+    @Override
     public boolean startGizmo(UIContext context, int stencilIndex)
     {
         GizmoDrag drag = this.buildDrag();

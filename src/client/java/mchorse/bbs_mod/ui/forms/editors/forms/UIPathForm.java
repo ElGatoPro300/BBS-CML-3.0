@@ -32,20 +32,6 @@ public class UIPathForm extends UIForm<PathForm>
     }
 
     @Override
-    public void showPosePanel()
-    {
-        this.setPanel(this.defaultPanel);
-    }
-
-    @Override
-    public void pickBone(String bone)
-    {
-        this.setPanel(this.defaultPanel);
-
-        super.pickBone(bone);
-    }
-
-    @Override
     protected String bonePath()
     {
         String path = FormUtils.getPath(this.form);

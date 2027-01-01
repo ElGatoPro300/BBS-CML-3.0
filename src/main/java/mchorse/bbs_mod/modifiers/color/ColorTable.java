@@ -42,7 +42,13 @@ public final class ColorTable
 
     public void addAlpha(String instanceId, float alpha, boolean replace, List<String> limbs, RenderLayerReach reach)
     {
-        this.effects.add(new Effect(instanceId, ColorPassPlan.Kind.ALPHA, alpha, 0F, 0F, 0F, 0F, replace ? ColorPassPlan.TintMode.REPLACE : ColorPassPlan.TintMode.MULTIPLY, limbs, 0F, reach));
+        this.addAlpha(instanceId, alpha, replace, 1F, limbs, reach);
+    }
+
+    /** @param strength how much of it is applied, 0 to 1: at 0 the opacity stays as it was */
+    public void addAlpha(String instanceId, float alpha, boolean replace, float strength, List<String> limbs, RenderLayerReach reach)
+    {
+        this.effects.add(new Effect(instanceId, ColorPassPlan.Kind.ALPHA, replace ? alpha : 1F + (alpha - 1F) * strength, 1F - strength, 0F, 0F, 0F, replace ? ColorPassPlan.TintMode.REPLACE : ColorPassPlan.TintMode.MULTIPLY, limbs, 0F, reach));
     }
 
     /** A paint that is blended into the texture before lighting. */
@@ -195,7 +201,7 @@ public final class ColorTable
 
         if (effect.kind() == ColorPassPlan.Kind.ALPHA)
         {
-            return effect.mode() == ColorPassPlan.TintMode.MULTIPLY && effect.a() == 1F;
+            return effect.mode() == ColorPassPlan.TintMode.MULTIPLY ? effect.a() == 1F : effect.b() == 1F;
         }
 
         if (effect.kind() != ColorPassPlan.Kind.TINT)

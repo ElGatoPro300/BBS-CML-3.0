@@ -7,6 +7,7 @@ import mchorse.bbs_mod.client.rendering.holes.HoleBatch;
 import mchorse.bbs_mod.client.rendering.holes.HoleTarget;
 import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.client.rendering.holes.PlacedLayer;
+import mchorse.bbs_mod.client.rendering.soft.FadedPrograms;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.effects.glint.render.GlintContext;
 import mchorse.bbs_mod.effects.glint.render.GlintLayers;
@@ -127,8 +128,10 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
         return new LayerScope(pipeline, depthWrite, colorWrite, blend, depthTest);
     }
 
-    public RenderPipeline resolvePipeline(RenderPipeline source)
+    public RenderPipeline resolvePipeline(RenderPipeline original)
     {
+        RenderPipeline source = FadedPrograms.of(original);
+
         if (this.drawState == null)
         {
             return source;
@@ -168,6 +171,7 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
         }
 
         StencilFormFramebuffer.rebindActive();
+
         /* The texture the layer draws with now (the hook may have bound the one of the form): the outline of a mob reads it for the cuboids put in this layer */
         OutlineMobShells.noteTexture(layer, ModelVAORenderer.getTexture());
     }
@@ -516,7 +520,7 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
                     }
 
                     GlStateManager._colorMask(pipeline.getColorTargetState().writeMask());
-                    ImmediateDraw.draw(buffer, layer, this.isDrawingDoubleSided(), pipeline);
+                    this.drawFaded(layer, buffer, pipeline);
                 }
                 finally
                 {
@@ -529,6 +533,30 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
         finally
         {
             this.drawState = previous;
+        }
+    }
+
+    /** The glint of the game is added light: what fades is its color, and not its alpha. */
+    private void drawFaded(RenderType layer, MeshData buffer, RenderPipeline pipeline)
+    {
+        float fade = GlintLayers.getFade(layer);
+        float[] color = ShaderDrawScope.getColorArray();
+
+        if (fade < 1F)
+        {
+            ShaderDrawScope.setColor(color[0] * fade, color[1] * fade, color[2] * fade, color[3]);
+        }
+
+        try
+        {
+            ImmediateDraw.draw(buffer, layer, this.isDrawingDoubleSided(), pipeline);
+        }
+        finally
+        {
+            if (fade < 1F)
+            {
+                ShaderDrawScope.setColor(color[0], color[1], color[2], color[3]);
+            }
         }
     }
 

@@ -116,6 +116,12 @@ public final class SecondarySceneRenderer implements AutoCloseable
         return this.active == null ? null : this.camera;
     }
 
+    /** @return the matrix of the camera that the view has to match, or {@code null} when it has its own */
+    public Matrix4f getActiveLens()
+    {
+        return this.active == null || this.active.lens == null ? null : this.active.lens.view();
+    }
+
     public Object getActiveShaderPipeline()
     {
         return this.shaderPipeline;
@@ -205,15 +211,18 @@ public final class SecondarySceneRenderer implements AutoCloseable
     }
 
     /**
-     * Draws a square view at once, also while a video is recorded.
+     * Draws a view at once, also while a video is recorded.
      *
      * @param after what is done with it while it is still the one being drawn to
      */
-    void renderNow(SecondarySceneView view, Position pose, int size, Consumer<SceneContext> scene, Runnable after)
+    void renderNow(SecondarySceneView view, Position pose, int width, int height, Consumer<SceneContext> scene, Runnable after)
     {
         long start = System.nanoTime();
 
-        view.requestFrame(pose, size, size, 60, scene);
+        view.requestFrame(pose, width, height, 60, scene);
+        /* A video can be larger than what a view may ask for */
+        view.width = width;
+        view.height = height;
 
         if (view.getStatus() == SecondarySceneView.Status.CLOSED)
         {
@@ -266,13 +275,13 @@ public final class SecondarySceneRenderer implements AutoCloseable
             /* Iris must capture this view's depth attachment, not the primary target's version. */
             if (view.shaders == null)
             {
-                view.shaders = new SceneShaderPipeline();
+                view.shaders = new SceneShaderPipeline(view.plain);
             }
 
             this.shaderPipeline = view.shaders.prepare();
         }
 
-        this.camera.configure(view.pose, view.width, view.height, view.flat);
+        this.camera.configure(view.pose, view.width, view.height, view.flat, view.lens);
         RenderBackend.disableScissor();
         RenderBackend.clear(view.framebuffer, 0.1F, 0.15F, 0.2F, 1F);
         RenderBackend.bindFramebuffer(view.framebuffer);

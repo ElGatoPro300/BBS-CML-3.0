@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.renderer.LightTexture;
@@ -145,6 +146,11 @@ public final class OutlineTextGeometry
      * @param index   the place of the layer among {@code count} (0 the outermost, which is the farthest back)
      */
     public static void draw(OutlineTextGrid grid, OutlineGeometryLayer layer, int index, int count, Matrix4f matrix, FlatMesh whole, Matrix4f toForm, ColorBounds box, ColorPassPlan steps, PoseStack root, float opacity, int light)
+    {
+        BBSModClient.getSoftTransparency().getFade().during(opacity * layer.style().lowestAlpha(), () -> drawFaded(grid, layer, index, count, matrix, whole, toForm, box, steps, root, opacity, light));
+    }
+
+    private static void drawFaded(OutlineTextGrid grid, OutlineGeometryLayer layer, int index, int count, Matrix4f matrix, FlatMesh whole, Matrix4f toForm, ColorBounds box, ColorPassPlan steps, PoseStack root, float opacity, int light)
     {
         FlatMesh surface = whole.outlined();
         OutlineGeometryStyle style = layer.style();
@@ -462,11 +468,6 @@ public final class OutlineTextGeometry
      */
     public static void glint(GlintTable table, OutlineTextGrid grid, Form form, PoseStack root, Matrix4f matrix, FlatMesh surface, float opacity, int light)
     {
-        if (FlatShellRoutes.dropsFaint(opacity))
-        {
-            return;
-        }
-
         List<OutlineGeometryLayer> layers = OutlineImmediateLayers.layersOf(form, false);
         boolean front = frontOf(matrix);
 
