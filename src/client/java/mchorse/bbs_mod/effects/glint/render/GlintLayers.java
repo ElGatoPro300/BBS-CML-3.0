@@ -119,6 +119,11 @@ public final class GlintLayers
         }
     }
 
+    public static boolean isFading()
+    {
+        return fade < 1F;
+    }
+
     /** @return how much is left of the light that a layer adds, which is all of it unless it is the glint of the game over something that fades */
     public static float getFade(RenderType layer)
     {
