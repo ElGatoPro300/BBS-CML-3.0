@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.actions;
 
 import mchorse.bbs_mod.items.GunItem;
+import mchorse.bbs_mod.platform.Players;
 
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -31,7 +32,7 @@ final class ActionExecutionScope implements AutoCloseable
         this.gunActor = GunItem.actor;
         this.replayActor = player.getReplayActor();
         this.creative = player.getAbilities().instabuild;
-        this.selectedSlot = player.getInventory().selected;
+        this.selectedSlot = Players.selectedSlot(player);
         this.position = player.position();
         this.yaw = player.getYRot();
         this.pitch = player.getXRot();
@@ -64,7 +65,7 @@ final class ActionExecutionScope implements AutoCloseable
         this.player.setYHeadRot(this.headYaw);
         this.player.setYBodyRot(this.bodyYaw);
         this.player.getAbilities().instabuild = this.creative;
-        this.player.getInventory().selected = this.selectedSlot;
+        Players.selectSlot(this.player, this.selectedSlot);
         this.player.setReplayActor(this.replayActor);
         GunItem.actor = this.gunActor;
     }

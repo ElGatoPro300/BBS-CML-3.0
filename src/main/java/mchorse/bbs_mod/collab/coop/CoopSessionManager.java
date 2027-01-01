@@ -13,6 +13,7 @@ import mchorse.bbs_mod.collab.permissions.BbsOpManager;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.platform.Players;
 import mchorse.bbs_mod.utils.clips.Clips;
 
 import net.minecraft.ChatFormatting;
@@ -121,12 +122,12 @@ public final class CoopSessionManager
         }
 
         long now = System.currentTimeMillis();
-        String hostName = host.getGameProfile().getName();
+        String hostName = Players.name(host.getGameProfile());
         CoopSession session = REGISTRY.create(filmId, hostId, hostName, branch, replayCount, now + inviteDurationMs());
 
         for (ServerPlayer player : targetPlayers)
         {
-            REGISTRY.addInvited(session, player.getUUID(), player.getGameProfile().getName());
+            REGISTRY.addInvited(session, player.getUUID(), Players.name(player.getGameProfile()));
         }
 
         for (ServerPlayer player : targetPlayers)
@@ -228,7 +229,7 @@ public final class CoopSessionManager
 
         if (hostPlayer != null)
         {
-            hostPlayer.displayClientMessage(Component.translatable("bbs.collab.coop.notify.player_branch_switch_failed", player.getGameProfile().getName()).withStyle(ChatFormatting.YELLOW), false);
+            hostPlayer.displayClientMessage(Component.translatable("bbs.collab.coop.notify.player_branch_switch_failed", Players.name(player.getGameProfile())).withStyle(ChatFormatting.YELLOW), false);
         }
 
         if (session.invited.isEmpty() && session.members.size() <= 1)
@@ -594,7 +595,7 @@ public final class CoopSessionManager
     {
         ServerPlayer player = server.getPlayerList().getPlayer(uuid);
 
-        return player != null ? player.getGameProfile().getName() : uuid.toString();
+        return player != null ? Players.name(player.getGameProfile()) : uuid.toString();
     }
 
     private static void sendChat(ServerPlayer player, String langKey)

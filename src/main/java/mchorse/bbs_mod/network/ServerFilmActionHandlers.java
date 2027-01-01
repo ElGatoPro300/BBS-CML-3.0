@@ -17,6 +17,7 @@ import mchorse.bbs_mod.collab.permissions.BbsOpManager;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.platform.Players;
 import mchorse.bbs_mod.utils.DataPath;
 import mchorse.bbs_mod.utils.EnumUtils;
 import mchorse.bbs_mod.utils.PermissionUtils;
@@ -160,7 +161,7 @@ final class ServerFilmActionHandlers
             }
             else
             {
-                ServerNetwork.sendPlayFilm(player, player.serverLevel(), filmId, withCamera);
+                ServerNetwork.sendPlayFilm(player, Players.world(player), filmId, withCamera);
             }
         });
     }
@@ -217,7 +218,7 @@ final class ServerFilmActionHandlers
             }
             else if (state == ActionState.RESTORE)
             {
-                actions.restoreDamage(player.serverLevel());
+                actions.restoreDamage(Players.world(player));
             }
             else if (state == ActionState.RESTART)
             {
@@ -229,14 +230,14 @@ final class ServerFilmActionHandlers
 
                     if (film != null)
                     {
-                        actionPlayer = actions.play(player, player.serverLevel(), film, tick, PlayerType.FILM_EDITOR);
+                        actionPlayer = actions.play(player, Players.world(player), film, tick, PlayerType.FILM_EDITOR);
                     }
                 }
                 else
                 {
                     actions.stop(filmId);
 
-                    actionPlayer = actions.play(player, player.serverLevel(), actionPlayer.film, tick, PlayerType.FILM_EDITOR);
+                    actionPlayer = actions.play(player, Players.world(player), actionPlayer.film, tick, PlayerType.FILM_EDITOR);
                 }
 
                 if (actionPlayer != null)

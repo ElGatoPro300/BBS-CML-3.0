@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.entities;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.morphing.Morph;
+import mchorse.bbs_mod.platform.Players;
 import mchorse.bbs_mod.utils.AABB;
 
 import net.minecraft.core.Direction;
@@ -190,7 +191,7 @@ public class MCEntity implements IEntity
     {
         if (this.mcEntity instanceof Player player)
         {
-            return player.getInventory().selected;
+            return Players.selectedSlot(player);
         }
 
         return 0;
@@ -275,7 +276,7 @@ public class MCEntity implements IEntity
     @Override
     public float getFallDistance()
     {
-        return this.mcEntity.fallDistance;
+        return (float) this.mcEntity.fallDistance;
     }
 
     @Override

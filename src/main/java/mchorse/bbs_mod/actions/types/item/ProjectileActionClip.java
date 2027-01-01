@@ -4,8 +4,11 @@ import mchorse.bbs_mod.actions.SuperFakePlayer;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.mixin.FishingBobberEntityAccessor;
+import mchorse.bbs_mod.platform.EntityData;
 import mchorse.bbs_mod.platform.FishingHooks;
+import mchorse.bbs_mod.platform.Players;
 import mchorse.bbs_mod.platform.Spawning;
+import mchorse.bbs_mod.platform.Tags;
 import mchorse.bbs_mod.utils.clips.Clip;
 
 import net.minecraft.nbt.CompoundTag;
@@ -46,12 +49,12 @@ public final class ProjectileActionClip extends SpawnActionClip
 
         if (data.getString("id").equals("minecraft:fishing_bobber"))
         {
-            entity = FishingHooks.create(player, player.serverLevel(), data.getInt("BBSLuck"), data.getInt("BBSWaitReduction"));
-            entity.load(data);
+            entity = FishingHooks.create(player, Players.world(player), Tags.getInt(data, "BBSLuck"), Tags.getInt(data, "BBSWaitReduction"));
+            EntityData.load(entity, data);
         }
         else
         {
-            entity = Spawning.load(data, player.serverLevel());
+            entity = Spawning.load(data, Players.world(player));
         }
 
         if (!(entity instanceof Projectile projectile))
@@ -61,7 +64,7 @@ public final class ProjectileActionClip extends SpawnActionClip
 
         projectile.setOwner(projectile instanceof FishingHook ? player : actor == null ? player : actor);
         this.place(projectile, player, replay, tick);
-        if (player.serverLevel().addFreshEntity(projectile))
+        if (Players.world(player).addFreshEntity(projectile))
         {
             player.getRecordedSession().bind(this.recordedIdentity.get(), projectile);
         }

@@ -6,7 +6,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 
 /** A living entity that is told when it is hurt and drops what it has, and that can run commands. */
-public abstract class CommandedLiving extends LivingEntity
+public abstract class CommandedLiving extends SavedLiving
 {
     protected CommandedLiving(EntityType<? extends LivingEntity> type, Level world)
     {

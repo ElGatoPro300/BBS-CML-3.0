@@ -5,6 +5,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.alchemy.PotionUtils;
@@ -48,6 +49,11 @@ public final class Stacks
     public static boolean isFood(ItemStack stack)
     {
         return stack.isEdible();
+    }
+
+    public static boolean isArmor(ItemStack stack)
+    {
+        return stack.getItem() instanceof ArmorItem;
     }
 
     /** @return a copy of what other mods or commands left in the stack, or {@code null}; here all its data is together */

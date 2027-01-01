@@ -6,6 +6,7 @@ import mchorse.bbs_mod.actions.types.item.ItemActionClip;
 import mchorse.bbs_mod.actions.values.EntityActionTarget;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.platform.EntityLinks;
 import mchorse.bbs_mod.platform.Leashes;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
@@ -14,8 +15,6 @@ import mchorse.bbs_mod.utils.clips.Clip;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.TamableAnimal;
-import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
@@ -83,14 +82,7 @@ public final class InteractEntityActionClip extends ItemActionClip
 
         if (actor != null && user == player)
         {
-            if (entity instanceof TamableAnimal tameable && player.getUUID().equals(tameable.getOwnerUUID()))
-            {
-                tameable.setOwnerUUID(actor.getUUID());
-            }
-            else if (entity instanceof AbstractHorse horse && player.getUUID().equals(horse.getOwnerUUID()))
-            {
-                horse.setOwnerUUID(actor.getUUID());
-            }
+            EntityLinks.passOwnership(entity, player, actor);
         }
     }
 

@@ -4,6 +4,9 @@ import mchorse.bbs_mod.actions.SuperFakePlayer;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.platform.EntityData;
+import mchorse.bbs_mod.platform.Players;
+import mchorse.bbs_mod.platform.Tags;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.utils.clips.Clip;
 
@@ -28,7 +31,7 @@ public class ItemDropActionClip extends SpawnActionClip
             return;
         }
 
-        ItemEntity entity = new ItemEntity(player.serverLevel(), 0D, 0D, 0D, this.itemStack.get().copy());
+        ItemEntity entity = new ItemEntity(Players.world(player), 0D, 0D, 0D, this.itemStack.get().copy());
 
         entity.setDefaultPickUpDelay();
 
@@ -39,17 +42,17 @@ public class ItemDropActionClip extends SpawnActionClip
 
             if (actor != null)
             {
-                if (data.hasUUID("Owner"))
+                if (Tags.getUuid(data, "Owner") != null)
                 {
-                    data.putUUID("Owner", actor.getUUID());
+                    Tags.putUuid(data, "Owner", actor.getUUID());
                 }
-                if (data.hasUUID("Thrower"))
+                if (Tags.getUuid(data, "Thrower") != null)
                 {
-                    data.putUUID("Thrower", actor.getUUID());
+                    Tags.putUuid(data, "Thrower", actor.getUUID());
                 }
             }
 
-            entity.load(data);
+            EntityData.load(entity, data);
             entity.setItem(this.itemStack.get().copy());
         }
 

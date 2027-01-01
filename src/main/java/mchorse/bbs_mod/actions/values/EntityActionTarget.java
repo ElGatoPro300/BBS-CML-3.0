@@ -3,6 +3,7 @@ package mchorse.bbs_mod.actions.values;
 import mchorse.bbs_mod.actions.CapturedMobs;
 import mchorse.bbs_mod.actions.SuperFakePlayer;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.platform.Players;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
@@ -81,7 +82,7 @@ public final class EntityActionTarget extends ValueGroup
         {
             return null;
         }
-        return this.find(player.serverLevel(), filter);
+        return this.find(Players.world(player), filter);
     }
 
     private boolean isCaptured(Film film)

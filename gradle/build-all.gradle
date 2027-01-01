@@ -3,10 +3,11 @@ import groovy.json.JsonSlurper
 /* One Gradle run for each version, one after another: each has its own caches, and Loom only ever sees one Minecraft */
 tasks.register('buildAll') {
 	group = 'build'
-	description = 'Builds the mod for every version of gradle/minecraft-targets.json. The jars are left in build/libs'
+	description = 'Builds the mod for every finished version of gradle/minecraft-targets.json. The jars are left in build/libs'
 
 	doLast {
-		def versions = new JsonSlurper().parse(file('gradle/minecraft-targets.json')).keySet()
+		/* A version whose code is not complete yet is only built when it is asked for, with -Pmc */
+		def versions = new JsonSlurper().parse(file('gradle/minecraft-targets.json')).findAll { !it.value.unfinished }.keySet()
 		def windows = System.getProperty('os.name').toLowerCase(Locale.ROOT).contains('windows')
 		def failed = []
 

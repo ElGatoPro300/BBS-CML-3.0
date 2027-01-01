@@ -3,19 +3,18 @@ package mchorse.bbs_mod.entity;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
+import mchorse.bbs_mod.platform.EntityData;
 import mchorse.bbs_mod.platform.GameRegistries;
 import mchorse.bbs_mod.platform.Spawning;
+import mchorse.bbs_mod.platform.Tags;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-
-import com.mojang.brigadier.StringReader;
 
 import java.util.List;
 
@@ -46,7 +45,7 @@ public final class MobStepSounds
 
         for (IStepSoundSource.Step step : steps)
         {
-            if (world.isClientSide)
+            if (world.isClientSide())
             {
                 world.playLocalSound(x, y, z, step.sound(), this.mob.getSoundSource(), step.volume(), step.pitch(), false);
             }
@@ -117,13 +116,13 @@ public final class MobStepSounds
 
             try
             {
-                compound = (new TagParser(new StringReader(nbt))).readStruct();
+                compound = Tags.parseStart(nbt);
             }
             catch (Exception e)
             {}
 
             compound.putString("id", id);
-            entity.load(compound);
+            EntityData.load(entity, compound);
         }
 
         return entity;

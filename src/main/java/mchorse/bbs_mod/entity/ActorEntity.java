@@ -7,11 +7,11 @@ import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.network.ServerNetwork;
 import mchorse.bbs_mod.platform.PlatformLivingEntity;
+import mchorse.bbs_mod.platform.Tags;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
@@ -33,7 +33,7 @@ import java.util.function.Consumer;
 
 public class ActorEntity extends PlatformLivingEntity implements IEntityFormProvider
 {
-    private static final EntityDataAccessor<CompoundTag> ANIMATION = SynchedEntityData.defineId(ActorEntity.class, EntityDataSerializers.COMPOUND_TAG);
+    private static final EntityDataAccessor<CompoundTag> ANIMATION = SynchedEntityData.defineId(ActorEntity.class, COMPOUND);
 
     private boolean despawn;
     private MCEntity entity = new MCEntity(this);
@@ -133,7 +133,7 @@ public class ActorEntity extends PlatformLivingEntity implements IEntityFormProv
     @Override
     protected void playStepSound(BlockPos pos, BlockState state)
     {
-        if (this.level().isClientSide || !this.mobSteps.play(this.level(), this.form, this.getX(), this.getY(), this.getZ(), pos, state))
+        if (this.level().isClientSide() || !this.mobSteps.play(this.level(), this.form, this.getX(), this.getY(), this.getZ(), pos, state))
         {
             super.playStepSound(pos, state);
         }
@@ -190,7 +190,7 @@ public class ActorEntity extends PlatformLivingEntity implements IEntityFormProv
     {
         super.onSyncedDataUpdated(data);
 
-        if (ANIMATION.equals(data) && this.level().isClientSide && this.entity != null)
+        if (ANIMATION.equals(data) && this.level().isClientSide() && this.entity != null)
         {
             ActorAnimationAdapter.apply(this.entityData.get(ANIMATION), this.entity);
             this.updateAnimationPose();
@@ -243,13 +243,13 @@ public class ActorEntity extends PlatformLivingEntity implements IEntityFormProv
         return distance < (d * 256D) * (d * 256D);
     }
 
-    @Override
+    /* These two are of the game until 1.21.4 */
+
     public Iterable<ItemStack> getHandSlots()
     {
         return List.of(this.getItemBySlot(EquipmentSlot.MAINHAND), this.getItemBySlot(EquipmentSlot.OFFHAND));
     }
 
-    @Override
     public Iterable<ItemStack> getArmorSlots()
     {
         return List.of(this.getItemBySlot(EquipmentSlot.FEET), this.getItemBySlot(EquipmentSlot.LEGS), this.getItemBySlot(EquipmentSlot.CHEST), this.getItemBySlot(EquipmentSlot.HEAD));
@@ -301,7 +301,7 @@ public class ActorEntity extends PlatformLivingEntity implements IEntityFormProv
             this.form.update(this.entity);
         }
 
-        if (this.level().isClientSide)
+        if (this.level().isClientSide())
         {
             return;
         }
@@ -340,19 +340,15 @@ public class ActorEntity extends PlatformLivingEntity implements IEntityFormProv
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag nbt)
+    protected void readData(CompoundTag data)
     {
-        super.readAdditionalSaveData(nbt);
-
-        this.despawn = nbt.getBoolean("despawn");
+        this.despawn = Tags.getBoolean(data, "despawn");
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag nbt)
+    protected void writeData(CompoundTag data)
     {
-        super.addAdditionalSaveData(nbt);
-
-        nbt.putBoolean("despawn", true);
+        data.putBoolean("despawn", true);
     }
 
     @Override

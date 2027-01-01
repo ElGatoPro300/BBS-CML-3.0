@@ -1,5 +1,8 @@
 package mchorse.bbs_mod.collab.permissions;
 
+import mchorse.bbs_mod.platform.Operators;
+import mchorse.bbs_mod.platform.Players;
+
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -78,7 +81,7 @@ public final class BbsOpCommand
             return true;
         }
 
-        if (source.hasPermission(2))
+        if (Operators.allows(source, 2))
         {
             return true;
         }
@@ -93,7 +96,7 @@ public final class BbsOpCommand
         for (ServerPlayer player : players)
         {
             int level = BbsOpManager.getLevel(player);
-            String name = player.getGameProfile().getName();
+            String name = Players.name(player.getGameProfile());
 
             source.sendSuccess(() -> Component.translatable("bbs.collab.bbsop.query", name, level), false);
         }
@@ -107,7 +110,7 @@ public final class BbsOpCommand
         {
             BbsOpManager.setLevel(source.getServer(), player.getUUID(), level);
 
-            String name = player.getGameProfile().getName();
+            String name = Players.name(player.getGameProfile());
 
             source.sendSuccess(() -> Component.translatable("bbs.collab.bbsop.set", name, level), true);
         }
@@ -121,7 +124,7 @@ public final class BbsOpCommand
         {
             BbsOpManager.resetGrants(source.getServer(), player.getUUID());
 
-            String name = player.getGameProfile().getName();
+            String name = Players.name(player.getGameProfile());
 
             source.sendSuccess(() -> Component.translatable("bbs.collab.bbsop.command.grants_reset", name), true);
         }
@@ -158,7 +161,7 @@ public final class BbsOpCommand
         {
             BbsOpManager.setGrant(source.getServer(), player.getUUID(), domain, allow);
 
-            String name = player.getGameProfile().getName();
+            String name = Players.name(player.getGameProfile());
             String key = allow ? "bbs.collab.bbsop.command.grant_allowed" : "bbs.collab.bbsop.command.grant_denied";
 
             source.sendSuccess(() -> Component.translatable(key, domain.id, name), true);

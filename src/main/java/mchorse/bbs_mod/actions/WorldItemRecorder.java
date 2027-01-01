@@ -2,6 +2,8 @@ package mchorse.bbs_mod.actions;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.actions.types.item.WorldItemActionClip;
+import mchorse.bbs_mod.platform.EntityData;
+import mchorse.bbs_mod.platform.Players;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
@@ -48,14 +50,14 @@ final class WorldItemRecorder
         frame.itemStack.set(item.getItem().copy());
 
         /* This clip is the spawn: the first sample must not make a second one */
-        this.remember(item, signature(item.saveWithoutId(new CompoundTag()), item));
+        this.remember(item, signature(EntityData.save(item), item));
 
         return frame;
     }
 
     List<WorldItemActionClip> sample(ServerPlayer player)
     {
-        for (ItemEntity item : player.serverLevel().getEntitiesOfClass(ItemEntity.class,
+        for (ItemEntity item : Players.world(player).getEntitiesOfClass(ItemEntity.class,
             player.getBoundingBox().inflate(RADIUS), entity -> !entity.isRemoved() && !((RecordedWorldItem) entity).bbs$isRecorded()))
         {
             if (this.tracked.size() >= MAX_ITEMS)
@@ -66,7 +68,7 @@ final class WorldItemRecorder
         }
         List<WorldItemActionClip> result = new ArrayList<>();
         List<UUID> finished = new ArrayList<>();
-        long time = player.serverLevel().getGameTime();
+        long time = Players.world(player).getGameTime();
         boolean correction = BBSSettings.recordingItemPositionCorrection != null && BBSSettings.recordingItemPositionCorrection.get();
         int interval = correction ? BBSSettings.recordingItemPositionCorrectionTicks.get() : 0;
         for (Map.Entry<UUID, ItemEntity> entry : this.tracked.entrySet())
@@ -78,7 +80,7 @@ final class WorldItemRecorder
                 finished.add(entry.getKey());
                 continue;
             }
-            CompoundTag data = item.saveWithoutId(new CompoundTag());
+            CompoundTag data = EntityData.save(item);
             CompoundTag signature = signature(data, item);
             boolean changed = !signature.equals(this.previous.get(entry.getKey()));
             if (changed || correction && this.needsCorrection(entry.getKey(), item, data, time, interval))
@@ -110,7 +112,7 @@ final class WorldItemRecorder
     private void remember(ItemEntity item, CompoundTag signature)
     {
         this.previous.put(item.getUUID(), signature);
-        this.motions.put(item.getUUID(), motion(item.saveWithoutId(new CompoundTag())));
+        this.motions.put(item.getUUID(), motion(EntityData.save(item)));
         this.lastFrames.put(item.getUUID(), item.level().getGameTime());
     }
 

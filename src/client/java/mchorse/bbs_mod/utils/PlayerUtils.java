@@ -2,6 +2,7 @@ package mchorse.bbs_mod.utils;
 
 import mchorse.bbs_mod.client.world.ServerCommandGuard;
 import mchorse.bbs_mod.network.ClientNetwork;
+import mchorse.bbs_mod.platform.Players;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -32,7 +33,7 @@ public class PlayerUtils
 
         if (!ClientNetwork.isIsBBSModOnServer())
         {
-            String command = "tp " + player.getGameProfile().getName() + " " + x + " " + y + " " + z + " " + yaw + " " + pitch;
+            String command = "tp " + Players.name(player.getGameProfile()) + " " + x + " " + y + " " + z + " " + yaw + " " + pitch;
 
             player.connection.sendUnsignedCommand(command);
         }
@@ -66,7 +67,7 @@ public class PlayerUtils
 
         if (!ClientNetwork.isIsBBSModOnServer())
         {
-            player.connection.sendUnsignedCommand("tp " + player.getGameProfile().getName() + " " + x + " " + y + " " + z);
+            player.connection.sendUnsignedCommand("tp " + Players.name(player.getGameProfile()) + " " + x + " " + y + " " + z);
         }
         else
         {

@@ -3,9 +3,9 @@ package mchorse.bbs_mod.film.converter.io.mineimator;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProject;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProjectReader;
 import mchorse.bbs_mod.platform.NbtFiles;
+import mchorse.bbs_mod.platform.Tags;
 import mchorse.bbs_mod.utils.resources.StructureIds;
 
-import net.minecraft.SharedConstants;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.ListTag;
@@ -123,35 +123,35 @@ final class MineimatorSceneries
 
     private static Vector3d getSize(CompoundTag root)
     {
-        ListTag size = root.getList("size", Tag.TAG_INT);
+        ListTag size = Tags.getList(root, "size", Tag.TAG_INT);
 
         if (size.size() == 3)
         {
-            return new Vector3d(size.getInt(0), size.getInt(2), size.getInt(1));
+            return new Vector3d(Tags.getInt(size, 0), Tags.getInt(size, 2), Tags.getInt(size, 1));
         }
 
-        CompoundTag schematic = root.contains("Schematic", Tag.TAG_COMPOUND) ? root.getCompound("Schematic") : root;
+        CompoundTag schematic = Tags.has(root, "Schematic", Tag.TAG_COMPOUND) ? Tags.getCompound(root, "Schematic") : root;
 
-        if (schematic.contains("Metadata", Tag.TAG_COMPOUND) && root.contains("Regions", Tag.TAG_COMPOUND))
+        if (Tags.has(schematic, "Metadata", Tag.TAG_COMPOUND) && Tags.has(root, "Regions", Tag.TAG_COMPOUND))
         {
-            schematic = schematic.getCompound("Metadata").getCompound("EnclosingSize");
+            schematic = Tags.getCompound(Tags.getCompound(schematic, "Metadata"), "EnclosingSize");
 
-            return new Vector3d(schematic.getInt("x"), schematic.getInt("z"), schematic.getInt("y"));
+            return new Vector3d(Tags.getInt(schematic, "x"), Tags.getInt(schematic, "z"), Tags.getInt(schematic, "y"));
         }
 
-        return new Vector3d(schematic.getShort("Width") & 0xFFFF, schematic.getShort("Length") & 0xFFFF, schematic.getShort("Height") & 0xFFFF);
+        return new Vector3d(Tags.getShort(schematic, "Width") & 0xFFFF, Tags.getShort(schematic, "Length") & 0xFFFF, Tags.getShort(schematic, "Height") & 0xFFFF);
     }
 
     /** A structure of the game out of a schematic whose blocks are numbers. */
     private static CompoundTag flatten(CompoundTag root)
     {
-        int width = root.getShort("Width") & 0xFFFF;
-        int height = root.getShort("Height") & 0xFFFF;
-        int length = root.getShort("Length") & 0xFFFF;
-        byte[] ids = root.getByteArray("Blocks");
-        byte[] data = root.getByteArray("Data");
-        byte[] more = root.getByteArray("AddBlocks");
-        int version = SharedConstants.getCurrentVersion().getDataVersion().getVersion();
+        int width = Tags.getShort(root, "Width") & 0xFFFF;
+        int height = Tags.getShort(root, "Height") & 0xFFFF;
+        int length = Tags.getShort(root, "Length") & 0xFFFF;
+        byte[] ids = Tags.getByteArray(root, "Blocks");
+        byte[] data = Tags.getByteArray(root, "Data");
+        byte[] more = Tags.getByteArray(root, "AddBlocks");
+        int version = Tags.dataVersion();
 
         if (ids.length == 0 || (long) width * height * length > ids.length)
         {

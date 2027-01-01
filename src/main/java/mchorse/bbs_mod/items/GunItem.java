@@ -46,7 +46,7 @@ public class GunItem extends PlatformUseItem
             return true;
         }
 
-        if (!world.isClientSide)
+        if (!world.isClientSide())
         {
             /* Shoot projectiles */
             int projectiles = Math.max(properties.projectiles, 1);
@@ -68,7 +68,7 @@ public class GunItem extends PlatformUseItem
 
             if (!properties.cmdFiring.isEmpty())
             {
-                owner.getServer().getCommands().performPrefixedCommand(EntityActions.commands(owner), properties.cmdFiring);
+                owner.level().getServer().getCommands().performPrefixedCommand(EntityActions.commands(owner), properties.cmdFiring);
             }
         }
 

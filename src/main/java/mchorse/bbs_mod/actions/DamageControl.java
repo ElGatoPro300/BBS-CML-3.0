@@ -2,8 +2,11 @@ package mchorse.bbs_mod.actions;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.platform.BlockEntities;
+import mchorse.bbs_mod.platform.EntityData;
+import mchorse.bbs_mod.platform.EntityLinks;
 import mchorse.bbs_mod.platform.Leashes;
 import mchorse.bbs_mod.platform.Spawning;
+import mchorse.bbs_mod.platform.Tags;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -128,7 +131,7 @@ public class DamageControl
             return;
         }
 
-        CompoundTag data = entity.saveWithoutId(new CompoundTag());
+        CompoundTag data = EntityData.save(entity);
         data.putString("id", EntityType.getKey(entity.getType()).toString());
         /* Its riders are entities of their own: made again with it, they would be there twice */
         data.remove("Passengers");
@@ -187,7 +190,7 @@ public class DamageControl
 
             if (existing != null && !existing.isRemoved())
             {
-                existing.load(entry.getValue());
+                EntityData.load(existing, entry.getValue());
             }
             else
             {
@@ -239,7 +242,7 @@ public class DamageControl
                 /* Loading data changes a lead without telling the clients: it is taken off first, the saved one ties itself again */
                 Leashes.untie(existing);
 
-                existing.load(this.withReachableLead(entry.getValue()));
+                EntityData.load(existing, this.withReachableLead(entry.getValue()));
 
                 /* It would walk back to what it was after */
                 if (existing instanceof Mob mob)
@@ -275,7 +278,7 @@ public class DamageControl
 
         if (vehicle != null && entity.getVehicle() != vehicle)
         {
-            entity.startRiding(vehicle, true);
+            EntityLinks.ride(entity, vehicle, true);
         }
     }
 
@@ -295,15 +298,23 @@ public class DamageControl
      */
     private CompoundTag withReachableLead(CompoundTag data)
     {
-        if (!data.contains(Leashes.KEY, Tag.TAG_COMPOUND))
+        if (!Tags.has(data, Leashes.KEY, Tag.TAG_COMPOUND))
         {
             return data;
         }
 
-        Entity holder = this.world.getEntity(data.getCompound(Leashes.KEY).getUUID("UUID"));
-        ListTag pos = data.getList("Pos", Tag.TAG_DOUBLE);
+        UUID id = Tags.getUuid(Tags.getCompound(data, Leashes.KEY), "UUID");
 
-        if (holder != null && holder.position().distanceTo(new Vec3(pos.getDouble(0), pos.getDouble(1), pos.getDouble(2))) <= Leashes.MAX_LENGTH)
+        /* Until 1.20.4 the place of a fence is a compound too */
+        if (id == null)
+        {
+            return data;
+        }
+
+        Entity holder = this.world.getEntity(id);
+        ListTag pos = Tags.getList(data, "Pos", Tag.TAG_DOUBLE);
+
+        if (holder != null && holder.position().distanceTo(new Vec3(Tags.getDouble(pos, 0), Tags.getDouble(pos, 1), Tags.getDouble(pos, 2))) <= Leashes.MAX_LENGTH)
         {
             return data;
         }
@@ -322,7 +333,7 @@ public class DamageControl
             return;
         }
 
-        CompoundTag data = item.saveWithoutId(new CompoundTag());
+        CompoundTag data = EntityData.save(item);
 
         data.putString("id", EntityType.getKey(item.getType()).toString());
         this.pickedItems.put(item.getUUID(), data);

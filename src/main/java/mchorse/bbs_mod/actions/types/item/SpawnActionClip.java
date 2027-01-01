@@ -2,6 +2,8 @@ package mchorse.bbs_mod.actions.types.item;
 
 import mchorse.bbs_mod.actions.SuperFakePlayer;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.platform.EntityData;
+import mchorse.bbs_mod.platform.Tags;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
@@ -10,7 +12,6 @@ import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.nbt.TagParser;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.Vec3;
@@ -72,7 +73,7 @@ public abstract class SpawnActionClip extends ItemActionClip
         this.velocityX.set((float) velocity.x);
         this.velocityY.set((float) velocity.y);
         this.velocityZ.set((float) velocity.z);
-        CompoundTag data = entity.saveWithoutId(new CompoundTag());
+        CompoundTag data = EntityData.save(entity);
         data.putString("id", EntityType.getKey(entity.getType()).toString());
         data.remove("UUID");
         this.entityData.set(data.toString());
@@ -82,7 +83,7 @@ public abstract class SpawnActionClip extends ItemActionClip
     {
         try
         {
-            CompoundTag data = this.entityData.get().isEmpty() ? new CompoundTag() : TagParser.parseTag(this.entityData.get());
+            CompoundTag data = this.entityData.get().isEmpty() ? new CompoundTag() : Tags.parse(this.entityData.get());
             freshIdentities(data);
             return data;
         }
@@ -95,11 +96,11 @@ public abstract class SpawnActionClip extends ItemActionClip
     private static void freshIdentities(CompoundTag data)
     {
         data.remove("UUID");
-        ListTag passengers = data.getList("Passengers", Tag.TAG_COMPOUND);
+        ListTag passengers = Tags.getList(data, "Passengers", Tag.TAG_COMPOUND);
 
         for (int i = 0; i < passengers.size(); i++)
         {
-            freshIdentities(passengers.getCompound(i));
+            freshIdentities(Tags.getCompound(passengers, i));
         }
     }
 

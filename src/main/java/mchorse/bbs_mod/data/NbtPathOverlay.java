@@ -2,12 +2,10 @@ package mchorse.bbs_mod.data;
 
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.film.capture.nbt.FlatNbt;
+import mchorse.bbs_mod.platform.Tags;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.nbt.TagParser;
-
-import com.mojang.brigadier.StringReader;
 
 import java.util.Map;
 import java.util.Set;
@@ -32,7 +30,7 @@ public final class NbtPathOverlay
 
         try
         {
-            compound = (new TagParser(new StringReader(base))).readStruct();
+            compound = Tags.parseStart(base);
         }
         catch (Exception exception)
         {}
@@ -99,7 +97,7 @@ public final class NbtPathOverlay
     {
         CompoundTag missing = new CompoundTag();
 
-        for (String key : wanted.getAllKeys())
+        for (String key : Tags.keys(wanted))
         {
             Tag value = wanted.get(key);
             Tag present = written.get(key);
@@ -125,7 +123,7 @@ public final class NbtPathOverlay
     /** Adds to {@code target} the keys of {@code extra} that it does not have, inside compounds too; nothing is replaced. */
     public static void addMissing(CompoundTag target, CompoundTag extra)
     {
-        for (String key : extra.getAllKeys())
+        for (String key : Tags.keys(extra))
         {
             Tag value = extra.get(key);
             Tag present = target.get(key);

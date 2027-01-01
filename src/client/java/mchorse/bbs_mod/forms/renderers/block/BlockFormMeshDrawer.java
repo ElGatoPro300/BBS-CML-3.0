@@ -15,6 +15,7 @@ import mchorse.bbs_mod.platform.BlockLooks;
 import mchorse.bbs_mod.platform.GameBlocks;
 import mchorse.bbs_mod.platform.GameLayers;
 import mchorse.bbs_mod.platform.ModelDraws;
+import mchorse.bbs_mod.platform.Tags;
 import mchorse.bbs_mod.platform.VertexSink;
 import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -36,7 +37,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.TagParser;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.ChestBlock;
@@ -433,7 +433,7 @@ public class BlockFormMeshDrawer
 
             if (nbtText != null && !nbtText.trim().isEmpty())
             {
-                parsedNbt = TagParser.parseTag(nbtText.trim());
+                parsedNbt = Tags.parse(nbtText.trim());
             }
 
             if (parsedNbt != null && parsedNbt.contains("id"))

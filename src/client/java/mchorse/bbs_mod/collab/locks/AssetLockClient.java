@@ -2,6 +2,7 @@ package mchorse.bbs_mod.collab.locks;
 
 import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
 import mchorse.bbs_mod.collab.permissions.BbsOpStore;
+import mchorse.bbs_mod.platform.Players;
 
 import net.minecraft.client.Minecraft;
 
@@ -204,7 +205,7 @@ public final class AssetLockClient
 
             lock = new AssetLock(type, id);
             lock.owner = mc.player == null ? null : mc.player.getUUID();
-            lock.ownerName = mc.player == null ? "" : mc.player.getGameProfile().getName();
+            lock.ownerName = mc.player == null ? "" : Players.name(mc.player.getGameProfile());
         }
 
         lock.mode = mode;

@@ -13,6 +13,8 @@ import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.network.ServerNetwork;
+import mchorse.bbs_mod.platform.EntityData;
+import mchorse.bbs_mod.platform.Players;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.DataPath;
@@ -76,7 +78,7 @@ public class ActionPlayer
     private final Map<String, ActorPlaybackState> eventClocks = new HashMap<>();
     private final Map<String, SuperFakePlayer> proxies = new HashMap<>();
     private final List<MobEffectInstance> cachedEffects = new ArrayList<>();
-    private final CompoundTag cachedHunger = new CompoundTag();
+    private CompoundTag cachedHunger = new CompoundTag();
 
     public ActionPlayer(ServerPlayer serverPlayer, ServerLevel world, Film film, int tick, int countdown, int exception, PlayerType type)
     {
@@ -115,7 +117,7 @@ public class ActionPlayer
             this.cacheHunger = this.serverPlayer.getFoodData().getFoodLevel();
             this.cacheXpLevel = this.serverPlayer.experienceLevel;
             this.cacheXpProgress = this.serverPlayer.experienceProgress;
-            this.serverPlayer.getFoodData().addAdditionalSaveData(this.cachedHunger);
+            this.cachedHunger = EntityData.saveFood(this.serverPlayer);
 
             for (MobEffectInstance effect : this.serverPlayer.getActiveEffects())
             {
@@ -332,7 +334,7 @@ public class ActionPlayer
 
         if (actor instanceof ServerPlayer player)
         {
-            int selectedSlot = player.getInventory().selected;
+            int selectedSlot = Players.selectedSlot(player);
             int slot = MathUtils.clamp(replay.keyframes.selectedSlot.interpolate(this.tick), 0, 8);
 
             if (selectedSlot != slot)
@@ -683,7 +685,7 @@ public class ActionPlayer
             this.serverPlayer.getFoodData().setFoodLevel(this.cacheHunger);
             this.serverPlayer.experienceProgress = this.cacheXpProgress;
             this.serverPlayer.setExperienceLevels(this.cacheXpLevel);
-            this.serverPlayer.getFoodData().readAdditionalSaveData(this.cachedHunger);
+            EntityData.loadFood(this.serverPlayer, this.cachedHunger);
             this.serverPlayer.removeAllEffects();
 
             for (MobEffectInstance effect : this.cachedEffects)

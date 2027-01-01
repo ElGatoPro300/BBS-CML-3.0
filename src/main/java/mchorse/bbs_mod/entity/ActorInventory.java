@@ -2,8 +2,10 @@ package mchorse.bbs_mod.entity;
 
 import mchorse.bbs_mod.actions.ItemTransfer;
 import mchorse.bbs_mod.platform.EntityActions;
+import mchorse.bbs_mod.platform.EntityData;
 import mchorse.bbs_mod.platform.GameWorld;
 import mchorse.bbs_mod.platform.Stacks;
+import mchorse.bbs_mod.platform.Tags;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -118,11 +120,9 @@ public final class ActorInventory
     /** Same condition as the player pickup: stuck in a block and done shaking, read from the saved data */
     private static boolean isStuck(AbstractArrow arrow)
     {
-        CompoundTag data = new CompoundTag();
+        CompoundTag data = EntityData.saveOwn(arrow);
 
-        arrow.addAdditionalSaveData(data);
-
-        return arrow.isNoPhysics() || (data.getBoolean("inGround") && data.getByte("shake") <= 0);
+        return arrow.isNoPhysics() || (Tags.getBoolean(data, "inGround") && Tags.getByte(data, "shake") <= 0);
     }
 
     public int pickup(ActorEntity actor, ItemEntity item, int amount)
@@ -183,7 +183,7 @@ public final class ActorInventory
 
     public void drop(ActorEntity actor, boolean includeEquipment)
     {
-        if (actor.level().isClientSide)
+        if (actor.level().isClientSide())
         {
             return;
         }

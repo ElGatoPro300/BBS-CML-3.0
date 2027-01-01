@@ -30,7 +30,7 @@ public class CommandActionClip extends ActionClip
             ? player.createCommandSourceStack()
             : EntityActions.commands(actor);
 
-        player.getServer().getCommands().performPrefixedCommand(source, command);
+        player.level().getServer().getCommands().performPrefixedCommand(source, command);
     }
 
     @Override

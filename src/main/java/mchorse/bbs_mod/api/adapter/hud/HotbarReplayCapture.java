@@ -5,6 +5,7 @@ import mchorse.bbs_mod.api.replays.ReplayTrack;
 import mchorse.bbs_mod.data.DataToString;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.entities.MCEntity;
+import mchorse.bbs_mod.platform.Players;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import net.minecraft.world.effect.MobEffects;
@@ -38,7 +39,7 @@ public final class HotbarReplayCapture
         state.putString("offhand", HotbarItems.encode(player.getOffhandItem(), player.level().registryAccess()));
         state.putDouble("offhand_bob", player.getOffhandItem().getPopTime());
         state.putDouble("saturation", player.getFoodData().getSaturationLevel());
-        state.putDouble("selected_slot", player.getInventory().selected);
+        state.putDouble("selected_slot", Players.selectedSlot(player));
         state.putBool("right_offhand", player.getMainArm() == HumanoidArm.LEFT);
         state.putDouble("health", player.getHealth());
         state.putDouble("max_health", player.getMaxHealth());

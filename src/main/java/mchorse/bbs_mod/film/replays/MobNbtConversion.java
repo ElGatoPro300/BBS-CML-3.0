@@ -11,15 +11,13 @@ import mchorse.bbs_mod.film.capture.nbt.NbtSampleTicks;
 import mchorse.bbs_mod.film.capture.nbt.NbtTrackId;
 import mchorse.bbs_mod.film.capture.nbt.NbtTrackValue;
 import mchorse.bbs_mod.forms.forms.MobForm;
+import mchorse.bbs_mod.platform.Tags;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.TagParser;
-
-import com.mojang.brigadier.StringReader;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -203,7 +201,7 @@ public final class MobNbtConversion
     {
         try
         {
-            CompoundTag compound = (new TagParser(new StringReader(nbt.isEmpty() ? "{}" : nbt))).readStruct();
+            CompoundTag compound = Tags.parseStart(nbt.isEmpty() ? "{}" : nbt);
 
             return DataStorageUtils.fromNbt(compound) instanceof MapType map ? FlatNbt.flatten(map) : null;
         }

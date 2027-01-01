@@ -9,6 +9,7 @@ import mchorse.bbs_mod.platform.EnchantingBooks;
 import mchorse.bbs_mod.platform.GameClient;
 import mchorse.bbs_mod.platform.GameRegistries;
 import mchorse.bbs_mod.platform.Menus;
+import mchorse.bbs_mod.platform.Tags;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
@@ -24,7 +25,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.Identifier;
 import net.minecraft.stats.RecipeBookSettings;
 import net.minecraft.world.inventory.MerchantMenu;
@@ -82,7 +82,7 @@ public final class PovGuiMetadata
     {
         try
         {
-            return text.isEmpty() ? new CompoundTag() : TagParser.parseTag(text);
+            return text.isEmpty() ? new CompoundTag() : Tags.parse(text);
         }
         catch (Exception ignored)
         {

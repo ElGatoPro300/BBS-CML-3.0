@@ -6,6 +6,9 @@ import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
+import mchorse.bbs_mod.platform.EntityData;
+import mchorse.bbs_mod.platform.Ids;
+import mchorse.bbs_mod.platform.Tags;
 import mchorse.bbs_mod.utils.RayTracing;
 
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -38,14 +41,14 @@ public class Morph
             if (key.isPresent())
             {
                 MobForm form = new MobForm();
-                CompoundTag compound = target.saveWithoutId(new CompoundTag());
+                CompoundTag compound = EntityData.save(target);
 
                 for (String s : Arrays.asList("Pos", "Motion", "Rotation", "FallDistance", "Fire", "Air", "OnGround", "Invulnerable", "PortalCooldown", "UUID"))
                 {
                     compound.remove(s);
                 }
 
-                form.mobID.set(key.get().location().toString());
+                form.mobID.set(Ids.of(key.get()).toString());
                 form.mobNBT.set(compound.toString());
 
                 return form;
@@ -125,7 +128,7 @@ public class Morph
     {
         if (compound.contains("Form"))
         {
-            MapType map = (MapType) DataStorageUtils.fromNbt(compound.getCompound("Form"));
+            MapType map = (MapType) DataStorageUtils.fromNbt(Tags.getCompound(compound, "Form"));
 
             this.form = FormUtils.fromData(map);
         }

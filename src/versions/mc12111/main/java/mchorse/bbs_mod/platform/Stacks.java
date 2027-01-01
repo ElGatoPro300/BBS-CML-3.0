@@ -1,9 +1,15 @@
 package mchorse.bbs_mod.platform;
 
+import mchorse.bbs_mod.BBSMod;
+
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
@@ -11,6 +17,8 @@ import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.DyedItemColor;
+import net.minecraft.world.item.component.TypedEntityData;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.Map;
@@ -30,7 +38,7 @@ public final class Stacks
     /** @return the stack of the data, or an empty one */
     public static ItemStack read(HolderLookup.Provider registries, CompoundTag data)
     {
-        return ItemStack.parseOptional(registries, data);
+        return data.isEmpty() ? ItemStack.EMPTY : ItemStack.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), data).result().orElse(ItemStack.EMPTY);
     }
 
     public static int useDuration(ItemStack stack, LivingEntity user)
@@ -46,6 +54,11 @@ public final class Stacks
     public static boolean isFood(ItemStack stack)
     {
         return stack.has(DataComponents.FOOD);
+    }
+
+    public static boolean isArmor(ItemStack stack)
+    {
+        return stack.is(ItemTags.HEAD_ARMOR) || stack.is(ItemTags.CHEST_ARMOR) || stack.is(ItemTags.LEG_ARMOR) || stack.is(ItemTags.FOOT_ARMOR);
     }
 
     /** @return a copy of what other mods or commands left in the stack, or {@code null} */
@@ -64,14 +77,27 @@ public final class Stacks
     /** @return a copy of the data of the block entity the stack places, or {@code null} */
     public static CompoundTag blockEntity(ItemStack stack)
     {
-        CustomData data = stack.get(DataComponents.BLOCK_ENTITY_DATA);
+        TypedEntityData<BlockEntityType<?>> data = stack.get(DataComponents.BLOCK_ENTITY_DATA);
 
-        return data == null ? null : data.copyTag();
+        if (data == null)
+        {
+            return null;
+        }
+
+        CompoundTag tag = data.copyTagWithoutId();
+
+        tag.putString("id", String.valueOf(BlockEntityType.getKey(data.type())));
+
+        return tag;
     }
 
     public static void setBlockEntity(ItemStack stack, CompoundTag data)
     {
-        stack.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(data));
+        Identifier id = Identifier.tryParse(Tags.getString(data, "id"));
+        BlockEntityType<?> type = id == null ? null : BuiltInRegistries.BLOCK_ENTITY_TYPE.getOptional(id).orElse(null);
+
+        /* The component has the type by itself: what comes without one is of a model block */
+        stack.set(DataComponents.BLOCK_ENTITY_DATA, TypedEntityData.of(type == null ? BBSMod.MODEL_BLOCK_ENTITY : type, data));
     }
 
     /** Gives a property of its block to the stack. */
@@ -118,7 +144,7 @@ public final class Stacks
 
     public static void setDye(ItemStack stack, int rgb)
     {
-        stack.set(DataComponents.DYED_COLOR, new DyedItemColor(rgb, true));
+        stack.set(DataComponents.DYED_COLOR, new DyedItemColor(rgb));
     }
 
     public static void removeDye(ItemStack stack)

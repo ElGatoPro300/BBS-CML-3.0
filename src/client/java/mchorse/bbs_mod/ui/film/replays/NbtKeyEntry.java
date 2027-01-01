@@ -19,6 +19,7 @@ import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.MobFormRenderer;
 import mchorse.bbs_mod.forms.renderers.mob.MobDataEntries;
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.platform.Tags;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
@@ -28,7 +29,6 @@ import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.TagParser;
 import net.minecraft.world.entity.Entity;
 
 import java.util.HashSet;
@@ -107,7 +107,7 @@ final class NbtKeyEntry
 
         try
         {
-            compound = TagParser.parseTag(Window.getClipboard());
+            compound = Tags.parse(Window.getClipboard());
         }
         catch (Exception exception)
         {}

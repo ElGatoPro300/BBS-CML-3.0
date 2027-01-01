@@ -5,6 +5,8 @@ import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.forms.forms.StructureForm;
 import mchorse.bbs_mod.platform.BlockEntities;
 import mchorse.bbs_mod.platform.NbtFiles;
+import mchorse.bbs_mod.platform.Structures;
+import mchorse.bbs_mod.platform.Tags;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
@@ -103,7 +105,7 @@ public final class StructurePickerExporter
         StructureTemplate template = new StructureTemplate();
         CompoundTag nbt = new CompoundTag();
 
-        template.fillFromWorld(world, min, max.subtract(min).offset(1, 1, 1), false, Blocks.STRUCTURE_VOID);
+        Structures.capture(template, world, min, max.subtract(min).offset(1, 1, 1), false);
         template.save(nbt);
         keepBlocks(nbt, min, new HashSet<>(blocks));
 
@@ -129,14 +131,14 @@ public final class StructurePickerExporter
     /** The template writes every block of the volume: the ones that were not selected are taken out of its list. */
     private static void keepBlocks(CompoundTag nbt, BlockPos origin, Set<BlockPos> selected)
     {
-        ListTag list = nbt.getList("blocks", Tag.TAG_COMPOUND);
+        ListTag list = Tags.getList(nbt, "blocks", Tag.TAG_COMPOUND);
         Iterator<Tag> iterator = list.iterator();
 
         while (iterator.hasNext())
         {
-            ListTag pos = ((CompoundTag) iterator.next()).getList("pos", Tag.TAG_INT);
+            ListTag pos = Tags.getList((CompoundTag) iterator.next(), "pos", Tag.TAG_INT);
 
-            if (!selected.contains(origin.offset(pos.getInt(0), pos.getInt(1), pos.getInt(2))))
+            if (!selected.contains(origin.offset(Tags.getInt(pos, 0), Tags.getInt(pos, 1), Tags.getInt(pos, 2))))
             {
                 iterator.remove();
             }

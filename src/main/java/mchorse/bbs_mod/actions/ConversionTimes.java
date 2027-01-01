@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.actions;
 
+import mchorse.bbs_mod.platform.Tags;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.animal.frog.Tadpole;
@@ -29,15 +31,15 @@ final class ConversionTimes
     {
         if (entity instanceof Tadpole)
         {
-            data.putInt(TADPOLE_AGE, Math.max(0, Math.min(data.getInt(TADPOLE_AGE), Tadpole.ticksToBeFrog) - ticks));
+            data.putInt(TADPOLE_AGE, Math.max(0, Math.min(Tags.getInt(data, TADPOLE_AGE), Tadpole.ticksToBeFrog) - ticks));
         }
         else if (entity instanceof AbstractPiglin || entity instanceof Hoglin)
         {
-            data.putInt(ZOMBIFICATION, Math.max(0, data.getInt(ZOMBIFICATION) - ticks));
+            data.putInt(ZOMBIFICATION, Math.max(0, Tags.getInt(data, ZOMBIFICATION) - ticks));
         }
         else if (entity instanceof ZombieVillager villager && villager.isConverting())
         {
-            data.putInt(CURE, Math.max(0, data.getInt(CURE)) + ticks);
+            data.putInt(CURE, Math.max(0, Tags.getInt(data, CURE)) + ticks);
         }
     }
 }

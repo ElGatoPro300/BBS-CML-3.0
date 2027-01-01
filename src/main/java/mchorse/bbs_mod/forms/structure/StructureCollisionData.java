@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.forms.forms.utils.BlockGridLayout;
 import mchorse.bbs_mod.platform.GameRegistries;
 import mchorse.bbs_mod.platform.NbtFiles;
+import mchorse.bbs_mod.platform.Tags;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.StructureSaver;
 
@@ -179,27 +180,27 @@ public final class StructureCollisionData
     {
         CompoundTag root = readStructureNbt(path);
 
-        if (root == null || !root.contains("blocks", Tag.TAG_LIST))
+        if (root == null || !Tags.has(root, "blocks", Tag.TAG_LIST))
         {
             return empty();
         }
 
-        ListTag sizeList = root.getList("size", Tag.TAG_INT);
+        ListTag sizeList = Tags.getList(root, "size", Tag.TAG_INT);
         Vec3i size = sizeList.size() >= 3
-            ? new Vec3i(sizeList.getInt(0), sizeList.getInt(1), sizeList.getInt(2))
+            ? new Vec3i(Tags.getInt(sizeList, 0), Tags.getInt(sizeList, 1), Tags.getInt(sizeList, 2))
             : new Vec3i(1, 1, 1);
 
         ListTag paletteNbt;
 
-        if (root.contains("palette", Tag.TAG_LIST))
+        if (Tags.has(root, "palette", Tag.TAG_LIST))
         {
-            paletteNbt = root.getList("palette", Tag.TAG_COMPOUND);
+            paletteNbt = Tags.getList(root, "palette", Tag.TAG_COMPOUND);
         }
-        else if (root.contains("palettes", Tag.TAG_LIST))
+        else if (Tags.has(root, "palettes", Tag.TAG_LIST))
         {
-            ListTag palettes = root.getList("palettes", Tag.TAG_LIST);
+            ListTag palettes = Tags.getList(root, "palettes", Tag.TAG_LIST);
 
-            paletteNbt = palettes.isEmpty() ? new ListTag() : palettes.getList(0);
+            paletteNbt = palettes.isEmpty() ? new ListTag() : Tags.getList(palettes, 0);
         }
         else
         {
@@ -210,19 +211,19 @@ public final class StructureCollisionData
 
         for (int i = 0; i < palette.length; i++)
         {
-            palette[i] = NbtUtils.readBlockState(GameRegistries.blocks(), paletteNbt.getCompound(i));
+            palette[i] = NbtUtils.readBlockState(GameRegistries.blocks(), Tags.getCompound(paletteNbt, i));
         }
 
         Set<Long> fullCubes = new HashSet<>();
         List<BlockPos> partialPos = new ArrayList<>();
         List<BlockState> partialStates = new ArrayList<>();
-        ListTag blocks = root.getList("blocks", Tag.TAG_COMPOUND);
+        ListTag blocks = Tags.getList(root, "blocks", Tag.TAG_COMPOUND);
         boolean hasAny = false;
 
         for (int i = 0; i < blocks.size(); i++)
         {
-            CompoundTag entry = blocks.getCompound(i);
-            int stateIndex = entry.getInt("state");
+            CompoundTag entry = Tags.getCompound(blocks, i);
+            int stateIndex = Tags.getInt(entry, "state");
 
             if (stateIndex < 0 || stateIndex >= palette.length)
             {
@@ -236,14 +237,14 @@ public final class StructureCollisionData
                 continue;
             }
 
-            ListTag posList = entry.getList("pos", Tag.TAG_INT);
+            ListTag posList = Tags.getList(entry, "pos", Tag.TAG_INT);
 
             if (posList.size() < 3)
             {
                 continue;
             }
 
-            BlockPos pos = new BlockPos(posList.getInt(0), posList.getInt(1), posList.getInt(2));
+            BlockPos pos = new BlockPos(Tags.getInt(posList, 0), Tags.getInt(posList, 1), Tags.getInt(posList, 2));
 
             hasAny = true;
 

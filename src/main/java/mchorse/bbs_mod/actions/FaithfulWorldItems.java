@@ -4,7 +4,10 @@ import mchorse.bbs_mod.actions.types.item.WorldItemActionClip;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.runtime.RecordedFrameIndex;
 import mchorse.bbs_mod.network.ServerNetwork;
+import mchorse.bbs_mod.platform.EntityData;
+import mchorse.bbs_mod.platform.Players;
 import mchorse.bbs_mod.platform.Spawning;
+import mchorse.bbs_mod.platform.Tags;
 import mchorse.bbs_mod.utils.clips.Clip;
 
 import net.minecraft.nbt.CompoundTag;
@@ -61,7 +64,7 @@ final class FaithfulWorldItems
 
     void sample(SuperFakePlayer player, Replay replay, int tick)
     {
-        this.world = player.serverLevel();
+        this.world = Players.world(player);
         if (!replay.faithfulItems.get())
         {
             this.clear();
@@ -106,7 +109,7 @@ final class FaithfulWorldItems
                 if (original instanceof ItemEntity existing && !((RecordedWorldItem) existing).bbs$isRecorded())
                 {
                     item = existing;
-                    CompoundTag saved = item.saveWithoutId(new CompoundTag());
+                    CompoundTag saved = EntityData.save(item);
                     saved.putString("id", "minecraft:item");
                     this.originals.put(id, saved);
                     ((RecordedWorldItem) item).bbs$setRestoreData(saved);
@@ -127,10 +130,10 @@ final class FaithfulWorldItems
             if (item != null)
             {
                 CompoundTag data = frame.data();
-                this.ages.put(id, (int) data.getShort("Age"));
-                ((RecordedWorldItem) item).bbs$setRecordedAge(data.getShort("Age") + Math.max(0, tick - frame.tick.get()));
-                data.putUUID("UUID", item.getUUID());
-                item.load(data);
+                this.ages.put(id, (int) Tags.getShort(data, "Age"));
+                ((RecordedWorldItem) item).bbs$setRecordedAge(Tags.getShort(data, "Age") + Math.max(0, tick - frame.tick.get()));
+                Tags.putUuid(data, "UUID", item.getUUID());
+                EntityData.load(item, data);
                 item.setItem(frame.itemStack.get().copy());
                 double x = frame.posX.get();
                 double y = frame.posY.get();
@@ -164,14 +167,14 @@ final class FaithfulWorldItems
             ((RecordedWorldItem) item).bbs$setRestoreData(null);
             if (saved != null && !item.isRemoved())
             {
-                item.load(saved);
+                EntityData.load(item, saved);
             }
             else
             {
                 item.discard();
             }
         }
-        if (saved != null && (item == null || item.isRemoved()) && this.world.getEntity(saved.getUUID("UUID")) == null)
+        if (saved != null && (item == null || item.isRemoved()) && this.world.getEntity(Tags.getUuid(saved, "UUID")) == null)
         {
             Entity entity = Spawning.load(saved, this.world);
             if (entity != null)

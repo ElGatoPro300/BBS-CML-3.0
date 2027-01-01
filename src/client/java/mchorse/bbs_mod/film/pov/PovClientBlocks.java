@@ -2,10 +2,10 @@ package mchorse.bbs_mod.film.pov;
 
 import mchorse.bbs_mod.platform.GameRegistries;
 import mchorse.bbs_mod.platform.Results;
+import mchorse.bbs_mod.platform.Tags;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -23,7 +23,7 @@ public final class PovClientBlocks
         {
             if (snapshot.startsWith("{"))
             {
-                return BlockState.CODEC.parse(NbtOps.INSTANCE, TagParser.parseTag(snapshot)).result().orElse(Blocks.STONE.defaultBlockState());
+                return BlockState.CODEC.parse(NbtOps.INSTANCE, Tags.parse(snapshot)).result().orElse(Blocks.STONE.defaultBlockState());
             }
             Identifier id = Identifier.tryParse(snapshot);
             if (id != null && BuiltInRegistries.BLOCK.containsKey(id))

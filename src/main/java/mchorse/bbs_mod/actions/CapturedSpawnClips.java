@@ -2,13 +2,13 @@ package mchorse.bbs_mod.actions;
 
 import mchorse.bbs_mod.actions.types.item.SpawnEntityActionClip;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.platform.Tags;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.Clips;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.nbt.TagParser;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
@@ -70,11 +70,11 @@ public final class CapturedSpawnClips
     private static List<CompoundTag> looseRiders(CompoundTag mount, Set<UUID> captured)
     {
         List<CompoundTag> loose = new ArrayList<>();
-        ListTag riders = mount.getList(PASSENGERS, Tag.TAG_COMPOUND);
+        ListTag riders = Tags.getList(mount, PASSENGERS, Tag.TAG_COMPOUND);
 
         for (int i = 0; i < riders.size(); i++)
         {
-            CompoundTag rider = riders.getCompound(i);
+            CompoundTag rider = Tags.getCompound(riders, i);
             UUID id = CapturedMobs.uuidOf(rider);
 
             if (id == null || captured.contains(id))
@@ -95,16 +95,16 @@ public final class CapturedSpawnClips
     private static SpawnEntityActionClip clipOf(CompoundTag rider, SpawnEntityActionClip mount)
     {
         SpawnEntityActionClip clip = (SpawnEntityActionClip) mount.copy();
-        ListTag position = rider.getList("Pos", Tag.TAG_DOUBLE);
+        ListTag position = Tags.getList(rider, "Pos", Tag.TAG_DOUBLE);
 
         clip.recordedIdentity.set(CapturedMobs.uuidOf(rider).toString());
         clip.entityData.set(rider.toString());
 
         if (position.size() == 3)
         {
-            clip.posX.set(position.getDouble(0));
-            clip.posY.set(position.getDouble(1));
-            clip.posZ.set(position.getDouble(2));
+            clip.posX.set(Tags.getDouble(position, 0));
+            clip.posY.set(Tags.getDouble(position, 1));
+            clip.posZ.set(Tags.getDouble(position, 2));
         }
 
         return clip;
@@ -128,7 +128,7 @@ public final class CapturedSpawnClips
     {
         try
         {
-            return TagParser.parseTag(data);
+            return Tags.parse(data);
         }
         catch (CommandSyntaxException exception)
         {
@@ -138,7 +138,7 @@ public final class CapturedSpawnClips
 
     private static boolean removeRiders(CompoundTag compound, Set<UUID> captured)
     {
-        ListTag riders = compound.getList(PASSENGERS, Tag.TAG_COMPOUND);
+        ListTag riders = Tags.getList(compound, PASSENGERS, Tag.TAG_COMPOUND);
         boolean removed = riders.removeIf((rider) ->
         {
             UUID id = CapturedMobs.uuidOf((CompoundTag) rider);
@@ -148,7 +148,7 @@ public final class CapturedSpawnClips
 
         for (int i = 0; i < riders.size(); i++)
         {
-            removed |= removeRiders(riders.getCompound(i), captured);
+            removed |= removeRiders(Tags.getCompound(riders, i), captured);
         }
 
         return removed;

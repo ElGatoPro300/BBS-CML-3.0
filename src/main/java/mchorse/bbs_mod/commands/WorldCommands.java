@@ -6,6 +6,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.states.AnimationState;
 import mchorse.bbs_mod.network.ServerNetwork;
 import mchorse.bbs_mod.platform.Ids;
+import mchorse.bbs_mod.platform.Structures;
 
 import net.minecraft.IdentifierException;
 import net.minecraft.commands.CommandSourceStack;
@@ -17,7 +18,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
@@ -164,7 +164,7 @@ public final class WorldCommands
         BlockPos max = new BlockPos(Math.max(from.getX(), to.getX()), Math.max(from.getY(), to.getY()), Math.max(from.getZ(), to.getZ()));
         BlockPos size = max.subtract(min).offset(1, 1, 1);
 
-        structureTemplate.fillFromWorld(world, min, size, true, Blocks.STRUCTURE_VOID);
+        Structures.capture(structureTemplate, world, min, size, true);
 
         try
         {

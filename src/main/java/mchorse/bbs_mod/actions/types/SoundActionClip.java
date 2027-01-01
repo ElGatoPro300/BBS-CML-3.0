@@ -10,6 +10,7 @@ import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.platform.GameRegistries;
+import mchorse.bbs_mod.platform.Players;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
@@ -488,7 +489,7 @@ public final class SoundActionClip extends ActionClip
         double y = this.follow.get() ? actor.getY() + this.followOffset.get().y : point.y;
         double z = this.follow.get() ? actor.getZ() + this.followOffset.get().z : point.z;
 
-        player.serverLevel().playSeededSound(null, x, y, z, Holder.direct(SoundEvent.createVariableRangeEvent(id)), category, this.volume.get(), this.pitch.get(), this.seed.get());
+        Players.world(player).playSeededSound(null, x, y, z, Holder.direct(SoundEvent.createVariableRangeEvent(id)), category, this.volume.get(), this.pitch.get(), this.seed.get());
     }
 
     @Override

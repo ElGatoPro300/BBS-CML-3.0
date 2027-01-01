@@ -22,13 +22,11 @@ public class MobKillerItem extends ToolItems.Sword
     }
 
     @Override
-    public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker)
+    protected void onHit(LivingEntity target)
     {
-        if (!target.level().isClientSide && !(target instanceof Player))
+        if (!target.level().isClientSide() && !(target instanceof Player))
         {
             EntityActions.kill(target);
         }
-
-        return super.hurtEnemy(stack, target, attacker);
     }
 }

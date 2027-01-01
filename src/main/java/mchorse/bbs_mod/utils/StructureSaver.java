@@ -2,6 +2,7 @@ package mchorse.bbs_mod.utils;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.platform.NbtFiles;
+import mchorse.bbs_mod.platform.Structures;
 import mchorse.bbs_mod.utils.resources.StructureIds;
 
 import net.minecraft.core.BlockPos;
@@ -42,7 +43,7 @@ public class StructureSaver
             StructureTemplate template = new StructureTemplate();
             CompoundTag nbt = new CompoundTag();
 
-            template.fillFromWorld(world, min(from, to), size(from, to), true, Blocks.STRUCTURE_VOID);
+            Structures.capture(template, world, min(from, to), size(from, to), true);
             template.save(nbt);
 
             NbtUtils.addCurrentDataVersion(nbt);

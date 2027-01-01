@@ -2,10 +2,10 @@ package mchorse.bbs_mod.utils;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.collab.permissions.BbsOpManager;
+import mchorse.bbs_mod.platform.Operators;
 
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.gamerules.GameRules;
 
 public class PermissionUtils
 {
@@ -16,9 +16,6 @@ public class PermissionUtils
             return BbsOpManager.isPanelAllowed(player);
         }
 
-        GameRules.BooleanValue rule = server.overworld().getGameRules().getRule(BBSMod.BBS_EDITING_RULE);
-        boolean allowed = rule.get() || server.getPlayerList().isOp(player.getGameProfile());
-
-        return allowed;
+        return BBSMod.BBS_EDITING_RULE.isOn(server) || Operators.has(server, player.getGameProfile());
     }
 }

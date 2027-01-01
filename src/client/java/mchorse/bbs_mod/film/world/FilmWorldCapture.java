@@ -2,8 +2,8 @@ package mchorse.bbs_mod.film.world;
 
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.FilmResolution;
+import mchorse.bbs_mod.platform.Tags;
 
-import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 
@@ -76,7 +76,7 @@ public final class FilmWorldCapture
         FilmResolution size = film.resolution;
         double aspect = size.isConfigured() ? size.width.get() / (double) size.height.get() : 16D / 9D;
         WorldBaker.Source source = new WorldBaker.Source(world.dimension().location().toString(),
-            SharedConstants.getCurrentVersion().getDataVersion().getVersion(), film.getId(), System.currentTimeMillis());
+            Tags.dataVersion(), film.getId(), System.currentTimeMillis());
 
         return new Plan(capture.snapshot(), samples, anchors, settings, aspect, source, capture.capped());
     }

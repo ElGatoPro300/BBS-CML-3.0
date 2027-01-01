@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.structure.io;
 import mchorse.bbs_mod.forms.structure.StructurePaletteOverrides;
 import mchorse.bbs_mod.forms.structure.StructureRenderData;
 import mchorse.bbs_mod.platform.GameRegistries;
+import mchorse.bbs_mod.platform.Tags;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
@@ -92,14 +93,14 @@ public final class StructureFormatParsers
 
         int maxIndex = 0;
 
-        for (String key : paletteNbt.getAllKeys())
+        for (String key : Tags.keys(paletteNbt))
         {
             maxIndex = Math.max(maxIndex, paletteNbt.getInt(key));
         }
 
         BlockState[] palette = new BlockState[maxIndex + 1];
 
-        for (String key : paletteNbt.getAllKeys())
+        for (String key : Tags.keys(paletteNbt))
         {
             int idx = paletteNbt.getInt(key);
 
@@ -206,7 +207,7 @@ public final class StructureFormatParsers
         Map<BlockPos, CompoundTag> rawBlockEntities = new LinkedHashMap<>();
         List<StructureRenderData.EntityEntry> rawEntities = new ArrayList<>();
 
-        for (String regionName : regions.getAllKeys())
+        for (String regionName : Tags.keys(regions))
         {
             CompoundTag region = regions.getCompound(regionName);
             CompoundTag posNbt = region.getCompound("Position");

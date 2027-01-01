@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.entities.MCEntity;
+import mchorse.bbs_mod.platform.Tags;
 
 import net.minecraft.nbt.CompoundTag;
 
@@ -42,7 +43,7 @@ public final class ActorAnimationAdapter
 
     public static void apply(CompoundTag data, MCEntity entity)
     {
-        entity.setRecordedHurtTimer(data.getInt("hurt"));
+        entity.setRecordedHurtTimer(Tags.getInt(data, "hurt"));
 
         if (!data.contains("current"))
         {
@@ -51,9 +52,9 @@ public final class ActorAnimationAdapter
             return;
         }
 
-        entity.setPlayerAnimationState(decode(data.getCompound("previous")));
-        entity.setPlayerAnimationState(decode(data.getCompound("current")));
-        entity.setAge(data.getInt("age"));
+        entity.setPlayerAnimationState(decode(Tags.getCompound(data, "previous")));
+        entity.setPlayerAnimationState(decode(Tags.getCompound(data, "current")));
+        entity.setAge(Tags.getInt(data, "age"));
     }
 
     private static CompoundTag encode(PlayerAnimationState state)
@@ -75,8 +76,8 @@ public final class ActorAnimationAdapter
 
     private static PlayerAnimationState decode(CompoundTag data)
     {
-        return new PlayerAnimationState(data.getString("pose"), data.getInt("flags"), data.getInt("use"),
-            data.getInt("flight"), data.getInt("death"), data.getFloat("lean"), data.getFloat("swing"),
-            data.getFloat("sleep"), data.getString("action"));
+        return new PlayerAnimationState(Tags.getString(data, "pose"), Tags.getInt(data, "flags"), Tags.getInt(data, "use"),
+            Tags.getInt(data, "flight"), Tags.getInt(data, "death"), Tags.getFloat(data, "lean"), Tags.getFloat(data, "swing"),
+            Tags.getFloat(data, "sleep"), Tags.getString(data, "action"));
     }
 }

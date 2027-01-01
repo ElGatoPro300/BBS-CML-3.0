@@ -9,6 +9,7 @@ import mchorse.bbs_mod.cubic.animation.controller.ControllerHeldItems;
 import mchorse.bbs_mod.cubic.animation.controller.ControllerView;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.platform.EntityActions;
+import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.platform.Stacks;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
@@ -22,7 +23,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
@@ -251,7 +251,7 @@ public final class PlayerControllerQueries implements BiFunction<String, List<Ob
             case "is_pack_setting_selected" -> bool(arguments.size() > 1 && this.settings.getString(text(arguments, 0)).equals(text(arguments, 1)));
             case "is_pack_setting_enabled" -> this.settings.getBool(text(arguments, 0), true) ? 1D : 0D;
             case "relative_block_has_any_tag", "relative_block_has_all_tags" -> this.blockTags(arguments, name.endsWith("all_tags"));
-            case "entity_biome_has_any_identifier" -> bool(entity.getWorld() != null && entity.getWorld().getBiome(BlockPos.containing(entity.getX(), entity.getY(), entity.getZ())).unwrapKey().map(key -> arguments.contains(key.location().toString())).orElse(false));
+            case "entity_biome_has_any_identifier" -> bool(entity.getWorld() != null && entity.getWorld().getBiome(BlockPos.containing(entity.getX(), entity.getY(), entity.getZ())).unwrapKey().map(key -> arguments.contains(Ids.of(key).toString())).orElse(false));
             case "entity_biome_has_any_tags" -> 0D;
             case "bone_origin", "bone_orientation_trs" -> this.bone(text(arguments, 0), name.endsWith("trs"));
             case "time_of_day" -> entity.getWorld() == null ? 0D : (entity.getWorld().getDayTime() % 24000L) / 24000D;
@@ -348,7 +348,7 @@ public final class PlayerControllerQueries implements BiFunction<String, List<Ob
             String kind = tag.substring(tag.indexOf(':') + 1).replaceFirst("^is_", "");
             if (path.equals(kind) || path.endsWith("_" + kind)) return 1D;
             if (kind.equals("food") && Stacks.isFood(item)) return 1D;
-            if (kind.equals("armor") && item.getItem() instanceof ArmorItem) return 1D;
+            if (kind.equals("armor") && Stacks.isArmor(item)) return 1D;
             if (kind.equals("music_disc") && path.startsWith("music_disc_")) return 1D;
             if (kind.endsWith("_tier") && path.startsWith(kind.substring(0, kind.length() - 4)) && item.isDamageableItem()) return 1D;
             if (kind.equals("tool") && (path.endsWith("axe") || path.endsWith("shovel") || path.endsWith("hoe"))) return 1D;

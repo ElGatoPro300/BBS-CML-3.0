@@ -5,7 +5,7 @@ import mchorse.bbs_mod.film.replays.runtime.HandBobbingTimeline;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
-import mchorse.bbs_mod.platform.EntityActions;
+import mchorse.bbs_mod.platform.Players;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
@@ -67,8 +67,13 @@ public final class PlayerAnimationChannels
 
         if (entity instanceof MCEntity adapter && adapter.getMcEntity() instanceof Player player)
         {
-            this.insert(this.walkDistance, tick, EntityActions.walked(player), changedOnly);
-            this.insert(this.strideDistance, tick, player.bob, changedOnly);
+            HandBobbingTimeline.Frame bobbing = Players.bobbing(player);
+
+            if (bobbing != null)
+            {
+                this.insert(this.walkDistance, tick, bobbing.distance(), changedOnly);
+                this.insert(this.strideDistance, tick, bobbing.stride(), changedOnly);
+            }
         }
         boolean hold = false;
 

@@ -15,6 +15,7 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.platform.Ids;
+import mchorse.bbs_mod.platform.Players;
 import mchorse.bbs_mod.platform.ServerPackets;
 
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
@@ -346,7 +347,7 @@ public final class CollabCommitNetwork
             return false;
         }
 
-        String authorName = player.getGameProfile().getName();
+        String authorName = Players.name(player.getGameProfile());
         FilmCommit commit = FilmCommitService.commit(
             filmId,
             data,
@@ -393,7 +394,7 @@ public final class CollabCommitNetwork
             filmId,
             merged,
             player.getUUID().toString(),
-            player.getGameProfile().getName(),
+            Players.name(player.getGameProfile()),
             System.currentTimeMillis(),
             "",
             branch

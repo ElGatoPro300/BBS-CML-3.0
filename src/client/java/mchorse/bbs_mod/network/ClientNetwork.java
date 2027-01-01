@@ -34,6 +34,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.items.GunProperties;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.platform.ClientPackets;
+import mchorse.bbs_mod.platform.Players;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.storage.ClientServerFilmStorage;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -479,7 +480,7 @@ public class ClientNetwork
 
         client.execute(() ->
         {
-            client.player.getInventory().selected = slot;
+            Players.selectSlot(client.player, slot);
         });
     }
 

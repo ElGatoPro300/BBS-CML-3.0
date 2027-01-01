@@ -8,6 +8,7 @@ import mchorse.bbs_mod.collab.film.ReplayStructureHelper;
 import mchorse.bbs_mod.collab.network.CollabCommitNetwork;
 import mchorse.bbs_mod.collab.network.CollabFilmNetwork;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.platform.Ids;
 
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
@@ -393,7 +394,7 @@ public final class CollabPresenceServer
                 {
                     for (ServerLevel world : server.getAllLevels())
                     {
-                        String worldKey = world.dimension().location().toString();
+                        String worldKey = Ids.of(world.dimension()).toString();
 
                         if (TRACKED_DAMAGE_WORLDS.putIfAbsent(worldKey, Boolean.TRUE) == null)
                         {

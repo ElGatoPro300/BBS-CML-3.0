@@ -4,13 +4,13 @@ import mchorse.bbs_mod.actions.SuperFakePlayer;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.platform.BlockEntities;
+import mchorse.bbs_mod.platform.Tags;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.mc.ValueBlockState;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.utils.clips.Clip;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.TagParser;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
@@ -68,7 +68,7 @@ public class PlaceBlockActionClip extends BlockActionClip
             {
                 try
                 {
-                    BlockEntity entity = BlockEntities.load(pos, this.state.get(), TagParser.parseTag(this.blockEntityData.get()), player.level().registryAccess());
+                    BlockEntity entity = BlockEntities.load(pos, this.state.get(), Tags.parse(this.blockEntityData.get()), player.level().registryAccess());
 
                     if (entity != null)
                     {

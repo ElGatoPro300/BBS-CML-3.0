@@ -9,6 +9,7 @@ import mchorse.bbs_mod.platform.GameRegistries;
 import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.platform.Stacks;
+import mchorse.bbs_mod.platform.Tags;
 import mchorse.bbs_mod.settings.values.ui.KeyFavorites;
 import mchorse.bbs_mod.settings.values.ui.ValueStringKeys;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -37,7 +38,6 @@ import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.TagParser;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -47,8 +47,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
-
-import com.mojang.brigadier.StringReader;
 
 import java.util.List;
 import java.util.Map;
@@ -235,7 +233,7 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
 
             try
             {
-                CompoundTag nbt = new TagParser(new StringReader(v.toString())).readStruct();
+                CompoundTag nbt = Tags.parseStart(v.toString());
                 ItemStack parsed = KeyframeFactories.ITEM_STACK.fromData(DataStorageUtils.fromNbt(nbt));
 
                 this.acceptItem(parsed);

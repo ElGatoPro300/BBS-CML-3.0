@@ -6,6 +6,7 @@ import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.runtime.RecordedFrameIndex;
 import mchorse.bbs_mod.network.ServerNetwork;
+import mchorse.bbs_mod.platform.Players;
 import mchorse.bbs_mod.utils.clips.Clip;
 
 import net.minecraft.server.level.ServerPlayer;
@@ -135,7 +136,7 @@ public final class RecordedActionSession
         }
         else
         {
-            player.getInventory().selected = this.selected;
+            Players.selectSlot(player, this.selected);
         }
     }
 
@@ -237,7 +238,7 @@ public final class RecordedActionSession
             {
                 player.getInventory().setItem(i, this.inventory.get(i).copy());
             }
-            player.getInventory().selected = this.selected;
+            Players.selectSlot(player, this.selected);
         }
     }
 

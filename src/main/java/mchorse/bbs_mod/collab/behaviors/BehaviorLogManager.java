@@ -5,10 +5,11 @@ import mchorse.bbs_mod.collab.permissions.BbsOpDomain;
 import mchorse.bbs_mod.collab.permissions.BbsOpManager;
 import mchorse.bbs_mod.collab.permissions.BbsOpStore;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.platform.Operators;
+import mchorse.bbs_mod.platform.Players;
 
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.players.GameProfileCache;
 import net.minecraft.world.level.storage.LevelResource;
 
 import com.mojang.authlib.GameProfile;
@@ -86,7 +87,7 @@ public final class BehaviorLogManager
             return;
         }
 
-        String name = player.getGameProfile() != null ? player.getGameProfile().getName() : player.getName().getString();
+        String name = player.getGameProfile() != null ? Players.name(player.getGameProfile()) : player.getName().getString();
 
         STORE.onPlayerJoin(player.getUUID(), name, System.currentTimeMillis());
     }
@@ -98,7 +99,7 @@ public final class BehaviorLogManager
             return;
         }
 
-        String name = player.getGameProfile() != null ? player.getGameProfile().getName() : player.getName().getString();
+        String name = player.getGameProfile() != null ? Players.name(player.getGameProfile()) : player.getName().getString();
 
         STORE.record(player.getUUID(), name, System.currentTimeMillis(), type, subType, target, items, extra, getLimit());
     }
@@ -110,7 +111,7 @@ public final class BehaviorLogManager
             return;
         }
 
-        String name = player.getGameProfile() != null ? player.getGameProfile().getName() : player.getName().getString();
+        String name = player.getGameProfile() != null ? Players.name(player.getGameProfile()) : player.getName().getString();
 
         STORE.recordUnique(player.getUUID(), name, System.currentTimeMillis(), type, subType, target, items, extra, getLimit());
     }
@@ -153,7 +154,7 @@ public final class BehaviorLogManager
 
     public static boolean isOperator(MinecraftServer server, ServerPlayer player)
     {
-        return server != null && player != null && server.getPlayerList().isOp(player.getGameProfile());
+        return server != null && player != null && Operators.has(server, player.getGameProfile());
     }
 
     public static boolean isOperator(MinecraftServer server, UUID playerId)
@@ -167,13 +168,13 @@ public final class BehaviorLogManager
 
         if (online != null)
         {
-            return server.getPlayerList().isOp(online.getGameProfile());
+            return Operators.has(server, online.getGameProfile());
         }
 
         String name = STORE.findPlayerName(playerId);
         GameProfile profile = findProfile(server, name);
 
-        return profile != null && server.getPlayerList().isOp(profile);
+        return profile != null && Operators.has(server, profile);
     }
 
     public static boolean isManager(MinecraftServer server, ServerPlayer player)
@@ -196,20 +197,20 @@ public final class BehaviorLogManager
             return false;
         }
 
-        boolean current = server.getPlayerList().isOp(profile);
+        boolean current = Operators.has(server, profile);
 
         if (current != op)
         {
             if (op)
             {
-                server.getPlayerList().op(profile);
+                Operators.add(server, profile);
             }
             else
             {
-                server.getPlayerList().deop(profile);
+                Operators.remove(server, profile);
             }
 
-            ServerPlayer target = server.getPlayerList().getPlayer(profile.getId());
+            ServerPlayer target = server.getPlayerList().getPlayer(Players.id(profile));
 
             if (target != null)
             {
@@ -266,9 +267,7 @@ public final class BehaviorLogManager
             return byName.getGameProfile();
         }
 
-        GameProfileCache cache = server.getProfileCache();
-
-        return cache == null ? null : cache.get(name).orElse(null);
+        return Players.find(server, name);
     }
 
     private static int getLimit()

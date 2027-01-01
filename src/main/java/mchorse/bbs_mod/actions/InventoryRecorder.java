@@ -2,6 +2,7 @@ package mchorse.bbs_mod.actions;
 
 import mchorse.bbs_mod.actions.types.item.InventoryActionClip;
 import mchorse.bbs_mod.actions.values.InventoryChanges;
+import mchorse.bbs_mod.platform.Players;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -32,7 +33,7 @@ final class InventoryRecorder
                 clip.changes.add(slot);
             }
         }
-        int selected = player.getInventory().selected;
+        int selected = Players.selectedSlot(player);
         if (this.selected != selected)
         {
             clip.selectedSlot.set(selected);

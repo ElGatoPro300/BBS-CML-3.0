@@ -44,7 +44,7 @@ public final class BlockPickerClient
 
         UseBlockCallback.EVENT.register((player, world, hand, hit) ->
         {
-            if (!world.isClientSide || !player.getItemInHand(hand).is(BBSMod.BLOCK_PICKER_ITEM) || mode != BlockPickerMode.IMPORT_TO_FILM)
+            if (!world.isClientSide() || !player.getItemInHand(hand).is(BBSMod.BLOCK_PICKER_ITEM) || mode != BlockPickerMode.IMPORT_TO_FILM)
             {
                 return InteractionResult.PASS;
             }
@@ -56,7 +56,7 @@ public final class BlockPickerClient
 
         ClientCalls.onUseItem((player, world, hand) ->
         {
-            if (world.isClientSide && player.isShiftKeyDown() && player.getItemInHand(hand).is(BBSMod.BLOCK_PICKER_ITEM))
+            if (world.isClientSide() && player.isShiftKeyDown() && player.getItemInHand(hand).is(BBSMod.BLOCK_PICKER_ITEM))
             {
                 UIInGameOverlay.open(new UIBlockPickerModeOverlayPanel(), 240, 96);
 

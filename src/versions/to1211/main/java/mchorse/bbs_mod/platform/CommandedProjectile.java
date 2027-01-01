@@ -5,7 +5,7 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 
 /** A projectile that runs commands, without telling anybody what they did. */
-public abstract class CommandedProjectile extends Projectile
+public abstract class CommandedProjectile extends SavedProjectile
 {
     public CommandedProjectile(EntityType<? extends Projectile> type, Level world)
     {

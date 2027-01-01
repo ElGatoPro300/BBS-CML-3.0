@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.actions;
 
+import mchorse.bbs_mod.platform.EntityLinks;
 import mchorse.bbs_mod.platform.SilentPlayer;
 
 import net.minecraft.core.BlockPos;
@@ -109,9 +110,9 @@ public class SuperFakePlayer extends SilentPlayer
     {}
 
     @Override
-    public boolean startRiding(Entity entity, boolean force)
+    protected boolean ride(Entity entity, boolean force)
     {
-        return this.replayActor != null && this.replayActor.startRiding(entity, force);
+        return this.replayActor != null && EntityLinks.ride(this.replayActor, entity, force);
     }
 
     /** Opens the chest with its lid and its sound, since the fake player has no screen that would do it. */

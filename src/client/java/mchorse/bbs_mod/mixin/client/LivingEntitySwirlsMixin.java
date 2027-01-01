@@ -18,7 +18,7 @@ public abstract class LivingEntitySwirlsMixin
     {
         LivingEntity entity = (LivingEntity) (Object) this;
 
-        if (entity.level().isClientSide)
+        if (entity.level().isClientSide())
         {
             ParticleOrigin.enterSwirls(entity);
         }

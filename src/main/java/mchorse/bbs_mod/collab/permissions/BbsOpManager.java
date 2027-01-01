@@ -3,6 +3,7 @@ package mchorse.bbs_mod.collab.permissions;
 import mchorse.bbs_mod.collab.behaviors.BehaviorLogManager;
 import mchorse.bbs_mod.collab.network.CollabPermissionNetwork;
 import mchorse.bbs_mod.network.ServerNetwork;
+import mchorse.bbs_mod.platform.Operators;
 import mchorse.bbs_mod.utils.PermissionUtils;
 
 import net.minecraft.server.MinecraftServer;
@@ -53,7 +54,7 @@ public final class BbsOpManager
 
         UUID uuid = player.getUUID();
 
-        if (!STORE.hasExplicitEntry(uuid) && server.isSingleplayerOwner(player.getGameProfile()))
+        if (!STORE.hasExplicitEntry(uuid) && Operators.isOwner(server, player.getGameProfile()))
         {
             STORE.setLevel(uuid, BbsOpStore.LEVEL_ADMIN);
         }

@@ -9,7 +9,9 @@ import mchorse.bbs_mod.items.GunProperties;
 import mchorse.bbs_mod.network.ServerNetwork;
 import mchorse.bbs_mod.platform.Entities;
 import mchorse.bbs_mod.platform.EntityActions;
+import mchorse.bbs_mod.platform.EntityLinks;
 import mchorse.bbs_mod.platform.PlatformProjectile;
+import mchorse.bbs_mod.platform.Tags;
 import mchorse.bbs_mod.utils.MathUtils;
 
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
@@ -64,7 +66,7 @@ public class GunProjectileEntity extends PlatformProjectile implements IEntityFo
 
     private void impact()
     {
-        if (this.level().isClientSide)
+        if (this.level().isClientSide())
         {
             return;
         }
@@ -86,9 +88,9 @@ public class GunProjectileEntity extends PlatformProjectile implements IEntityFo
 
     private void executeCommand(String command)
     {
-        if (!command.isEmpty() && !this.level().isClientSide)
+        if (!command.isEmpty() && !this.level().isClientSide())
         {
-            this.getServer().getCommands().performPrefixedCommand(EntityActions.commands(this), command);
+            this.level().getServer().getCommands().performPrefixedCommand(EntityActions.commands(this), command);
         }
     }
 
@@ -155,7 +157,7 @@ public class GunProjectileEntity extends PlatformProjectile implements IEntityFo
             this.form.update(this.getEntity());
         }
 
-        if (!this.level().isClientSide)
+        if (!this.level().isClientSide())
         {
             this.lifeLeft += 1;
 
@@ -228,7 +230,7 @@ public class GunProjectileEntity extends PlatformProjectile implements IEntityFo
             {
                 this.onHit(hitResult);
 
-                this.hasImpulse = true;
+                EntityLinks.sync(this);
             }
 
             v = this.getDeltaMovement();
@@ -304,7 +306,7 @@ public class GunProjectileEntity extends PlatformProjectile implements IEntityFo
     {
         super.onHitEntity(entityHitResult);
 
-        if (this.level().isClientSide || this.properties.damage <= 0F)
+        if (this.level().isClientSide() || this.properties.damage <= 0F)
         {
             return;
         }
@@ -438,16 +440,14 @@ public class GunProjectileEntity extends PlatformProjectile implements IEntityFo
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag nbt)
+    protected void readData(CompoundTag data)
     {
-        super.readAdditionalSaveData(nbt);
-        this.despawn = nbt.getBoolean("despawn");
+        this.despawn = Tags.getBoolean(data, "despawn");
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag nbt)
+    protected void writeData(CompoundTag data)
     {
-        super.addAdditionalSaveData(nbt);
-        nbt.putBoolean("despawn", true);
+        data.putBoolean("despawn", true);
     }
 }

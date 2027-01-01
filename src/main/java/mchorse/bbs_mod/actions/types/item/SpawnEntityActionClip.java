@@ -3,6 +3,7 @@ package mchorse.bbs_mod.actions.types.item;
 import mchorse.bbs_mod.actions.SuperFakePlayer;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.platform.Players;
 import mchorse.bbs_mod.platform.Spawning;
 import mchorse.bbs_mod.utils.clips.Clip;
 
@@ -18,12 +19,12 @@ public final class SpawnEntityActionClip extends SpawnActionClip
     public void applyAction(LivingEntity actor, SuperFakePlayer player, Film film, Replay replay, int tick)
     {
         CompoundTag data = this.data();
-        Entity entity = Spawning.load(data, player.serverLevel());
+        Entity entity = Spawning.load(data, Players.world(player));
 
         if (entity != null && !(entity instanceof Player))
         {
             this.place(entity, player, replay, tick);
-            player.serverLevel().addFreshEntityWithPassengers(entity);
+            Players.world(player).addFreshEntityWithPassengers(entity);
             if (!entity.isRemoved())
             {
                 player.getRecordedSession().bind(this.recordedIdentity.get(), entity);

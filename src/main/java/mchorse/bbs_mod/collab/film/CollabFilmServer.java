@@ -19,6 +19,7 @@ import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
@@ -570,12 +571,12 @@ public final class CollabFilmServer
 
             List<ItemStack> stacks = new ArrayList<>();
 
-            stacks.add(player.getInventory().getSelected().copy());
+            stacks.add(player.getMainHandItem().copy());
             stacks.add(player.getOffhandItem().copy());
-            stacks.add(player.getInventory().armor.get(3).copy());
-            stacks.add(player.getInventory().armor.get(2).copy());
-            stacks.add(player.getInventory().armor.get(1).copy());
-            stacks.add(player.getInventory().armor.get(0).copy());
+            stacks.add(player.getItemBySlot(EquipmentSlot.HEAD).copy());
+            stacks.add(player.getItemBySlot(EquipmentSlot.CHEST).copy());
+            stacks.add(player.getItemBySlot(EquipmentSlot.LEGS).copy());
+            stacks.add(player.getItemBySlot(EquipmentSlot.FEET).copy());
 
             film.inventory.setStacks(stacks);
 

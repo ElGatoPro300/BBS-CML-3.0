@@ -13,7 +13,7 @@ public final class ModelBlockPickGuard
 {
     public static boolean isDenied(BlockGetter world, BlockPos pos)
     {
-        if (!(world instanceof Level actualWorld) || !actualWorld.isClientSide)
+        if (!(world instanceof Level actualWorld) || !actualWorld.isClientSide())
         {
             return false;
         }

@@ -16,6 +16,7 @@ import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.mob.MobSizes;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.platform.GameRegistries;
+import mchorse.bbs_mod.platform.Players;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
@@ -277,7 +278,7 @@ public final class MobCaptureRecorder
 
             if (target instanceof Player player && this.usesNametags())
             {
-                replay.nameTag.set(player.getGameProfile().getName());
+                replay.nameTag.set(Players.name(player.getGameProfile()));
             }
 
             String type = BuiltInRegistries.ENTITY_TYPE.getKey(target.getType()).toString();
@@ -1285,7 +1286,7 @@ public final class MobCaptureRecorder
     {
         if (entity instanceof Player player)
         {
-            return player.getGameProfile().getName();
+            return Players.name(player.getGameProfile());
         }
 
         String id = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getPath();

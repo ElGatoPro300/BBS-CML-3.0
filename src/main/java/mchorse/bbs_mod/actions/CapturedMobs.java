@@ -3,9 +3,9 @@ package mchorse.bbs_mod.actions;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.MobForm;
+import mchorse.bbs_mod.platform.Tags;
 
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.TagParser;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
@@ -67,7 +67,7 @@ public final class CapturedMobs
     /** The UUID of an entity in its NBT, or {@code null}. */
     static UUID uuidOf(CompoundTag compound)
     {
-        return compound.hasUUID(UUID_KEY) ? compound.getUUID(UUID_KEY) : null;
+        return Tags.getUuid(compound, UUID_KEY);
     }
 
     /** The UUID in the NBT of a mob form, or {@code null}. */
@@ -80,7 +80,7 @@ public final class CapturedMobs
 
         try
         {
-            return uuidOf(TagParser.parseTag(nbt));
+            return uuidOf(Tags.parse(nbt));
         }
         catch (CommandSyntaxException exception)
         {

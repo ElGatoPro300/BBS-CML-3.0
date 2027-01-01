@@ -2,6 +2,7 @@ package mchorse.bbs_mod.platform;
 
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 
 import com.mojang.authlib.GameProfile;
 
@@ -35,5 +36,14 @@ public abstract class SilentPlayer extends PlatformFakePlayer
     public boolean isInvulnerableTo(DamageSource damageSource)
     {
         return true;
+    }
+
+    /** What it does when something makes it ride. */
+    protected abstract boolean ride(Entity vehicle, boolean force);
+
+    @Override
+    public boolean startRiding(Entity vehicle, boolean force)
+    {
+        return this.ride(vehicle, force);
     }
 }

@@ -7,6 +7,8 @@ import mchorse.bbs_mod.collab.network.ModelBlockPacketGuard;
 import mchorse.bbs_mod.collab.permissions.BbsOpDomain;
 import mchorse.bbs_mod.collab.permissions.BbsOpManager;
 import mchorse.bbs_mod.collab.permissions.BbsOpStore;
+import mchorse.bbs_mod.platform.Ids;
+import mchorse.bbs_mod.platform.Players;
 
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -91,7 +93,7 @@ public final class AssetLockManager
         }
 
         UUID uuid = player.getUUID();
-        String name = player.getGameProfile() != null ? player.getGameProfile().getName() : player.getName().getString();
+        String name = player.getGameProfile() != null ? Players.name(player.getGameProfile()) : player.getName().getString();
 
         if (uuid != null && name != null && !name.isEmpty())
         {
@@ -137,7 +139,7 @@ public final class AssetLockManager
 
     public static String modelBlockId(Level world, BlockPos pos)
     {
-        String dimension = world == null ? "" : world.dimension().location().toString();
+        String dimension = world == null ? "" : Ids.of(world.dimension()).toString();
 
         return dimension + "|" + pos.getX() + "|" + pos.getY() + "|" + pos.getZ();
     }
@@ -217,7 +219,7 @@ public final class AssetLockManager
             return false;
         }
 
-        String actorName = actor.getGameProfile() != null ? actor.getGameProfile().getName() : actor.getName().getString();
+        String actorName = actor.getGameProfile() != null ? Players.name(actor.getGameProfile()) : actor.getName().getString();
         boolean changed = STORE.set(actor.getUUID(), actorName, type, assetId, mode, members);
 
         if (changed)
@@ -230,7 +232,7 @@ public final class AssetLockManager
                 }
             }
 
-            broadcast(actor.getServer());
+            broadcast(actor.level().getServer());
         }
 
         return changed;
@@ -313,7 +315,7 @@ public final class AssetLockManager
             return true;
         }
 
-        notifyLocked(serverPlayer.getServer(), serverPlayer, AssetLockType.MODEL_BLOCK);
+        notifyLocked(serverPlayer.level().getServer(), serverPlayer, AssetLockType.MODEL_BLOCK);
 
         return false;
     }
@@ -366,7 +368,7 @@ public final class AssetLockManager
             return InteractionResult.PASS;
         }
 
-        notifyLocked(serverPlayer.getServer(), serverPlayer, AssetLockType.MODEL_BLOCK);
+        notifyLocked(serverPlayer.level().getServer(), serverPlayer, AssetLockType.MODEL_BLOCK);
 
         return InteractionResult.FAIL;
     }

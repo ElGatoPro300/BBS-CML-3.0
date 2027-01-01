@@ -17,6 +17,7 @@ import mchorse.bbs_mod.actions.types.item.UseItemActionClip;
 import mchorse.bbs_mod.actions.types.item.WorldItemActionClip;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.runtime.RecordedClipLayers;
+import mchorse.bbs_mod.platform.Players;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.Clips;
 
@@ -58,7 +59,7 @@ public class ActionRecorder
     {
         this.film = film;
         this.entity = entity;
-        this.world = entity.serverLevel();
+        this.world = Players.world(entity);
         this.tick = tick;
         this.countdown = countdown;
         this.initialTick = tick;
@@ -209,7 +210,7 @@ public class ActionRecorder
             {
                 if (outcome instanceof PlaceBlockActionClip placement)
                 {
-                    placement.captureBlockEntity(this.entity.serverLevel());
+                    placement.captureBlockEntity(Players.world(this.entity));
                 }
             }
             List<ItemStack> consumed = ActionInventoryCapture.consumed(before, this.entity);

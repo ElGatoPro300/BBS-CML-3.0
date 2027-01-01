@@ -16,6 +16,7 @@ import mchorse.bbs_mod.collab.presence.CollabPresenceServer;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.platform.Players;
 import mchorse.bbs_mod.platform.ServerPackets;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -313,7 +314,7 @@ final class CollabCommitReceivers
                 filmId,
                 commitId,
                 player.getUUID().toString(),
-                player.getGameProfile().getName(),
+                Players.name(player.getGameProfile()),
                 null
             );
 
@@ -382,7 +383,7 @@ final class CollabCommitReceivers
                     filmId,
                     data,
                     player.getUUID().toString(),
-                    player.getGameProfile().getName(),
+                    Players.name(player.getGameProfile()),
                     System.currentTimeMillis(),
                     message,
                     branch

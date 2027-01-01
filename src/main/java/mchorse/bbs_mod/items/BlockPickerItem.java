@@ -61,7 +61,7 @@ public class BlockPickerItem extends ToolItems.Hoe
     {
         Level world = context.getLevel();
 
-        if (world.isClientSide)
+        if (world.isClientSide())
         {
             return InteractionResult.SUCCESS;
         }

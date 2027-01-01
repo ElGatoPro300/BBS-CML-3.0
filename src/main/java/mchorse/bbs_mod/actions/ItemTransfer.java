@@ -3,10 +3,12 @@ package mchorse.bbs_mod.actions;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.network.ServerNetwork;
+import mchorse.bbs_mod.platform.EntityData;
+import mchorse.bbs_mod.platform.EntityLinks;
+import mchorse.bbs_mod.platform.Tags;
 
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundTakeItemEntityPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,6 +18,8 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.UUID;
 
 /** A bounded transfer preserves the world entity's identity and uncollected metadata. */
 public final class ItemTransfer
@@ -37,10 +41,9 @@ public final class ItemTransfer
             return 0;
         }
 
-        CompoundTag data = new CompoundTag();
-        item.addAdditionalSaveData(data);
+        UUID owner = Tags.getUuid(EntityData.saveOwn(item), "Owner");
 
-        if (data.hasUUID("Owner") && !data.getUUID("Owner").equals(collector.getUUID()))
+        if (owner != null && !owner.equals(collector.getUUID()))
         {
             return 0;
         }
@@ -76,7 +79,7 @@ public final class ItemTransfer
             }
             else
             {
-                world.getChunkSource().broadcast(item, new ClientboundTakeItemEntityPacket(item.getId(), collector.getId(), taken));
+                EntityLinks.broadcast(world, item, new ClientboundTakeItemEntityPacket(item.getId(), collector.getId(), taken));
             }
 
             if (collector instanceof Player player)

@@ -5,17 +5,16 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.platform.Ids;
+import mchorse.bbs_mod.platform.Tags;
 import mchorse.bbs_mod.utils.StringUtils;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.nbt.TagParser;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 
-import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
 import java.util.Objects;
@@ -66,7 +65,7 @@ public class EntitySelector implements IMapSerializable
 
     private boolean compare(CompoundTag source, CompoundTag base)
     {
-        for (String key : source.getAllKeys())
+        for (String key : Tags.keys(source))
         {
             Tag a = source.get(key);
             Tag b = base.get(key);
@@ -97,7 +96,7 @@ public class EntitySelector implements IMapSerializable
         {
             try
             {
-                this.nbt = (new TagParser(new StringReader(data.getString("nbt")))).readStruct();
+                this.nbt = Tags.parseStart(data.getString("nbt"));
             }
             catch (CommandSyntaxException e)
             {

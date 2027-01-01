@@ -4,6 +4,7 @@ import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.platform.GameRegistries;
 import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.platform.Stacks;
+import mchorse.bbs_mod.platform.Tags;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
@@ -17,13 +18,10 @@ import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.TagParser;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-
-import com.mojang.brigadier.StringReader;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -77,7 +75,7 @@ public class UIItemStackOverlayPanel extends UIOverlayPanel
         {
             try
             {
-                CompoundTag nbtCompound = new TagParser(new StringReader(v)).readStruct();
+                CompoundTag nbtCompound = Tags.parseStart(v);
                 ItemStack itemStack = KeyframeFactories.ITEM_STACK.fromData(DataStorageUtils.fromNbt(nbtCompound));
 
                 this.pickItemStack(itemStack);

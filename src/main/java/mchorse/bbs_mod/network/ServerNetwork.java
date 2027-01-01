@@ -18,6 +18,7 @@ import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.items.GunProperties;
 import mchorse.bbs_mod.platform.Ids;
+import mchorse.bbs_mod.platform.Players;
 import mchorse.bbs_mod.platform.ServerPackets;
 import mchorse.bbs_mod.utils.clips.Clips;
 import mchorse.bbs_mod.utils.repos.RepositoryOperation;
@@ -266,7 +267,7 @@ public class ServerNetwork
 
             if (film != null)
             {
-                BBSMod.getActions().play(player, player.serverLevel(), film, 0);
+                BBSMod.getActions().play(player, Players.world(player), film, 0);
 
                 crusher.send(player, CLIENT_PLAY_FILM_PACKET, film.toData(), (packetByteBuf) ->
                 {
@@ -422,7 +423,7 @@ public class ServerNetwork
 
     public static void sendSelectedSlot(ServerPlayer player, int slot)
     {
-        player.getInventory().selected = slot;
+        Players.selectSlot(player, slot);
 
         FriendlyByteBuf buf = PacketByteBufs.create();
 

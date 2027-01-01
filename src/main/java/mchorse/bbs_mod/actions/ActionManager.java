@@ -14,6 +14,7 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.network.ServerNetwork;
 import mchorse.bbs_mod.platform.GameRegistries;
+import mchorse.bbs_mod.platform.Players;
 import mchorse.bbs_mod.utils.DataPath;
 
 import net.minecraft.core.BlockPos;
@@ -60,7 +61,7 @@ public class ActionManager
 
     public void beginExecution(SuperFakePlayer player, ActionClip clip)
     {
-        this.executions.push(new Execution(player.serverLevel(), clip, player.getRecordedSession()));
+        this.executions.push(new Execution(Players.world(player), clip, player.getRecordedSession()));
     }
 
     public void endExecution()
@@ -143,7 +144,7 @@ public class ActionManager
         /* The take of another player is running: its start is the one that counts */
         if (this.captures.isEmpty())
         {
-            this.controls(player.serverLevel(), DamageControl::rememberPlaces);
+            this.controls(Players.world(player), DamageControl::rememberPlaces);
         }
 
         this.captures.start(player, births);
@@ -332,7 +333,7 @@ public class ActionManager
             return;
         }
 
-        ActionPlayer play = this.play(entity, entity.serverLevel(), film, tick, countdown, replayId, PlayerType.RECORDING);
+        ActionPlayer play = this.play(entity, Players.world(entity), film, tick, countdown, replayId, PlayerType.RECORDING);
 
         play.stopDamage = false;
 

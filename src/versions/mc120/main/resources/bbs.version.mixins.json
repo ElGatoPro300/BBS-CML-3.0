@@ -3,7 +3,8 @@
     "package": "mchorse.bbs_mod.mixin",
     "compatibilityLevel": "JAVA_${java}",
     "mixins": [
-        "WorldMixin"
+        "WorldMixin",
+        "ServerWorldSoundMixin"
     ],
     "injectors": {
         "defaultRequire": 1

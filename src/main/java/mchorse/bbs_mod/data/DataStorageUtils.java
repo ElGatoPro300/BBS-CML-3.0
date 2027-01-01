@@ -13,6 +13,7 @@ import mchorse.bbs_mod.data.types.LongType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.data.types.ShortType;
 import mchorse.bbs_mod.data.types.StringType;
+import mchorse.bbs_mod.platform.Tags;
 
 import net.minecraft.nbt.ByteArrayTag;
 import net.minecraft.nbt.ByteTag;
@@ -196,31 +197,31 @@ public class DataStorageUtils
     {
         if (element instanceof ByteTag nbtByte)
         {
-            return new ByteType(nbtByte.getAsByte());
+            return new ByteType(Tags.number(nbtByte).byteValue());
         }
         else if (element instanceof DoubleTag nbtDouble)
         {
-            return new DoubleType(nbtDouble.getAsDouble());
+            return new DoubleType(Tags.number(nbtDouble).doubleValue());
         }
         else if (element instanceof FloatTag nbtFloat)
         {
-            return new FloatType(nbtFloat.getAsFloat());
+            return new FloatType(Tags.number(nbtFloat).floatValue());
         }
         else if (element instanceof IntTag nbtInt)
         {
-            return new IntType(nbtInt.getAsInt());
+            return new IntType(Tags.number(nbtInt).intValue());
         }
         else if (element instanceof LongTag nbtLong)
         {
-            return new LongType(nbtLong.getAsLong());
+            return new LongType(Tags.number(nbtLong).longValue());
         }
         else if (element instanceof ShortTag nbtShort)
         {
-            return new ShortType(nbtShort.getAsShort());
+            return new ShortType(Tags.number(nbtShort).shortValue());
         }
         else if (element instanceof StringTag nbtString)
         {
-            return new StringType(nbtString.getAsString());
+            return new StringType(Tags.text(nbtString));
         }
         else if (element instanceof ByteArrayTag nbtByteArray)
         {
@@ -245,7 +246,7 @@ public class DataStorageUtils
         {
             MapType map = new MapType();
 
-            for (String key : nbtCompound.getAllKeys())
+            for (String key : Tags.keys(nbtCompound))
             {
                 map.put(key, fromNbt(nbtCompound.get(key)));
             }

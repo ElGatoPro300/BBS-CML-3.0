@@ -1,9 +1,10 @@
 package mchorse.bbs_mod.api.adapter.hud;
 
+import mchorse.bbs_mod.platform.Tags;
+
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
-import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.world.item.ItemStack;
 
@@ -53,7 +54,7 @@ public final class HotbarItems
         }
         try
         {
-            return ItemStack.CODEC.parse(operations, TagParser.parseTag(data)).result().orElse(ItemStack.EMPTY);
+            return ItemStack.CODEC.parse(operations, Tags.parse(data)).result().orElse(ItemStack.EMPTY);
         }
         catch (CommandSyntaxException | RuntimeException exception)
         {
