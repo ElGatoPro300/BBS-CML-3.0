@@ -1,10 +1,10 @@
 package mchorse.bbs_mod.forms.entities;
 
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
+import mchorse.bbs_mod.platform.UseActions;
 
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Pose;
-import net.minecraft.world.item.UseAnim;
 
 /** Maps persistent pose names without depending on Minecraft enum ordinals. */
 public final class PlayerAnimationAdapter
@@ -12,21 +12,16 @@ public final class PlayerAnimationAdapter
     private PlayerAnimationAdapter()
     {}
 
-    public static UseAnim getUseAction(IEntity entity)
+    public static String getUseAction(IEntity entity)
     {
         PlayerAnimationState state = entity.getPlayerAnimationState();
 
-        if (!state.useAction().isEmpty())
+        if (UseActions.exists(state.useAction()))
         {
-            try
-            {
-                return UseAnim.valueOf(state.useAction());
-            }
-            catch (IllegalArgumentException exception)
-            {}
+            return state.useAction();
         }
 
-        return entity.getEquipmentStack(state.has(PlayerAnimationState.USING_OFFHAND) ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND).getUseAnimation();
+        return UseActions.of(entity.getEquipmentStack(state.has(PlayerAnimationState.USING_OFFHAND) ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND));
     }
 
     public static Pose getPose(PlayerAnimationState state)

@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.framework.input;
 
 import mchorse.bbs_mod.camera.OrbitCamera;
 import mchorse.bbs_mod.network.ClientNetwork;
+import mchorse.bbs_mod.platform.ClientCalls;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.controller.FilmActorControl;
@@ -162,7 +163,7 @@ final class GamepadDriver
         if (player != null)
         {
             /* A wheel moved up goes to the previous slot */
-            player.getInventory().swapPaint(-direction);
+            ClientCalls.nextSlot(player, direction);
         }
     }
 

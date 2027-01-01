@@ -47,11 +47,13 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMeshHull;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineShellSet;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.texture.tween.PaintedFaces;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.platform.BuiltMesh;
 import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.AABB;
@@ -61,12 +63,10 @@ import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.resources.LinkUtils;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -720,11 +720,11 @@ public class ModelInstance implements IModelInstance
      * program that takes nothing else (the glint of vanilla). The renderers write every element of the entity format; a
      * builder ignores the ones its format does not have.
      */
-    private static VertexFormat formatOf(Supplier<ShaderInstance> program)
+    private static VertexFormat formatOf(Supplier<GpuProgram> program)
     {
-        ShaderInstance shader = program.get();
+        GpuProgram shader = program.get();
 
-        if (shader != null && shader.getVertexFormat() == DefaultVertexFormat.POSITION_TEX)
+        if (shader != null && Programs.isPositionTexture(shader))
         {
             return Holes.areSupportedBy(shader) ? PlacedFormats.of(DefaultVertexFormat.POSITION_TEX) : DefaultVertexFormat.POSITION_TEX;
         }
@@ -732,17 +732,17 @@ public class ModelInstance implements IModelInstance
         return DefaultVertexFormat.NEW_ENTITY;
     }
 
-    public void render(PoseStack stack, Supplier<ShaderInstance> program, Color color, int light, int overlay, StencilMap stencilMap, ShapeKeys keys)
+    public void render(PoseStack stack, Supplier<GpuProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ShapeKeys keys)
     {
         this.render(stack, program, color, light, overlay, stencilMap, keys, Map.of(), true);
     }
 
-    public void render(PoseStack stack, Supplier<ShaderInstance> program, Color color, int light, int overlay, StencilMap stencilMap, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials)
+    public void render(PoseStack stack, Supplier<GpuProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials)
     {
         this.render(stack, program, color, light, overlay, stencilMap, keys, textures, originalMaterials, MaterialDrawSettings.defaults());
     }
 
-    public void render(PoseStack stack, Supplier<ShaderInstance> program, Color color, int light, int overlay, StencilMap stencilMap, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials)
+    public void render(PoseStack stack, Supplier<GpuProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials)
     {
         if (this.model instanceof SceneModel scene)
         {
@@ -769,7 +769,7 @@ public class ModelInstance implements IModelInstance
             boolean perGroupMaterial = materials.table() != null && materials.table().needsPerGroup() || this.culling && model.hasDoubleSidedGroups();
             if (!resolvedTextures.isEmpty() || !this.materialNames.isEmpty() || originalMaterials && !this.materialTextures.isEmpty() || perGroupMaterial)
             {
-                RenderSystem.setShader(program);
+                Programs.use(program);
                 CubicTextureRenderer textured = new CubicTextureRenderer(renderProcessor, resolvedTextures, originalMaterials ? this.materialTextures : Map.of(), isVao, program, materials, this.materialNames);
 
                 this.renderLimbs(model, renderProcessor, textured, stack, layered && OuterLayerPasses.needed(materials, true));
@@ -780,7 +780,7 @@ public class ModelInstance implements IModelInstance
             }
             else
             {
-                RenderSystem.setShader(program);
+                Programs.use(program);
 
                 /* The glint takes its strength from one uniform and has no color slot: each group is drawn with the strength faded by its own alpha. An outline around every cube takes the mark of the group
                  * from one too, and so do the holes of a dissolve, which each limb has its own of */

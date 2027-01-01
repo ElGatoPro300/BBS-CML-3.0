@@ -1,6 +1,6 @@
 {
-    "vertex": "text_emission",
-    "fragment": "glow_capture",
+    "vertex": "bbs:core/text_emission",
+    "fragment": "bbs:core/glow_capture",
     "attributes": [
         "Position",
         "Color",

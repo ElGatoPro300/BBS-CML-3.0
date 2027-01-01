@@ -1,12 +1,14 @@
 package mchorse.bbs_mod.forms.structure;
 
+import mchorse.bbs_mod.platform.BlockLooks;
+import mchorse.bbs_mod.platform.PlatformHeights;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.lighting.LightEngine;
 import net.minecraft.world.level.material.FluidState;
 
 import org.jetbrains.annotations.Nullable;
@@ -152,7 +154,7 @@ public class StructureLighting
                         cursor.set(x, y, z);
                         BlockState state = data.getBlockState(cursor);
 
-                        if (state.getLightBlock(view, cursor) > 0)
+                        if (BlockLooks.darkness(state, view, cursor) > 0)
                         {
                             break;
                         }
@@ -223,8 +225,7 @@ public class StructureLighting
                     }
 
                     BlockState targetState = data.getBlockState(target);
-                    int opacity = LightEngine.getLightBlockInto(
-                        view, sourceState, source, targetState, target, direction, targetState.getLightBlock(view, target));
+                    int opacity = BlockLooks.darkness(view, sourceState, source, targetState, target, direction);
                     int drop = (bounded && direction == Direction.DOWN && level == MAX_LEVEL && opacity == 0) ? 0 : Math.max(1, opacity);
                     int next = level - drop;
 
@@ -255,7 +256,7 @@ public class StructureLighting
         return list;
     }
 
-    private record LightView(StructureRenderData data) implements BlockGetter
+    private record LightView(StructureRenderData data) implements BlockGetter, PlatformHeights
     {
         @Nullable
         @Override
@@ -283,7 +284,7 @@ public class StructureLighting
         }
 
         @Override
-        public int getMinBuildHeight()
+        public int bottom()
         {
             return -MAX_LEVEL;
         }

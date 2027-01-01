@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.model;
 
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.Animator;
 import mchorse.bbs_mod.cubic.animation.IAnimator;
@@ -16,6 +16,9 @@ import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
+import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.platform.GuiDraws;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -23,9 +26,7 @@ import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.joml.Vectors;
 import mchorse.bbs_mod.utils.pose.Pose;
 
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
@@ -113,13 +114,14 @@ public final class ModelFormUiPreview
             MatrixStackUtils.multiply(stack, uiMatrix);
             stack.scale(scale, scale, scale);
 
+            GuiDraws.depth();
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
             this.host.renderPartsFirst(() -> this.renderBodyParts(stack, context.getTransition()));
             FormPbrBinder.bindTexture(texture, MaterialModifierPlans.tableOf(form), System.identityHashCode(form), "", null);
 
-            Supplier<ShaderInstance> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
-                ? GameRenderer::getRendertypeEntityTranslucentCullShader
-                : BBSShaders::getModel;
+            Supplier<GpuProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
+                ? Programs::entityTranslucentCull
+                : BBSPrograms::getModel;
 
             try (ModelOutlineRenderer.Scope outline = ModelOutlineRenderer.get().begin(form, true, false))
             {

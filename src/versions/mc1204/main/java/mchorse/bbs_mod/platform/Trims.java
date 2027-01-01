@@ -25,4 +25,10 @@ public final class Trims
     {
         stack.removeTagKey(ArmorTrim.TAG_TRIM_ID);
     }
+
+    /** Whether it is drawn in the same place as the armor, and not over it. */
+    public static boolean isDecal(ArmorTrim trim)
+    {
+        return trim.pattern().value().decal();
+    }
 }

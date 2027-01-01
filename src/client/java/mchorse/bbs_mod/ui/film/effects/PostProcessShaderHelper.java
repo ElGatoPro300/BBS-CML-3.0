@@ -166,7 +166,7 @@ public final class PostProcessShaderHelper
         }
 
         /* beginRead() only binds the texture of the framebuffer, and the copy reads whatever framebuffer was bound last */
-        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, fb.frameBufferId);
+        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, fb.frameBufferId);
         tempTex.bind();
 
         if (tempTex.width != fbW || tempTex.height != fbH)
@@ -215,8 +215,8 @@ public final class PostProcessShaderHelper
 
         RenderSystem.bindTexture(prevTex0);
         RenderSystem.activeTexture(activeTex);
-        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readFbo);
-        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, drawFbo);
+        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readFbo);
+        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, drawFbo);
 
         return depthTex;
     }

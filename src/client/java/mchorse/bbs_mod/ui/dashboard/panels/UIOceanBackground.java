@@ -2,12 +2,11 @@ package mchorse.bbs_mod.ui.dashboard.panels;
 
 import mchorse.bbs_mod.platform.BuiltMesh;
 import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.utils.colors.Colors;
-
-import net.minecraft.client.renderer.GameRenderer;
 
 import org.joml.Matrix4f;
 
@@ -349,7 +348,7 @@ public class UIOceanBackground
         if (built != null)
         {
             RenderSystem.enableBlend();
-            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+            Programs.use(Programs::positionColor);
             Meshes.draw(built);
             context.batcher.getContext().flush();
         }
@@ -508,7 +507,7 @@ public class UIOceanBackground
         if (built != null)
         {
             RenderSystem.enableBlend();
-            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+            Programs.use(Programs::positionColor);
             Meshes.draw(built);
             context.batcher.getContext().flush();
         }
@@ -603,7 +602,7 @@ public class UIOceanBackground
         if (built != null)
         {
             RenderSystem.enableBlend();
-            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+            Programs.use(Programs::positionColor);
             Meshes.draw(built);
             context.batcher.getContext().flush();
         }

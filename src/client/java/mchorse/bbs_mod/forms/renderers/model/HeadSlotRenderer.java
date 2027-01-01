@@ -18,7 +18,9 @@ import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.platform.FrameTime;
+import mchorse.bbs_mod.platform.SkullModels;
 import mchorse.bbs_mod.platform.Skulls;
+import mchorse.bbs_mod.platform.WornArmor;
 import mchorse.bbs_mod.rendering.armor.HeadItemSpace;
 import mchorse.bbs_mod.utils.AABB;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -31,13 +33,10 @@ import net.minecraft.client.renderer.blockentity.SkullBlockRenderer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.block.AbstractSkullBlock;
 import net.minecraft.world.level.block.SkullBlock;
 
@@ -46,7 +45,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * What a model form wears in the head slot that is not armor: mob and player
@@ -62,7 +60,7 @@ public final class HeadSlotRenderer
     private final MatrixCache bones;
     private final ModelFormGeometry geometry;
     private PlayerAnimationEntity itemEntity;
-    private Map<SkullBlock.Type, SkullModelBase> skullModels;
+    private final SkullModels skullModels = new SkullModels();
 
     public HeadSlotRenderer(MatrixCache bones, ModelFormGeometry geometry)
     {
@@ -74,7 +72,7 @@ public final class HeadSlotRenderer
     {
         ItemStack itemStack = target.getEquipmentStack(EquipmentSlot.HEAD);
 
-        if (itemStack == null || itemStack.isEmpty() || this.isHeadArmor(itemStack.getItem()))
+        if (itemStack == null || itemStack.isEmpty() || this.isHeadArmor(itemStack))
         {
             return;
         }
@@ -175,7 +173,7 @@ public final class HeadSlotRenderer
         PlayerAnimationState state = target.getPlayerAnimationState();
 
         return itemStack.is(Items.SPYGLASS) && state.has(PlayerAnimationState.USING_ITEM) && state.has(PlayerAnimationState.USING_OFFHAND) == (slot == EquipmentSlot.OFFHAND)
-            && PlayerAnimationAdapter.getUseAction(target) == UseAnim.SPYGLASS && target.getHandSwingProgress(0F) == 0F && this.headBone(model) != null;
+            && PlayerAnimationAdapter.getUseAction(target).equals("SPYGLASS") && target.getHandSwingProgress(0F) == 0F && this.headBone(model) != null;
     }
 
     private void placeSpyglass(PoseStack stack, String head, IEntity target, EquipmentSlot slot)
@@ -224,7 +222,7 @@ public final class HeadSlotRenderer
 
         ItemStack worn = target.getEquipmentStack(EquipmentSlot.HEAD);
 
-        if (worn != null && !worn.isEmpty() && !this.isHeadArmor(worn.getItem()))
+        if (worn != null && !worn.isEmpty() && !this.isHeadArmor(worn))
         {
             PoseStack stack = new PoseStack();
 
@@ -257,9 +255,9 @@ public final class HeadSlotRenderer
     }
 
     /** Armor in the head slot is drawn by the armor pass. */
-    private boolean isHeadArmor(Item item)
+    private boolean isHeadArmor(ItemStack stack)
     {
-        return item instanceof ArmorItem armor && armor.getEquipmentSlot() == EquipmentSlot.HEAD;
+        return WornArmor.in(stack, EquipmentSlot.HEAD) != null;
     }
 
     /** @return the bone that carries what is on the head, or {@code null} when the model has none */
@@ -302,7 +300,7 @@ public final class HeadSlotRenderer
     private void renderSkull(IEntity target, ItemStack itemStack, AbstractSkullBlock skull, PoseStack stack, CustomVertexConsumerProvider consumers, int light)
     {
         SkullBlock.Type type = skull.getType();
-        SkullModelBase skullModel = this.skullModels().get(type);
+        SkullModelBase skullModel = this.skullModels.get(type);
 
         if (skullModel == null)
         {
@@ -345,15 +343,5 @@ public final class HeadSlotRenderer
         this.itemEntity.prepare(target);
 
         return this.itemEntity;
-    }
-
-    private Map<SkullBlock.Type, SkullModelBase> skullModels()
-    {
-        if (this.skullModels == null)
-        {
-            this.skullModels = SkullBlockRenderer.createSkullRenderers(Minecraft.getInstance().getEntityModels());
-        }
-
-        return this.skullModels;
     }
 }

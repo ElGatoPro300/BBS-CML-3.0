@@ -16,14 +16,13 @@ import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.platform.BuiltMesh;
 import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.settings.values.ui.ValueDebugElement;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
-
-import net.minecraft.client.renderer.GameRenderer;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -217,7 +216,7 @@ public class PathFormRenderer extends FormRenderer<PathForm>
 
         RenderSystem.disableDepthTest();
         RenderSystem.disableCull();
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        Programs.use(Programs::positionColor);
         Meshes.draw(built);
         RenderSystem.enableCull();
         RenderSystem.enableDepthTest();

@@ -5,10 +5,10 @@ import mchorse.bbs_mod.camera.clips.misc.SkyCurves;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Programs;
+import mchorse.bbs_mod.platform.ProjectionKind;
 import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.resources.Link;
-
-import net.minecraft.client.renderer.GameRenderer;
 
 import org.joml.Matrix4f;
 
@@ -16,7 +16,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.blaze3d.vertex.VertexSorting;
 
 /** A picture around the camera, instead of the sky. */
 public final class SkyPictureRenderer
@@ -37,14 +36,24 @@ public final class SkyPictureRenderer
     };
 
     /** @return whether there is one, so the sky is not drawn */
-    public static boolean render(Matrix4f projection)
+    public static boolean isShown()
+    {
+        return getShape(BBSRendering.getSkyLink(SkyCurves.PICTURE)) != SkyCurves.Shape.NONE;
+    }
+
+    private static SkyCurves.Shape getShape(Link link)
+    {
+        return link == null ? SkyCurves.Shape.NONE : SkyCurves.Shape.of(BBSRendering.getSkyNumber(SkyCurves.PICTURE_SHAPE));
+    }
+
+    public static void render(Matrix4f projection)
     {
         Link link = BBSRendering.getSkyLink(SkyCurves.PICTURE);
-        SkyCurves.Shape shape = link == null ? SkyCurves.Shape.NONE : SkyCurves.Shape.of(BBSRendering.getSkyNumber(SkyCurves.PICTURE_SHAPE));
+        SkyCurves.Shape shape = getShape(link);
 
         if (shape == SkyCurves.Shape.NONE)
         {
-            return false;
+            return;
         }
 
         Double rotation = BBSRendering.getSkyNumber(SkyCurves.PICTURE_ROTATION);
@@ -66,14 +75,14 @@ public final class SkyPictureRenderer
 
         try
         {
-            RenderSystem.setProjectionMatrix(shape == SkyCurves.Shape.FLAT ? new Matrix4f() : projection, VertexSorting.DISTANCE_TO_ORIGIN);
+            ProjectionKind.PERSPECTIVE.set(shape == SkyCurves.Shape.FLAT ? new Matrix4f() : projection);
             RenderSystem.depthMask(false);
             RenderSystem.disableDepthTest();
             RenderSystem.disableCull();
             RenderSystem.disableBlend();
             RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
             RenderSystem.setShaderTexture(0, texture.id);
-            RenderSystem.setShader(GameRenderer::getPositionTexShader);
+            Programs.use(Programs::positionTex);
             Meshes.draw(builder);
         }
         finally
@@ -83,8 +92,6 @@ public final class SkyPictureRenderer
             RenderSystem.enableDepthTest();
             RenderSystem.depthMask(true);
         }
-
-        return true;
     }
 
     private static void addScreen(BufferBuilder builder, Matrix4f place)

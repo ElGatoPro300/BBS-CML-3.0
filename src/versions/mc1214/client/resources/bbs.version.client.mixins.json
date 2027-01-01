@@ -1,0 +1,23 @@
+{
+    "required": true,
+    "package": "mchorse.bbs_mod.mixin.client",
+    "plugin": "mchorse.bbs_mod.mixin.client.BBSClientMixinPlugin",
+    "compatibilityLevel": "JAVA_${java}",
+    "client": [
+        "PovGuiScreenMixin",
+        "ShaderProgramMixin",
+        "ShaderLoaderHolesMixin",
+        "PovRecipeToastItemAccessor",
+        "PovTutorialToastTextMixin",
+        "WeatherRenderingMixin",
+        "ItemLayerRenderStateAccessor",
+        "ItemRenderStateAccessor",
+        "HumanoidRenderStateMixin",
+        "ItemRenderStateMixin",
+        "SpecialModelTypesAccessor",
+        "ChromaSkyFogMixin"
+    ],
+    "injectors": {
+        "defaultRequire": 1
+    }
+}

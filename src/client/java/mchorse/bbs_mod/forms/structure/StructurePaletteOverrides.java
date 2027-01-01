@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms.structure;
 
+import mchorse.bbs_mod.platform.GameRegistries;
+
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -147,7 +149,7 @@ public final class StructurePaletteOverrides
         {
             try
             {
-                return BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), spec, false).blockState();
+                return BlockStateParser.parseForBlock(GameRegistries.blocks(), spec, false).blockState();
             }
             catch (Exception ignored)
             {
@@ -162,7 +164,7 @@ public final class StructurePaletteOverrides
             return null;
         }
 
-        Block block = BuiltInRegistries.BLOCK.get(id);
+        Block block = GameRegistries.value(BuiltInRegistries.BLOCK, id);
 
         return block.defaultBlockState();
     }

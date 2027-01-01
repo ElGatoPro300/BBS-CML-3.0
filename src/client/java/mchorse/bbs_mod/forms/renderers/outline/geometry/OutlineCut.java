@@ -2,8 +2,7 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.effects.color.render.PackBodyMask;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
-
-import net.minecraft.client.renderer.ShaderInstance;
+import mchorse.bbs_mod.graphics.GpuProgram;
 
 import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -50,10 +49,10 @@ record OutlineCut(int texture, int mode, float opacity)
     }
 
     /** Sets the cut in a program of the mod, or takes it off when there is none; a program that does not read it is left as it is. */
-    void apply(ShaderInstance program)
+    void apply(GpuProgram program)
     {
         Uniform use = uniform(program);
-        Uniform shown = program.getUniform("MaskedOpacity");
+        Uniform shown = program.bbs$uniform("MaskedOpacity");
 
         if (use == null)
         {
@@ -74,7 +73,7 @@ record OutlineCut(int texture, int mode, float opacity)
     }
 
     /** @return the cut set in a program of a shader pack while the scope is open, or {@code null} when there is none or the program was not patched to read it */
-    PackBodyMask pack(ShaderInstance program, int below)
+    PackBodyMask pack(GpuProgram program, int below)
     {
         return this.isNone() || !PackBodyMask.supports(program) ? null : new PackBodyMask(program, this.texture, below, this.mode, this.opacity);
     }
@@ -84,7 +83,7 @@ record OutlineCut(int texture, int mode, float opacity)
      *
      * @param below how many units under the last one the texture goes in a program of a pack: 1 for a glint, whose own mask takes the last one
      */
-    Scope open(ShaderInstance program, int below)
+    Scope open(GpuProgram program, int below)
     {
         PackBodyMask pack = this.pack(program, below);
         /* Under a pack the effects drawn with a program of the mod do not take the silhouette for an outline around the form; the glint does */
@@ -99,14 +98,14 @@ record OutlineCut(int texture, int mode, float opacity)
         return new Scope(program, pack, own, previous);
     }
 
-    private static Uniform uniform(ShaderInstance program)
+    private static Uniform uniform(GpuProgram program)
     {
-        Uniform use = program.getUniform("UseMask");
+        Uniform use = program.bbs$uniform("UseMask");
 
-        return use != null ? use : program.getUniform("UseBodyMask");
+        return use != null ? use : program.bbs$uniform("UseBodyMask");
     }
 
-    record Scope(ShaderInstance program, PackBodyMask pack, boolean own, int previous) implements AutoCloseable
+    record Scope(GpuProgram program, PackBodyMask pack, boolean own, int previous) implements AutoCloseable
     {
         @Override
         public void close()

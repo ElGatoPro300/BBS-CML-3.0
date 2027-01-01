@@ -3,6 +3,8 @@ package mchorse.bbs_mod.ui.film.pov;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.platform.Effects;
+import mchorse.bbs_mod.platform.GameRegistries;
+import mchorse.bbs_mod.platform.GuiDraws;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -117,7 +119,7 @@ public final class UIStatusEffectOverlayPanel extends UIOverlayPanel
     {
         List<EffectEntry> entries = new ArrayList<>();
 
-        BuiltInRegistries.MOB_EFFECT.holders().forEach((entry) ->
+        GameRegistries.holders(BuiltInRegistries.MOB_EFFECT).forEach((entry) ->
         {
             MobEffect effect = entry.value();
             String id = entry.key().location().toString();
@@ -233,7 +235,7 @@ public final class UIStatusEffectOverlayPanel extends UIOverlayPanel
 
             if (sprite != null)
             {
-                context.batcher.getContext().blit(x + 9, y + 3, 0, 18, 18, sprite);
+                GuiDraws.sprite(context.batcher.getContext(), sprite, x + 9, y + 3, 18, 18);
             }
 
             FontRenderer font = context.batcher.getFont();

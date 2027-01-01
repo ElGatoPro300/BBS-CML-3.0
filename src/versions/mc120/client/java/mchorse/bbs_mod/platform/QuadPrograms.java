@@ -1,10 +1,8 @@
 package mchorse.bbs_mod.platform;
 
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
-
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.ShaderInstance;
+import mchorse.bbs_mod.graphics.GpuProgram;
 
 import java.util.function.Supplier;
 
@@ -14,8 +12,8 @@ public final class QuadPrograms
     private QuadPrograms()
     {}
 
-    public static Supplier<ShaderInstance> lit()
+    public static Supplier<GpuProgram> lit()
     {
-        return BBSRendering.useIrisWorldEntityShader(true) ? GameRenderer::getRendertypeEntityTranslucentShader : BBSShaders::getModel;
+        return BBSRendering.useIrisWorldEntityShader(true) ? Programs::entityTranslucent : BBSPrograms::getModel;
     }
 }

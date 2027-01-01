@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.model_blocks;
 
 import mchorse.bbs_mod.platform.GameClient;
+import mchorse.bbs_mod.platform.GuiDraws;
 import mchorse.bbs_mod.platform.Ids;
 
 import net.minecraft.client.Minecraft;
@@ -22,7 +23,7 @@ public final class ItemInventoryPreview
 
     public static void background(GuiGraphics draw)
     {
-        draw.blit(BACKGROUND, 0, 0, 0F, 0F, WIDTH, HEIGHT, 256, 256);
+        GuiDraws.picture(draw, BACKGROUND, 0, 0, 0F, 0F, WIDTH, HEIGHT, 256, 256);
         draw.flush();
     }
 

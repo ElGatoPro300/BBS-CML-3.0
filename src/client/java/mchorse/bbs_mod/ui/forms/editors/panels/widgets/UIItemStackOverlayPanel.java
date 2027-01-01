@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.forms.editors.panels.widgets;
 
 import mchorse.bbs_mod.data.DataStorageUtils;
+import mchorse.bbs_mod.platform.GameRegistries;
 import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.platform.Stacks;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -120,7 +121,7 @@ public class UIItemStackOverlayPanel extends UIOverlayPanel
 
     private void setItem(String s)
     {
-        this.stack = new ItemStack(BuiltInRegistries.ITEM.get(Ids.parse(s)));
+        this.stack = new ItemStack(GameRegistries.value(BuiltInRegistries.ITEM, Ids.parse(s)));
 
         this.pickItemStack(this.stack);
         this.updateNbt();

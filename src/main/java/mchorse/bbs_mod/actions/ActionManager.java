@@ -13,6 +13,7 @@ import mchorse.bbs_mod.collab.permissions.BbsOpManager;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.network.ServerNetwork;
+import mchorse.bbs_mod.platform.GameRegistries;
 import mchorse.bbs_mod.utils.DataPath;
 
 import net.minecraft.core.BlockPos;
@@ -106,7 +107,7 @@ public class ActionManager
             if (recorder.isCapturing(world))
             {
                 SoundActionClip clip = new SoundActionClip();
-                clip.sound.set(event.getLocation().toString());
+                clip.sound.set(GameRegistries.id(event).toString());
                 clip.category.set(category.name());
                 clip.position.set(new Point(x, y, z));
                 clip.volume.set(volume);

@@ -14,9 +14,15 @@ in vec3 bbsColorViewPosition;
 /* The image of the Texture masks (shape 3), on a unit the program does not use. */
 uniform sampler2D bbsMaskTexture;
 
-/* Colour modifiers: up to 4 effects (kind 0 tint, 1 grade, 2 paint), each restricted by up to 4 masks. Same limits as ColorPassPlan. */
-const int BBS_FX = 4;
-const int BBS_FX_MASKS = 4;
+/* Colour modifiers: up to BBS_FX effects (kind 0 tint, 1 grade, 2 paint), each restricted by up to BBS_FX_MASKS masks. Same limits as ColorPassPlan. */
+#ifndef BBS_FX_DEF
+#define BBS_FX_DEF 4
+#endif
+#ifndef BBS_FX_MASKS_DEF
+#define BBS_FX_MASKS_DEF 4
+#endif
+const int BBS_FX = BBS_FX_DEF;
+const int BBS_FX_MASKS = BBS_FX_MASKS_DEF;
 uniform int bbsFxCount;
 uniform int bbsFxKind[BBS_FX];
 /* Tint: rgb and strength. Grade: brightness, contrast, hue / 360, saturation. Paint: rgb and intensity. */

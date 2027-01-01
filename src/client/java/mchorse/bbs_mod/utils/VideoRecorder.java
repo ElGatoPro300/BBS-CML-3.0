@@ -6,6 +6,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.audio.capture.GameAudioCapture;
 import mchorse.bbs_mod.audio.capture.GameAudioExport;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.platform.TextureBinds;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.ui.TransparentFormat;
 import mchorse.bbs_mod.settings.values.ui.VideoQuality;
@@ -653,7 +654,7 @@ public class VideoRecorder implements AutoCloseable
 
         try
         {
-            GL30.glBindTexture(GL30.GL_TEXTURE_2D, this.textureId);
+            TextureBinds.bind(GL30.GL_TEXTURE_2D, this.textureId);
 
             if (GL30.glGetTexLevelParameteri(GL30.GL_TEXTURE_2D, 0, GL30.GL_TEXTURE_WIDTH) != this.textureWidth
                 || GL30.glGetTexLevelParameteri(GL30.GL_TEXTURE_2D, 0, GL30.GL_TEXTURE_HEIGHT) != this.textureHeight)
@@ -670,7 +671,7 @@ public class VideoRecorder implements AutoCloseable
         }
         finally
         {
-            GL30.glBindTexture(GL30.GL_TEXTURE_2D, texture);
+            TextureBinds.bind(GL30.GL_TEXTURE_2D, texture);
             GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, packBuffer);
             GL30.glPixelStorei(GL30.GL_PACK_ALIGNMENT, alignment);
             GL30.glPixelStorei(GL30.GL_PACK_ROW_LENGTH, rowLength);

@@ -4,6 +4,7 @@ import mchorse.bbs_mod.film.replays.pov.actions.PovGuiClip;
 import mchorse.bbs_mod.mixin.client.PovHorseInventoryAccessor;
 import mchorse.bbs_mod.mixin.client.PovHorseScreenAccessor;
 import mchorse.bbs_mod.platform.Menus;
+import mchorse.bbs_mod.platform.Spawning;
 
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.HorseInventoryScreen;
@@ -50,7 +51,7 @@ public final class PovGuiMountAdapter
     public static Screen create(PovGuiPlayer player, CompoundTag data)
     {
         CompoundTag mount = data.getCompound("mount");
-        Entity entity = EntityType.byString(mount.getString("id")).map(type -> type.create(player.level())).orElse(null);
+        Entity entity = EntityType.byString(mount.getString("id")).map(type -> (Entity) Spawning.create(type, player.level())).orElse(null);
         if (!(entity instanceof AbstractHorse horse))
         {
             return null;

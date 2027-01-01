@@ -2,10 +2,12 @@ package mchorse.bbs_mod.ui.framework.elements.input.multilink;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.BBSPrograms;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.L10n;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -26,9 +28,6 @@ import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.resources.FilteredLink;
-
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.ShaderInstance;
 
 import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -295,22 +294,22 @@ public class UIMultiLinkEditor extends UICanvasEditor
                 Area area = this.calculate(-this.w / 2 + child.shiftX, -this.h / 2 + child.shiftY, -this.w / 2 + child.shiftX + ww, -this.h / 2 + child.shiftY + hh);
                 boolean needsMultLinkShader = child.pixelate > 1 || child.erase;
 
-                ShaderInstance shader = GameRenderer.getPositionTexColorShader();
+                GpuProgram shader = Programs.positionTexColor();
 
                 if (needsMultLinkShader)
                 {
-                    shader = BBSShaders.getMultilinkProgram();
+                    shader = BBSPrograms.getMultilinkProgram();
 
-                    Uniform size = shader.getUniform("Size");
-                    Uniform filters = shader.getUniform("Filters");
+                    Uniform size = shader.bbs$uniform("Size");
+                    Uniform filters = shader.bbs$uniform("Filters");
 
-                    size.set((float) ow, (float) oh);
-                    filters.setMat2x2((float) child.pixelate, child.erase ? 1F : 0F, 0F, 0F);
+                    if (size != null) size.set((float) ow, (float) oh);
+                    if (filters != null) filters.setMat2x2((float) child.pixelate, child.erase ? 1F : 0F, 0F, 0F);
                 }
 
                 RenderSystem.setShaderTexture(3, context.render.getTextures().getTexture(Icons.ATLAS).id);
 
-                final ShaderInstance finalProgram = shader;
+                final GpuProgram finalProgram = shader;
 
                 context.batcher.texturedBox(() -> finalProgram, texture.id, child.color, area.x, area.y, area.w, area.h, 0, 0, texture.width, texture.height, texture.width, texture.height);
 

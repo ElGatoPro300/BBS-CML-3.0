@@ -21,6 +21,7 @@ import mchorse.bbs_mod.forms.renderers.rope.RopeRenderer;
 import mchorse.bbs_mod.mixin.client.ClientPlayerEntityAccessor;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.morphing.Morph;
+import mchorse.bbs_mod.platform.ClientCalls;
 import mchorse.bbs_mod.platform.FrameTime;
 import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.utils.CollectionUtils;
@@ -382,9 +383,9 @@ public abstract class BaseFilmController
                                 accessor.bbs$setIsSneakingPose(sneaking);
                             }
 
-                            if (player instanceof LocalPlayer playerEntity)
+                            if (player instanceof LocalPlayer playerEntity && playerEntity.input != null)
                             {
-                                playerEntity.input.shiftKeyDown = sneaking;
+                                ClientCalls.sneak(playerEntity, sneaking);
                             }
 
                             player.fallDistance = replay.keyframes.fall.interpolate(localTick).floatValue();

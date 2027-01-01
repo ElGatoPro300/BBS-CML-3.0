@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
-import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.FlatQuadGlow;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
@@ -10,17 +10,17 @@ import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix4f;
 
@@ -41,7 +41,7 @@ final class OutlineMobGlow
     static void glow(OutlineMobShells.Scope scope)
     {
         boolean pack = OutlineAfterComposite.usesPackProgram();
-        boolean emitted = pack && PackEmission.supports(GameRenderer.getRendertypeEntityTranslucentCullShader());
+        boolean emitted = pack && PackEmission.supports(Programs.entityTranslucentCull());
         Set<List<Object>> keys = new LinkedHashSet<>();
         Set<List<Object>> luminous = new LinkedHashSet<>();
 
@@ -82,7 +82,7 @@ final class OutlineMobGlow
                 int tint = (Integer) key.get(2);
                 boolean base = (Boolean) key.get(3);
                 ColorPassPlan.Step step = new ColorPassPlan.Step(ColorPassPlan.Kind.GLOW, 1F, 1F, 1F, intensity, radius, ColorPassPlan.TintMode.MULTIPLY, List.of());
-                Supplier<ShaderInstance> program = pack ? GameRenderer::getRendertypeEntityTranslucentCullShader : VanillaFormColorPass.PLAIN;
+                Supplier<GpuProgram> program = pack ? Programs::entityTranslucentCull : VanillaFormColorPass.PLAIN;
 
                 FramebufferEmission.emissionOnly(base);
                 try
@@ -94,7 +94,7 @@ final class OutlineMobGlow
                             return;
                         }
 
-                        ShaderInstance shader = selected.get() == null ? BBSShaders.getOutlineGeometry() : selected.get();
+                        GpuProgram shader = selected.get() == null ? BBSPrograms.getOutlineGeometry() : selected.get();
 
                         for (OutlineGeometryLayer layer : scope.layers)
                         {
@@ -122,7 +122,7 @@ final class OutlineMobGlow
     static void redraws(OutlineMobShells.Scope scope)
     {
         boolean pack = OutlineAfterComposite.usesPackProgram();
-        Supplier<ShaderInstance> program = pack ? GameRenderer::getRendertypeEntityTranslucentCullShader : VanillaFormColorPass.PLAIN;
+        Supplier<GpuProgram> program = pack ? Programs::entityTranslucentCull : VanillaFormColorPass.PLAIN;
         OutlineGlState saved = null;
 
         for (ColorPassPlan.Step step : scope.plan.steps())
@@ -139,7 +139,7 @@ final class OutlineMobGlow
             RenderSystem.enableCull();
             ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), scope.mobBounds, scope.root, program, new Color().set(1F, 1F, 1F, scope.opacity), (selected, shade, light) ->
             {
-                ShaderInstance shader = selected.get();
+                GpuProgram shader = selected.get();
 
                 if (shader == null)
                 {
@@ -165,7 +165,7 @@ final class OutlineMobGlow
         }
     }
 
-    private static void glowLayer(OutlineMobShells.Scope scope, ShaderInstance program, OutlineGeometryStyle style, float grow, Color shade, List<OutlineMobCuboid> mine, List<OutlineMobCuboid> flat, boolean effect)
+    private static void glowLayer(OutlineMobShells.Scope scope, GpuProgram program, OutlineGeometryStyle style, float grow, Color shade, List<OutlineMobCuboid> mine, List<OutlineMobCuboid> flat, boolean effect)
     {
         float[] base = OutlineGeometryPaint.flat(style, scope.opacity);
 
@@ -185,15 +185,15 @@ final class OutlineMobGlow
         boolean capture = FlatQuadGlow.isCapturing();
         boolean pack = OutlineAfterComposite.usesPackProgram();
         /* A glow inside a framebuffer form filled with its second attachment: the program of the effect (it writes that attachment) and not the program of the outline */
-        boolean emitting = !effect && !capture && FramebufferEmission.filling() && (program == BBSShaders.getSurfaceEmission(false) || program == BBSShaders.getSurfaceEmission(true));
-        ShaderInstance own = effect || emitting ? null : capture ? BBSShaders.getOutlineGeometryCapture() : pack ? null : BBSShaders.getOutlineGeometry();
+        boolean emitting = !effect && !capture && FramebufferEmission.filling() && (program == BBSPrograms.getSurfaceEmission(false) || program == BBSPrograms.getSurfaceEmission(true));
+        GpuProgram own = effect || emitting ? null : capture ? BBSPrograms.getOutlineGeometryCapture() : pack ? null : BBSPrograms.getOutlineGeometry();
         boolean viaUniform = own != null || effect && !pack;
 
         if (own != null)
         {
             program = own;
 
-            Uniform view = program.getUniform("ViewRotationMat");
+            Uniform view = program.bbs$uniform("ViewRotationMat");
 
             if (view != null)
             {
@@ -207,11 +207,11 @@ final class OutlineMobGlow
         }
 
         float factor = FlatQuadGlow.factor(shade);
-        boolean single = capture || emitting && program == BBSShaders.getSurfaceEmission(false);
+        boolean single = capture || emitting && program == BBSPrograms.getSurfaceEmission(false);
         /* Inside a framebuffer form the glow is one pass with the whole brightness in the color of the program: the second attachment blends with "over", so the passes that add up in the world would replace each other */
         int passes = single ? 1 : FlatQuadGlow.passes(factor);
         float modulator = FlatQuadGlow.modulator(single, false, factor);
-        ShaderInstance used = program;
+        GpuProgram used = program;
 
         if (modulator > 1F)
         {
@@ -262,7 +262,7 @@ final class OutlineMobGlow
         }
     }
 
-    private static void glowFlat(OutlineMobShells.Scope scope, ShaderInstance program, OutlineGeometryStyle style, float grow, List<OutlineMobCuboid> flat, float[] color)
+    private static void glowFlat(OutlineMobShells.Scope scope, GpuProgram program, OutlineGeometryStyle style, float grow, List<OutlineMobCuboid> flat, float[] color)
     {
         for (OutlineMobCuboid cuboid : flat)
         {
@@ -307,7 +307,7 @@ final class OutlineMobGlow
 
     static void glintOrDefer(OutlineMobShells.Scope scope)
     {
-        if (scope.glint == null || !VanillaFormColorPass.usesPack() || scope.bodyMask == 0 || scope.replaying || PackBodyMask.supports(GameRenderer.getRendertypeEntityTranslucentCullShader()))
+        if (scope.glint == null || !VanillaFormColorPass.usesPack() || scope.bodyMask == 0 || scope.replaying || PackBodyMask.supports(Programs.entityTranslucentCull()))
         {
             OutlineMobGlint.draw(scope);
 

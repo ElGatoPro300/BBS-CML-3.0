@@ -8,26 +8,26 @@ import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.outline.OutlineCubeMarking;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.ShaderInstance;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 public class CubicVAORenderer extends CubicCubeRenderer
 {
-    private ShaderInstance program;
+    private GpuProgram program;
     private ModelInstance model;
     /* Which pieces are drawn: the outer layers, everything else, or all of them when there are no layers */
     private ModelOuterLayers layers;
     private boolean outer;
 
-    public CubicVAORenderer(ShaderInstance program, ModelInstance model, int light, int overlay, StencilMap stencilMap, ShapeKeys shapeKeys)
+    public CubicVAORenderer(GpuProgram program, ModelInstance model, int light, int overlay, StencilMap stencilMap, ShapeKeys shapeKeys)
     {
         super(light, overlay, stencilMap, shapeKeys);
 

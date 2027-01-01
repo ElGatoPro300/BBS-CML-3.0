@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.forms.renderers;
 
-import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.renderer.item.CastRod;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawMode;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
@@ -237,7 +237,7 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
         {
             if (picking != null)
             {
-                VanillaMeshPass.drawPicking(matrices, tint, light, overlay, () -> this.setupTarget(picking, BBSShaders.getPickerModelsProgram()), mesh);
+                VanillaMeshPass.drawPicking(matrices, tint, light, overlay, () -> this.setupTarget(picking, BBSPrograms.getPickerModelsProgram()), mesh);
 
                 return;
             }

@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.model;
 
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.Animator;
 import mchorse.bbs_mod.effects.material.render.MaterialModifierPlans;
@@ -9,12 +9,11 @@ import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
-
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.ShaderInstance;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.math.Axis;
@@ -84,9 +83,9 @@ public final class ModelFormFirstPerson
 
             FormPbrBinder.bindTexture(link == null ? model.texture : link, MaterialModifierPlans.tableOf(form), System.identityHashCode(form), "", null);
 
-            Supplier<ShaderInstance> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
-                ? GameRenderer::getRendertypeEntityTranslucentCullShader
-                : BBSShaders::getModel;
+            Supplier<GpuProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
+                ? Programs::entityTranslucentCull
+                : BBSPrograms::getModel;
 
             RenderSystem.enableDepthTest();
             RenderSystem.enableBlend();

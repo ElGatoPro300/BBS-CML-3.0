@@ -1,13 +1,14 @@
 package mchorse.bbs_mod.forms.structure;
 
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
+import mchorse.bbs_mod.platform.EntityDraws;
+import mchorse.bbs_mod.platform.Spawning;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.decoration.GlowItemFrame;
 import net.minecraft.world.entity.decoration.ItemFrame;
@@ -83,7 +84,7 @@ public class StructureDecorEntities
 
             try
             {
-                dispatcher.render(inst.entity(), 0D, 0D, 0D, inst.entity().getYRot(), tickDelta, matrices, consumers, light);
+                EntityDraws.draw(dispatcher, inst.entity(), inst.entity().getYRot(), tickDelta, matrices, consumers, light);
             }
             catch (Exception ex)
             {
@@ -122,7 +123,7 @@ public class StructureDecorEntities
 
                 nbt.remove("UUID");
 
-                Entity created = EntityType.create(nbt, world).orElse(null);
+                Entity created = Spawning.create(nbt, world).orElse(null);
 
                 if (created != null && isDecorative(created))
                 {

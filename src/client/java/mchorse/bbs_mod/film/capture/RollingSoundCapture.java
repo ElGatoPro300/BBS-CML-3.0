@@ -2,6 +2,7 @@ package mchorse.bbs_mod.film.capture;
 
 import mchorse.bbs_mod.mixin.client.SoundManagerAccessor;
 import mchorse.bbs_mod.mixin.client.SoundSystemAccessor;
+import mchorse.bbs_mod.platform.GameRegistries;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.Sound;
@@ -96,7 +97,7 @@ final class RollingSoundCapture
             if (this.sounding.add(cart))
             {
                 plan.begin(tick, heard);
-                sink.accept(new RecordedSound(cart.getId(), tick, SoundEvents.MINECART_RIDING.getLocation().toString(), SoundSource.NEUTRAL.name(),
+                sink.accept(new RecordedSound(cart.getId(), tick, GameRegistries.id(SoundEvents.MINECART_RIDING).toString(), SoundSource.NEUTRAL.name(),
                     cart.getX(), cart.getY(), cart.getZ(), heard, 1F, 0L, true));
             }
             else
@@ -114,7 +115,7 @@ final class RollingSoundCapture
     private static float realVolume(AbstractMinecart cart)
     {
         SoundEngine system = ((SoundManagerAccessor) Minecraft.getInstance().getSoundManager()).bbs$getSoundSystem();
-        ResourceLocation id = SoundEvents.MINECART_RIDING.getLocation();
+        ResourceLocation id = GameRegistries.id(SoundEvents.MINECART_RIDING);
         double nearest = MAX_DISTANCE * MAX_DISTANCE;
         float volume = -1F;
 
@@ -146,7 +147,7 @@ final class RollingSoundCapture
     {
         if (this.period < 0)
         {
-            this.period = measure(SoundEvents.MINECART_RIDING.getLocation());
+            this.period = measure(GameRegistries.id(SoundEvents.MINECART_RIDING));
         }
 
         return this.period;

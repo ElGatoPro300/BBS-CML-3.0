@@ -2,16 +2,20 @@ package mchorse.bbs_mod.client.rendering.holes;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.cubic.render.vao.Attributes;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryQuads;
 import mchorse.bbs_mod.modifiers.geometry.mesh.HoleAmounts;
 import mchorse.bbs_mod.modifiers.geometry.mesh.HolePicture;
+import mchorse.bbs_mod.platform.Programs;
 
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.vertex.VertexFormat;
+
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL30;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -110,15 +114,21 @@ public final class HoleBatch
             return Lane.WHOLE;
         }
 
+        /* The layers of the game can bind its own framebuffer, and it can be asked in the middle of another one */
+        int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+
         layer.setupRenderState();
 
         try
         {
-            return !HoleScope.supports(RenderSystem.getShader()) ? Lane.WHOLE : slot.equals(HoleSources.LIGHT) ? Lane.LIT : Lane.HOLED;
+            return !HoleScope.supports(Programs.current()) ? Lane.WHOLE : slot.equals(HoleSources.LIGHT) ? Lane.LIT : Lane.HOLED;
         }
         finally
         {
             layer.clearRenderState();
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
+            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
         }
     }
 
@@ -174,7 +184,7 @@ public final class HoleBatch
     public static void begin(RenderType layer, VertexFormat format, boolean another)
     {
         HoleBatch batch = WAITING.isEmpty() ? null : WAITING.remove(layer);
-        ShaderInstance program = RenderSystem.getShader();
+        GpuProgram program = Programs.current();
 
         end();
 
@@ -222,7 +232,7 @@ public final class HoleBatch
     }
 
     /** Draws what was written with it, for one that is not of a layer. */
-    public void during(ShaderInstance program, Runnable draw)
+    public void during(GpuProgram program, Runnable draw)
     {
         Holes holes = this.groups.isEmpty() ? null : this.holes();
 

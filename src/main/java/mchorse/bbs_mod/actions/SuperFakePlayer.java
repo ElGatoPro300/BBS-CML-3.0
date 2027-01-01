@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.actions;
 
-import mchorse.bbs_mod.platform.PlatformFakePlayer;
+import mchorse.bbs_mod.platform.SilentPlayer;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -9,7 +9,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stat;
 import net.minecraft.world.Container;
 import net.minecraft.world.MenuProvider;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.horse.AbstractHorse;
@@ -29,7 +28,7 @@ import java.util.Objects;
 import java.util.OptionalInt;
 import java.util.UUID;
 
-public class SuperFakePlayer extends PlatformFakePlayer
+public class SuperFakePlayer extends SilentPlayer
 {
     private static final GameProfile PROFILE = new GameProfile(UUID.fromString("12345678-9ABC-DEF1-2345-6789ABCDEF69"), "[BBS Player]");
     private static final Map<SuperFakePlayer.FakePlayerKey, SuperFakePlayer> FAKE_PLAYER_MAP = new MapMaker().weakValues().makeMap();
@@ -87,24 +86,6 @@ public class SuperFakePlayer extends PlatformFakePlayer
     }
 
     @Override
-    protected int getPermissionLevel()
-    {
-        return 2;
-    }
-
-    @Override
-    public boolean shouldInformAdmins()
-    {
-        return false;
-    }
-
-    @Override
-    public boolean acceptsSuccess()
-    {
-        return false;
-    }
-
-    @Override
     public void tick()
     {}
 
@@ -115,12 +96,6 @@ public class SuperFakePlayer extends PlatformFakePlayer
     @Override
     public void resetStat(Stat<?> stat)
     {}
-
-    @Override
-    public boolean isInvulnerableTo(DamageSource damageSource)
-    {
-        return true;
-    }
 
     @Nullable
     @Override

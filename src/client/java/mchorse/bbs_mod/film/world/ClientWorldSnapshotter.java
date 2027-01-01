@@ -1,5 +1,8 @@
 package mchorse.bbs_mod.film.world;
 
+import mchorse.bbs_mod.platform.BlockLooks;
+import mchorse.bbs_mod.platform.WorldHeights;
+
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
@@ -68,7 +71,7 @@ public final class ClientWorldSnapshotter
 
             for (Map.Entry<Long, Integer> column : highest.entrySet())
             {
-                for (int sy = column.getValue() + 1; sy < world.getMaxSection(); sy++)
+                for (int sy = column.getValue() + 1; sy <= WorldHeights.topSection(world); sy++)
                 {
                     wanted.add(PackedBlockSet.pack(PackedBlockSet.unpackX(column.getKey()), sy, PackedBlockSet.unpackZ(column.getKey())));
                 }
@@ -116,8 +119,8 @@ public final class ClientWorldSnapshotter
 
     private static void request(Set<Long> wanted, double x, double y, double z, int radius, ClientLevel world)
     {
-        int minSection = world.getMinSection();
-        int maxSection = world.getMaxSection() - 1;
+        int minSection = WorldHeights.bottomSection(world);
+        int maxSection = WorldHeights.topSection(world);
         int fromY = Math.max(minSection, ((int) Math.floor(y) - radius) >> 4);
         int toY = Math.min(maxSection, ((int) Math.floor(y) + radius) >> 4);
 
@@ -154,7 +157,7 @@ public final class ClientWorldSnapshotter
 
                     if (index == null)
                     {
-                        boolean opaque = state.isSolidRender(world, BlockPos.ZERO);
+                        boolean opaque = BlockLooks.isSolid(state, world, BlockPos.ZERO);
 
                         index = snapshot.addState(BlockStateParser.serialize(state), opaque, state.getLightEmission());
                         states.put(state, index);

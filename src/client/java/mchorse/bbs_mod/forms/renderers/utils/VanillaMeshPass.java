@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.utils;
 
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawMode;
 import mchorse.bbs_mod.effects.glint.render.GlintLayers;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
@@ -10,13 +10,14 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.mob.MobPackColorPass;
+import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix4f;
 
@@ -88,7 +89,7 @@ public final class VanillaMeshPass
         CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
         {
             setupPicker.run();
-            RenderSystem.setShader(BBSShaders::getPickerModelsProgram);
+            Programs.use(BBSPrograms::getPickerModelsProgram);
         });
         consumers.setSubstitute(BBSRendering.getColorConsumer(tint));
         draw.draw(stack, consumers, light, overlay);
@@ -102,7 +103,7 @@ public final class VanillaMeshPass
         Color color,
         int illumination,
         int overlay,
-        ShaderInstance effect,
+        GpuProgram effect,
         SoftDrawMode mode,
         Consumer<RenderType> pack,
         MeshDraw draw
@@ -130,21 +131,21 @@ public final class VanillaMeshPass
 
             if (mode == SoftDrawMode.NOSHADING && !glint)
             {
-                RenderSystem.setShader(BBSShaders::getModel);
+                Programs.use(BBSPrograms::getModel);
                 /* The last model that was drawn left its normal matrix in the program */
-                FramebufferEmission.prepareMeshProgram(BBSShaders.getModel());
+                FramebufferEmission.prepareMeshProgram(BBSPrograms.getModel());
             }
 
             if (effect != null)
             {
-                RenderSystem.setShader(() -> effect);
+                Programs.use(effect);
 
                 /* A framebuffer form being filled (with or without a pack): the effect writes or darkens its second attachment and keeps the alpha of the buffer (see FramebufferEmission). The layer set its
                  * own blend when it started: the darkening of a negative glow is set again */
                 FramebufferEmission.onProgram(effect);
                 MobPackColorPass.applyGain(effectGain);
 
-                if (effect == BBSShaders.getSurfaceEmission(true))
+                if (effect == BBSPrograms.getSurfaceEmission(true))
                 {
                     RenderSystem.blendFunc(GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_ALPHA);
                     RenderSystem.depthMask(false);
@@ -154,15 +155,15 @@ public final class VanillaMeshPass
             else if (mode != SoftDrawMode.NOSHADING && FramebufferEmission.filling() && FramebufferEmission.claimTexture(RenderSystem.getShaderTexture(0)))
             {
                 /* A framebuffer form being filled, and the atlas has PBR: the program of the model, which writes the attachments (see FramebufferEmission) */
-                RenderSystem.setShader(BBSShaders::getModel);
-                FramebufferEmission.prepareMeshProgram(BBSShaders.getModel());
-                FramebufferEmission.onProgram(BBSShaders.getModel());
+                Programs.use(BBSPrograms::getModel);
+                FramebufferEmission.prepareMeshProgram(BBSPrograms.getModel());
+                FramebufferEmission.onProgram(BBSPrograms.getModel());
             }
-            else if (FramebufferEmission.filling() && mode != SoftDrawMode.NOSHADING && RenderSystem.getShader() != null)
+            else if (FramebufferEmission.filling() && mode != SoftDrawMode.NOSHADING && Programs.current() != null)
             {
                 /* A layer with another program covers the emission drawn under it (see FramebufferEmission) */
                 FramebufferEmission.coverOpacity(color.a);
-                FramebufferEmission.onProgram(RenderSystem.getShader());
+                FramebufferEmission.onProgram(Programs.current());
             }
 
             /* The effects of a pass of a shader pack go into the program the layer chose, after the state of the draw. */

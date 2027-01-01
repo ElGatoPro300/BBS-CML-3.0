@@ -4,6 +4,7 @@ import mchorse.bbs_mod.actions.SuperFakePlayer;
 import mchorse.bbs_mod.actions.types.ActionClip;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.platform.EntityActions;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.clips.Clip;
@@ -26,7 +27,7 @@ public class ChatActionClip extends ActionClip
     {
         for (Player entity : player.level().players())
         {
-            entity.sendSystemMessage(Component.literal(StringUtils.processColoredText(this.message.get())));
+            EntityActions.say(entity, Component.literal(StringUtils.processColoredText(this.message.get())));
         }
     }
 

@@ -13,14 +13,15 @@ import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.forms.LabelForm;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGlow;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.iris.IrisTextProgram;
 
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.ShaderInstance;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -79,7 +80,7 @@ public final class LabelGlowPass
 
         TextColorPass.run(colorPlan, bounds, root, color, light, (program, tint, illumination) ->
         {
-            ShaderInstance effect = VanillaFormColorPass.shaderOf(program);
+            GpuProgram effect = VanillaFormColorPass.shaderOf(program);
             boolean redraw = effect != null && (ModelSurfaceColorPass.isRedrawing() || FlatQuadGlow.isCapturing());
 
             if (!redraw)
@@ -88,7 +89,7 @@ public final class LabelGlowPass
                 {
                     CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
                     {
-                        RenderSystem.setShader(() -> effect);
+                        Programs.use(effect);
                         FramebufferEmission.onProgram(effect);
                     });
                 }
@@ -109,14 +110,14 @@ public final class LabelGlowPass
         });
     }
 
-    public static void redrawGlow(ShaderInstance effect, Color tint, boolean once, OutlineTextGlow.Copies draw)
+    public static void redrawGlow(GpuProgram effect, Color tint, boolean once, OutlineTextGlow.Copies draw)
     {
         Runnable state = TextPassState.capture();
         boolean capture = FlatQuadGlow.isCapturing();
         boolean additive = !capture && GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB) != GL11.GL_ZERO;
 
         boolean masked = !capture && ModelSurfaceColorPass.redrawingMasked() && VanillaFormColorPass.usesPack() && MaskedModelColorPass.supportsRedraw(effect);
-        ShaderInstance pack = masked
+        GpuProgram pack = masked
             ? (PackEmission.supports(effect) ? effect : null)
             : additive ? emissiveText() : null;
         float factor = Math.max(1F, Math.max(tint.r, Math.max(tint.g, tint.b)));
@@ -140,7 +141,7 @@ public final class LabelGlowPass
 
             if (pack == null || masked)
             {
-                RenderSystem.setShader(() -> effect);
+                Programs.use(effect);
 
                 /* A framebuffer form being filled: the program of the glow writes the second attachment (see FramebufferEmission) */
                 FramebufferEmission.onProgram(effect);
@@ -179,14 +180,14 @@ public final class LabelGlowPass
         }
     }
 
-    public static ShaderInstance emissiveText()
+    public static GpuProgram emissiveText()
     {
         if (!VanillaFormColorPass.usesPack())
         {
             return null;
         }
 
-        ShaderInstance program = IrisTextProgram.get();
+        GpuProgram program = IrisTextProgram.get();
 
         return PackEmission.supports(program) ? program : null;
     }

@@ -6,6 +6,8 @@ import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 
+import com.mojang.blaze3d.platform.GlStateManager;
+
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL21;
@@ -46,10 +48,10 @@ public final class FilmThumbnailCapture
             OffscreenTextures.check();
             GL11.glDisable(GL11.GL_SCISSOR_TEST);
             GL11.glDisable(GL30.GL_FRAMEBUFFER_SRGB);
-            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read.id);
-            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, write.id);
+            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read.id);
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, write.id);
             GL30.glBlitFramebuffer(0, 0, source.width, source.height, 0, 0, width, height, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_LINEAR);
-            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, write.id);
+            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, write.id);
             GL30.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, 0);
             GL11.glPixelStorei(GL11.GL_PACK_ALIGNMENT, 1);
             GL11.glPixelStorei(GL11.GL_PACK_ROW_LENGTH, 0);

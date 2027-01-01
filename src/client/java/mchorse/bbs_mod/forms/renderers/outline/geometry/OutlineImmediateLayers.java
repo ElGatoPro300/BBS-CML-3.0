@@ -1,16 +1,17 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
+import mchorse.bbs_mod.platform.Programs;
 
-import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
@@ -40,7 +41,7 @@ public final class OutlineImmediateLayers
          * @param color the color of the layer as the program takes it, with the opacity applied
          * @param layer the layer, for what the geometry needs of its style (whether it is luminous)
          */
-        void draw(ShaderInstance program, float grow, float[] color, OutlineGeometryLayer layer);
+        void draw(GpuProgram program, float grow, float[] color, OutlineGeometryLayer layer);
     }
 
     /**
@@ -63,7 +64,7 @@ public final class OutlineImmediateLayers
         /**
          * @param pack whether the program is the vanilla one of a shader pack, which only reads the color of the vertices
          */
-        void draw(ShaderInstance program, boolean pack, OutlineGeometryLayer layer);
+        void draw(GpuProgram program, boolean pack, OutlineGeometryLayer layer);
     }
 
     private static boolean depthOnlyPass;
@@ -74,7 +75,7 @@ public final class OutlineImmediateLayers
     /** @return the table of the outline of the form, or {@code null} while the draw is inert (picking, the shadow map) or there is none */
     public static OutlineGeometryTable tableOf(Form form, boolean picking)
     {
-        if (picking || BBSRendering.isIrisShadowPass() || BBSShaders.getOutlineGeometry() == null)
+        if (picking || BBSRendering.isIrisShadowPass() || BBSPrograms.getOutlineGeometry() == null)
         {
             return null;
         }
@@ -85,7 +86,7 @@ public final class OutlineImmediateLayers
     /** @return the layers of the Form scope of the form from the outermost to the innermost, or none while the draw is inert (picking, the shadow map) */
     public static List<OutlineGeometryLayer> layersOf(Form form, boolean picking)
     {
-        if (picking || BBSRendering.isIrisShadowPass() || BBSShaders.getOutlineGeometry() == null)
+        if (picking || BBSRendering.isIrisShadowPass() || BBSPrograms.getOutlineGeometry() == null)
         {
             return List.of();
         }
@@ -119,7 +120,7 @@ public final class OutlineImmediateLayers
         /* Under a shader pack: the vanilla program of the pack, with a white texture (see OutlineGeometryRenderer) */
         boolean pack = OutlineAfterComposite.usesPackProgram();
         boolean opaque = depthOnlyPass || OutlineGeometryPaint.isOpaque(layers, opacity);
-        ShaderInstance program = pack ? OutlineGeometryPaint.packProgram(opaque) : BBSShaders.getOutlineGeometry();
+        GpuProgram program = pack ? OutlineGeometryPaint.packProgram(opaque) : BBSPrograms.getOutlineGeometry();
 
         if (program == null)
         {
@@ -129,7 +130,7 @@ public final class OutlineImmediateLayers
         int bound = RenderSystem.getShaderTexture(0);
 
         OutlineGlState saved = OutlineGlState.capture();
-        ShaderInstance previousShader = RenderSystem.getShader();
+        GpuProgram previousShader = Programs.current();
 
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
@@ -145,7 +146,7 @@ public final class OutlineImmediateLayers
 
         try
         {
-            Uniform view = program.getUniform("ViewRotationMat");
+            Uniform view = program.bbs$uniform("ViewRotationMat");
 
             if (!pack && view != null)
             {
@@ -180,7 +181,7 @@ public final class OutlineImmediateLayers
 
             if (previousShader != null)
             {
-                RenderSystem.setShader(() -> previousShader);
+                Programs.use(previousShader);
             }
         }
     }
@@ -211,7 +212,7 @@ public final class OutlineImmediateLayers
 
         boolean pack = OutlineAfterComposite.usesPackProgram();
         boolean opaque = depthOnlyPass || OutlineGeometryPaint.isOpaque(layers, opacity);
-        ShaderInstance program = pack ? OutlineGeometryPaint.packProgram(opaque) : BBSShaders.getOutlineGeometry();
+        GpuProgram program = pack ? OutlineGeometryPaint.packProgram(opaque) : BBSPrograms.getOutlineGeometry();
 
         if (program == null)
         {
@@ -220,7 +221,7 @@ public final class OutlineImmediateLayers
 
         int bound = RenderSystem.getShaderTexture(0);
         OutlineGlState saved = OutlineGlState.capture();
-        ShaderInstance previousShader = RenderSystem.getShader();
+        GpuProgram previousShader = Programs.current();
 
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
@@ -231,7 +232,7 @@ public final class OutlineImmediateLayers
 
         try
         {
-            Uniform view = program.getUniform("ViewRotationMat");
+            Uniform view = program.bbs$uniform("ViewRotationMat");
 
             if (!pack && view != null)
             {
@@ -259,7 +260,7 @@ public final class OutlineImmediateLayers
 
             if (previousShader != null)
             {
-                RenderSystem.setShader(() -> previousShader);
+                Programs.use(previousShader);
             }
         }
     }

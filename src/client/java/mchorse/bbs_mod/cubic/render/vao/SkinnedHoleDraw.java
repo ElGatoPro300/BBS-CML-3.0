@@ -3,12 +3,12 @@ package mchorse.bbs_mod.cubic.render.vao;
 import mchorse.bbs_mod.client.rendering.holes.HoleTexture;
 import mchorse.bbs_mod.client.rendering.holes.HoleTextures;
 import mchorse.bbs_mod.client.rendering.holes.Holes;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.geometry.mesh.HoleAmounts;
 import mchorse.bbs_mod.modifiers.geometry.mesh.HolePicture;
 import mchorse.bbs_mod.modifiers.geometry.mesh.SkinnedCut;
 import mchorse.bbs_mod.modifiers.geometry.mesh.SkinnedHoles;
 
-import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.lwjgl.opengl.GL30;
@@ -89,7 +89,7 @@ public final class SkinnedHoleDraw
     }
 
     /** Draws some vertices, with the program and the vertices already bound. */
-    void draw(ShaderInstance program, int overlay, int first, int count)
+    void draw(GpuProgram program, int overlay, int first, int count)
     {
         for (int batch = 0; batch < this.amounts.size(); batch++)
         {

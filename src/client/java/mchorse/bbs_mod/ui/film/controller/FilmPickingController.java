@@ -16,6 +16,7 @@ import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.platform.FrameTime;
+import mchorse.bbs_mod.platform.ProjectionKind;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
@@ -53,7 +54,6 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexSorting;
 
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.opengl.GL11;
@@ -562,7 +562,7 @@ public class FilmPickingController implements GizmoViewport
         /* Cache the global stuff */
         MatrixStackUtils.cacheMatrices();
 
-        RenderSystem.setProjectionMatrix(this.host.panel().lastProjection, VertexSorting.ORTHOGRAPHIC_Z);
+        ProjectionKind.SCENE.set(this.host.panel().lastProjection);
         InverseView.set(new Matrix3f(this.host.panel().lastView).invert());
 
         /* Render the stencil */

@@ -185,7 +185,7 @@ public class IrisPbrConstLoader implements PbrTextures.Loader<IrisPbrConstWrappe
             this.texture = texture;
         }
 
-        @Override
+        /* Only some versions of the game ask for it */
         public void load(ResourceManager manager) throws IOException
         {}
 
@@ -210,7 +210,7 @@ public class IrisPbrConstLoader implements PbrTextures.Loader<IrisPbrConstWrappe
             this.texture = texture;
         }
 
-        @Override
+        /* Only some versions of the game ask for it */
         public void load(ResourceManager manager) throws IOException
         {}
 

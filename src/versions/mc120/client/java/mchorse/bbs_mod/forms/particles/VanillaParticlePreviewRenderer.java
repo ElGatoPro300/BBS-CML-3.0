@@ -3,11 +3,11 @@ package mchorse.bbs_mod.forms.particles;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.platform.Programs;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleRenderType;
-import net.minecraft.client.renderer.GameRenderer;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -83,7 +83,7 @@ public final class VanillaParticlePreviewRenderer
             return;
         }
 
-        RenderSystem.setShader(GameRenderer::getParticleShader);
+        Programs.use(Programs::particle);
         BufferBuilder builder = Tesselator.getInstance().getBuilder();
 
         if (builder.building())

@@ -1,8 +1,9 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
+import mchorse.bbs_mod.platform.MobModels;
+
 import net.minecraft.client.model.ChickenModel;
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 
@@ -22,11 +23,14 @@ public final class MobSkeleton
         "left_sleeve", "left_arm", "right_sleeve", "right_arm", "left_pants", "left_leg", "right_pants", "right_leg"
     );
 
+    private final EntityModel<?> model;
     private final Map<String, ModelPart> parts = new TreeMap<>();
     private final Map<String, String> drivers = new TreeMap<>();
 
     public MobSkeleton(EntityModel<?> model)
     {
+        this.model = model;
+
         Set<ModelPart> roots = Collections.newSetFromMap(new IdentityHashMap<>());
 
         for (Class<?> type = model.getClass(); type != Object.class; type = type.getSuperclass())
@@ -64,7 +68,7 @@ public final class MobSkeleton
 
         for (ModelPart root : roots)
         {
-            if (model instanceof HierarchicalModel)
+            if (MobModels.hasRoot(model))
             {
                 this.add(root, "root");
             }
@@ -76,16 +80,32 @@ public final class MobSkeleton
                 }
             }
         }
-        /* Vanilla renders these head accessories as siblings, not children. */
+        /* Some versions of the game have these head accessories beside the head, and not in it. */
         if (model instanceof HumanoidModel)
         {
-            this.drivers.put("hat", "head");
+            this.addDriver("hat", "head");
         }
         else if (model instanceof ChickenModel)
         {
-            this.drivers.put("beak", "head");
-            this.drivers.put("red_thing", "head");
+            this.addDriver("beak", "head");
+            this.addDriver("red_thing", "head");
         }
+    }
+
+    private void addDriver(String bone, String driver)
+    {
+        ModelPart part = this.parts.get(bone);
+        ModelPart parent = this.parts.get(driver);
+
+        if (part != null && parent != null && ((MobModelPart) (Object) part).bbs$getParent() != parent)
+        {
+            this.drivers.put(bone, driver);
+        }
+    }
+
+    public EntityModel<?> getModel()
+    {
+        return this.model;
     }
 
     public ModelPart getDriver(String bone)
@@ -101,7 +121,9 @@ public final class MobSkeleton
 
         for (Map.Entry<String, ModelPart> child : ((MobModelPart) (Object) part).bbs$getChildren().entrySet())
         {
-            this.add(child.getValue(), name.equals("root") ? child.getKey() : name + "." + child.getKey());
+            String childName = child.getKey();
+
+            this.add(child.getValue(), name.equals("root") || MobModels.wasBeside(name, childName) ? childName : name + "." + childName);
         }
     }
 

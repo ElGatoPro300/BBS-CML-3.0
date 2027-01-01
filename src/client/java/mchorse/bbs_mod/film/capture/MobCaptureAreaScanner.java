@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.film.capture;
 
 import mchorse.bbs_mod.entity.ActorEntity;
+import mchorse.bbs_mod.platform.WorldHeights;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -55,7 +56,7 @@ public final class MobCaptureAreaScanner
         double radius = area.size;
         AABB box = area.includeHeight
             ? new AABB(area.originX - radius, area.originY - radius, area.originZ - radius, area.originX + radius, area.originY + radius, area.originZ + radius)
-            : new AABB(area.originX - radius, world.getMinBuildHeight(), area.originZ - radius, area.originX + radius, world.getMinBuildHeight() + world.dimensionType().logicalHeight(), area.originZ + radius);
+            : new AABB(area.originX - radius, WorldHeights.bottom(world), area.originZ - radius, area.originX + radius, WorldHeights.bottom(world) + world.dimensionType().logicalHeight(), area.originZ + radius);
 
         for (Entity entity : world.getEntities(player, box, (entity) -> canScan(entity, includePlayers)))
         {

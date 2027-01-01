@@ -20,10 +20,10 @@ import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.forms.renderers.fluid.FluidLiveManager;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.Draw;
-import mchorse.bbs_mod.mixin.client.EntityRendererDispatcherInvoker;
 import mchorse.bbs_mod.modifiers.LiveModifierClock;
 import mchorse.bbs_mod.modifiers.motion.LiveMotion;
 import mchorse.bbs_mod.modifiers.motion.MotionBakes;
+import mchorse.bbs_mod.platform.EntityDraws;
 import mchorse.bbs_mod.platform.GameClient;
 import mchorse.bbs_mod.platform.WorldLights;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
@@ -115,7 +115,7 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
         matrices.translate(tx, ty, tz);
         matrices.scale(Math.max(0.001F, radiusX / baseRadius), 1F, Math.max(0.001F, radiusZ / baseRadius));
 
-        EntityRendererDispatcherInvoker.bbs$renderShadow(matrices, provider, entity, opacity, tickDelta, entity.level(), baseRadius);
+        EntityDraws.shadow(matrices, provider, entity, opacity, tickDelta, baseRadius);
 
         matrices.popPose();
     }

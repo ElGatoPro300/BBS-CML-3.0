@@ -4,8 +4,8 @@
         "srcrgb": "srcalpha",
         "dstrgb": "1-srcalpha"
     },
-    "vertex": "text_model",
-    "fragment": "text_model",
+    "vertex": "bbs:core/text_model",
+    "fragment": "bbs:core/text_model",
     "attributes": [
         "Position",
         "Color",

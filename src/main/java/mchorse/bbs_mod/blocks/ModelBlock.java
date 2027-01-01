@@ -146,12 +146,6 @@ public class ModelBlock extends PlatformBlock implements EntityBlock, SimpleWate
         return RenderShape.INVISIBLE;
     }
 
-    @Override
-    public boolean propagatesSkylightDown(BlockState state, BlockGetter world, BlockPos pos)
-    {
-        return true;
-    }
-
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level world, BlockState state, BlockEntityType<T> type)

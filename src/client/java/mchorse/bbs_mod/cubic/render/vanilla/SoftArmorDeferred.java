@@ -11,6 +11,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.platform.ModelDraws;
+import mchorse.bbs_mod.platform.WornTrim;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 import mchorse.bbs_mod.utils.iris.IrisArmorHooks;
@@ -19,7 +20,6 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.armortrim.ArmorTrim;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -53,7 +53,7 @@ final class SoftArmorDeferred
     {}
 
     /** What the draws share: the wearer, the stack the pack ids come from, and how the piece is drawn. */
-    record Piece(IEntity entity, ItemStack stack, int light, float alpha, boolean ui, List<SoftArmorPolicy.LimbPoint> limbs, List<SoftArmorPass.Surface> surfaces, TextureAtlasSprite trim, ArmorTrim trimData, boolean glint)
+    record Piece(IEntity entity, ItemStack stack, int light, float alpha, boolean ui, List<SoftArmorPolicy.LimbPoint> limbs, List<SoftArmorPass.Surface> surfaces, TextureAtlasSprite trim, WornTrim trimData, boolean glint)
     {}
 
     /** One cube of one part with the matrices it is drawn with in one layer. */

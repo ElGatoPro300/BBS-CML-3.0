@@ -5,10 +5,9 @@ import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.outlinepercube.ModelCubeMarks;
 import mchorse.bbs_mod.modifiers.outlinepercube.OutlineCubeLines;
-
-import net.minecraft.client.renderer.ShaderInstance;
 
 import com.mojang.blaze3d.shaders.Uniform;
 
@@ -54,9 +53,9 @@ public final class OutlineCubeMarking
      * @param marks reserves as many marks as it is given in the view, and says the number they begin after
      * @param cubes the lines between the cubes
      */
-    static void during(ShaderInstance mask, IntUnaryOperator marks, OutlineCubeLines cubes, Runnable draw)
+    static void during(GpuProgram mask, IntUnaryOperator marks, OutlineCubeLines cubes, Runnable draw)
     {
-        uniform = mask.getUniform("OutlineCube");
+        uniform = mask.bbs$uniform("OutlineCube");
         reserve = marks;
         lines = cubes;
 

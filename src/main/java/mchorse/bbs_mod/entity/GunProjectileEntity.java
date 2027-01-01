@@ -8,6 +8,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.items.GunProperties;
 import mchorse.bbs_mod.network.ServerNetwork;
 import mchorse.bbs_mod.platform.Entities;
+import mchorse.bbs_mod.platform.EntityActions;
 import mchorse.bbs_mod.platform.PlatformProjectile;
 import mchorse.bbs_mod.utils.MathUtils;
 
@@ -85,9 +86,9 @@ public class GunProjectileEntity extends PlatformProjectile implements IEntityFo
 
     private void executeCommand(String command)
     {
-        if (!command.isEmpty())
+        if (!command.isEmpty() && !this.level().isClientSide)
         {
-            this.getServer().getCommands().performPrefixedCommand(this.createCommandSourceStack(), command);
+            this.getServer().getCommands().performPrefixedCommand(EntityActions.commands(this), command);
         }
     }
 
@@ -131,15 +132,9 @@ public class GunProjectileEntity extends PlatformProjectile implements IEntityFo
     }
 
     @Override
-    protected int getPermissionLevel()
+    protected int commandLevel()
     {
         return 2;
-    }
-
-    @Override
-    public boolean acceptsSuccess()
-    {
-        return false;
     }
 
     @Override
@@ -265,7 +260,7 @@ public class GunProjectileEntity extends PlatformProjectile implements IEntityFo
 
             this.setDeltaMovement(v.scale(friction).subtract(0, gravity, 0));
             this.setPos(x, y, z);
-            this.checkInsideBlocks();
+            this.touchBlocks();
         }
     }
 
@@ -329,7 +324,7 @@ public class GunProjectileEntity extends PlatformProjectile implements IEntityFo
             Entities.ignite(entity, 5);
         }
 
-        if (entity.hurt(source, (float) damage))
+        if (EntityActions.hurt(entity, source, (float) damage))
         {
             if (entity instanceof LivingEntity livingEntity)
             {

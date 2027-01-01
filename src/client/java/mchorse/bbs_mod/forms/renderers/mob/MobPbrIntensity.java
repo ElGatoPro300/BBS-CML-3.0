@@ -1,9 +1,8 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
 import mchorse.bbs_mod.forms.forms.MobForm;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.utils.iris.MaterialUniformScope;
-
-import net.minecraft.client.renderer.ShaderInstance;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -28,9 +27,9 @@ final class MobPbrIntensity implements AutoCloseable
         this.specular = form.pbrSpecularIntensity.get();
     }
 
-    void apply(ShaderInstance program)
+    void apply(GpuProgram program)
     {
-        if (program != null && this.programs.add(program.getId()))
+        if (program != null && this.programs.add(program.bbs$id()))
         {
             this.scopes.push(new MaterialUniformScope(program, this.normal, this.specular));
         }

@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers.item;
 
 import mchorse.bbs_mod.forms.forms.ItemForm;
 import mchorse.bbs_mod.mixin.client.LivingEntityItemAccessor;
+import mchorse.bbs_mod.platform.StackLooks;
 import mchorse.bbs_mod.platform.Stacks;
 import mchorse.bbs_mod.utils.MathUtils;
 
@@ -49,7 +50,7 @@ public class ItemRenderStateAdapter
 
         if (cmd >= 0)
         {
-            Stacks.setCustomModel(copy, cmd);
+            StackLooks.setCustomModel(copy, cmd);
         }
 
         if (glint == ItemForm.GLINT_ON)

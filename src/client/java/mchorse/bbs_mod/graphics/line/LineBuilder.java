@@ -2,9 +2,8 @@ package mchorse.bbs_mod.graphics.line;
 
 import mchorse.bbs_mod.platform.BuiltMesh;
 import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
-
-import net.minecraft.client.renderer.GameRenderer;
 
 import org.joml.Matrix4f;
 
@@ -92,7 +91,7 @@ public class LineBuilder <T>
                 continue;
             }
 
-            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+            Programs.use(Programs::positionColor);
             RenderSystem.enableBlend();
             BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLE_STRIP, DefaultVertexFormat.POSITION_COLOR);
 

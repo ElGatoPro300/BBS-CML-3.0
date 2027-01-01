@@ -3,6 +3,7 @@ package mchorse.bbs_mod.text;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
@@ -442,7 +443,9 @@ public final class RtlAwtTextRenderer
             ImageIO.write(image, "png", output);
             NativeImage nativeImage = NativeImage.read(new ByteArrayInputStream(output.toByteArray()));
             DynamicTexture texture = new DynamicTexture(nativeImage);
-            ResourceLocation id = Minecraft.getInstance().getTextureManager().register("bbs_rtl_text_" + textureSerial++, texture);
+            ResourceLocation id = Ids.of(BBSMod.MOD_ID, "dynamic/rtl_text_" + textureSerial++);
+
+            Minecraft.getInstance().getTextureManager().register(id, texture);
 
             return new CachedText(id, displayWidth, displayHeight, textureWidth, textureHeight, texture);
         }
@@ -674,6 +677,7 @@ public final class RtlAwtTextRenderer
         {
             try
             {
+                Minecraft.getInstance().getTextureManager().release(this.textureId);
                 this.texture.close();
             }
             catch (Exception e)

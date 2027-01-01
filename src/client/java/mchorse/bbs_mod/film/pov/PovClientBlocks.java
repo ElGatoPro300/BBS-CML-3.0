@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.film.pov;
 
+import mchorse.bbs_mod.platform.GameRegistries;
 import mchorse.bbs_mod.platform.Results;
 
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -27,7 +28,7 @@ public final class PovClientBlocks
             ResourceLocation id = ResourceLocation.tryParse(snapshot);
             if (id != null && BuiltInRegistries.BLOCK.containsKey(id))
             {
-                return BuiltInRegistries.BLOCK.get(id).defaultBlockState();
+                return GameRegistries.value(BuiltInRegistries.BLOCK, id).defaultBlockState();
             }
         }
         catch (Exception ignored)

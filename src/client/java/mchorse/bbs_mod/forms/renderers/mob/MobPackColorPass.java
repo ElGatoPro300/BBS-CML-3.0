@@ -11,12 +11,13 @@ import mchorse.bbs_mod.effects.color.render.ColorWorldView;
 import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintLayers;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix4f;
 
@@ -129,7 +130,7 @@ public final class MobPackColorPass implements AutoCloseable
     /** Called when a layer of the mob starts to draw, with its program already set. */
     public void layer(RenderType layer)
     {
-        ShaderInstance shader = RenderSystem.getShader();
+        GpuProgram shader = Programs.current();
 
         if (shader == null || GlintLayers.isVanillaGlint(layer) || GlintLayers.isNotGeometry(layer))
         {
@@ -152,7 +153,7 @@ public final class MobPackColorPass implements AutoCloseable
             return;
         }
 
-        int program = shader.getId();
+        int program = shader.bbs$id();
 
         if (!this.programs.add(program) || !ColorMaskUniformScope.supports(program)
             || (!this.plan.isEmpty() && !ColorLayerUniformScope.supports(program))

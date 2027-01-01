@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film.replays.capture;
 
+import mchorse.bbs_mod.platform.GameRegistries;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIList;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
@@ -93,7 +94,7 @@ final class UIEntityTypeList extends UIList<String>
         {
             ResourceLocation key = ResourceLocation.tryParse(id);
 
-            return key != null && BuiltInRegistries.ENTITY_TYPE.containsKey(key) ? BuiltInRegistries.ENTITY_TYPE.get(key).getDescription().getString() : id;
+            return key != null && BuiltInRegistries.ENTITY_TYPE.containsKey(key) ? GameRegistries.value(BuiltInRegistries.ENTITY_TYPE, key).getDescription().getString() : id;
         });
     }
 }

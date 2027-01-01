@@ -1,12 +1,12 @@
 package mchorse.bbs_mod.modifiers.geometry;
 
+import mchorse.bbs_mod.forms.renderers.item.ItemLayers;
 import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.mixin.client.ModelPartCuboidAccessor;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.utils.AABB;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.resources.model.BakedModel;
@@ -105,19 +105,26 @@ public final class DrawnParts
             return;
         }
 
-        BakedModel model = Minecraft.getInstance().getItemRenderer().getModel(item, world, holder, 0);
+        item(out, bone, ItemLayers.of(item, world, holder, mode, left), mode, left, stack, matter);
+    }
 
-        stack.pushPose();
+    /** Each layer of an item has a model of its own. */
+    public static void item(List<GeometryPiece.Part> out, String bone, List<ItemLayers.Layer> layers, ItemDisplayContext mode, boolean left, PoseStack stack, PieceMatter matter)
+    {
+        for (ItemLayers.Layer layer : layers)
+        {
+            stack.pushPose();
 
-        try
-        {
-            model.getTransforms().getTransform(mode).apply(left, stack);
-            stack.translate(-0.5F, -0.5F, -0.5F);
-            add(out, bone, ITEMS.computeIfAbsent(model, DrawnParts::boxOf), stack.last().pose(), matter);
-        }
-        finally
-        {
-            stack.popPose();
+            try
+            {
+                layer.model().getTransforms().getTransform(mode).apply(left, stack);
+                stack.translate(-0.5F, -0.5F, -0.5F);
+                add(out, bone, layer.special() ? WHOLE : ITEMS.computeIfAbsent(layer.model(), DrawnParts::boxOf), stack.last().pose(), matter);
+            }
+            finally
+            {
+                stack.popPose();
+            }
         }
     }
 
@@ -143,26 +150,23 @@ public final class DrawnParts
         Vector3f min = new Vector3f(Float.MAX_VALUE);
         Vector3f max = new Vector3f(-Float.MAX_VALUE);
 
-        if (!model.isCustomRenderer())
+        List<BakedQuad> quads = new ArrayList<>(model.getQuads(null, null, RandomSource.create(42L)));
+
+        for (Direction side : Direction.values())
         {
-            List<BakedQuad> quads = new ArrayList<>(model.getQuads(null, null, RandomSource.create(42L)));
+            quads.addAll(model.getQuads(null, side, RandomSource.create(42L)));
+        }
 
-            for (Direction side : Direction.values())
+        for (BakedQuad quad : quads)
+        {
+            int[] data = quad.getVertices();
+
+            for (int i = 0; i + 2 < data.length; i += VERTEX_SIZE)
             {
-                quads.addAll(model.getQuads(null, side, RandomSource.create(42L)));
-            }
+                Vector3f vertex = new Vector3f(Float.intBitsToFloat(data[i]), Float.intBitsToFloat(data[i + 1]), Float.intBitsToFloat(data[i + 2]));
 
-            for (BakedQuad quad : quads)
-            {
-                int[] data = quad.getVertices();
-
-                for (int i = 0; i + 2 < data.length; i += VERTEX_SIZE)
-                {
-                    Vector3f vertex = new Vector3f(Float.intBitsToFloat(data[i]), Float.intBitsToFloat(data[i + 1]), Float.intBitsToFloat(data[i + 2]));
-
-                    min.min(vertex);
-                    max.max(vertex);
-                }
+                min.min(vertex);
+                max.max(vertex);
             }
         }
 

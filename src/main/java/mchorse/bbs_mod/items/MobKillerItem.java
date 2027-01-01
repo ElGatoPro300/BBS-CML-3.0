@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.items;
 
+import mchorse.bbs_mod.platform.EntityActions;
 import mchorse.bbs_mod.platform.ToolItems;
 
 import net.minecraft.world.entity.LivingEntity;
@@ -25,7 +26,7 @@ public class MobKillerItem extends ToolItems.Sword
     {
         if (!target.level().isClientSide && !(target instanceof Player))
         {
-            target.kill();
+            EntityActions.kill(target);
         }
 
         return super.hurtEnemy(stack, target, attacker);

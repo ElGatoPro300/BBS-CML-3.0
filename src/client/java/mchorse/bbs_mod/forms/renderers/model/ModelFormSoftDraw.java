@@ -19,6 +19,7 @@ import mchorse.bbs_mod.cubic.render.CubicRenderer;
 import mchorse.bbs_mod.cubic.render.LimbMesh;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.rendering.soft.NoshadingPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftClass;
@@ -26,8 +27,6 @@ import mchorse.bbs_mod.rendering.soft.SoftDrawSpec;
 import mchorse.bbs_mod.rendering.soft.SoftInside;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
-
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -112,10 +111,10 @@ public final class ModelFormSoftDraw
         boolean pieceSort,
         boolean glows,
         boolean glints,
-        Supplier<ShaderInstance> program,
-        Supplier<ShaderInstance> bbsProgram,
-        Function<Supplier<ShaderInstance>, MeshDraw> mesh,
-        Function<Supplier<ShaderInstance>, Runnable> stamp,
+        Supplier<GpuProgram> program,
+        Supplier<GpuProgram> bbsProgram,
+        Function<Supplier<GpuProgram>, MeshDraw> mesh,
+        Function<Supplier<GpuProgram>, Runnable> stamp,
         Runnable shell,
         boolean bodyHidden,
         float shellAlpha
@@ -275,12 +274,12 @@ public final class ModelFormSoftDraw
         return true;
     }
 
-    private void deferOrderedForm(SoftDrawQueue queue, Request request, Model cubic, Supplier<ShaderInstance> program)
+    private void deferOrderedForm(SoftDrawQueue queue, Request request, Model cubic, Supplier<GpuProgram> program)
     {
         this.deferOrdered(queue, request, ModelPoseSnapshot.capture(cubic.getAllGroups()), program);
     }
 
-    private void deferOrdered(SoftDrawQueue queue, Request request, ModelPoseSnapshot pose, Supplier<ShaderInstance> program)
+    private void deferOrdered(SoftDrawQueue queue, Request request, ModelPoseSnapshot pose, Supplier<GpuProgram> program)
     {
         SoftReplay replay = SoftReplay.of(request.model(), request.stack(), false);
         SoftSortKey key = SoftSortKey.of(0D, SoftFlatDraw.eyeDistanceSq(request.stack()));
@@ -289,7 +288,7 @@ public final class ModelFormSoftDraw
         queue.submit(new SoftDrawSpec(key, true).withAlpha(request.alpha()), () -> pose.during(() -> replay.run(draw)));
     }
 
-    private void deferForm(SoftDrawQueue queue, Request request, Model cubic, Supplier<ShaderInstance> program, boolean soft, boolean postComposite)
+    private void deferForm(SoftDrawQueue queue, Request request, Model cubic, Supplier<GpuProgram> program, boolean soft, boolean postComposite)
     {
         ModelPoseSnapshot pose = ModelPoseSnapshot.capture(cubic.getAllGroups());
         /* One entry that writes depth with its body, as a BOBJ model is: the draw does what the live path does (the glow of the outline before the body, its depth after it) */
@@ -425,7 +424,7 @@ public final class ModelFormSoftDraw
      * budget (the setting {@code soft_sort_pieces}, so a very detailed model cannot flood the queue) is not spent; otherwise the
      * limb is one unit, whose pieces go from the farthest to the nearest in one draw: one for each of them would take longer than all the rest. With several units the colour leaves depth alone and a depth-only stamp follows the nearest.
      */
-    private void submitSoftBones(SoftDrawQueue queue, Request request, Model cubic, ModelPoseSnapshot pose, List<ModelGroup> bones, Supplier<ShaderInstance> program, boolean trackRanges)
+    private void submitSoftBones(SoftDrawQueue queue, Request request, Model cubic, ModelPoseSnapshot pose, List<ModelGroup> bones, Supplier<GpuProgram> program, boolean trackRanges)
     {
         if (bones.isEmpty())
         {

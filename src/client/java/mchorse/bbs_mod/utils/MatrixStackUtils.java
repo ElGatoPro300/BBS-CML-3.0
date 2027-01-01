@@ -3,6 +3,7 @@ package mchorse.bbs_mod.utils;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.platform.ModelViews;
 import mchorse.bbs_mod.platform.Poses;
+import mchorse.bbs_mod.platform.ProjectionKind;
 import mchorse.bbs_mod.utils.joml.Vectors;
 import mchorse.bbs_mod.utils.pose.Transform;
 
@@ -12,7 +13,6 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexSorting;
 
 public class MatrixStackUtils
 {
@@ -20,6 +20,7 @@ public class MatrixStackUtils
     private static Matrix3f billboardView = new Matrix3f();
 
     private static Matrix4f oldProjection = new Matrix4f();
+    private static ProjectionKind oldKind = ProjectionKind.ORTHOGRAPHIC;
     private static Matrix4f oldMV = new Matrix4f();
     private static Matrix3f oldInverse = new Matrix3f();
 
@@ -52,17 +53,17 @@ public class MatrixStackUtils
     {
         /* Cache the global stuff */
         oldProjection.set(RenderSystem.getProjectionMatrix());
+        oldKind = ProjectionKind.current();
         oldMV.set(RenderSystem.getModelViewMatrix());
         oldInverse.set(InverseView.get());
 
         ModelViews.pushIdentity();
-        RenderSystem.applyModelViewMatrix();
+        ModelViews.apply();
     }
 
     public static void restoreMatrices()
     {
-        /* Return back to orthographic projection */
-        RenderSystem.setProjectionMatrix(oldProjection, VertexSorting.ORTHOGRAPHIC_Z);
+        oldKind.set(oldProjection);
         InverseView.set(oldInverse);
 
         ModelViews.popTo(oldMV);

@@ -4,10 +4,10 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.CameraUtils;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Programs;
+import mchorse.bbs_mod.platform.VertexBuffers;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.MathUtils;
-
-import net.minecraft.client.renderer.GameRenderer;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -77,7 +77,7 @@ public class GizmoRings
                 this.sphereVbo.close();
             }
 
-            this.sphereVbo = new VertexBuffer(VertexBuffer.Usage.STATIC);
+            this.sphereVbo = VertexBuffers.fixed();
 
             float radius = SPHERE_RADIUS * scale;
             BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
@@ -106,7 +106,7 @@ public class GizmoRings
             circle.vbo.close();
         }
 
-        circle.vbo = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
+        circle.vbo = VertexBuffers.changing();
 
         BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
@@ -147,7 +147,7 @@ public class GizmoRings
 
         RenderSystem.setShaderColor(r, g, b, a);
         this.sphereVbo.bind();
-        this.sphereVbo.drawWithShader(matrix, projection, GameRenderer.getPositionColorShader());
+        this.sphereVbo.drawWithShader(matrix, projection, Programs.vanilla(Programs.positionColor()));
         VertexBuffer.unbind();
         RenderSystem.setShaderColor(pr, pg, pb, pa);
     }
@@ -168,7 +168,7 @@ public class GizmoRings
         {
             if (slot.vbo == null)
             {
-                slot.vbo = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
+                slot.vbo = VertexBuffers.changing();
             }
 
             BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
@@ -203,7 +203,7 @@ public class GizmoRings
 
         RenderSystem.setShaderColor(r, g, b, pa);
         slot.vbo.bind();
-        slot.vbo.drawWithShader(matrix, RenderSystem.getProjectionMatrix(), GameRenderer.getPositionColorShader());
+        slot.vbo.drawWithShader(matrix, RenderSystem.getProjectionMatrix(), Programs.vanilla(Programs.positionColor()));
         VertexBuffer.unbind();
         RenderSystem.setShaderColor(pr, pg, pb, pa);
     }
@@ -246,7 +246,7 @@ public class GizmoRings
 
         RenderSystem.setShaderColor(r, g, b, a);
         circle.vbo.bind();
-        circle.vbo.drawWithShader(stack.last().pose(), RenderSystem.getProjectionMatrix(), GameRenderer.getPositionColorShader());
+        circle.vbo.drawWithShader(stack.last().pose(), RenderSystem.getProjectionMatrix(), Programs.vanilla(Programs.positionColor()));
         VertexBuffer.unbind();
         RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
 

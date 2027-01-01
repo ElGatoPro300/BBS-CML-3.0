@@ -7,16 +7,14 @@ import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.items.GunProperties;
 import mchorse.bbs_mod.modifiers.motion.LiveMotion;
 import mchorse.bbs_mod.modifiers.motion.MotionBakes;
-import mchorse.bbs_mod.platform.Ids;
+import mchorse.bbs_mod.platform.PlatformEntityRenderer;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 import org.joml.Matrix4f;
@@ -25,7 +23,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
-public class GunProjectileEntityRenderer extends EntityRenderer<GunProjectileEntity>
+public class GunProjectileEntityRenderer extends PlatformEntityRenderer<GunProjectileEntity>
 {
     public GunProjectileEntityRenderer(EntityRendererProvider.Context ctx)
     {
@@ -33,13 +31,13 @@ public class GunProjectileEntityRenderer extends EntityRenderer<GunProjectileEnt
     }
 
     @Override
-    public ResourceLocation getTextureLocation(GunProjectileEntity entity)
+    protected float shadowOf(GunProjectileEntity projectile)
     {
-        return Ids.parse("minecraft:textures/entity/player/wide/steve.png");
+        return 0F;
     }
 
     @Override
-    public void render(GunProjectileEntity projectile, float yaw, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light)
+    protected void draw(GunProjectileEntity projectile, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light, Runnable label)
     {
         matrices.pushPose();
 
@@ -78,6 +76,6 @@ public class GunProjectileEntityRenderer extends EntityRenderer<GunProjectileEnt
 
         matrices.popPose();
 
-        super.render(projectile, yaw, tickDelta, matrices, vertexConsumers, light);
+        label.run();
     }
 }

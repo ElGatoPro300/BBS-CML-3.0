@@ -3,16 +3,18 @@ package mchorse.bbs_mod.forms.structure;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.runtime.ModifierFrameClock;
 import mchorse.bbs_mod.platform.BuiltMesh;
 import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.platform.OrderedQuads;
+import mchorse.bbs_mod.platform.Programs;
+import mchorse.bbs_mod.platform.VertexBuffers;
 import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.rendering.soft.SoftRange;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix3f;
@@ -201,7 +203,7 @@ public class StructureGpuBuffer
             return null;
         }
 
-        VertexBuffer buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
+        VertexBuffer buffer = VertexBuffers.fixed();
 
         buffer.bind();
         Meshes.upload(buffer, built);
@@ -236,8 +238,8 @@ public class StructureGpuBuffer
     /** The program of the mod turns the normals by itself. */
     private static void turnNormals(Matrix3f matrix)
     {
-        ShaderInstance program = RenderSystem.getShader();
-        Uniform normals = program == null ? null : program.getUniform("NormalMat");
+        GpuProgram program = Programs.current();
+        Uniform normals = program == null ? null : program.bbs$uniform("NormalMat");
 
         if (normals != null)
         {
@@ -375,11 +377,11 @@ public class StructureGpuBuffer
         layer.setupRenderState();
         prepare.run();
 
-        ShaderInstance shader = RenderSystem.getShader();
+        GpuProgram shader = Programs.current();
 
         if (shader != null)
         {
-            Uniform chunkOffset = shader.getUniform("ChunkOffset");
+            Uniform chunkOffset = shader.bbs$uniform("ChunkOffset");
 
             if (chunkOffset != null)
             {
@@ -393,7 +395,7 @@ public class StructureGpuBuffer
 
             if (runs == null)
             {
-                buffer.drawWithShader(modelView, RenderSystem.getProjectionMatrix(), shader);
+                buffer.drawWithShader(modelView, RenderSystem.getProjectionMatrix(), Programs.vanilla(shader));
             }
             else
             {

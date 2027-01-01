@@ -1,8 +1,8 @@
 package mchorse.bbs_mod.forms.renderers.model;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.cubic.BakedPose;
 import mchorse.bbs_mod.cubic.EntityAngleOffsets;
 import mchorse.bbs_mod.cubic.HeadYawCompensation;
@@ -22,12 +22,14 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.motion.MotionBake;
 import mchorse.bbs_mod.modifiers.trail.CopyLimbDeltas;
 import mchorse.bbs_mod.modifiers.trail.CopyReach;
 import mchorse.bbs_mod.modifiers.trail.TrailPoseBake;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -35,8 +37,6 @@ import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.pose.Pose;
 
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.InteractionHand;
 
@@ -116,7 +116,7 @@ public final class ModelFormWorldDraw
         /** Keeps where the bones have just been drawn, for what is attached to them. */
         void collectDrawnMatrices(FormRenderingContext context, MatrixCache matrices);
 
-        Supplier<ShaderInstance> resolveWorldShader(FormRenderingContext context, Supplier<ShaderInstance> mainShader);
+        Supplier<GpuProgram> resolveWorldShader(FormRenderingContext context, Supplier<GpuProgram> mainShader);
     }
 
     private final Host host;
@@ -329,10 +329,10 @@ public final class ModelFormWorldDraw
                 FormPbrBinder.bindTexture(texture, MaterialModifierPlans.tableOf(form), System.identityHashCode(form), "", null);
             }
 
-            Supplier<ShaderInstance> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
-                ? GameRenderer::getRendertypeEntityTranslucentCullShader
-                : BBSShaders::getModel;
-            Supplier<ShaderInstance> shader = this.host.resolveWorldShader(context, mainShader);
+            Supplier<GpuProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
+                ? Programs::entityTranslucentCull
+                : BBSPrograms::getModel;
+            Supplier<GpuProgram> shader = this.host.resolveWorldShader(context, mainShader);
 
             this.host.getDrawPipeline().renderModel(context.entity, shader, context.stack, model, context.light, context.overlay, color, formOpacity, poseAlphas, context.ui, context.stencilMap, context.getTransition(), equipmentOf(context, form, model));
         }
@@ -393,9 +393,9 @@ public final class ModelFormWorldDraw
                     {
                         FormPbrBinder.bindTexture(texture, MaterialModifierPlans.tableOf(form), System.identityHashCode(form), "", slot.group);
                     }
-                    Supplier<ShaderInstance> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
-                        ? GameRenderer::getRendertypeEntityTranslucentCullShader : BBSShaders::getModel;
-                    Supplier<ShaderInstance> shader = this.host.resolveWorldShader(context, mainShader);
+                    Supplier<GpuProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
+                        ? Programs::entityTranslucentCull : BBSPrograms::getModel;
+                    Supplier<GpuProgram> shader = this.host.resolveWorldShader(context, mainShader);
                     RenderSystem.enableDepthTest();
                     RenderSystem.enableBlend();
                     this.host.getDrawPipeline().renderModel(context.entity, shader, context.stack, model, context.light,

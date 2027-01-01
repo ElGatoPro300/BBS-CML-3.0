@@ -3,11 +3,10 @@ package mchorse.bbs_mod.effects.color.render;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.utils.colors.Color;
-
-import net.minecraft.client.renderer.ShaderInstance;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 
@@ -22,7 +21,7 @@ import java.util.function.Supplier;
 public final class VanillaFormColorPass
 {
     /** What a draw receives when no effect changes the shader: the layers of vanilla keep their own. */
-    public static final Supplier<ShaderInstance> PLAIN = () -> null;
+    public static final Supplier<GpuProgram> PLAIN = () -> null;
 
     private static boolean nativePrograms;
 
@@ -166,7 +165,7 @@ public final class VanillaFormColorPass
      *
      * @param packProgram the program the form is drawn with under a pack
      */
-    public static void run(ColorPassPlan plan, ColorBounds bounds, PoseStack root, Color color, int light, Supplier<ShaderInstance> packProgram, ModelSurfaceColorPass.Draw draw)
+    public static void run(ColorPassPlan plan, ColorBounds bounds, PoseStack root, Color color, int light, Supplier<GpuProgram> packProgram, ModelSurfaceColorPass.Draw draw)
     {
         if (plan.isEmpty() || !usesPack())
         {
@@ -179,7 +178,7 @@ public final class VanillaFormColorPass
     }
 
     /** @return the shader to set for a draw, or {@code null} when vanilla keeps its own */
-    public static ShaderInstance shaderOf(Supplier<ShaderInstance> program)
+    public static GpuProgram shaderOf(Supplier<GpuProgram> program)
     {
         return program == PLAIN ? null : program.get();
     }

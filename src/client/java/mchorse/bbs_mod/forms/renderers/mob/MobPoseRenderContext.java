@@ -28,7 +28,7 @@ public final class MobPoseRenderContext
 {
     private static final ThreadLocal<Deque<MobPoseRenderContext>> CURRENT = ThreadLocal.withInitial(ArrayDeque::new);
 
-    private final MobSkeleton skeleton;
+    private MobSkeleton skeleton;
     private final Pose pose;
     private final Pose overlay;
     private final MatrixCache matrices;
@@ -122,6 +122,29 @@ public final class MobPoseRenderContext
         {
             CURRENT.remove();
         }
+    }
+
+    /** Some renderers choose one of several models, of an adult or a baby, as they draw: the pose goes to the one they have chosen. */
+    public static void select(MobSkeleton selected)
+    {
+        MobPoseRenderContext context = CURRENT.get().peek();
+
+        if (context == null || context.skeleton == null || context.skeleton.getModel() == selected.getModel())
+        {
+            return;
+        }
+
+        Map<ModelPart, Integer> offsets = new IdentityHashMap<>();
+
+        for (Map.Entry<String, ModelPart> entry : selected.getParts().entrySet())
+        {
+            ModelPart original = context.skeleton.getParts().get(entry.getKey());
+            offsets.put(entry.getValue(), context.pickingOffsets.getOrDefault(original, 0));
+        }
+
+        context.pickingOffsets.clear();
+        context.pickingOffsets.putAll(offsets);
+        context.skeleton = selected;
     }
 
     public static void apply()

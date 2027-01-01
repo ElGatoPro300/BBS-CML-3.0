@@ -7,6 +7,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineRecordedMesh;
 import mchorse.bbs_mod.modifiers.geometry.CutQuads;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
+import mchorse.bbs_mod.platform.GameLayers;
 import mchorse.bbs_mod.rendering.soft.SoftRange;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -217,7 +218,7 @@ public class BakedStructure
      */
     static RenderType getEntityLayer(boolean translucent)
     {
-        return translucent ? Sheets.translucentCullBlockSheet() : Sheets.cutoutBlockSheet();
+        return translucent ? GameLayers.translucentBlocks() : Sheets.cutoutBlockSheet();
     }
 
     public void render(PoseStack.Pose entry, CustomVertexConsumerProvider consumers, int contextLight, int tint)

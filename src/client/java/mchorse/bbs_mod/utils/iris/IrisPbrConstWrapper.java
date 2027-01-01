@@ -28,7 +28,7 @@ public class IrisPbrConstWrapper extends AbstractTexture
         this.values = values;
     }
 
-    @Override
+    /* Only some versions of the game ask for it */
     public void load(ResourceManager manager) throws IOException
     {}
 

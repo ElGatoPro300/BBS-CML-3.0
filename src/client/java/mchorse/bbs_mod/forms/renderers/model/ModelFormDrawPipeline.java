@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.model;
 
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.IAnimator;
 import mchorse.bbs_mod.cubic.data.model.Model;
@@ -24,6 +24,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGradientAnchor;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -44,7 +45,6 @@ import mchorse.bbs_mod.utils.pose.Pose;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.ShaderInstance;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -81,7 +81,7 @@ public final class ModelFormDrawPipeline
         this.equipmentPass = new ModelFormEquipmentPass(form, bones, this.geometry, animator, this.softDraw);
     }
 
-    public void renderModel(IEntity target, Supplier<ShaderInstance> program, PoseStack stack, ModelInstance model, int light, int overlay, Color color, boolean ui, StencilMap stencilMap, float transition)
+    public void renderModel(IEntity target, Supplier<GpuProgram> program, PoseStack stack, ModelInstance model, int light, int overlay, Color color, boolean ui, StencilMap stencilMap, float transition)
     {
         this.renderModel(target, program, stack, model, light, overlay, color, color.a, null, ui, stencilMap, transition, (bone) -> true);
     }
@@ -91,7 +91,7 @@ public final class ModelFormDrawPipeline
      * @param poseAlphas  the opacity the pose gave each limb before the limb alphas that reach the body were written into it, or {@code null}
      * @param equipment   the bones whose armor and items are drawn, or {@code null} for none
      */
-    public void renderModel(IEntity target, Supplier<ShaderInstance> program, PoseStack stack, ModelInstance model, int light, int overlay, Color color, float formOpacity, Map<String, Float> poseAlphas, boolean ui, StencilMap stencilMap, float transition, Predicate<String> equipment)
+    public void renderModel(IEntity target, Supplier<GpuProgram> program, PoseStack stack, ModelInstance model, int light, int overlay, Color color, float formOpacity, Map<String, Float> poseAlphas, boolean ui, StencilMap stencilMap, float transition, Predicate<String> equipment)
     {
         boolean previousCulling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
@@ -170,7 +170,7 @@ public final class ModelFormDrawPipeline
         model.captureMatrices(this.bones);
     }
 
-    private void renderGeometry(IEntity target, Supplier<ShaderInstance> program, PoseStack stack, ModelInstance model, int light, int overlay, Color color, float formOpacity, Map<String, Float> poseAlphas, boolean ui, StencilMap stencilMap, float transition, Predicate<String> equipment)
+    private void renderGeometry(IEntity target, Supplier<GpuProgram> program, PoseStack stack, ModelInstance model, int light, int overlay, Color color, float formOpacity, Map<String, Float> poseAlphas, boolean ui, StencilMap stencilMap, float transition, Predicate<String> equipment)
     {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
@@ -242,7 +242,7 @@ public final class ModelFormDrawPipeline
         OutlineGeometryTable bodyShells = shelled && !shellsSoft ? shells : null;
 
         ModelFormSoftDraw.Request request = new ModelFormSoftDraw.Request(model, newStack, color.a, ui, stencilMap != null,
-            this.form.noshadingOpacity.get(), colorPlan.isEmpty() && glintTable == null, !colorPlan.passes(ColorPassPlan.Kind.GLOW).isEmpty(), glintTable != null, program, BBSShaders::getModel,
+            this.form.noshadingOpacity.get(), colorPlan.isEmpty() && glintTable == null, !colorPlan.passes(ColorPassPlan.Kind.GLOW).isEmpty(), glintTable != null, program, BBSPrograms::getModel,
             (shader) -> this.meshPass.meshDraw(model, newStack, shader, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys.copy(), textures, originalMaterials, bodyShells, shellTexture, elements, materials),
             (shader) -> this.meshPass.stampDraw(model, newStack, shader, color, light, overlay, shapeKeys.copy(), textures, originalMaterials, materials),
             bodyShells != null ? this.shellPass.shellPieces(model, newStack, shells, elements, color, colorBounds, program, light, shellTexture, overlay, shapeKeys, textures, originalMaterials, glintTable) : null,
@@ -273,7 +273,7 @@ public final class ModelFormDrawPipeline
         if (shellsSoft)
         {
             ModelFormSoftDraw.Request shellRequest = new ModelFormSoftDraw.Request(model, newStack, shellAlpha * shellFaint, ui, false,
-                this.form.noshadingOpacity.get(), colorPlan.isEmpty() && glintTable == null, !colorPlan.passes(ColorPassPlan.Kind.GLOW).isEmpty(), glintTable != null, program, BBSShaders::getModel,
+                this.form.noshadingOpacity.get(), colorPlan.isEmpty() && glintTable == null, !colorPlan.passes(ColorPassPlan.Kind.GLOW).isEmpty(), glintTable != null, program, BBSPrograms::getModel,
                 (shader) -> this.meshPass.meshDraw(model, newStack, shader, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys.copy(), textures, originalMaterials, shells, shellTexture, elements, materials),
                 (shader) -> this.meshPass.stampDraw(model, newStack, shader, color, light, overlay, shapeKeys.copy(), textures, originalMaterials, materials),
                 null, true, shellAlpha * shellFaint);

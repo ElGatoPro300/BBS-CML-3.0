@@ -3,7 +3,6 @@ package mchorse.bbs_mod.cubic.animation;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.platform.Stacks;
 
-import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.core.Direction;
@@ -46,12 +45,10 @@ public final class PlayerAnimationEntity extends RemotePlayer
         this.transition = Float.NaN;
     }
 
-    public void prepareItemPose(HumanoidModel<?> model)
+    /** @return who it is animated as, or {@code null} while it is animated as no one */
+    public IEntity getAnimationTarget()
     {
-        if (this.target != null)
-        {
-            PlayerItemPose.prepare(model, this.target);
-        }
+        return this.target;
     }
 
     public void setItemAtRest(boolean itemAtRest)
@@ -64,13 +61,10 @@ public final class PlayerAnimationEntity extends RemotePlayer
         this.transition = transition;
     }
 
-    public void applyItemPose(HumanoidModel<?> model, float animationProgress)
+    /** @param animationProgress the age it is drawn with, which tells it when nobody did */
+    public float getTransition(float animationProgress)
     {
-        if (this.target != null)
-        {
-            PlayerItemPose.applyConsumption(model, this.target,
-                Float.isNaN(this.transition) ? animationProgress - this.target.getAge() : this.transition);
-        }
+        return Float.isNaN(this.transition) ? animationProgress - this.target.getAge() : this.transition;
     }
 
     public void prepare(IEntity target)

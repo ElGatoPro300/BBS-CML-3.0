@@ -1,15 +1,17 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
-import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.platform.BuiltMesh;
 import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.platform.ShaderUniforms;
+import mchorse.bbs_mod.platform.VertexBuffers;
 import mchorse.bbs_mod.platform.Vertices;
 
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix4f;
 
@@ -73,7 +75,7 @@ final class OutlineMobMask
             return null;
         }
 
-        VertexBuffer buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
+        VertexBuffer buffer = VertexBuffers.fixed();
 
         buffer.bind();
         Meshes.upload(buffer, built);
@@ -90,7 +92,7 @@ final class OutlineMobMask
      */
     static int render(Mesh mesh, int texture, Matrix4f model, boolean depth)
     {
-        ShaderInstance program = BBSShaders.getOutlineGeometry();
+        GpuProgram program = BBSPrograms.getOutlineGeometry();
 
         if (program == null)
         {
@@ -118,7 +120,7 @@ final class OutlineMobMask
      */
     static void drawInto(Mesh mesh, int texture, Matrix4f model)
     {
-        ShaderInstance program = BBSShaders.getOutlineGeometry();
+        GpuProgram program = BBSPrograms.getOutlineGeometry();
 
         if (program == null)
         {
@@ -143,7 +145,7 @@ final class OutlineMobMask
      */
     static void drawInto(List<Part> parts)
     {
-        ShaderInstance program = BBSShaders.getOutlineGeometry();
+        GpuProgram program = BBSPrograms.getOutlineGeometry();
 
         if (program == null || parts.isEmpty())
         {
@@ -171,7 +173,7 @@ final class OutlineMobMask
      */
     static int render(List<Part> parts, boolean depth)
     {
-        ShaderInstance program = BBSShaders.getOutlineGeometry();
+        GpuProgram program = BBSPrograms.getOutlineGeometry();
 
         if (program == null || parts.isEmpty())
         {
@@ -196,9 +198,9 @@ final class OutlineMobMask
         }, depth);
     }
 
-    private static void prepare(ShaderInstance program)
+    private static void prepare(GpuProgram program)
     {
-        Uniform view = program.getUniform("ViewRotationMat");
+        Uniform view = program.bbs$uniform("ViewRotationMat");
 
         if (view != null)
         {
@@ -210,10 +212,10 @@ final class OutlineMobMask
         OutlineGeometryPaint.mask(program, false);
 
         RenderSystem.disableCull();
-        RenderSystem.setShader(() -> program);
+        Programs.use(program);
     }
 
-    private static void finish(ShaderInstance program)
+    private static void finish(GpuProgram program)
     {
         OutlineGeometryPaint.noTexture(program);
         RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
@@ -233,7 +235,7 @@ final class OutlineMobMask
         return Meshes.build(builder);
     }
 
-    private static void draw(ShaderInstance program, Part part)
+    private static void draw(GpuProgram program, Part part)
     {
         BuiltMesh built = build(part);
 
@@ -242,7 +244,7 @@ final class OutlineMobMask
             return;
         }
 
-        VertexBuffer buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
+        VertexBuffer buffer = VertexBuffers.fixed();
 
         try
         {
@@ -257,7 +259,7 @@ final class OutlineMobMask
         }
     }
 
-    private static void submit(ShaderInstance program, VertexBuffer buffer, int texture, Matrix4f modelView)
+    private static void submit(GpuProgram program, VertexBuffer buffer, int texture, Matrix4f modelView)
     {
         OutlineGeometryPaint.noTexture(program);
 
@@ -272,7 +274,7 @@ final class OutlineMobMask
             RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
         }
 
-        RenderSystem.setShader(() -> program);
+        Programs.use(program);
         RenderSystem.colorMask(true, true, true, true);
         /* Inside a framebuffer form the extra attachments stay closed for what is not the program of the model (see FramebufferEmission) */
         FramebufferEmission.afterDraw();
@@ -281,12 +283,12 @@ final class OutlineMobMask
          * so the mask is set after it: the draw is made by hand (the buffer, the uniforms, the bind, the mask, the elements) instead of by the game, which binds inside it */
         buffer.bind();
         ShaderUniforms.setDefaults(program, VertexFormat.Mode.TRIANGLES, modelView, RenderSystem.getProjectionMatrix());
-        program.apply();
+        program.bbs$bind();
         GL11.glColorMask(true, true, true, true);
         /* Inside a framebuffer form the extra attachments stay closed for what is not the program of the model (see FramebufferEmission) */
         FramebufferEmission.afterDraw();
         buffer.draw();
-        program.clear();
+        program.bbs$unbind();
         VertexBuffer.unbind();
     }
 }

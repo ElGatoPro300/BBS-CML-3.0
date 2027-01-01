@@ -5,18 +5,15 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.Map;
-import java.util.Optional;
 
 /** The data an item stack carries, which is in its components since 1.20.5 and in its NBT before. */
 public final class Stacks
@@ -89,11 +86,6 @@ public final class Stacks
         return stack.getOrDefault(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY).apply(state);
     }
 
-    public static void setCustomModel(ItemStack stack, int model)
-    {
-        stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(model));
-    }
-
     /** Draws the stack with glint or without it, whatever it has. */
     public static void setGlint(ItemStack stack, boolean glint)
     {
@@ -114,14 +106,6 @@ public final class Stacks
     public static void copyName(ItemStack from, ItemStack to)
     {
         to.set(DataComponents.CUSTOM_NAME, from.get(DataComponents.CUSTOM_NAME));
-    }
-
-    /** @return the color of a piece of armor that is dyed, or {@code null} when it has none */
-    public static Integer armorColor(ArmorItem item, ItemStack stack)
-    {
-        DyedItemColor dyed = stack.get(DataComponents.DYED_COLOR);
-
-        return dyed == null ? null : dyed.rgb();
     }
 
     /** @return the color the stack was dyed with, without alpha, or the one of the leather */
@@ -147,22 +131,5 @@ public final class Stacks
         PotionContents contents = stack.get(DataComponents.POTION_CONTENTS);
 
         return contents != null ? contents.getColor() : 0x385DC6;
-    }
-
-    public static void setPotionColor(ItemStack stack, int rgb)
-    {
-        PotionContents contents = stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
-
-        stack.set(DataComponents.POTION_CONTENTS, new PotionContents(contents.potion(), Optional.of(rgb), contents.customEffects()));
-    }
-
-    public static void removePotionColor(ItemStack stack)
-    {
-        PotionContents contents = stack.get(DataComponents.POTION_CONTENTS);
-
-        if (contents != null)
-        {
-            stack.set(DataComponents.POTION_CONTENTS, new PotionContents(contents.potion(), Optional.empty(), contents.customEffects()));
-        }
     }
 }

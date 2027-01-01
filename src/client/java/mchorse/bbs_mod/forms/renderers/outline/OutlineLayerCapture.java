@@ -4,10 +4,10 @@ import mchorse.bbs_mod.client.rendering.holes.HoleSourcePatch;
 import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.cubic.render.vao.Attributes;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.platform.BuiltMesh;
 import mchorse.bbs_mod.platform.VertexElements;
 
-import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -32,7 +32,7 @@ final class OutlineLayerCapture implements AutoCloseable
     /** Two shorts a vertex: the marks of the buffer that is drawn. */
     private ByteBuffer markData;
 
-    void draw(BuiltMesh buffer, ShaderInstance shader)
+    void draw(BuiltMesh buffer, GpuProgram shader)
     {
         this.draw(buffer, shader, null, null);
     }
@@ -41,7 +41,7 @@ final class OutlineLayerCapture implements AutoCloseable
      * @param quads the mark of the cube of every quad of the buffer, or {@code null} when it has none
      * @param holes what is left out of it, which its vertices say in their overlay (in their light, for a text), or {@code null}
      */
-    void draw(BuiltMesh buffer, ShaderInstance shader, int[] quads, Holes holes)
+    void draw(BuiltMesh buffer, GpuProgram shader, int[] quads, Holes holes)
     {
         VertexFormat format = buffer.format();
 
@@ -85,7 +85,7 @@ final class OutlineLayerCapture implements AutoCloseable
             holes.begin(shader, OverlayTexture.NO_OVERLAY);
         }
 
-        shader.apply();
+        shader.bbs$bind();
 
         try
         {
@@ -93,7 +93,7 @@ final class OutlineLayerCapture implements AutoCloseable
         }
         finally
         {
-            shader.clear();
+            shader.bbs$unbind();
 
             if (holed)
             {

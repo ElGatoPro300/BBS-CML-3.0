@@ -1,6 +1,6 @@
 {
-    "vertex": "outline_screen",
-    "fragment": "outline_composite",
+    "vertex": "bbs:core/outline_screen",
+    "fragment": "bbs:core/outline_composite",
     "attributes": [
         "Position",
         "UV0"

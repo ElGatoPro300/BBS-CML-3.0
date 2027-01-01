@@ -3,6 +3,7 @@ package mchorse.bbs_mod.actions;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.platform.BlockEntities;
 import mchorse.bbs_mod.platform.Leashes;
+import mchorse.bbs_mod.platform.Spawning;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -190,7 +191,7 @@ public class DamageControl
             }
             else
             {
-                Entity restored = EntityType.loadEntityRecursive(entry.getValue(), this.world, entity -> entity);
+                Entity restored = Spawning.load(entry.getValue(), this.world);
 
                 if (restored != null)
                 {
@@ -251,7 +252,7 @@ public class DamageControl
             }
             else if (!entry.getValue().getString("id").equals("minecraft:player"))
             {
-                Entity restored = EntityType.loadEntityRecursive(this.withReachableLead(entry.getValue()), this.world, entity -> entity);
+                Entity restored = Spawning.load(this.withReachableLead(entry.getValue()), this.world);
 
                 if (restored != null)
                 {
@@ -284,7 +285,7 @@ public class DamageControl
 
         for (Mob mob : this.world.getEntitiesOfClass(Mob.class, around, (mob) -> mob.getLeashHolder() == knot))
         {
-            mob.dropLeash(true, false);
+            Leashes.drop(mob);
         }
     }
 

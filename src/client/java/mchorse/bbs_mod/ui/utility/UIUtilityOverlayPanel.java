@@ -4,7 +4,7 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSResources;
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.world.ServerCommandGuard;
 import mchorse.bbs_mod.collab.sync.CollabAssetSyncClient;
 import mchorse.bbs_mod.cubic.model.cache.ModelDiskCache;
@@ -101,7 +101,7 @@ public class UIUtilityOverlayPanel extends UIOverlayPanel
             {
                 client.levelRenderer.allChanged();
             }
-            BBSShaders.setup();
+            BBSPrograms.setup();
             this.close();
         });
         terrain.w(0).tooltip(UIKeys.UTILITY_RELOAD_TERRAIN);

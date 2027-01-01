@@ -1,8 +1,8 @@
 package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.lighting.BBSDynamicLights;
 import mchorse.bbs_mod.client.rendering.shadow.ShadowCasters;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -17,6 +17,7 @@ import mchorse.bbs_mod.forms.renderers.particleeffects.ParticleEffectsPreview;
 import mchorse.bbs_mod.forms.renderers.rope.RopeRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.FormLightingRender;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.LiveModifierClock;
 import mchorse.bbs_mod.modifiers.ModifierFrameTables;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
@@ -43,6 +44,8 @@ import mchorse.bbs_mod.modifiers.trail.CopyPhases;
 import mchorse.bbs_mod.modifiers.trail.CopyReach;
 import mchorse.bbs_mod.modifiers.trail.CopyRenderer;
 import mchorse.bbs_mod.modifiers.trail.TrailLiveState;
+import mchorse.bbs_mod.platform.GuiDraws;
+import mchorse.bbs_mod.platform.PlatformFormRenderer;
 import mchorse.bbs_mod.platform.WorldLights;
 import mchorse.bbs_mod.settings.values.core.ValueTransform;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -58,7 +61,6 @@ import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.world.InteractionHand;
 
 import org.joml.Matrix4f;
@@ -75,7 +77,7 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
-public abstract class FormRenderer <T extends Form>
+public abstract class FormRenderer <T extends Form> extends PlatformFormRenderer
 {
     protected T form;
     /** The particles of the Particle effects modifiers of the form in the editor preview, made when the first one is drawn. */
@@ -108,12 +110,23 @@ public abstract class FormRenderer <T extends Form>
     /** Only the preview of the form: without the cards of its name and its hotkey, for small thumbnails that sit next to the name. */
     public final void renderUIPlain(UIContext context, int x1, int y1, int x2, int y2)
     {
+        GuiDraws.separate(context.batcher);
+
         Vector3f lightA = new Vector3f(0F, 1F, -0.2F).normalize();
         Vector3f lightB = new Vector3f(-0.85F, 0.85F, 1F).normalize();
 
         WorldLights.level(lightA, lightB, new Matrix4f());
 
-        this.renderInUI(context, x1, y1, x2, y2);
+        try
+        {
+            this.renderInUI(context, x1, y1, x2, y2);
+        }
+        finally
+        {
+            GuiDraws.restoreState();
+        }
+
+        GuiDraws.separate(context.batcher);
     }
 
     public final void renderUI(UIContext context, int x1, int y1, int x2, int y2)
@@ -179,7 +192,7 @@ public abstract class FormRenderer <T extends Form>
         Runnable preBody = null;
 
         if (!isPicking && !BBSRendering.isIrisShadowPass() && OutlineGroupShells.current() == null && !this.form.parts.getAllTyped().isEmpty()
-            && ModifiersFeatures.isEnabled() && BBSShaders.getOutlineGeometry() != null)
+            && ModifiersFeatures.isEnabled() && BBSPrograms.getOutlineGeometry() != null)
         {
             FormRenderingContext mask = context.maskCopy();
             StencilMap map = new StencilMap();
@@ -502,7 +515,7 @@ public abstract class FormRenderer <T extends Form>
         OverlayMath.add(transform, overlay);
     }
 
-    protected Supplier<ShaderInstance> getShader(FormRenderingContext context, Supplier<ShaderInstance> normal, Supplier<ShaderInstance> picking)
+    protected Supplier<GpuProgram> getShader(FormRenderingContext context, Supplier<GpuProgram> normal, Supplier<GpuProgram> picking)
     {
         if (context.isPicking())
         {
@@ -514,9 +527,10 @@ public abstract class FormRenderer <T extends Form>
         return normal;
     }
 
-    protected void setupTarget(FormRenderingContext context, ShaderInstance program)
+    @Override
+    protected void setupTarget(FormRenderingContext context, GpuProgram program)
     {
-        Uniform target = program.getUniform("Target");
+        Uniform target = program.bbs$uniform("Target");
 
         if (target != null)
         {

@@ -8,6 +8,7 @@ import mchorse.bbs_mod.forms.renderers.strip.StripPaint;
 import mchorse.bbs_mod.modifiers.rope.BobberSettings;
 import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.platform.Vertices;
 
 import net.minecraft.client.Minecraft;
@@ -127,7 +128,7 @@ final class RopeBobber
         boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
         boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
-        RenderSystem.setShader(GameRenderer::getRendertypeEntityTranslucentShader);
+        Programs.use(Programs::entityTranslucent);
         RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
 
         if (bobbers.texture() == null)

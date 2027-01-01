@@ -1,6 +1,6 @@
 {
-    "vertex": "outline_screen",
-    "fragment": "outline_seed",
+    "vertex": "bbs:core/outline_screen",
+    "fragment": "bbs:core/outline_seed",
     "attributes": [
         "Position",
         "UV0"

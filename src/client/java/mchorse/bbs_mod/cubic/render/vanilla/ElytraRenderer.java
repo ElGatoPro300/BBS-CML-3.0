@@ -7,18 +7,15 @@ import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
-import mchorse.bbs_mod.platform.Ids;
+import mchorse.bbs_mod.platform.ElytraPose;
 import mchorse.bbs_mod.platform.ModelDraws;
 import mchorse.bbs_mod.platform.Skins;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.model.ElytraModel;
-import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.PlayerModelPart;
@@ -33,13 +30,10 @@ import java.util.List;
 /** Scoped vanilla wing pass, attached to the model's existing chest armor slot. */
 public final class ElytraRenderer
 {
-    private static final ResourceLocation TEXTURE = Ids.of("minecraft", "textures/entity/elytra.png");
-
     /** How far behind the body they hang, in blocks. */
     private static final double BACK = 0.125D;
 
-    private final ModelPart root = ElytraModel.createLayer().bakeRoot();
-    private final ElytraModel<PlayerAnimationEntity> model = new ElytraModel<>(this.root);
+    private final ElytraPose wings = new ElytraPose();
     private PlayerAnimationEntity entity;
     private int lastAge = Integer.MIN_VALUE;
 
@@ -63,15 +57,14 @@ public final class ElytraRenderer
 
         if (this.lastAge == Integer.MIN_VALUE || target.getAge() < this.lastAge || target.getAge() > this.lastAge + 1)
         {
-            this.entity.elytraRotX = 0.2617994F;
-            this.entity.elytraRotY = 0F;
-            this.entity.elytraRotZ = -0.2617994F;
+            this.wings.reset(this.entity);
         }
 
+        boolean ticked = this.lastAge != target.getAge();
+
         this.lastAge = target.getAge();
-        /* EntityModel defaults to child rendering, which scales and lowers the wings. */
-        this.model.young = false;
-        this.model.setupAnim(this.entity, 0F, 0F, target.getAge() + transition, 0F, 0F);
+        this.wings.apply(this.entity, target.getAge() + transition, transition, ticked);
+
         if (!SoftArmorPolicy.isVisible(alpha))
         {
             return;
@@ -83,14 +76,14 @@ public final class ElytraRenderer
         {
             matrices.translate(0D, 0D, BACK);
 
-            if (SoftArmorPolicy.isSoft(alpha) && SoftArmorDeferred.tryDefer(List.of(new ArmorPiece(this.root, null)), matrices, new SoftArmorDeferred.Piece(target, stack, light, alpha, ui, limbs, List.of(new SoftArmorPass.Surface(this.getTexture(target), 1F, 1F, 1F)), null, null, stack.hasFoil())))
+            if (SoftArmorPolicy.isSoft(alpha) && SoftArmorDeferred.tryDefer(List.of(new ArmorPiece(this.wings.root, null)), matrices, new SoftArmorDeferred.Piece(target, stack, light, alpha, ui, limbs, List.of(new SoftArmorPass.Surface(this.getTexture(target), 1F, 1F, 1F)), null, null, stack.hasFoil())))
             {
                 return;
             }
 
             VertexConsumer vertices = ModelDraws.armorBuffer(consumers, RenderType.armorCutoutNoCull(this.getTexture(target)), stack.hasFoil());
 
-            ModelDraws.render(this.model, matrices, vertices, light, OverlayTexture.NO_OVERLAY);
+            this.wings.draw(matrices, vertices, light);
         }
         finally
         {
@@ -103,7 +96,7 @@ public final class ElytraRenderer
     {
         matrices.pushPose();
         matrices.translate(0D, 0D, BACK);
-        DrawnParts.cuboids(out, limb, this.root, matrices, (cuboid) -> AverageColors.cuboid(this.getTexture(target), cuboid, Colors.WHITE));
+        DrawnParts.cuboids(out, limb, this.wings.root, matrices, (cuboid) -> AverageColors.cuboid(this.getTexture(target), cuboid, Colors.WHITE));
         matrices.popPose();
     }
 
@@ -125,6 +118,6 @@ public final class ElytraRenderer
             }
         }
 
-        return TEXTURE;
+        return ElytraPose.TEXTURE;
     }
 }

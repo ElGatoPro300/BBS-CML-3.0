@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.LightForm;
+import mchorse.bbs_mod.platform.GameRegistries;
 import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.platform.Stacks;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -15,7 +16,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 /** The form has no geometry: the form picker shows the light item at the level, and nothing is drawn in the world. */
 public class LightFormRenderer extends FormRenderer<LightForm>
 {
-    private final ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(Ids.of("minecraft", "light")));
+    private final ItemStack stack = new ItemStack(GameRegistries.value(BuiltInRegistries.ITEM, Ids.of("minecraft", "light")));
 
     public LightFormRenderer(LightForm form)
     {

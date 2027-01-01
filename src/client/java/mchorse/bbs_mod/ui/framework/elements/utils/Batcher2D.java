@@ -2,9 +2,12 @@ package mchorse.bbs_mod.ui.framework.elements.utils;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.BBSPrograms;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.platform.GuiDraws;
 import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.text.RtlAwtTextRenderer;
 import mchorse.bbs_mod.text.RtlFontManager;
@@ -22,9 +25,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix4f;
 
@@ -102,7 +103,7 @@ public class Batcher2D
 
     public void clip(int x, int y, int w, int h, UIContext context)
     {
-        this.clip(context.globalX(x), context.globalY(y), w, h, context.menu.width, context.menu.height);
+        this.clip(GuiDraws.clipX(context, x), GuiDraws.clipY(context, y), w, h, context.menu.width, context.menu.height);
     }
 
     /**
@@ -153,7 +154,7 @@ public class Batcher2D
         this.fillRect(builder, matrix4f, x, y, w, h, color1, color2, color3, color4);
 
         RenderSystem.enableBlend();
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        Programs.use(Programs::positionColor);
         Meshes.draw(builder);
 
         this.context.flush();
@@ -217,7 +218,7 @@ public class Batcher2D
         Vertices.positionColor(builder, matrix4f, right, top, 0, shadow);
 
         RenderSystem.enableBlend();
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        Programs.use(Programs::positionColor);
         Meshes.draw(builder);
     }
 
@@ -240,7 +241,7 @@ public class Batcher2D
         Matrix4f matrix4f = this.context.pose().last().pose();
 
         RenderSystem.enableBlend();
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        Programs.use(Programs::positionColor);
 
         BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION_COLOR);
         Vertices.positionColor(builder, matrix4f, x, y, 0F, opaque);
@@ -269,7 +270,7 @@ public class Batcher2D
         Matrix4f matrix4f = this.context.pose().last().pose();
 
         RenderSystem.enableBlend();
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        Programs.use(Programs::positionColor);
 
         /* Draw opaque base */
         BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION_COLOR);
@@ -375,7 +376,7 @@ public class Batcher2D
 
         Texture texture = BBSModClient.getTextures().getTexture(icon.texture);
 
-        if (UIScreenScale.isFractional() && BBSShaders.getUiSharpBilinear() != null)
+        if (UIScreenScale.isFractional() && BBSPrograms.getUiSharpBilinear() != null)
         {
             this.sharpTexturedBox(texture, color, x, y, w, h, icon.x, icon.y, icon.x + icon.w, icon.y + icon.h, icon.textureW, icon.textureH);
         }
@@ -398,7 +399,7 @@ public class Batcher2D
 
         try
         {
-            this.texturedBox(BBSShaders::getUiSharpBilinear, texture.id, color, x, y, w, h, u1, v1, u2, v2, textureW, textureH);
+            this.texturedBox(BBSPrograms::getUiSharpBilinear, texture.id, color, x, y, w, h, u1, v1, u2, v2, textureW, textureH);
         }
         finally
         {
@@ -463,7 +464,7 @@ public class Batcher2D
 
         Matrix4f matrix = this.context.pose().last().pose();
 
-        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+        Programs.use(Programs::positionTexColor);
 
         BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_TEX_COLOR);
         this.fillTexturedBox(builder, matrix, color, x, y, w, h, u1, v1, u2, v2, textureW, textureH);
@@ -473,16 +474,16 @@ public class Batcher2D
 
     public void texturedBox(int texture, int color, float x, float y, float w, float h, float u1, float v1, float u2, float v2, int textureW, int textureH)
     {
-        this.texturedBox(GameRenderer::getPositionTexColorShader, texture, color, x, y, w, h, u1, v1, u2, v2, textureW, textureH);
+        this.texturedBox(Programs::positionTexColor, texture, color, x, y, w, h, u1, v1, u2, v2, textureW, textureH);
     }
 
-    public void texturedBox(Supplier<ShaderInstance> shader, int texture, int color, float x, float y, float w, float h, float u1, float v1, float u2, float v2, int textureW, int textureH)
+    public void texturedBox(Supplier<GpuProgram> shader, int texture, int color, float x, float y, float w, float h, float u1, float v1, float u2, float v2, int textureW, int textureH)
     {
         RenderSystem.setShaderTexture(0, texture);
 
         Matrix4f matrix = this.context.pose().last().pose();
 
-        RenderSystem.setShader(shader);
+        Programs.use(shader);
 
         BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_TEX_COLOR);
         this.fillTexturedBox(builder, matrix, color, x, y, w, h, u1, v1, u2, v2, textureW, textureH);
@@ -521,7 +522,7 @@ public class Batcher2D
 
         Matrix4f matrix = this.context.pose().last().pose();
 
-        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+        Programs.use(Programs::positionTexColor);
         RenderSystem.setShaderTexture(0, texture.id);
 
         BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_TEX_COLOR);
@@ -610,8 +611,7 @@ public class Batcher2D
     {
         Matrix4f matrix = this.context.pose().last().pose();
 
-        art.draw(x, y, this.applyOpacity(color), brightness, matrix, this.context.bufferSource(), LightTexture.FULL_BRIGHT);
-        this.context.flush();
+        GuiDraws.special(this.context, (consumers) -> art.draw(x, y, this.applyOpacity(color), brightness, matrix, consumers, LightTexture.FULL_BRIGHT));
 
         RenderSystem.depthFunc(GL11.GL_ALWAYS);
     }
@@ -621,8 +621,7 @@ public class Batcher2D
     {
         int gradient = this.applyOpacity(art.getStyle().get(TextStyleFields.GRADIENT_COLOR).getARGBColor());
 
-        art.drawFill(x, y, this.applyOpacity(color), gradient, this.context.pose().last().pose(), this.context.bufferSource(), LightTexture.FULL_BRIGHT);
-        this.context.flush();
+        GuiDraws.special(this.context, (consumers) -> art.drawFill(x, y, this.applyOpacity(color), gradient, this.context.pose().last().pose(), consumers, LightTexture.FULL_BRIGHT));
 
         RenderSystem.depthFunc(GL11.GL_ALWAYS);
     }
@@ -632,8 +631,7 @@ public class Batcher2D
     {
         int color = this.applyOpacity(layer.color().getARGBColor());
 
-        art.drawLayer(x, y, layer, color, this.context.pose().last().pose(), this.context.bufferSource(), LightTexture.FULL_BRIGHT);
-        this.context.flush();
+        GuiDraws.special(this.context, (consumers) -> art.drawLayer(x, y, layer, color, this.context.pose().last().pose(), consumers, LightTexture.FULL_BRIGHT));
 
         RenderSystem.depthFunc(GL11.GL_ALWAYS);
     }
@@ -659,7 +657,7 @@ public class Batcher2D
         }
 
         RenderSystem.enableBlend();
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        Programs.use(Programs::positionColor);
         Meshes.draw(builder);
     }
 

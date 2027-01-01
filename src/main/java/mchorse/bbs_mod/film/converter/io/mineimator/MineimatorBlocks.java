@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.film.converter.io.mineimator;
 
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProjectReader;
+import mchorse.bbs_mod.platform.GameRegistries;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -70,7 +71,7 @@ final class MineimatorBlocks
     {
         ResourceLocation id = name.isEmpty() ? null : ResourceLocation.tryParse(name);
 
-        return id != null && BuiltInRegistries.BLOCK.containsKey(id) ? BuiltInRegistries.BLOCK.get(id) : null;
+        return id != null && BuiltInRegistries.BLOCK.containsKey(id) ? GameRegistries.value(BuiltInRegistries.BLOCK, id) : null;
     }
 
     private static <T extends Comparable<T>> BlockState with(BlockState state, Property<T> property, String value)

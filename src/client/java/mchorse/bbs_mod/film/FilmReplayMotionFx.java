@@ -9,6 +9,7 @@ import mchorse.bbs_mod.film.replays.pov.actions.PovParticleClip;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.platform.ClientCalls;
 import mchorse.bbs_mod.platform.Stacks;
 import mchorse.bbs_mod.utils.MathUtils;
 
@@ -17,10 +18,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -67,10 +68,10 @@ final class FilmReplayMotionFx
             return;
         }
 
-        UseAnim action = PlayerAnimationAdapter.getUseAction(entity);
+        String action = PlayerAnimationAdapter.getUseAction(entity);
         ItemStack stack = entity.getEquipmentStack(state.has(PlayerAnimationState.USING_OFFHAND) ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND);
 
-        if (stack.isEmpty() || (action != UseAnim.EAT && action != UseAnim.DRINK))
+        if (stack.isEmpty() || (!action.equals("EAT") && !action.equals("DRINK")))
         {
             return;
         }
@@ -92,15 +93,22 @@ final class FilmReplayMotionFx
 
         this.lastItemUseTicks.put(id, ticks);
 
+        SoundEvent sound = ClientCalls.eatingSound(stack, action.equals("DRINK"));
+
+        if (sound == null)
+        {
+            return;
+        }
+
         double soundY = entity.getY() + entity.getEyeHeight();
 
-        if (action == UseAnim.DRINK)
+        if (action.equals("DRINK"))
         {
-            world.playLocalSound(entity.getX(), soundY, entity.getZ(), stack.getDrinkingSound(), SoundSource.NEUTRAL, 0.5F, world.random.nextFloat() * 0.1F + 0.9F, false);
+            world.playLocalSound(entity.getX(), soundY, entity.getZ(), sound, SoundSource.NEUTRAL, 0.5F, world.random.nextFloat() * 0.1F + 0.9F, false);
         }
         else
         {
-            world.playLocalSound(entity.getX(), soundY, entity.getZ(), stack.getEatingSound(), SoundSource.NEUTRAL, 0.5F + 0.5F * world.random.nextInt(2), (world.random.nextFloat() - world.random.nextFloat()) * 0.2F + 1F, false);
+            world.playLocalSound(entity.getX(), soundY, entity.getZ(), sound, SoundSource.NEUTRAL, 0.5F + 0.5F * world.random.nextInt(2), (world.random.nextFloat() - world.random.nextFloat()) * 0.2F + 1F, false);
         }
 
         ItemParticleOption effect = new ItemParticleOption(ParticleTypes.ITEM, stack.copy());

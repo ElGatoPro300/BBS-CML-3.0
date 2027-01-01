@@ -1,17 +1,17 @@
 package mchorse.bbs_mod.forms.structure;
 
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.renderers.PackColorPasses;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.rendering.soft.SoftRange;
 import mchorse.bbs_mod.utils.colors.Color;
-
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix4f;
 
@@ -221,7 +221,7 @@ public final class StructureSoftDraw
     }
 
     /** @param holes the ones of what is drawn from the graphics card, or {@code null}: the layers that are written have their own */
-    private void prepareLayer(boolean depthWrite, boolean noshading, ShaderInstance effect, Holes holes)
+    private void prepareLayer(boolean depthWrite, boolean noshading, GpuProgram effect, Holes holes)
     {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
@@ -231,8 +231,8 @@ public final class StructureSoftDraw
         /* Without a pack the programs of the entities leave out what has less than a tenth of its opacity, and a structure that fades away would go all at once: the one of BBS looks at the texture alone */
         if (noshading || !BBSRendering.isIrisShadersEnabled())
         {
-            RenderSystem.setShader(BBSShaders::getModel);
-            FramebufferEmission.prepareMeshProgram(BBSShaders.getModel());
+            Programs.use(BBSPrograms::getModel);
+            FramebufferEmission.prepareMeshProgram(BBSPrograms.getModel());
         }
 
         if (holes != null)
@@ -242,7 +242,7 @@ public final class StructureSoftDraw
 
         if (effect != null)
         {
-            RenderSystem.setShader(() -> effect);
+            Programs.use(effect);
         }
     }
 }

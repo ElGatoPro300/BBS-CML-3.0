@@ -1,16 +1,15 @@
 package mchorse.bbs_mod.forms.renderers.utils;
 
+import mchorse.bbs_mod.forms.renderers.item.ItemLayers;
 import mchorse.bbs_mod.graphics.texture.tween.PaintedFaces;
 import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
 import mchorse.bbs_mod.mixin.client.ModelPartCuboidAccessor;
 import mchorse.bbs_mod.mixin.client.SpriteContentsAccessor;
+import mchorse.bbs_mod.platform.NativeImages;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
-
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.color.item.ItemColor;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.SpriteContents;
@@ -20,12 +19,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 
 import com.mojang.blaze3d.platform.NativeImage;
 
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.IntUnaryOperator;
@@ -114,10 +115,20 @@ public final class AverageColors
             return -1;
         }
 
-        Minecraft client = Minecraft.getInstance();
-        BakedModel model = client.getItemRenderer().getModel(stack, client.level, null, 0);
+        return item(ItemLayers.of(stack, Minecraft.getInstance().level, null, ItemDisplayContext.NONE, false), tint);
+    }
 
-        return tinted(model(model, null, (index) -> itemTint(stack, index)), tint.getRGBColor());
+    /** What is seen of all the layers of an item. */
+    public static int item(List<ItemLayers.Layer> layers, Color tint)
+    {
+        Mix mix = new Mix();
+
+        for (ItemLayers.Layer layer : layers)
+        {
+            mix.add(model(layer.model(), null, layer::tint), 1D);
+        }
+
+        return tinted(mix.color(), tint.getRGBColor());
     }
 
     public static int block(BlockState state, Color tint)
@@ -180,13 +191,6 @@ public final class AverageColors
         return new PaintedFaces(positions, uvs);
     }
 
-    private static int itemTint(ItemStack stack, int index)
-    {
-        ItemColor provider = ColorProviderRegistry.ITEM.get(stack.getItem());
-
-        return provider == null ? WHITE : provider.getColor(stack, index);
-    }
-
     /** Every face counts the same. What the game draws in its own way (a chest, a shield) has none, and gives the color of its particles. */
     private static int model(BakedModel model, BlockState state, IntUnaryOperator tints)
     {
@@ -225,10 +229,9 @@ public final class AverageColors
         {
             for (int x = 0; x < image.getWidth(); x++)
             {
-                /* A native image is ABGR */
-                int color = image.getPixelRGBA(x, y);
+                int color = NativeImages.argb(image, x, y);
 
-                mix.add((color & 0xFF) << 16 | color & 0xFF00 | color >> 16 & 0xFF, color >>> 24);
+                mix.add(color & WHITE, color >>> 24);
             }
         }
 

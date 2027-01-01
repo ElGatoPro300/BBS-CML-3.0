@@ -9,13 +9,12 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ParticleGroupForm;
 import mchorse.bbs_mod.forms.forms.ParticleStreamForm;
 import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterEntry;
+import mchorse.bbs_mod.platform.ClientCalls;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.utils.UIFilmUndoHandler;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
-
-import net.minecraft.client.Minecraft;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -117,7 +116,7 @@ public final class ParticleTransfer
             if (step)
             {
                 /* The step closes on the next turn of the game, once the list of the replays has been made again */
-                Minecraft.getInstance().tell(() -> undo.endTake(film));
+                ClientCalls.later(() -> undo.endTake(film));
             }
         }
     }

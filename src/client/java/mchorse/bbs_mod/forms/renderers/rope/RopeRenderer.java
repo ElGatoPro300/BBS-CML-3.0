@@ -23,6 +23,7 @@ import mchorse.bbs_mod.modifiers.rope.RopeHand;
 import mchorse.bbs_mod.modifiers.rope.RopeSettings;
 import mchorse.bbs_mod.modifiers.rope.RopeStyle;
 import mchorse.bbs_mod.modifiers.rope.RopeTable;
+import mchorse.bbs_mod.platform.BlockLooks;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
@@ -437,7 +438,7 @@ public final class RopeRenderer
         BlockPos pos = BlockPos.containing(fromCamera.x + camera.x, fromCamera.y + camera.y, fromCamera.z + camera.z);
 
         /* An end on the ground or inside a wall takes the light from above it */
-        if (world.getBlockState(pos).isSolidRender(world, pos))
+        if (BlockLooks.isSolid(world.getBlockState(pos), world, pos))
         {
             pos = pos.above();
         }

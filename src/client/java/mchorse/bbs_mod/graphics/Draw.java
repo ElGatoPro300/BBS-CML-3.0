@@ -3,11 +3,10 @@ package mchorse.bbs_mod.graphics;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.data.Angle;
 import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.MathUtils;
-
-import net.minecraft.client.renderer.GameRenderer;
 
 import org.joml.Matrix4f;
 
@@ -42,7 +41,7 @@ public class Draw
         float fd = (float) d;
         float t = 1 / 96F + (float) (Math.sqrt(w * w + h + h + d + d) / 2000);
 
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        Programs.use(Programs::positionColor);
 
         BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
@@ -191,7 +190,7 @@ public class Draw
         fillBox(builder, stack, -axisOffset, -axisOffset, 0, axisOffset, axisOffset, axisSize, 0, 0, 1);
         fillBox(builder, stack, -axisOffset, -axisOffset, -axisOffset, axisOffset, axisOffset, axisOffset, 1, 1, 1);
 
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        Programs.use(Programs::positionColor);
         RenderSystem.disableDepthTest();
 
         Meshes.draw(builder);

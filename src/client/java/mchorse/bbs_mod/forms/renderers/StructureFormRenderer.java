@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.forms.renderers;
 
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.client.rendering.soft.SoftSlices;
 import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
@@ -32,6 +32,7 @@ import mchorse.bbs_mod.forms.structure.StructureMatter;
 import mchorse.bbs_mod.forms.structure.StructureRenderData;
 import mchorse.bbs_mod.forms.structure.StructureRenderWorld;
 import mchorse.bbs_mod.forms.structure.StructureSoftDraw;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.bevel.BevelPlan;
 import mchorse.bbs_mod.modifiers.bevel.EdgeAmount;
 import mchorse.bbs_mod.modifiers.bevel.FormBevels;
@@ -41,6 +42,7 @@ import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.rendering.soft.SoftClass;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftRange;
@@ -51,7 +53,6 @@ import mchorse.bbs_mod.utils.joml.Vectors;
 
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.core.Vec3i;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -286,7 +287,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         });
     }
 
-    private void drawBlocks(Color shade, int illumination, ShaderInstance effect, Consumer<RenderType> hook, PoseStack stack, CustomVertexConsumerProvider consumers, boolean picking, boolean active, StructureFilter filter)
+    private void drawBlocks(Color shade, int illumination, GpuProgram effect, Consumer<RenderType> hook, PoseStack stack, CustomVertexConsumerProvider consumers, boolean picking, boolean active, StructureFilter filter)
     {
         /* An outline (Visual) is made from the layers the game draws, and the buffer is not one: with it the same layers are drawn from the CPU */
         ModelOutlineRenderer outline = ModelOutlineRenderer.get();
@@ -310,13 +311,13 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
             {
                 RenderSystem.enableBlend();
-                RenderSystem.setShader(() -> effect);
+                Programs.use(effect);
 
                 /* A framebuffer form being filled (with or without a pack): the effect writes or darkens its second attachment and keeps the alpha of the buffer (see FramebufferEmission) */
                 FramebufferEmission.onProgram(effect);
                 MobPackColorPass.applyGain(effectGain);
 
-                if (effect == BBSShaders.getSurfaceEmission(true))
+                if (effect == BBSPrograms.getSurfaceEmission(true))
                 {
                     RenderSystem.blendFunc(GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_ALPHA);
                     RenderSystem.depthMask(false);
@@ -339,19 +340,19 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             {
                 if (FramebufferEmission.claimTexture(RenderSystem.getShaderTexture(0)))
                 {
-                    ShaderInstance model = BBSShaders.getModel();
+                    GpuProgram model = BBSPrograms.getModel();
 
                     RenderSystem.enableBlend();
-                    RenderSystem.setShader(BBSShaders::getModel);
+                    Programs.use(BBSPrograms::getModel);
                     FramebufferEmission.prepareMeshProgram(model);
                     FramebufferEmission.setNoDiffuse(model, false);
                     FramebufferEmission.onProgram(model);
                 }
-                else if (RenderSystem.getShader() != null)
+                else if (Programs.current() != null)
                 {
                     /* A layer with another program covers the emission drawn under it (see FramebufferEmission) */
                     FramebufferEmission.coverOpacity(shade.a);
-                    FramebufferEmission.onProgram(RenderSystem.getShader());
+                    FramebufferEmission.onProgram(Programs.current());
                 }
             });
         }
@@ -651,8 +652,8 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             {
                 CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
                 {
-                    this.setupTarget(context, BBSShaders.getPickerModelsProgram());
-                    RenderSystem.setShader(BBSShaders::getPickerModelsProgram);
+                    this.setupTarget(context, BBSPrograms.getPickerModelsProgram());
+                    Programs.use(BBSPrograms::getPickerModelsProgram);
                 });
 
                 light = 0;

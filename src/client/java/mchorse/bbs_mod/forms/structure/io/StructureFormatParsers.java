@@ -2,10 +2,10 @@ package mchorse.bbs_mod.forms.structure.io;
 
 import mchorse.bbs_mod.forms.structure.StructurePaletteOverrides;
 import mchorse.bbs_mod.forms.structure.StructureRenderData;
+import mchorse.bbs_mod.platform.GameRegistries;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
@@ -230,7 +230,7 @@ public final class StructureFormatParsers
 
             for (int i = 0; i < palette.length; i++)
             {
-                palette[i] = NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), paletteNbt.getCompound(i));
+                palette[i] = NbtUtils.readBlockState(GameRegistries.blocks(), paletteNbt.getCompound(i));
             }
 
             long[] states = region.getLongArray("BlockStates");

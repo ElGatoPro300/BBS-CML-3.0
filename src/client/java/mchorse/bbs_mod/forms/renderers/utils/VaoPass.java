@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.utils;
 
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.FadedPrograms;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
@@ -10,17 +10,18 @@ import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.platform.QuadPrograms;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.iris.MaterialUniformScope;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.ShaderInstance;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -38,20 +39,20 @@ import java.util.function.Supplier;
 public record VaoPass(Supplier<ModelVAO> mesh, PoseStack stack, int overlay, float normal, float specular)
 {
     /** The program that such a form is drawn with when it is not picked. */
-    public static Supplier<ShaderInstance> getProgram(FormRenderingContext context, boolean shading)
+    public static Supplier<GpuProgram> getProgram(FormRenderingContext context, boolean shading)
     {
         /* An image drawn into the buffer of a framebuffer form under a pack: with the program of the model, flat, and writing the attachments of its PBR when it has any (see FramebufferEmission) */
         if (context.stencilMap == null && !context.ui && FramebufferEmission.inFill() && BBSRendering.isFramebufferContentUnlit())
         {
-            return BBSShaders::getModel;
+            return BBSPrograms::getModel;
         }
 
         return isShaded(shading) ? QuadPrograms.lit() : FadedPrograms::image;
     }
 
-    public static Supplier<ShaderInstance> getPicker(boolean shading)
+    public static Supplier<GpuProgram> getPicker(boolean shading)
     {
-        return isShaded(shading) ? BBSShaders::getPickerBillboardProgram : BBSShaders::getPickerBillboardNoShadingProgram;
+        return isShaded(shading) ? BBSPrograms::getPickerBillboardProgram : BBSPrograms::getPickerBillboardNoShadingProgram;
     }
 
     private static boolean isShaded(boolean shading)
@@ -60,15 +61,15 @@ public record VaoPass(Supplier<ModelVAO> mesh, PoseStack stack, int overlay, flo
     }
 
     /** The form once per pass of the colour effects; with none it is the one draw there always was. */
-    public void effects(ColorPassPlan plan, ColorBounds bounds, Supplier<ShaderInstance> shader, Color tint, int light)
+    public void effects(ColorPassPlan plan, ColorBounds bounds, Supplier<GpuProgram> shader, Color tint, int light)
     {
         VanillaFormColorPass.run(plan, bounds, this.stack, tint, light, shader, (program, shade, illumination) ->
         {
-            ShaderInstance effect = VanillaFormColorPass.shaderOf(program);
+            GpuProgram effect = VanillaFormColorPass.shaderOf(program);
 
-            Supplier<ShaderInstance> used = effect == null ? shader : () -> effect;
+            Supplier<GpuProgram> used = effect == null ? shader : () -> effect;
             /* The one of the game for an image with no light has no room for the holes */
-            Supplier<ShaderInstance> able = used.get() != null && used.get().getVertexFormat() == DefaultVertexFormat.POSITION_TEX_COLOR ? BBSShaders::getFlatImage : used;
+            Supplier<GpuProgram> able = used.get() != null && Programs.format(used.get()) == DefaultVertexFormat.POSITION_TEX_COLOR ? BBSPrograms::getFlatImage : used;
             ModelVAO shown = this.mesh.get();
 
             this.draw(shown == null || shown.getHoles() == null ? used : able, shown, shade, illumination);
@@ -90,7 +91,7 @@ public record VaoPass(Supplier<ModelVAO> mesh, PoseStack stack, int overlay, flo
         }));
     }
 
-    private void draw(Supplier<ShaderInstance> shader, ModelVAO data, Color color, int light)
+    private void draw(Supplier<GpuProgram> shader, ModelVAO data, Color color, int light)
     {
         GameRenderer gameRenderer = Minecraft.getInstance().gameRenderer;
 
@@ -107,7 +108,7 @@ public record VaoPass(Supplier<ModelVAO> mesh, PoseStack stack, int overlay, flo
         gameRenderer.lightTexture().turnOnLightLayer();
         gameRenderer.overlayTexture().setupOverlayColor();
 
-        ShaderInstance program = shader.get();
+        GpuProgram program = shader.get();
 
         /* The normal and specular intensity of the form in the program that draws it, as a model form does with its materials */
         try (MaterialUniformScope intensity = new MaterialUniformScope(program, this.normal, this.specular))

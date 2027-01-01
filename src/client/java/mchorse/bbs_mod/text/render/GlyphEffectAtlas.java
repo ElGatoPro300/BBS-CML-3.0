@@ -1,10 +1,14 @@
 package mchorse.bbs_mod.text.render;
 
 import mchorse.bbs_mod.BBSMod;
-import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.platform.Ids;
+import mchorse.bbs_mod.platform.LayerStates;
+import mchorse.bbs_mod.platform.NativeImages;
 import mchorse.bbs_mod.platform.PlatformGlyph;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.text.style.GlyphMask;
 
 import net.minecraft.client.Minecraft;
@@ -13,10 +17,8 @@ import net.minecraft.client.gui.font.FontTexture;
 import net.minecraft.client.gui.font.GlyphRenderTypes;
 import net.minecraft.client.gui.font.glyphs.BakedGlyph;
 import net.minecraft.client.gui.font.glyphs.EmptyGlyph;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.resources.ResourceLocation;
 
 import com.mojang.blaze3d.platform.NativeImage;
@@ -113,8 +115,8 @@ final class GlyphEffectAtlas implements AutoCloseable
     {
         return RenderType.create("bbs_text_effect", DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP, VertexFormat.Mode.QUADS, 1536, false, true,
             RenderType.CompositeState.builder()
-                .setShaderState(new RenderStateShard.ShaderStateShard(GlyphEffectAtlas::getProgram))
-                .setTextureState(new RenderStateShard.TextureStateShard(texture, true, false))
+                .setShaderState(LayerStates.program(GlyphEffectAtlas::getProgram))
+                .setTextureState(LayerStates.texture(texture, true))
                 .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
                 .setLightmapState(RenderStateShard.LIGHTMAP)
                 /* Nothing is hidden behind a soft edge */
@@ -124,9 +126,9 @@ final class GlyphEffectAtlas implements AutoCloseable
     }
 
     /** A shader pack only knows the program of the game, which leaves the faintest part of a soft edge out. */
-    private static ShaderInstance getProgram()
+    private static GpuProgram getProgram()
     {
-        return VanillaFormColorPass.usesPack() ? GameRenderer.getRendertypeTextShader() : BBSShaders.getTextSoft();
+        return VanillaFormColorPass.usesPack() ? Programs.text() : BBSPrograms.getTextSoft();
     }
 
     @Override
@@ -160,7 +162,7 @@ final class GlyphEffectAtlas implements AutoCloseable
 
             for (int i = 0; i < this.mask.values.length; i++)
             {
-                image.setPixelRGBA(i % this.mask.width, i / this.mask.width, Math.round(this.mask.values[i] * 255F) << 24 | 0xFFFFFF);
+                NativeImages.argb(image, i % this.mask.width, i / this.mask.width, Math.round(this.mask.values[i] * 255F) << 24 | 0xFFFFFF);
             }
 
             /* The upload lets the image go */

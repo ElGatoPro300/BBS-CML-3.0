@@ -13,12 +13,11 @@ import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.modifiers.trail.ItemTimeShift;
 import mchorse.bbs_mod.platform.BlockEntities;
 import mchorse.bbs_mod.platform.FrameTime;
+import mchorse.bbs_mod.platform.PlatformItemRenderer;
 import mchorse.bbs_mod.platform.Stacks;
 import mchorse.bbs_mod.ui.model_blocks.ItemEditorGizmo;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.pose.Transform;
-
-import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -35,7 +34,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 
-public class ModelBlockItemRenderer implements BuiltinItemRendererRegistry.DynamicItemRenderer
+public class ModelBlockItemRenderer extends PlatformItemRenderer<ModelBlockItemRenderer.Item>
 {
     /** How many ticks the item of a frozen copy is advanced at most to reach the animation of the item it comes from. */
     private static final int MAX_SNAPSHOT_TICKS = 1200;
@@ -71,70 +70,73 @@ public class ModelBlockItemRenderer implements BuiltinItemRendererRegistry.Dynam
     }
 
     @Override
-    public void render(ItemStack stack, ItemDisplayContext mode, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay)
+    protected Item find(ItemStack stack)
     {
         long freeze = ItemTimeShift.frozenKey();
-        Item item = freeze == ItemTimeShift.NOT_FROZEN ? this.get(stack) : this.getFrozen(stack, freeze);
 
-        if (item != null)
+        return freeze == ItemTimeShift.NOT_FROZEN ? this.get(stack) : this.getFrozen(stack, freeze);
+    }
+
+    @Override
+    protected void draw(Item item, ItemDisplayContext mode, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay)
+    {
+        long freeze = ItemTimeShift.frozenKey();
+        ModelProperties properties = item.entity.getProperties();
+        Form form = properties.getForm(mode);
+
+        if (form != null)
         {
-            ModelProperties properties = item.entity.getProperties();
-            Form form = properties.getForm(mode);
+            item.expiration = 20;
 
-            if (form != null)
+            if (freeze == ItemTimeShift.NOT_FROZEN && ItemTimeShift.delay() <= 0F)
             {
-                item.expiration = 20;
-
-                if (freeze == ItemTimeShift.NOT_FROZEN && ItemTimeShift.delay() <= 0F)
-                {
-                    item.liveFrame = this.frame;
-                }
-
-                Transform transform = properties.getTransform(mode);
-
-                matrices.pushPose();
-                matrices.translate(0.5F, 0F, 0.5F);
-                ItemEditorGizmo.capture(stack, mode, transform, matrices);
-                MatrixStackUtils.applyTransform(matrices, transform);
-
-                float partial = freeze == ItemTimeShift.NOT_FROZEN ? FrameTime.partial() : 0F;
-                int age = item.formEntity.getAge();
-                float delay = freeze == ItemTimeShift.NOT_FROZEN ? ItemTimeShift.delay() : 0F;
-
-                /* The item of a Trail copy shows its animation as it was some ticks ago */
-                if (delay > 0F)
-                {
-                    float time = age + partial - delay;
-                    int whole = (int) Math.floor(time);
-
-                    item.formEntity.setAge(whole);
-                    partial = time - whole;
-                }
-
-                /* The form pipeline leaves blend, the depth state and the lightmap changed; the pass that asked for
-                 * this item (the hotbar, the hand, the ground) must get its own state back. */
-                try (RenderStateGuard guard = new RenderStateGuard())
-                {
-                    RenderSystem.enableDepthTest();
-                    FormRenderingContext context = new FormRenderingContext()
-                        .set(FormRenderType.fromModelMode(mode), item.formEntity, matrices, light, overlay, partial)
-                        .camera(Minecraft.getInstance().gameRenderer.getMainCamera());
-
-                    /* Held by a form: the item takes its colour and opacity (a copy of a Trail fades it too) */
-                    if (HeldItemTint.isActive())
-                    {
-                        context.color(HeldItemTint.argb());
-                    }
-
-                    FormUtilsClient.render(form, context);
-                }
-                finally
-                {
-                    item.formEntity.setAge(age);
-                }
-
-                matrices.popPose();
+                item.liveFrame = this.frame;
             }
+
+            Transform transform = properties.getTransform(mode);
+
+            matrices.pushPose();
+            matrices.translate(0.5F, 0F, 0.5F);
+            ItemEditorGizmo.capture(item.stack, mode, transform, matrices);
+            MatrixStackUtils.applyTransform(matrices, transform);
+
+            float partial = freeze == ItemTimeShift.NOT_FROZEN ? FrameTime.partial() : 0F;
+            int age = item.formEntity.getAge();
+            float delay = freeze == ItemTimeShift.NOT_FROZEN ? ItemTimeShift.delay() : 0F;
+
+            /* The item of a Trail copy shows its animation as it was some ticks ago */
+            if (delay > 0F)
+            {
+                float time = age + partial - delay;
+                int whole = (int) Math.floor(time);
+
+                item.formEntity.setAge(whole);
+                partial = time - whole;
+            }
+
+            /* The form pipeline leaves blend, the depth state and the lightmap changed; the pass that asked for
+             * this item (the hotbar, the hand, the ground) must get its own state back. */
+            try (RenderStateGuard guard = new RenderStateGuard())
+            {
+                RenderSystem.enableDepthTest();
+                FormRenderingContext context = new FormRenderingContext()
+                    .set(FormRenderType.fromModelMode(mode), item.formEntity, matrices, light, overlay, partial)
+                    .camera(Minecraft.getInstance().gameRenderer.getMainCamera());
+
+                /* Held by a form: the item takes its colour and opacity (a copy of a Trail fades it too) */
+                if (HeldItemTint.isActive())
+                {
+                    context.color(HeldItemTint.argb());
+                }
+
+                FormUtilsClient.render(form, context);
+            }
+            finally
+            {
+                item.formEntity.setAge(age);
+            }
+
+            matrices.popPose();
         }
     }
 
@@ -209,7 +211,7 @@ public class ModelBlockItemRenderer implements BuiltinItemRendererRegistry.Dynam
     private Item create(ItemStack stack)
     {
         ModelBlockEntity entity = new ModelBlockEntity(BlockPos.ZERO, BBSMod.MODEL_BLOCK.defaultBlockState());
-        Item item = new Item(entity);
+        Item item = new Item(stack, entity);
 
         CompoundTag data = Stacks.blockEntity(stack);
 
@@ -237,13 +239,15 @@ public class ModelBlockItemRenderer implements BuiltinItemRendererRegistry.Dynam
 
     public static class Item
     {
+        public ItemStack stack;
         public ModelBlockEntity entity;
         public IEntity formEntity;
         public int expiration = 20;
         public int liveFrame = Integer.MIN_VALUE;
 
-        public Item(ModelBlockEntity entity)
+        public Item(ItemStack stack, ModelBlockEntity entity)
         {
+            this.stack = stack;
             this.entity = entity;
             this.formEntity = new StubEntity(Minecraft.getInstance().level);
         }

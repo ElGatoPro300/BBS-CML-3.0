@@ -3,8 +3,8 @@ package mchorse.bbs_mod.cubic.model.scene;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.bobj.BOBJMeshPart;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.cubic.data.animation.Animation;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
@@ -13,6 +13,7 @@ import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.renderers.model.SoftFaceReplay;
 import mchorse.bbs_mod.forms.renderers.outline.OutlineCubeMarking;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.models.scene.ModelScene;
@@ -24,8 +25,6 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.iris.MaterialUniformScope;
-
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix4f;
 
@@ -292,17 +291,17 @@ public final class SceneModel extends BOBJModel
         else this.rig.applyAdditive(clip, tick / 20F);
     }
 
-    public void render(PoseStack stack, Supplier<ShaderInstance> shader, Color color, int light, int overlay, StencilMap picking, ShapeKeys shapes)
+    public void render(PoseStack stack, Supplier<GpuProgram> shader, Color color, int light, int overlay, StencilMap picking, ShapeKeys shapes)
     {
         this.render(stack, shader, color, light, overlay, picking, shapes, Map.of());
     }
 
-    public void render(PoseStack stack, Supplier<ShaderInstance> shader, Color color, int light, int overlay, StencilMap picking, ShapeKeys shapes, Map<String, Link> overrides)
+    public void render(PoseStack stack, Supplier<GpuProgram> shader, Color color, int light, int overlay, StencilMap picking, ShapeKeys shapes, Map<String, Link> overrides)
     {
         this.render(stack, shader, color, light, overlay, picking, shapes, overrides, true, MaterialDrawSettings.defaults());
     }
 
-    public void render(PoseStack stack, Supplier<ShaderInstance> shader, Color color, int light, int overlay, StencilMap picking, ShapeKeys shapes,
+    public void render(PoseStack stack, Supplier<GpuProgram> shader, Color color, int light, int overlay, StencilMap picking, ShapeKeys shapes,
                        Map<String, Link> overrides, boolean originalMaterials, MaterialDrawSettings settings)
     {
         if (this.vaos.isEmpty()) return;
@@ -388,7 +387,7 @@ public final class SceneModel extends BOBJModel
         return Texture.isWithoutTranslucency(part.texture == null ? texture : BBSModClient.getTextures().getTexture(part.texture).id);
     }
 
-    private void draw(Part part, PoseStack stack, Supplier<ShaderInstance> shader, Color color, int light, int overlay, StencilMap picking,
+    private void draw(Part part, PoseStack stack, Supplier<GpuProgram> shader, Color color, int light, int overlay, StencilMap picking,
                       Map<String, Link> overrides, boolean originalMaterials, MaterialDrawSettings settings, int texture)
     {
         /* A glint keeps its pattern: the image of the mesh cuts it */
@@ -410,13 +409,13 @@ public final class SceneModel extends BOBJModel
             else RenderSystem.disableCull();
         }
 
-        ShaderInstance program = shader.get();
+        GpuProgram program = shader.get();
         try (MaterialUniformScope uniforms = new MaterialUniformScope(program, part.entry.normal(), part.entry.specular()))
         {
             GlintModelPass.withCut(glint ? part.texture : null, () -> part.vao.render(program, stack, color.r, color.g, color.b, color.a, picking, light, overlay, overrides));
         }
 
-        if (this.emissiveMaterials.contains(part.material) && picking == null && !BBSRendering.isIrisShadersEnabled() && program == BBSShaders.getModel()
+        if (this.emissiveMaterials.contains(part.material) && picking == null && !BBSRendering.isIrisShadersEnabled() && program == BBSPrograms.getModel()
             && originalMaterials && part.entry.texture() == null && overrides.isEmpty())
         {
             float[] emission = this.scene.materials().get(part.material).surface().emission();

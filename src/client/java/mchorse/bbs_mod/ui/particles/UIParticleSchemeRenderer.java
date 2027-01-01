@@ -7,6 +7,7 @@ import mchorse.bbs_mod.particles.components.expiration.ParticleComponentKillPlan
 import mchorse.bbs_mod.particles.emitter.ParticleEmitter;
 import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.platform.Poses;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
@@ -15,7 +16,6 @@ import mchorse.bbs_mod.ui.framework.elements.utils.UIModelRenderer;
 import mchorse.bbs_mod.utils.PreviewTickClock;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
@@ -84,7 +84,7 @@ public class UIParticleSchemeRenderer extends UIModelRenderer
 
         RenderSystem.enableBlend();
         RenderSystem.enableDepthTest();
-        this.emitter.render(DefaultVertexFormat.PARTICLE, GameRenderer::getParticleShader, stack, OverlayTexture.NO_OVERLAY, this.clock.getTransition());
+        this.emitter.render(DefaultVertexFormat.PARTICLE, Programs::particle, stack, OverlayTexture.NO_OVERLAY, this.clock.getTransition());
         RenderSystem.disableDepthTest();
         RenderSystem.disableBlend();
 
@@ -119,7 +119,7 @@ public class UIParticleSchemeRenderer extends UIModelRenderer
         this.calculate(1, 1, a, b, c, d);
         Vertices.positionColor(builder, matrix, this.vector.x, this.vector.y, this.vector.z, 0, 1, 0, alpha);
 
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        Programs.use(Programs::positionColor);
         RenderSystem.disableCull();
         Meshes.draw(builder);
         RenderSystem.enableCull();

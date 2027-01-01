@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.graphics.window;
 
+import mchorse.bbs_mod.platform.NativeImages;
+
 import com.mojang.blaze3d.platform.NativeImage;
 
 import org.lwjgl.glfw.GLFW;
@@ -56,10 +58,10 @@ final class NativeWindowIcon
             {
                 for (int x = 0; x < size; x++)
                 {
-                    int color = scaled.getPixelRGBA(x, y);
-                    pixels.put((byte) color);
-                    pixels.put((byte) (color >> 8));
+                    int color = NativeImages.argb(scaled, x, y);
                     pixels.put((byte) (color >> 16));
+                    pixels.put((byte) (color >> 8));
+                    pixels.put((byte) color);
                     pixels.put((byte) (color >> 24));
                 }
             }

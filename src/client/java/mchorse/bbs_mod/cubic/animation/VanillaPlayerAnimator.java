@@ -6,14 +6,13 @@ import mchorse.bbs_mod.cubic.RigBone;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
+import mchorse.bbs_mod.platform.PlayerBiped;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
@@ -23,7 +22,7 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
     /** The yaw and the roll, in radians, that vanilla leaves on the legs of a player that is standing (0.005) and a little more for the float error. */
     private static final float LEG_NUDGE = 0.0051F;
 
-    private final HumanoidModel<PlayerAnimationEntity> biped = new HumanoidModel<>(HumanoidModel.createMesh(CubeDeformation.NONE, 0F).getRoot().bake(64, 64));
+    private final PlayerBiped biped = new PlayerBiped();
     private PlayerAnimationEntity entity;
 
     @Override
@@ -108,20 +107,7 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
         this.biped.rightLeg.resetPose();
         this.biped.leftLeg.resetPose();
 
-        PlayerAnimationState state = target.getPlayerAnimationState();
-        this.biped.crouching = this.entity.isShiftKeyDown() && !ownSneak;
-        this.biped.riding = state.has(PlayerAnimationState.RIDING);
-        this.biped.attackTime = target.getHandSwingProgress(transition);
-        this.biped.swimAmount = target.getLeaningPitch(transition);
-        float headYaw = Mth.rotLerp(transition, target.getPrevHeadYaw(), target.getHeadYaw());
-        float bodyYaw = Mth.rotLerp(transition, target.getPrevBodyYaw(), target.getBodyYaw());
-        float pitch = Mth.lerp(transition, target.getPrevPitch(), target.getPitch());
-        boolean sleeping = state.isSleeping();
-
-        this.entity.setTransition(transition);
-        this.biped.setupAnim(this.entity, sleeping ? 0F : target.getLimbPos(transition), sleeping ? 0F : target.getLimbSpeed(transition),
-            target.getAnimationAge(transition), sleeping ? 0F : headYaw - bodyYaw, sleeping ? 0F : pitch);
-        this.entity.setTransition(Float.NaN);
+        this.biped.pose(this.entity, target, transition, this.entity.isShiftKeyDown() && !ownSneak);
     }
 
     private void applyPart(IModel model, String name, ModelPart part, boolean legNudge)

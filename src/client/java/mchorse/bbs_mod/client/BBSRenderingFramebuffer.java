@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
+import mchorse.bbs_mod.platform.RenderTargets;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.views.FilmPreviewCanvas;
@@ -136,7 +137,7 @@ final class BBSRenderingFramebuffer
         Set<RenderTarget> buffers = new HashSet<>();
         Minecraft mc = Minecraft.getInstance();
 
-        buffers.add(mc.levelRenderer.entityTarget());
+        buffers.add(RenderTargets.outlines(mc.levelRenderer));
         buffers.add(mc.levelRenderer.getTranslucentTarget());
         buffers.add(mc.levelRenderer.getItemEntityTarget());
         buffers.add(mc.levelRenderer.getParticlesTarget());
@@ -165,7 +166,7 @@ final class BBSRenderingFramebuffer
             return;
         }
 
-        framebuffer.resize(w, h, Minecraft.ON_OSX);
+        RenderTargets.resize(framebuffer, w, h);
     }
 
     void toggleFramebuffer(boolean toggleFramebuffer)
@@ -189,7 +190,7 @@ final class BBSRenderingFramebuffer
 
             if (this.framebuffer.width != w || this.framebuffer.height != h)
             {
-                this.framebuffer.resize(w, h, Minecraft.ON_OSX);
+                RenderTargets.resize(this.framebuffer, w, h);
             }
 
             this.clientFramebuffer = mc.getMainRenderTarget();

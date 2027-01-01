@@ -1,11 +1,10 @@
 package mchorse.bbs_mod.effects.color.render;
 
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.iris.IrisTextProgram;
-
-import net.minecraft.client.renderer.ShaderInstance;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 
@@ -30,9 +29,9 @@ public final class TextColorPass
             return false;
         }
 
-        ShaderInstance program = IrisTextProgram.get();
+        GpuProgram program = IrisTextProgram.get();
 
-        return program != null && ColorMaskUniformScope.supports(program.getId());
+        return program != null && ColorMaskUniformScope.supports(program.bbs$id());
     }
 
     /**

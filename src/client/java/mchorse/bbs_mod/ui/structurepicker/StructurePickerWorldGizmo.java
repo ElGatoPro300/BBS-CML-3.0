@@ -10,6 +10,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.items.StructurePickerRegion;
 import mchorse.bbs_mod.platform.ModelViews;
+import mchorse.bbs_mod.platform.ProjectionKind;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -36,7 +37,6 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexSorting;
 
 import org.lwjgl.opengl.GL11;
 
@@ -210,11 +210,11 @@ public final class StructurePickerWorldGizmo implements GizmoViewport
 
         context.batcher.flush();
         ModelViews.pushIdentity();
-        RenderSystem.applyModelViewMatrix();
+        ModelViews.apply();
 
         try
         {
-            RenderSystem.setProjectionMatrix(this.lastProjection, VertexSorting.ORTHOGRAPHIC_Z);
+            ProjectionKind.SCENE.set(this.lastProjection);
             GL11.glDisable(GL11.GL_SCISSOR_TEST);
             this.stencil.setup(Link.bbs("structure_picker_gizmo"));
             this.stencil.resizeGUI(area.w, area.h);
@@ -227,9 +227,9 @@ public final class StructurePickerWorldGizmo implements GizmoViewport
         {
             Minecraft.getInstance().getMainRenderTarget().bindWrite(false);
             UIUtils.restoreViewport(viewport);
-            RenderSystem.setProjectionMatrix(projection, VertexSorting.ORTHOGRAPHIC_Z);
+            ProjectionKind.SCENE.set(projection);
             ModelViews.pop();
-            RenderSystem.applyModelViewMatrix();
+            ModelViews.apply();
 
             if (scissor)
             {

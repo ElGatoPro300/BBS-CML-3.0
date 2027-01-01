@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.cubic.model.scene;
 
 import mchorse.bbs_mod.BBSModClient;
-import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.graphics.RenderPassState;
@@ -25,7 +25,7 @@ final class SceneEmissionPass
             RenderSystem.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
             RenderSystem.depthMask(false);
             BBSModClient.getTextures().bindTexture(new Link(diffuse.source, StringUtils.removeExtension(diffuse.path) + "_e.png"));
-            ModelSurfaceColorPass.redraw(() -> vao.render(BBSShaders.getSurfaceEmission(false), stack, color.r, color.g, color.b, color.a, null, light, overlay));
+            ModelSurfaceColorPass.redraw(() -> vao.render(BBSPrograms.getSurfaceEmission(false), stack, color.r, color.g, color.b, color.a, null, light, overlay));
         }
     }
 

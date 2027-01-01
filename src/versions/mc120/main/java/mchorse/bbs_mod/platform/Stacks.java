@@ -5,9 +5,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.CrossbowItem;
-import net.minecraft.world.item.DyeableArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.level.block.state.BlockState;
@@ -113,11 +111,6 @@ public final class Stacks
         return property.getValue(value).map((parsed) -> state.setValue(property, parsed)).orElse(state);
     }
 
-    public static void setCustomModel(ItemStack stack, int model)
-    {
-        stack.getOrCreateTag().putInt("CustomModelData", model);
-    }
-
     /** Draws the stack with glint or without it, whatever it has. */
     public static void setGlint(ItemStack stack, boolean glint)
     {
@@ -138,12 +131,6 @@ public final class Stacks
     public static void copyName(ItemStack from, ItemStack to)
     {
         to.setHoverName(from.getHoverName());
-    }
-
-    /** @return the color of a piece of armor that can be dyed, or {@code null} when it cannot */
-    public static Integer armorColor(ArmorItem item, ItemStack stack)
-    {
-        return item instanceof DyeableArmorItem dyeable ? dyeable.getColor(stack) : null;
     }
 
     /** @return the color the stack was dyed with, without alpha, or the one of the leather */
@@ -172,15 +159,5 @@ public final class Stacks
     public static int potionColor(ItemStack stack)
     {
         return PotionUtils.getColor(stack);
-    }
-
-    public static void setPotionColor(ItemStack stack, int rgb)
-    {
-        stack.getOrCreateTag().putInt("CustomPotionColor", rgb);
-    }
-
-    public static void removePotionColor(ItemStack stack)
-    {
-        stack.removeTagKey("CustomPotionColor");
     }
 }

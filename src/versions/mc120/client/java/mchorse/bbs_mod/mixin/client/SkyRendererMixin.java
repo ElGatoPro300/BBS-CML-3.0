@@ -42,8 +42,9 @@ public class SkyRendererMixin
     @Inject(method = "renderSky(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V", at = @At("HEAD"), cancellable = true)
     private void bbs$drawPicture(PoseStack view, Matrix4f projection, float delta, Camera camera, boolean thickFog, Runnable fog, CallbackInfo info)
     {
-        if (!BBSRendering.isChromaSkyEnabled() && !BBSRendering.isIrisShadersEnabled() && SkyPictureRenderer.render(projection))
+        if (!BBSRendering.isChromaSkyEnabled() && !BBSRendering.isIrisShadersEnabled() && SkyPictureRenderer.isShown())
         {
+            SkyPictureRenderer.render(projection);
             info.cancel();
         }
     }

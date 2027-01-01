@@ -5,6 +5,7 @@ import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.platform.GameRegistries;
 import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.platform.Stacks;
 import mchorse.bbs_mod.settings.values.ui.KeyFavorites;
@@ -588,7 +589,7 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
 
         if (this.mode == PickerMode.ITEM)
         {
-            Item item = BuiltInRegistries.ITEM.get(Ids.parse(id));
+            Item item = GameRegistries.value(BuiltInRegistries.ITEM, Ids.parse(id));
             ItemStack selected;
 
             if (!this.itemStack.isEmpty() && this.itemStack.getItem() == item)
@@ -613,7 +614,7 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
         }
         else
         {
-            Block block = BuiltInRegistries.BLOCK.get(Ids.parse(id));
+            Block block = GameRegistries.value(BuiltInRegistries.BLOCK, Ids.parse(id));
             BlockState selectedState = block.defaultBlockState();
 
             if (this.blockState != null && this.blockState.getBlock() == block)

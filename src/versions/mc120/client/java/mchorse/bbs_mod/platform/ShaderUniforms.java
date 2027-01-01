@@ -1,7 +1,8 @@
 package mchorse.bbs_mod.platform;
 
+import mchorse.bbs_mod.graphics.GpuProgram;
+
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix4f;
 
@@ -17,54 +18,54 @@ public final class ShaderUniforms
     {}
 
     /** The one that undoes the turn of the camera, or {@code null} when the program does not have it. */
-    public static Uniform viewRotation(ShaderInstance program)
+    public static Uniform viewRotation(GpuProgram program)
     {
-        return program.INVERSE_VIEW_ROTATION_MATRIX;
+        return Programs.vanilla(program).INVERSE_VIEW_ROTATION_MATRIX;
     }
 
     /** Gives a program what the game gives it before each draw. */
-    public static void setDefaults(ShaderInstance program, VertexFormat.Mode mode, Matrix4f modelView, Matrix4f projection)
+    public static void setDefaults(GpuProgram program, VertexFormat.Mode mode, Matrix4f modelView, Matrix4f projection)
     {
         for (int i = 0; i < 12; i++)
         {
-            program.setSampler("Sampler" + i, RenderSystem.getShaderTexture(i));
+            Programs.vanilla(program).setSampler("Sampler" + i, RenderSystem.getShaderTexture(i));
         }
 
-        if (program.MODEL_VIEW_MATRIX != null)
+        if (Programs.vanilla(program).MODEL_VIEW_MATRIX != null)
         {
-            program.MODEL_VIEW_MATRIX.set(modelView);
+            Programs.vanilla(program).MODEL_VIEW_MATRIX.set(modelView);
         }
 
-        if (program.PROJECTION_MATRIX != null)
+        if (Programs.vanilla(program).PROJECTION_MATRIX != null)
         {
-            program.PROJECTION_MATRIX.set(projection);
+            Programs.vanilla(program).PROJECTION_MATRIX.set(projection);
         }
 
-        if (program.INVERSE_VIEW_ROTATION_MATRIX != null)
+        if (Programs.vanilla(program).INVERSE_VIEW_ROTATION_MATRIX != null)
         {
-            program.INVERSE_VIEW_ROTATION_MATRIX.set(RenderSystem.getInverseViewRotationMatrix());
+            Programs.vanilla(program).INVERSE_VIEW_ROTATION_MATRIX.set(RenderSystem.getInverseViewRotationMatrix());
         }
 
-        if (program.COLOR_MODULATOR != null)
+        if (Programs.vanilla(program).COLOR_MODULATOR != null)
         {
-            program.COLOR_MODULATOR.set(RenderSystem.getShaderColor());
+            Programs.vanilla(program).COLOR_MODULATOR.set(RenderSystem.getShaderColor());
         }
 
-        if (program.TEXTURE_MATRIX != null)
+        if (Programs.vanilla(program).TEXTURE_MATRIX != null)
         {
-            program.TEXTURE_MATRIX.set(RenderSystem.getTextureMatrix());
+            Programs.vanilla(program).TEXTURE_MATRIX.set(RenderSystem.getTextureMatrix());
         }
 
-        if (program.GAME_TIME != null)
+        if (Programs.vanilla(program).GAME_TIME != null)
         {
-            program.GAME_TIME.set(RenderSystem.getShaderGameTime());
+            Programs.vanilla(program).GAME_TIME.set(RenderSystem.getShaderGameTime());
         }
 
-        if (program.SCREEN_SIZE != null)
+        if (Programs.vanilla(program).SCREEN_SIZE != null)
         {
             Window window = Minecraft.getInstance().getWindow();
 
-            program.SCREEN_SIZE.set((float) window.getWidth(), (float) window.getHeight());
+            Programs.vanilla(program).SCREEN_SIZE.set((float) window.getWidth(), (float) window.getHeight());
         }
     }
 }

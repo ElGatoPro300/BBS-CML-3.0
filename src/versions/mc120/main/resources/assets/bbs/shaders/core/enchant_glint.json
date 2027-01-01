@@ -1,6 +1,6 @@
 {
-    "vertex": "enchant_glint",
-    "fragment": "enchant_glint",
+    "vertex": "bbs:core/enchant_glint",
+    "fragment": "bbs:core/enchant_glint",
     "attributes": [
         "Position",
         "Color",

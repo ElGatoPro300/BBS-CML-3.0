@@ -1,0 +1,129 @@
+package mchorse.bbs_mod.platform;
+
+import mchorse.bbs_mod.graphics.GpuProgram;
+
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.ShaderInstance;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
+
+import java.util.function.Supplier;
+
+/** The programs of the game, and the one the draws go with. */
+public final class Programs
+{
+    private Programs()
+    {}
+
+    /** @return the program of the game as the shared code knows it */
+    public static GpuProgram of(ShaderInstance program)
+    {
+        return (GpuProgram) (Object) program;
+    }
+
+    /** @return the program as the game knows it */
+    public static ShaderInstance vanilla(GpuProgram program)
+    {
+        return (ShaderInstance) (Object) program;
+    }
+
+    /** @return the one the next draw goes with, or {@code null} */
+    public static GpuProgram current()
+    {
+        return of(RenderSystem.getShader());
+    }
+
+    public static void use(GpuProgram program)
+    {
+        RenderSystem.setShader(() -> vanilla(program));
+    }
+
+    public static void use(Supplier<GpuProgram> program)
+    {
+        RenderSystem.setShader(() -> vanilla(program.get()));
+    }
+
+    /** @return the vertices the program takes */
+    public static VertexFormat format(GpuProgram program)
+    {
+        return vanilla(program).getVertexFormat();
+    }
+
+    /** Whether it takes vertices with a position and a texture, and no more (the glint of the game). */
+    public static boolean isPositionTexture(GpuProgram program)
+    {
+        return program != null && format(program) == DefaultVertexFormat.POSITION_TEX;
+    }
+
+    public static GpuProgram positionColor()
+    {
+        return of(GameRenderer.getPositionColorShader());
+    }
+
+    public static GpuProgram positionTex()
+    {
+        return of(GameRenderer.getPositionTexShader());
+    }
+
+    public static GpuProgram positionTexColor()
+    {
+        return of(GameRenderer.getPositionTexColorShader());
+    }
+
+    public static GpuProgram particle()
+    {
+        return of(GameRenderer.getParticleShader());
+    }
+
+    public static GpuProgram text()
+    {
+        return of(GameRenderer.getRendertypeTextShader());
+    }
+
+    public static GpuProgram lines()
+    {
+        return of(GameRenderer.getRendertypeLinesShader());
+    }
+
+    public static GpuProgram leash()
+    {
+        return of(GameRenderer.getRendertypeLeashShader());
+    }
+
+    public static GpuProgram entityCutout()
+    {
+        return of(GameRenderer.getRendertypeEntityCutoutShader());
+    }
+
+    public static GpuProgram entityTranslucent()
+    {
+        return of(GameRenderer.getRendertypeEntityTranslucentShader());
+    }
+
+    public static GpuProgram entityTranslucentCull()
+    {
+        return of(GameRenderer.getRendertypeEntityTranslucentCullShader());
+    }
+
+    public static GpuProgram itemEntityTranslucentCull()
+    {
+        return of(GameRenderer.getRendertypeItemEntityTranslucentCullShader());
+    }
+
+    public static GpuProgram armorCutoutNoCull()
+    {
+        return of(GameRenderer.getRendertypeArmorCutoutNoCullShader());
+    }
+
+    public static GpuProgram glint()
+    {
+        return of(GameRenderer.getRendertypeGlintShader());
+    }
+
+    public static GpuProgram armorEntityGlint()
+    {
+        return of(GameRenderer.getRendertypeArmorEntityGlintShader());
+    }
+}

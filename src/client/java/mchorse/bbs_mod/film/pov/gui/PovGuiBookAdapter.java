@@ -6,15 +6,13 @@ import mchorse.bbs_mod.film.replays.pov.actions.PovGuiBooks;
 import mchorse.bbs_mod.film.replays.pov.actions.PovText;
 import mchorse.bbs_mod.mixin.client.PovBookEditAccessor;
 import mchorse.bbs_mod.mixin.client.PovBookScreenAccessor;
+import mchorse.bbs_mod.platform.ClientCalls;
 import mchorse.bbs_mod.platform.Menus;
 
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.BookEditScreen;
 import net.minecraft.client.gui.screens.inventory.BookViewScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -59,7 +57,7 @@ public final class PovGuiBookAdapter
     {
         if (editable)
         {
-            return new BookEditScreen(player, new ItemStack(Items.WRITABLE_BOOK), InteractionHand.MAIN_HAND);
+            return ClientCalls.book(player);
         }
         List<Component> pages = new ArrayList<>();
         for (PovText page : book.pages())

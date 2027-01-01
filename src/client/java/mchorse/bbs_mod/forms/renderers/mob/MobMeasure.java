@@ -1,16 +1,17 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
+import mchorse.bbs_mod.forms.renderers.item.ItemLayers;
+import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.geometry.PaintedMatter;
+import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
-import net.minecraft.world.item.ItemStack;
 
 import org.joml.Matrix4f;
 
@@ -58,14 +59,15 @@ public final class MobMeasure
         DrawnParts.cuboid(measure.partsOf(bone), bone, cuboid, entry.pose(), new PaintedMatter(() -> measure.colors.of(layer, cuboid, tint)));
     }
 
-    public static void item(LivingEntity holder, ItemStack item, ItemDisplayContext mode, boolean left, PoseStack stack)
+    /** @param layers what the game draws the item with */
+    public static void item(List<ItemLayers.Layer> layers, ItemDisplayContext mode, boolean left, PoseStack stack)
     {
-        item(holder, item, mode, left, stack, active.partsOf(MobPoseRenderContext.limbOf(null)));
+        item(layers, mode, left, stack, active.partsOf(MobPoseRenderContext.limbOf(null)));
     }
 
-    public static void item(LivingEntity holder, ItemStack item, ItemDisplayContext mode, boolean left, PoseStack stack, List<GeometryPiece.Part> out)
+    public static void item(List<ItemLayers.Layer> layers, ItemDisplayContext mode, boolean left, PoseStack stack, List<GeometryPiece.Part> out)
     {
-        DrawnParts.item(out, MobPoseRenderContext.limbOf(null), item, holder.level(), holder, mode, left, stack);
+        DrawnParts.item(out, MobPoseRenderContext.limbOf(null), layers, mode, left, stack, new PaintedMatter(() -> AverageColors.item(layers, Color.white())));
     }
 
     MobMeasure(Colors colors)

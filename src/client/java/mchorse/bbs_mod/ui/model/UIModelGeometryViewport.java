@@ -2,7 +2,7 @@ package mchorse.bbs_mod.ui.model;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.animation.Animations;
 import mchorse.bbs_mod.cubic.data.model.Model;
@@ -239,9 +239,9 @@ final class UIModelGeometryViewport implements GizmoViewport
         }
         RenderSystem.enableDepthTest();
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
-        if (BBSShaders.getModel().getUniform("NormalMat") != null)
+        if (BBSPrograms.getModel().bbs$uniform("NormalMat") != null)
         {
-            BBSShaders.getModel().getUniform("NormalMat").set(new Matrix3f());
+            BBSPrograms.getModel().bbs$uniform("NormalMat").set(new Matrix3f());
         }
         GameRenderer renderer = Minecraft.getInstance().gameRenderer;
         renderer.lightTexture().turnOnLightLayer();
@@ -258,7 +258,7 @@ final class UIModelGeometryViewport implements GizmoViewport
                     RenderSystem.defaultBlendFunc();
                 }
 
-                this.instance.render(stack, BBSShaders::getModel, new Color().set(1F, 1F, 1F, this.mode == Mode.XRAY ? XRAY_ALPHA : 1F), LightTexture.pack(15, 15), OverlayTexture.NO_OVERLAY, null, null);
+                this.instance.render(stack, BBSPrograms::getModel, new Color().set(1F, 1F, 1F, this.mode == Mode.XRAY ? XRAY_ALPHA : 1F), LightTexture.pack(15, 15), OverlayTexture.NO_OVERLAY, null, null);
             }
         }
         finally

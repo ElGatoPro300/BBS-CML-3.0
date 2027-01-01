@@ -1,8 +1,8 @@
 package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.film.BaseFilmController;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -18,17 +18,17 @@ import mchorse.bbs_mod.forms.renderers.fluid.FluidMeshRenderer;
 import mchorse.bbs_mod.forms.renderers.fluid.FluidRuntime;
 import mchorse.bbs_mod.forms.renderers.fluid.FluidWorldSampler;
 import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
@@ -261,16 +261,16 @@ public class FluidFormRenderer extends FormRenderer<FluidForm> implements ITicka
     protected void render3D(FormRenderingContext context)
     {
         FluidSurface surface = this.prepare(context);
-        Supplier<ShaderInstance> shader;
+        Supplier<GpuProgram> shader;
 
         if (context.isPicking())
         {
-            this.setupTarget(context, BBSShaders.getPickerBillboardProgram());
-            shader = BBSShaders::getPickerBillboardProgram;
+            this.setupTarget(context, BBSPrograms.getPickerBillboardProgram());
+            shader = BBSPrograms::getPickerBillboardProgram;
         }
         else
         {
-            shader = GameRenderer::getRendertypeEntityTranslucentShader;
+            shader = Programs::entityTranslucent;
         }
 
         this.draw(surface, context.stack, shader, context.overlay, context.light, context.color, context.isPicking(), context.ui);
@@ -296,7 +296,7 @@ public class FluidFormRenderer extends FormRenderer<FluidForm> implements ITicka
             this.draw(
                 this.thumbnail.evaluate(p, 0F, List.of()),
                 stack,
-                GameRenderer::getRendertypeEntityTranslucentShader,
+                Programs::entityTranslucent,
                 OverlayTexture.NO_OVERLAY,
                 LightTexture.FULL_BRIGHT,
                 0xffffffff,
@@ -313,7 +313,7 @@ public class FluidFormRenderer extends FormRenderer<FluidForm> implements ITicka
     private void draw(
         FluidSurface surface,
         PoseStack stack,
-        Supplier<ShaderInstance> shader,
+        Supplier<GpuProgram> shader,
         int overlay,
         int light,
         int tint,

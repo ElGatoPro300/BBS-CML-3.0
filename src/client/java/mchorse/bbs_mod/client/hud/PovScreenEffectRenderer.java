@@ -5,6 +5,8 @@ import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.replays.pov.actions.PovEffectMath;
 import mchorse.bbs_mod.film.replays.pov.actions.PovScreenEffectClip;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.platform.GuiDraws;
+import mchorse.bbs_mod.platform.ProjectionKind;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -23,7 +25,6 @@ import org.joml.Matrix4f;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexSorting;
 import com.mojang.math.Axis;
 
 /** Canvas overlays only. Fog/lightmap/projection effects are evaluated by their own adapters. */
@@ -130,8 +131,8 @@ public final class PovScreenEffectRenderer
         Matrix4f previous = new Matrix4f(RenderSystem.getProjectionMatrix());
         try
         {
-            RenderSystem.setProjectionMatrix(new Matrix4f().perspective((float) Math.toRadians(70D),
-                clip.canvasWidth.get() / (float) clip.canvasHeight.get(), 0.05F, 100F), VertexSorting.ORTHOGRAPHIC_Z);
+            ProjectionKind.SCENE.set(new Matrix4f().perspective((float) Math.toRadians(70D),
+                clip.canvasWidth.get() / (float) clip.canvasHeight.get(), 0.05F, 100F));
             Link link = clip.texture.interpolate(local, null);
             Texture texture = PovEffectTextures.sample(link == null ? new Link("minecraft", "textures/block/fire_1.png") : link, phase);
             color.a *= 0.9F;
@@ -143,7 +144,7 @@ public final class PovScreenEffectRenderer
         }
         finally
         {
-            RenderSystem.setProjectionMatrix(previous, VertexSorting.ORTHOGRAPHIC_Z);
+            ProjectionKind.SCENE.set(previous);
         }
     }
 
@@ -159,9 +160,9 @@ public final class PovScreenEffectRenderer
         }
         BlockState state = PovClientBlocks.resolve(clip.block.interpolate(local, "minecraft:stone"));
         TextureAtlasSprite sprite = Minecraft.getInstance().getBlockRenderer().getBlockModelShaper().getParticleIcon(state);
-        context.setColor(color.r * 0.1F, color.g * 0.1F, color.b * 0.1F, color.a);
-        context.blit(0, 0, 0, clip.canvasWidth.get(), clip.canvasHeight.get(), sprite);
-        context.setColor(1F, 1F, 1F, 1F);
+        GuiDraws.color(context, color.r * 0.1F, color.g * 0.1F, color.b * 0.1F, color.a);
+        GuiDraws.sprite(context, sprite, 0, 0, clip.canvasWidth.get(), clip.canvasHeight.get());
+        GuiDraws.color(context, 1F, 1F, 1F, 1F);
     }
 
     private static void totem(GuiGraphics context, PovScreenEffectClip clip, float local, float phase)
@@ -181,17 +182,13 @@ public final class PovScreenEffectRenderer
         matrices.mulPose(Axis.XP.rotationDegrees(motion.pitch()));
         matrices.mulPose(Axis.ZP.rotationDegrees(motion.roll()));
         ItemStack item = HotbarClientItems.decode(clip.item.interpolate(local, ""));
-        if (item.isEmpty())
-        {
-            item = new ItemStack(Items.TOTEM_OF_UNDYING);
-        }
+        ItemStack shown = item.isEmpty() ? new ItemStack(Items.TOTEM_OF_UNDYING) : item;
         Minecraft client = Minecraft.getInstance();
         Lighting.setupFor3DItems();
         try
         {
-            client.getItemRenderer().renderStatic(item, ItemDisplayContext.FIXED, 15728880, OverlayTexture.NO_OVERLAY,
-                matrices, context.bufferSource(), client.level, 0);
-            context.flush();
+            GuiDraws.special(context, (consumers) -> client.getItemRenderer().renderStatic(shown, ItemDisplayContext.FIXED, 15728880, OverlayTexture.NO_OVERLAY,
+                matrices, consumers, client.level, 0));
         }
         finally
         {

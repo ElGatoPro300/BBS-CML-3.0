@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.platform;
 
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
@@ -51,4 +52,10 @@ public abstract class PlatformStructureLevel extends Level
     @Override
     public void gameEvent(GameEvent event, Vec3 position, GameEvent.Context context)
     {}
+
+    @Override
+    public RecipeManager getRecipeManager()
+    {
+        return this.delegate.getRecipeManager();
+    }
 }

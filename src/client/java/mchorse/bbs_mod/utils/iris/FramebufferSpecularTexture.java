@@ -30,7 +30,7 @@ public final class FramebufferSpecularTexture extends AbstractTexture
         this.normalId = normalId;
     }
 
-    @Override
+    /* Only some versions of the game ask for it */
     public void load(ResourceManager manager)
     {}
 
@@ -45,7 +45,7 @@ public final class FramebufferSpecularTexture extends AbstractTexture
     {
         private final NativeImageBackedSingleColorTexture fallback = PbrTextures.flatSpecular();
 
-        @Override
+        /* Only some versions of the game ask for it */
         public void load(ResourceManager manager)
         {}
 
@@ -67,7 +67,7 @@ public final class FramebufferSpecularTexture extends AbstractTexture
     {
         private final NativeImageBackedSingleColorTexture fallback = PbrTextures.flatNormal();
 
-        @Override
+        /* Only some versions of the game ask for it */
         public void load(ResourceManager manager)
         {}
 

@@ -11,7 +11,9 @@ import mchorse.bbs_mod.mixin.client.ChestLidAnimatorAccessor;
 import mchorse.bbs_mod.mixin.client.EnderChestBlockEntityAccessor;
 import mchorse.bbs_mod.mixin.client.ShulkerBoxBlockEntityAccessor;
 import mchorse.bbs_mod.platform.BlockEntities;
+import mchorse.bbs_mod.platform.BlockLooks;
 import mchorse.bbs_mod.platform.GameBlocks;
+import mchorse.bbs_mod.platform.GameLayers;
 import mchorse.bbs_mod.platform.ModelDraws;
 import mchorse.bbs_mod.platform.VertexSink;
 import mchorse.bbs_mod.platform.Vertices;
@@ -22,9 +24,7 @@ import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
@@ -127,7 +127,7 @@ public class BlockFormMeshDrawer
         if (renderType == RenderShape.MODEL)
         {
             BakedModel model = manager.getBlockModel(state);
-            RenderType layer = ItemBlockRenderTypes.getRenderType(state, false);
+            RenderType layer = GameLayers.ofBlock(state);
 
             this.random.setSeed(42L);
             manager.getModelRenderer().tesselateBlock(this.view, model, state, BlockPos.ZERO, matrices, consumers.getBuffer(layer), false, this.random, 42L, overlay);
@@ -139,7 +139,7 @@ public class BlockFormMeshDrawer
         {
             PoseStack.Pose entry = matrices.last();
 
-            this.fluidConsumer.configure(consumers.getBuffer(Sheets.translucentCullBlockSheet()), entry.pose(), entry.normal(), overlay);
+            this.fluidConsumer.configure(consumers.getBuffer(GameLayers.translucentBlocks()), entry.pose(), entry.normal(), overlay);
             manager.renderLiquid(BlockPos.ZERO, this.view, this.fluidConsumer, state, fluid);
         }
 
@@ -150,7 +150,7 @@ public class BlockFormMeshDrawer
             drewBlockEntity = this.renderBlockEntity(form, state, matrices, consumers, light, overlay, transition);
         }
 
-        if (!drewBlockEntity && renderType == RenderShape.ENTITYBLOCK_ANIMATED)
+        if (!drewBlockEntity && BlockLooks.isDrawnByEntity(state))
         {
             manager.renderSingleBlock(state, matrices, consumers, light, overlay);
         }
@@ -195,7 +195,7 @@ public class BlockFormMeshDrawer
                 this.bakedGrid.draw(state, form.biome.get(), form.renderFluid.get(), layout, matrices, consumers, light, overlay);
             }
 
-            if (state.hasBlockEntity() || renderType == RenderShape.ENTITYBLOCK_ANIMATED)
+            if (state.hasBlockEntity() || BlockLooks.isDrawnByEntity(state))
             {
                 this.drawRepeatedBlockEntities(form, state, layout, manager, matrices, consumers, light, overlay, transition);
             }
@@ -241,7 +241,7 @@ public class BlockFormMeshDrawer
 
                     boolean ok = state.hasBlockEntity() && this.renderBlockEntity(form, state, matrices, consumers, light, overlay, transition);
 
-                    if (!ok && state.getRenderShape() == RenderShape.ENTITYBLOCK_ANIMATED)
+                    if (!ok && BlockLooks.isDrawnByEntity(state))
                     {
                         manager.renderSingleBlock(state, matrices, consumers, light, overlay);
                     }

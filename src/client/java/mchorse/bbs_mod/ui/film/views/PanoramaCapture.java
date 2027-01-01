@@ -17,6 +17,7 @@ import net.minecraft.client.Minecraft;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.platform.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
@@ -190,11 +191,11 @@ public final class PanoramaCapture implements AutoCloseable
         int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
 
         RenderBackend.disableScissor();
-        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, from.frameBufferId);
-        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, to.frameBufferId);
+        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, from.frameBufferId);
+        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, to.frameBufferId);
         GL30.glBlitFramebuffer(x1, y1, x2, y2, toX1, toY1, toX2, toY2, GL11.GL_COLOR_BUFFER_BIT, filter);
-        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
-        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
+        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
+        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
     }
 
     @Override

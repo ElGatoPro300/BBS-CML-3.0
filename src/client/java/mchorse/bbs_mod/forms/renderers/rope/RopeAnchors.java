@@ -21,9 +21,9 @@ import mchorse.bbs_mod.modifiers.rope.RopeGrip;
 import mchorse.bbs_mod.modifiers.rope.RopeHand;
 import mchorse.bbs_mod.modifiers.rope.RopeSettings;
 import mchorse.bbs_mod.modifiers.rope.RopeTable;
+import mchorse.bbs_mod.platform.ItemPlaces;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
@@ -277,8 +277,7 @@ final class RopeAnchors
         /* And the ones the game draws the item with, those of the resource packs included */
         ItemDisplayContext mode = left ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
 
-        Minecraft.getInstance().getItemRenderer().getModel(rod, Minecraft.getInstance().level, null, 0)
-            .getTransforms().getTransform(mode).apply(left, stack);
+        ItemPlaces.apply(rod, mode, left, stack);
         stack.translate(-0.5F, -0.5F, -0.5F);
 
         return stack.last().pose().transformPosition(new Vector3f(ROD_TIP, ROD_TIP, ROD_TIP_DEPTH));

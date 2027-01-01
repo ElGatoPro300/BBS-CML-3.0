@@ -1,6 +1,6 @@
 {
-    "vertex": "faded_image",
-    "fragment": "faded_image",
+    "vertex": "bbs:core/faded_image",
+    "fragment": "bbs:core/faded_image",
     "attributes": [
         "Position",
         "UV0",

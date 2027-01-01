@@ -2,14 +2,13 @@ package mchorse.bbs_mod.ui.dashboard.panels;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.utils.background.BackgroundLayoutMath;
 import mchorse.bbs_mod.utils.background.BackgroundStyle;
 import mchorse.bbs_mod.utils.colors.Colors;
-
-import net.minecraft.client.renderer.GameRenderer;
 
 import org.joml.Matrix4f;
 
@@ -263,7 +262,7 @@ public class UIHomeBackground
         pushQuadPoints(builder, mat, area.x, area.ey() - vignetteH, area.ex(), area.ey(), 0, 0, 0x5a000000, 0x5a000000);
 
         RenderSystem.enableBlend();
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        Programs.use(Programs::positionColor);
         Meshes.draw(builder);
         context.batcher.getContext().flush();
     }
@@ -322,7 +321,7 @@ public class UIHomeBackground
             0.75F * clampedIntensity, 48, 18, true);
 
         RenderSystem.enableBlend();
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        Programs.use(Programs::positionColor);
         Meshes.draw(builder);
         context.batcher.getContext().flush();
     }
@@ -466,7 +465,7 @@ public class UIHomeBackground
         }
 
         RenderSystem.enableBlend();
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        Programs.use(Programs::positionColor);
         Meshes.draw(builder);
         context.batcher.getContext().flush();
     }
@@ -496,7 +495,7 @@ public class UIHomeBackground
         pushSmoothRadialGlow(builder, mat, context.mouseX, context.mouseY, 80F, haloColor);
 
         RenderSystem.enableBlend();
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        Programs.use(Programs::positionColor);
         Meshes.draw(builder);
         context.batcher.getContext().flush();
     }
@@ -749,7 +748,7 @@ public class UIHomeBackground
             }
 
             RenderSystem.enableBlend();
-            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+            Programs.use(Programs::positionColor);
             Meshes.draw(builder);
             context.batcher.getContext().flush();
         }

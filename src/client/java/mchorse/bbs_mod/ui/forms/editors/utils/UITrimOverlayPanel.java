@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.forms.editors.utils;
 
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.platform.TrimChoices;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -12,13 +13,9 @@ import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.utils.NaturalOrderComparator;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.armortrim.TrimMaterial;
-import net.minecraft.world.item.armortrim.TrimPattern;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -40,29 +37,19 @@ public final class UITrimOverlayPanel extends UIOverlayPanel
 
     public static void openPattern(
         UIContext context,
-        Registry<TrimPattern> registry,
+        List<TrimChoices.Choice> choices,
         String currentId,
         Consumer<String> callback
     )
     {
         List<TrimEntry> entries = new ArrayList<>();
 
-        for (ResourceLocation id : registry.keySet())
+        for (TrimChoices.Choice choice : choices)
         {
-            TrimPattern pattern = registry.get(id);
+            Component desc = choice.description();
+            String name = desc != null ? desc.getString() : choice.id().toString();
 
-            if (pattern == null)
-            {
-                continue;
-            }
-
-            Component desc = pattern.description();
-            String name = desc != null ? desc.getString() : id.toString();
-            ItemStack stack = pattern.templateItem() != null
-                ? new ItemStack(pattern.templateItem().value())
-                : ItemStack.EMPTY;
-
-            entries.add(new TrimEntry(id.toString(), name, stack, 0));
+            entries.add(new TrimEntry(choice.id().toString(), name, choice.icon(), 0));
         }
 
         entries.sort((a, b) -> NaturalOrderComparator.compare(true, a.displayName(), b.displayName()));
@@ -74,31 +61,21 @@ public final class UITrimOverlayPanel extends UIOverlayPanel
 
     public static void openMaterial(
         UIContext context,
-        Registry<TrimMaterial> registry,
+        List<TrimChoices.Choice> choices,
         String currentId,
         Consumer<String> callback
     )
     {
         List<TrimEntry> entries = new ArrayList<>();
 
-        for (ResourceLocation id : registry.keySet())
+        for (TrimChoices.Choice choice : choices)
         {
-            TrimMaterial material = registry.get(id);
-
-            if (material == null)
-            {
-                continue;
-            }
-
-            Component desc = material.description();
-            String name = desc != null ? desc.getString() : id.toString();
-            ItemStack stack = material.ingredient() != null
-                ? new ItemStack(material.ingredient().value())
-                : ItemStack.EMPTY;
+            Component desc = choice.description();
+            String name = desc != null ? desc.getString() : choice.id().toString();
             TextColor textColor = desc != null ? desc.getStyle().getColor() : null;
             int swatch = textColor != null ? (Colors.A100 | (textColor.getValue() & 0xFFFFFF)) : 0;
 
-            entries.add(new TrimEntry(id.toString(), name, stack, swatch));
+            entries.add(new TrimEntry(choice.id().toString(), name, choice.icon(), swatch));
         }
 
         entries.sort((a, b) -> NaturalOrderComparator.compare(true, a.displayName(), b.displayName()));

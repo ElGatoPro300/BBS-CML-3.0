@@ -3,13 +3,13 @@ package mchorse.bbs_mod.effects.color.render;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix4f;
 
@@ -51,7 +51,7 @@ final class GlowView implements AutoCloseable
                 state.prepareMask(width, height);
                 RenderSystem.activeTexture(GL13.GL_TEXTURE0);
                 GL11.glBindTexture(GL11.GL_TEXTURE_2D, RenderSystem.getShaderTexture(0));
-                ShaderInstance shader = shaders.capture();
+                GpuProgram shader = shaders.capture();
                 Matrix4f rootView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(root.last().pose());
                 Color radiance = color.copy();
                 /* Compress radiance before half-float storage; high intensities remain finite. */
@@ -59,9 +59,9 @@ final class GlowView implements AutoCloseable
                 radiance.r *= strength;
                 radiance.g *= strength;
                 radiance.b *= strength;
-                try (ColorMaskUniformScope uniforms = new ColorMaskUniformScope(shader.getId(),
+                try (ColorMaskUniformScope uniforms = new ColorMaskUniformScope(shader.bbs$id(),
                     new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), rootView, surface, 2);
-                    ColorLayerUniformScope masks = layers.isEmpty() ? null : new ColorLayerUniformScope(shader.getId(), layers, bounds, rootView, ColorWorldView::current))
+                    ColorLayerUniformScope masks = layers.isEmpty() ? null : new ColorLayerUniformScope(shader.bbs$id(), layers, bounds, rootView, ColorWorldView::current))
                 {
                     Runnable render = () -> FlatQuadGlow.capturing(() -> draw.render(() -> shader, radiance, LightTexture.FULL_BRIGHT));
 

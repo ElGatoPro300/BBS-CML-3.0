@@ -12,7 +12,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.flag.FeatureFlagSet;
-import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Biome;
@@ -118,12 +117,6 @@ public class StructureWorld extends PlatformStructureLevel
     public LevelTickAccess<Fluid> getFluidTicks()
     {
         return this.delegate.getFluidTicks();
-    }
-
-    @Override
-    public RecipeManager getRecipeManager()
-    {
-        return this.delegate.getRecipeManager();
     }
 
     @Override

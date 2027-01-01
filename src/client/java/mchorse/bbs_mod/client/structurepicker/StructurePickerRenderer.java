@@ -3,12 +3,12 @@ package mchorse.bbs_mod.client.structurepicker;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.items.StructurePickerRegion;
 import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.ui.structurepicker.UIStructurePickerMenu;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 
@@ -66,7 +66,7 @@ public class StructurePickerRenderer
         RenderSystem.enableDepthTest();
         RenderSystem.depthMask(false);
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        Programs.use(Programs::positionColor);
 
         stack.pushPose();
         stack.translate(-camera.x, -camera.y, -camera.z);

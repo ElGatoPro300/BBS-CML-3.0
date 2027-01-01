@@ -1,12 +1,13 @@
 package mchorse.bbs_mod.film.pov;
 
 import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.MobModels;
 import mchorse.bbs_mod.platform.ModelDraws;
+import mchorse.bbs_mod.platform.Programs;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -30,8 +31,18 @@ public record PovVanillaArmMesh(Part arm, Part sleeve, ResourceLocation skin)
     public void draw(PoseStack stack, int light)
     {
         MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-        RenderType solid = RenderType.entitySolid(this.skin);
         RenderType translucent = RenderType.entityTranslucent(this.skin);
+
+        if (MobModels.hasSleeveInArm())
+        {
+            this.drawArm(stack, buffers.getBuffer(translucent), light, -1, this.sleeve.visible);
+            buffers.endBatch(translucent);
+
+            return;
+        }
+
+        RenderType solid = RenderType.entitySolid(this.skin);
+
         this.arm.draw(stack, buffers.getBuffer(solid), light, -1);
         this.sleeve.draw(stack, buffers.getBuffer(translucent), light, -1);
         buffers.endBatch(solid);
@@ -45,11 +56,27 @@ public record PovVanillaArmMesh(Part arm, Part sleeve, ResourceLocation skin)
             return;
         }
         int color = 0xff000000 | (id & 255) << 16 | (id & 0xff00) | (id >> 16 & 255);
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        Programs.use(Programs::positionColor);
         RenderSystem.disableBlend();
         BufferBuilder buffer = Meshes.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        this.arm.draw(stack, buffer, 0, color);
+        this.drawArm(stack, buffer, 0, color, false);
         Meshes.draw(buffer);
+    }
+
+    /** @param withSleeve whether to draw the sleeve too, where it hangs from the arm */
+    private void drawArm(PoseStack stack, VertexConsumer buffer, int light, int color, boolean withSleeve)
+    {
+        boolean previous = this.sleeve.part.visible;
+
+        try
+        {
+            this.sleeve.part.visible = withSleeve;
+            this.arm.draw(stack, buffer, light, color);
+        }
+        finally
+        {
+            this.sleeve.part.visible = previous;
+        }
     }
 
     public record Part(ModelPart part, PartPose transform, boolean visible)

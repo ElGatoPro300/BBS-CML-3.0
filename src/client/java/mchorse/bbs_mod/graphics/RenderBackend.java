@@ -1,27 +1,27 @@
 package mchorse.bbs_mod.graphics;
 
-import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.graphics.window.MeshMode;
-import mchorse.bbs_mod.mixin.client.ShaderProgramWindowAccessor;
+import mchorse.bbs_mod.platform.BoundProgram;
 import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.platform.ModelViews;
+import mchorse.bbs_mod.platform.Programs;
+import mchorse.bbs_mod.platform.ProjectionKind;
+import mchorse.bbs_mod.platform.RenderTargets;
+import mchorse.bbs_mod.platform.ShaderFog;
 import mchorse.bbs_mod.platform.Vertices;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
-import com.mojang.blaze3d.shaders.FogShape;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.blaze3d.vertex.VertexSorting;
 
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -51,52 +51,52 @@ public final class RenderBackend
 
     public static TextureTarget framebuffer(int width, int height)
     {
-        return new TextureTarget(width, height, true, Minecraft.ON_OSX);
+        return RenderTargets.create(width, height);
     }
 
     public static void resize(RenderTarget target, int width, int height)
     {
-        target.resize(width, height, Minecraft.ON_OSX);
+        RenderTargets.resize(target, width, height);
     }
 
     public static void clear(RenderTarget target, float red, float green, float blue, float alpha)
     {
         target.setClearColor(red, green, blue, alpha);
-        target.clear(Minecraft.ON_OSX);
+        RenderTargets.clear(target);
     }
 
     public static void projection(Matrix4f matrix, boolean orthographic)
     {
-        RenderSystem.setProjectionMatrix(matrix, orthographic ? VertexSorting.ORTHOGRAPHIC_Z : VertexSorting.DISTANCE_TO_ORIGIN);
+        (orthographic ? ProjectionKind.ORTHOGRAPHIC : ProjectionKind.PERSPECTIVE).set(matrix);
     }
 
     public static void applyModelView()
     {
-        RenderSystem.applyModelViewMatrix();
+        ModelViews.apply();
     }
 
-    public static void bindShader(ShaderInstance shader)
+    public static void bindShader(GpuProgram shader)
     {
-        RenderSystem.setShader(() -> shader);
+        Programs.use(shader);
     }
 
     public static void colorShader()
     {
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        Programs.use(Programs::positionColor);
     }
 
-    public static ShaderInstance entityShader()
+    public static GpuProgram entityShader()
     {
-        return GameRenderer.getRendertypeEntityTranslucentShader();
+        return Programs.entityTranslucent();
     }
 
-    public static Supplier<ShaderInstance> fluidShader(FormRenderingContext context, Consumer<ShaderInstance> target)
+    public static Supplier<GpuProgram> fluidShader(FormRenderingContext context, Consumer<GpuProgram> target)
     {
         if (context.isPicking())
         {
-            target.accept(BBSShaders.getPickerBillboardProgram());
+            target.accept(BBSPrograms.getPickerBillboardProgram());
 
-            return BBSShaders::getPickerBillboardProgram;
+            return BBSPrograms::getPickerBillboardProgram;
         }
 
         return RenderBackend::entityShader;
@@ -105,29 +105,23 @@ public final class RenderBackend
     public static final class ProjectionState implements AutoCloseable
     {
         private final Matrix4f matrix = new Matrix4f(RenderSystem.getProjectionMatrix());
-        private final VertexSorting sorting = RenderSystem.getVertexSorting();
+        private final ProjectionKind kind = ProjectionKind.exact();
 
         @Override
         public void close()
         {
-            RenderSystem.setProjectionMatrix(this.matrix, this.sorting);
+            this.kind.set(this.matrix);
         }
     }
 
     public static final class FogState implements AutoCloseable
     {
-        private final float start = RenderSystem.getShaderFogStart();
-        private final float end = RenderSystem.getShaderFogEnd();
-        private final float[] color = RenderSystem.getShaderFogColor().clone();
-        private final FogShape shape = RenderSystem.getShaderFogShape();
+        private final ShaderFog fog = ShaderFog.capture();
 
         @Override
         public void close()
         {
-            RenderSystem.setShaderFogStart(this.start);
-            RenderSystem.setShaderFogEnd(this.end);
-            RenderSystem.setShaderFogColor(this.color[0], this.color[1], this.color[2], this.color[3]);
-            RenderSystem.setShaderFogShape(this.shape);
+            this.fog.apply();
         }
     }
 
@@ -149,14 +143,12 @@ public final class RenderBackend
 
     public static final class ProgramState implements AutoCloseable
     {
-        private final ShaderInstance shader = ShaderProgramWindowAccessor.bbs$getActiveProgram();
-        private final int id = ShaderProgramWindowAccessor.bbs$getActiveProgramRef();
+        private final BoundProgram program = new BoundProgram();
 
         @Override
         public void close()
         {
-            ShaderProgramWindowAccessor.bbs$setActiveProgram(this.shader);
-            ShaderProgramWindowAccessor.bbs$setActiveProgramRef(this.id);
+            this.program.close();
         }
     }
 
@@ -231,7 +223,7 @@ public final class RenderBackend
         Meshes.draw(builder);
     }
 
-    public static void drawFluidBuffer(BufferBuilder builder, ShaderInstance shader, boolean picking)
+    public static void drawFluidBuffer(BufferBuilder builder, GpuProgram shader, boolean picking)
     {
         Meshes.draw(builder);
     }

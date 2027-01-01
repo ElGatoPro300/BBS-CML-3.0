@@ -1,10 +1,10 @@
 package mchorse.bbs_mod.film;
 
 import mchorse.bbs_mod.forms.particles.FilmParticleScope;
+import mchorse.bbs_mod.platform.ClientCalls;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.particle.ItemPickupParticle;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
@@ -46,7 +46,7 @@ public final class CollectedItemFlight
 
         try (FilmParticleScope scope = FilmParticleScope.open())
         {
-            client.particleEngine.add(new ItemPickupParticle(client.getEntityRenderDispatcher(), client.renderBuffers(), world, item, place));
+            client.particleEngine.add(ClientCalls.pickup(world, item, place));
         }
     }
 }

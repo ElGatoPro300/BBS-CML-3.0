@@ -6,8 +6,8 @@
         "srcalpha": "0",
         "dstalpha": "1"
     },
-    "vertex": "surface_emission",
-    "fragment": "surface_emission",
+    "vertex": "bbs:core/surface_emission",
+    "fragment": "bbs:core/surface_emission",
     "attributes": [
         "Position",
         "Color",

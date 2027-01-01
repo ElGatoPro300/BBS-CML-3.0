@@ -17,6 +17,7 @@ import mchorse.bbs_mod.film.capture.RopeCaptureWriter;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.network.ClientNetwork;
+import mchorse.bbs_mod.platform.ClientCalls;
 import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
@@ -277,7 +278,7 @@ public class Films
 
             if (undo != null)
             {
-                Minecraft.getInstance().tell(() -> undo.endTake(recorder.film));
+                ClientCalls.later(() -> undo.endTake(recorder.film));
             }
         }
 

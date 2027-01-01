@@ -864,7 +864,7 @@ active replay, global scope pointer or cross-film controller state is introduced
 
 `PovDepthTarget` owns a depth-only framebuffer/texture; scoped capture reads the
 current draw target and viewport rather than assuming the window FBO. `PovHandDepthPass`
-uses the existing FullscreenPass, RenderPassState and BBSShaders resource registry.
+uses the existing FullscreenPass, RenderPassState and BBSPrograms resource registry.
 One shader selects world, replay-only (full depth nearer than world), both or neither,
 maps scene depth into Iris's existing 0.125 clip-Z interval, tracks actual hand writes
 and merges saved scene depth afterward. Separate accumulated hand-depth ping-pong
@@ -881,7 +881,7 @@ Iris hand depth for newly drawn world geometry.
 The existing keyframed controls/UI labels remain the public authored API.
 
 Affected adapters: GameRendererMixin Host/lifecycle/vanilla scope, HandRendererMixin
-Iris pass scopes, BBSRendering's shared film stage, BBSShaders shader registration,
+Iris pass scopes, BBSRendering's shared film stage, BBSPrograms shader registration,
 three focused depth classes and GLSL resources. Risks: deferred consumers, depth
 format conversion, stale captures across frames, Iris hand-depth compression,
 translucent hand ordering, framebuffer/viewport changes and non-POV state leaks.

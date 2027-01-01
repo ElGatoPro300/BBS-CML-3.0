@@ -3,6 +3,7 @@ package mchorse.bbs_mod.actions.types;
 import mchorse.bbs_mod.actions.SuperFakePlayer;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.platform.EntityActions;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.utils.clips.Clip;
 
@@ -33,7 +34,7 @@ public class DamageActionClip extends ActionClip
 
         if (actor != null)
         {
-            actor.hurt(player.level().damageSources().mobAttack(player), damage);
+            EntityActions.hurt(actor, player.level().damageSources().mobAttack(player), damage);
         }
     }
 

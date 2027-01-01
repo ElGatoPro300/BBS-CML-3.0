@@ -6,10 +6,9 @@ import mchorse.bbs_mod.effects.color.render.ColorLayerUniformScope;
 import mchorse.bbs_mod.effects.color.render.ColorMaskUniformScope;
 import mchorse.bbs_mod.effects.color.render.ColorWorldView;
 import mchorse.bbs_mod.effects.color.render.MobColorLimbs;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
-
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix4f;
 
@@ -48,16 +47,16 @@ final class OutlineMobEffects
      * @param root the stack of the form, where the bounds of the masks are measured
      * @return the scope, or {@code null} when there is nothing to put (no effect, or a program that cannot take them)
      */
-    static Scope open(ShaderInstance program, ColorPassPlan steps, ColorBounds bounds, PoseStack root)
+    static Scope open(GpuProgram program, ColorPassPlan steps, ColorBounds bounds, PoseStack root)
     {
-        if (program == null || steps.isEmpty() || !ColorMaskUniformScope.supports(program.getId()) || !ColorLayerUniformScope.supports(program.getId()))
+        if (program == null || steps.isEmpty() || !ColorMaskUniformScope.supports(program.bbs$id()) || !ColorLayerUniformScope.supports(program.bbs$id()))
         {
             return null;
         }
 
         Matrix4f rootView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(root.last().pose());
 
-        return new Scope(new ColorMaskUniformScope(program.getId(), ColorEffects.DEFAULT, rootView, SurfaceColor.DISABLED, 0), new ColorLayerUniformScope(program.getId(), steps, bounds, rootView, ColorWorldView::current), program.getId());
+        return new Scope(new ColorMaskUniformScope(program.bbs$id(), ColorEffects.DEFAULT, rootView, SurfaceColor.DISABLED, 0), new ColorLayerUniformScope(program.bbs$id(), steps, bounds, rootView, ColorWorldView::current), program.bbs$id());
     }
 
     /** Sets {@code bbsFxLate} of a program of a pack (the effects run on the whole color, after the color of the vertices) and puts it back; a program of ours has no such uniform. */

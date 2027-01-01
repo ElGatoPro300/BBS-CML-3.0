@@ -3,6 +3,7 @@ package mchorse.bbs_mod.client.hud;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.replays.pov.PovHudTracks;
+import mchorse.bbs_mod.platform.GuiDraws;
 import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
@@ -45,7 +46,7 @@ public final class PovInventoryRenderer
     {
         float tick = frame.tick();
         PovHudTracks hud = frame.replay().pov.hud;
-        context.blit(Ids.of("minecraft", "textures/gui/container/inventory.png"), 0, 0, 0F, 76F, 176, 90, 256, 256);
+        GuiDraws.picture(context, Ids.of("minecraft", "textures/gui/container/inventory.png"), 0, 0, 0F, 76F, 176, 90, 256, 256);
         for (int i = 0; i < hud.inventory.size(); i++)
         {
             item(context, hud.inventory.get(i).interpolate(tick, ""), 8 + i % 9 * 18, 8 + i / 9 * 18);

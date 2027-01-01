@@ -17,7 +17,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.UseAnim;
 
 /**
  * Reads what an entity is using or holding and poses the arms of a procedural
@@ -92,17 +91,17 @@ public final class ItemUseArms
         return false;
     }
 
-    private static Kind usingKind(UseAnim action)
+    private static Kind usingKind(String action)
     {
         return switch (action)
         {
-            case BOW -> Kind.BOW;
-            case CROSSBOW -> Kind.CROSSBOW_CHARGE;
-            case SPEAR -> Kind.SPEAR;
-            case SPYGLASS -> Kind.SPYGLASS;
-            case TOOT_HORN -> Kind.HORN;
-            case BRUSH -> Kind.BRUSH;
-            case EAT, DRINK -> (BBSSettings.eatingArmAnimation != null && BBSSettings.eatingArmAnimation.get()) ? Kind.CONSUME : null;
+            case "BOW" -> Kind.BOW;
+            case "CROSSBOW" -> Kind.CROSSBOW_CHARGE;
+            case "SPEAR" -> Kind.SPEAR;
+            case "SPYGLASS" -> Kind.SPYGLASS;
+            case "TOOT_HORN" -> Kind.HORN;
+            case "BRUSH" -> Kind.BRUSH;
+            case "EAT", "DRINK" -> (BBSSettings.eatingArmAnimation != null && BBSSettings.eatingArmAnimation.get()) ? Kind.CONSUME : null;
             default -> null;
         };
     }

@@ -2,8 +2,8 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.bobj.BOBJBone;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelCube;
@@ -22,6 +22,7 @@ import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintAlphaMask;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.modifiers.geometry.mesh.ShellSpace;
@@ -29,14 +30,13 @@ import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.AABB;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -94,7 +94,7 @@ public final class OutlineGeometryRenderer
      */
     public static boolean packEmission()
     {
-        return VanillaFormColorPass.usesPack() && PackEmission.supports(GameRenderer.getRendertypeEntityTranslucentCullShader());
+        return VanillaFormColorPass.usesPack() && PackEmission.supports(Programs.entityTranslucentCull());
     }
 
     /** The boost of a layer: its luminous base and the intensity of its glow, when it is positive. */
@@ -115,7 +115,7 @@ public final class OutlineGeometryRenderer
     /** @return whether the model has a shell: the cubes of a cubic model and the mesh of a BOBJ one get one */
     public static boolean supports(ModelInstance instance)
     {
-        return instance != null && (instance.model instanceof Model || instance.model instanceof BOBJModel bobj && bobj.getVao() != null) && !BBSRendering.isIrisShadowPass() && BBSShaders.getOutlineGeometry() != null;
+        return instance != null && (instance.model instanceof Model || instance.model instanceof BOBJModel bobj && bobj.getVao() != null) && !BBSRendering.isIrisShadowPass() && BBSPrograms.getOutlineGeometry() != null;
     }
 
     /**
@@ -158,7 +158,7 @@ public final class OutlineGeometryRenderer
         finally
         {
             /* The emission with the own colors of the layers ends with them: what the program of the outline draws next (the depth pass of the shells) writes none */
-            OutlineGeometryPaint.emissionOff(BBSShaders.getOutlineGeometry());
+            OutlineGeometryPaint.emissionOff(BBSPrograms.getOutlineGeometry());
             saved.restore();
         }
     }
@@ -227,7 +227,7 @@ public final class OutlineGeometryRenderer
      * @param light   the light coordinates the effect draws with
      * @param redraw  what the effect asks of the shell: see {@link Redraw}
      */
-    public static void redraw(ModelInstance instance, PoseStack stack, OutlineGeometryTable table, Supplier<ShaderInstance> program, Color tint, int light, Link texture, Redraw redraw)
+    public static void redraw(ModelInstance instance, PoseStack stack, OutlineGeometryTable table, Supplier<GpuProgram> program, Color tint, int light, Link texture, Redraw redraw)
     {
         redraw(instance, stack, table, program, tint, light, texture, redraw, null);
     }
@@ -237,13 +237,13 @@ public final class OutlineGeometryRenderer
      * the mod (a halo target, filtered by the depth of the scene, blurred and added after the shader pack), with only the layers that
      * ask for it, each in its own color. Not the emission of the body: the outline is as bright as its own options say.
      */
-    public static void glow(ModelInstance instance, PoseStack stack, OutlineGeometryTable table, float opacity, Link texture, Supplier<ShaderInstance> program)
+    public static void glow(ModelInstance instance, PoseStack stack, OutlineGeometryTable table, float opacity, Link texture, Supplier<GpuProgram> program)
     {
         glow(instance, stack, table, opacity, texture, program, 0);
     }
 
     /** @param mask the silhouette of a translucent body, which hides the faces of the outline (and of its halo) where it is set; 0 for none */
-    public static void glow(ModelInstance instance, PoseStack stack, OutlineGeometryTable table, float opacity, Link texture, Supplier<ShaderInstance> program, int mask)
+    public static void glow(ModelInstance instance, PoseStack stack, OutlineGeometryTable table, float opacity, Link texture, Supplier<GpuProgram> program, int mask)
     {
         if (table == null || table.isEmpty() || !supports(instance))
         {
@@ -415,20 +415,20 @@ public final class OutlineGeometryRenderer
     }
 
     /** The same limited to the layers the predicate accepts ({@code null} for all). */
-    public static void redraw(ModelInstance instance, PoseStack stack, OutlineGeometryTable table, Supplier<ShaderInstance> program, Color tint, int light, Link texture, Redraw redraw, Predicate<OutlineGeometryStyle> only)
+    public static void redraw(ModelInstance instance, PoseStack stack, OutlineGeometryTable table, Supplier<GpuProgram> program, Color tint, int light, Link texture, Redraw redraw, Predicate<OutlineGeometryStyle> only)
     {
         redraw(instance, stack, table, program, tint, light, texture, redraw, only, 0);
     }
 
     /** @param mask the texture of the silhouette of the body that hides the faces of the outline where it is set (0 for none); only a program that reads it uses it (see {@link OutlineCut}) */
-    public static void redraw(ModelInstance instance, PoseStack stack, OutlineGeometryTable table, Supplier<ShaderInstance> program, Color tint, int light, Link texture, Redraw redraw, Predicate<OutlineGeometryStyle> only, int mask)
+    public static void redraw(ModelInstance instance, PoseStack stack, OutlineGeometryTable table, Supplier<GpuProgram> program, Color tint, int light, Link texture, Redraw redraw, Predicate<OutlineGeometryStyle> only, int mask)
     {
         if (table == null || table.isEmpty() || !supports(instance))
         {
             return;
         }
 
-        ShaderInstance shader = program.get();
+        GpuProgram shader = program.get();
 
         if (shader == null)
         {
@@ -464,7 +464,7 @@ public final class OutlineGeometryRenderer
 
         if (late)
         {
-            OutlineMobEffects.late(shader.getId(), 1);
+            OutlineMobEffects.late(shader.bbs$id(), 1);
         }
 
         try
@@ -503,7 +503,7 @@ public final class OutlineGeometryRenderer
         {
             if (late)
             {
-                OutlineMobEffects.late(shader.getId(), 0);
+                OutlineMobEffects.late(shader.bbs$id(), 0);
             }
 
             GL11.glCullFace(cullFace);
@@ -520,7 +520,7 @@ public final class OutlineGeometryRenderer
          * with a white texture for its color; the own program would draw outside of it, and nothing would show */
         boolean pack = usesPackProgram();
         boolean opaque = !color || OutlineGeometryPaint.isOpaque(table, opacity, only);
-        ShaderInstance program = pack ? OutlineGeometryPaint.packProgram(opaque) : BBSShaders.getOutlineGeometry();
+        GpuProgram program = pack ? OutlineGeometryPaint.packProgram(opaque) : BBSPrograms.getOutlineGeometry();
 
         if (program == null)
         {
@@ -546,7 +546,7 @@ public final class OutlineGeometryRenderer
      */
     private static final class ShellRenderer implements ICubicRenderer
     {
-        private final ShaderInstance program;
+        private final GpuProgram program;
         /** Whether the program is the vanilla one of a shader pack: no uniforms of its own, so the color is the one of the vertices. */
         private final boolean pack;
         private final ModelInstance instance;
@@ -573,10 +573,10 @@ public final class OutlineGeometryRenderer
         private final OutlineLayerPaint painter;
         /** Paints the layers on the hulls of the meshes (the OBJ parts), one per image they are cut by: a hull is not cut to the texels by its geometry (see {@link OutlineMeshShellDraw}). */
         private final Map<Link, OutlineLayerPaint> meshPainters = new HashMap<>();
-        private final ShaderInstance paintProgram;
+        private final GpuProgram paintProgram;
         private final int paintLight;
 
-        private ShellRenderer(ShaderInstance program, boolean pack, ModelInstance instance, Model model, OutlineGeometryTable table, float opacity, int light, boolean color, PoseStack stack, Link texture, Color tint, Redraw redraw, Predicate<OutlineGeometryStyle> only, int mask)
+        private ShellRenderer(GpuProgram program, boolean pack, ModelInstance instance, Model model, OutlineGeometryTable table, float opacity, int light, boolean color, PoseStack stack, Link texture, Color tint, Redraw redraw, Predicate<OutlineGeometryStyle> only, int mask)
         {
             this.mask = mask;
             this.only = only;
@@ -815,7 +815,7 @@ public final class OutlineGeometryRenderer
          * The walls of the flat bones of a shell: each set of walls follows the silhouette of the texture on one side of its bone, so only the sets whose side the viewer is on are drawn (a
          * piece of the VAO each, with the plane of its face), with whatever program the draw has (the color of the outline, or the glint over it).
          */
-        private void drawWalls(ShaderInstance program, ModelVAO walls, PoseStack stack, OutlineGradientPaint.Vertices painted, boolean byUv, float[] faces, float r, float g, float b, float a, int light, int overlay)
+        private void drawWalls(GpuProgram program, ModelVAO walls, PoseStack stack, OutlineGradientPaint.Vertices painted, boolean byUv, float[] faces, float r, float g, float b, float a, int light, int overlay)
         {
             if (walls == null || walls.getPlanes() == null || walls.getPositions() == null || walls.getPieceCount() == 0)
             {

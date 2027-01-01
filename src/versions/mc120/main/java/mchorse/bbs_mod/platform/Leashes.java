@@ -29,4 +29,10 @@ public final class Leashes
             mob.dropLeash(true, false);
         }
     }
+
+    /** Takes the lead off, and drops it. */
+    public static void drop(Mob mob)
+    {
+        mob.dropLeash(true, false);
+    }
 }

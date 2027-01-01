@@ -6,14 +6,14 @@ import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.OutlineCubeMarking;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.modifiers.material.MaterialCulling;
 import mchorse.bbs_mod.platform.BuiltMesh;
 import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.TextureBinds;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.iris.MaterialUniformScope;
-
-import net.minecraft.client.renderer.ShaderInstance;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -34,11 +34,11 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
     private final Map<String, Link> defaults;
     private final int original;
     private final boolean vao;
-    private final Supplier<ShaderInstance> shader;
+    private final Supplier<GpuProgram> shader;
     private final MaterialDrawSettings materials;
     private final Map<String, String> names;
 
-    public CubicTextureRenderer(CubicCubeRenderer renderer, Map<String, Link> textures, Map<String, Link> defaults, boolean vao, Supplier<ShaderInstance> shader, MaterialDrawSettings materials, Map<String, String> names)
+    public CubicTextureRenderer(CubicCubeRenderer renderer, Map<String, Link> textures, Map<String, Link> defaults, boolean vao, Supplier<GpuProgram> shader, MaterialDrawSettings materials, Map<String, String> names)
     {
         super(0, 0, null, null);
         this.renderer = renderer;
@@ -102,6 +102,7 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
         finally
         {
             RenderSystem.setShaderTexture(0, this.original);
+            TextureBinds.chosen();
 
             if (culling != MaterialCulling.MODEL)
             {

@@ -4,12 +4,12 @@ import mchorse.bbs_mod.actions.types.item.WorldItemActionClip;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.runtime.RecordedFrameIndex;
 import mchorse.bbs_mod.network.ServerNetwork;
+import mchorse.bbs_mod.platform.Spawning;
 import mchorse.bbs_mod.utils.clips.Clip;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 
 import java.util.ArrayList;
@@ -173,7 +173,7 @@ final class FaithfulWorldItems
         }
         if (saved != null && (item == null || item.isRemoved()) && this.world.getEntity(saved.getUUID("UUID")) == null)
         {
-            Entity entity = EntityType.loadEntityRecursive(saved, this.world, value -> value);
+            Entity entity = Spawning.load(saved, this.world);
             if (entity != null)
             {
                 this.world.addFreshEntity(entity);

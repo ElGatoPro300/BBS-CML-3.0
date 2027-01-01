@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.utils.CurvedPlaneGeometry;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.geometry.ShapedStack;
@@ -13,8 +14,6 @@ import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySheet;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySurface;
 import mchorse.bbs_mod.modifiers.geometry.mesh.HolePictures;
 import mchorse.bbs_mod.modifiers.geometry.mesh.SheetPicture;
-
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -305,7 +304,7 @@ public final class FlatMesh
     }
 
     /** @return the one to draw with a program: this one, or the same with nothing to leave out when it does not leave the holes out */
-    public FlatMesh with(ShaderInstance program)
+    public FlatMesh with(GpuProgram program)
     {
         return this.holes == null || Holes.areSupportedBy(program) ? this : this.whole;
     }

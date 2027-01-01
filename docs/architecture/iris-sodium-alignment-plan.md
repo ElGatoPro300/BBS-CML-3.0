@@ -116,7 +116,7 @@ Feature code should keep calling these instead of Iris APIs directly.
 
 | Path | Why it matters | Notes |
 |------|----------------|-------|
-| `ModelFormRenderer` + VAO | Per-entity world draws with Iris | Entity shader vs `BBSShaders.getModel` already gated |
+| `ModelFormRenderer` + VAO | Per-entity world draws with Iris | Entity shader vs `BBSPrograms.getModel` already gated |
 | `BOBJModelVAO` / `ModelVAO` | Geometry upload / draw | Iris-aware bind paths |
 | `FormRenderer` body parts | Recursive draws + stencil | Shadow skip at root |
 | Film `renderInWorld` / preview | Extra passes while editing | Skip heavy UI work on shadow (`UIFilmPanel`) |

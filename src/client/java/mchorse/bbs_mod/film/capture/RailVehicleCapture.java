@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.film.capture;
 
 import mchorse.bbs_mod.forms.entities.MCEntity;
+import mchorse.bbs_mod.platform.CartRails;
 
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.vehicle.AbstractMinecart;
@@ -30,7 +31,7 @@ final class RailVehicleCapture
 
     MCEntity read(Entity entity)
     {
-        if (!(entity instanceof AbstractMinecart cart))
+        if (!(entity instanceof AbstractMinecart cart) || !CartRails.isPlaced(cart))
         {
             return new MCEntity(entity);
         }
@@ -38,9 +39,9 @@ final class RailVehicleCapture
         double x = cart.getX();
         double y = cart.getY();
         double z = cart.getZ();
-        Vec3 snapped = cart.getPos(x, y, z);
-        Vec3 ahead = cart.getPosOffs(x, y, z, REACH);
-        Vec3 behind = cart.getPosOffs(x, y, z, -REACH);
+        Vec3 snapped = CartRails.at(cart, x, y, z);
+        Vec3 ahead = CartRails.along(cart, x, y, z, REACH);
+        Vec3 behind = CartRails.along(cart, x, y, z, -REACH);
         float[] angles = RailAngles.of(place(snapped), place(ahead), place(behind));
 
         /* The renderer draws the cart on its rail: the place is the one on the rail, and its height the middle of the two points along it */

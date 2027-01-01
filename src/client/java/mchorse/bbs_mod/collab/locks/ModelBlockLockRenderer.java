@@ -7,13 +7,13 @@ import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.platform.GameClient;
 import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GameRenderer;
 
 import org.joml.Matrix4f;
 
@@ -80,7 +80,7 @@ public final class ModelBlockLockRenderer
             RenderSystem.defaultBlendFunc();
             RenderSystem.disableCull();
             RenderSystem.disableDepthTest();
-            RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+            Programs.use(Programs::positionTexColor);
             BBSModClient.getTextures().bindTexture(texture);
 
             Vertices.positionTextureColor(builder, matrix, -QUAD_HALF_SIZE, -QUAD_HALF_SIZE, 0F, u0, v1, 1F, 1F, 1F, 1F);

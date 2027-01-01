@@ -214,7 +214,7 @@ Without shaders (Fancy and Fabulous) and with Iris (at least Complementary and B
 
 ### 17.1 What it is in 2.2
 
-An opt-in switch that makes a form (or a limb) look **unlit by the shader pack**: no pack lighting, no pack shadows, "vanilla unshaded" colours. It only matters **with Iris**: without shaders the BBS model shader already draws unlit. Under Iris the form is **withheld from the pack gbuffer pass** and redrawn **after the pack has composed the frame**, with the BBS model shader (`BBSShaders::getModel`) instead of the pack entity program (`needsIrisNoshadingOpacityDeferral`: Iris world pass, not the shadow pass, alpha > 0.001, and either `noshading_opaque_forms` is on or the alpha is below 100 %).
+An opt-in switch that makes a form (or a limb) look **unlit by the shader pack**: no pack lighting, no pack shadows, "vanilla unshaded" colours. It only matters **with Iris**: without shaders the BBS model shader already draws unlit. Under Iris the form is **withheld from the pack gbuffer pass** and redrawn **after the pack has composed the frame**, with the BBS model shader (`BBSPrograms::getModel`) instead of the pack entity program (`needsIrisNoshadingOpacityDeferral`: Iris world pass, not the shadow pass, alpha > 0.001, and either `noshading_opaque_forms` is on or the alpha is below 100 %).
 
 Where it lives in 2.2 (to be re-organised, not copied):
 
@@ -229,7 +229,7 @@ Where it lives in 2.2 (to be re-organised, not copied):
 
 ### 17.2 What 3.0 has today and what is missing
 
-- Has: `BBSShaders.getModel()`, `BBSRendering.isIrisShadersEnabled()` / `isIrisShadowPass()`, the soft queue and its per-bone machinery (S1–S4), the inert setting `noshading_opaque_forms`. (The billboard / extruded `shading` property is a different, unrelated switch.)
+- Has: `BBSPrograms.getModel()`, `BBSRendering.isIrisShadersEnabled()` / `isIrisShadowPass()`, the soft queue and its per-bone machinery (S1–S4), the inert setting `noshading_opaque_forms`. (The billboard / extruded `shading` property is a different, unrelated switch.)
 - Missing: the form flag and its colour-keyframe carrier, the limb flag, the UI, the languages, the post-composite queue, the depth source after composite, and the renderer paths. There is no paint-overlay queue in 3.0 (its colour effects are drawn in the model pass), so the post-composite queue is **new infrastructure**.
 
 ### 17.3 Design
@@ -293,7 +293,7 @@ Where it lives in 2.2 (to be re-organised, not copied):
 
 ## 21. S5b-3 implementation notes ✅
 
-- **Where:** `ModelFormSoftDraw` (now a single `submit(Request)`; `Request` carries the live program, the BBS model program, the form flag and two factories that build the mesh draw and the depth stamp for the program they are given). `ModelFormDrawPipeline` passes `form.noshadingOpacity` and `BBSShaders::getModel`.
+- **Where:** `ModelFormSoftDraw` (now a single `submit(Request)`; `Request` carries the live program, the BBS model program, the form flag and two factories that build the mesh draw and the depth stamp for the program they are given). `ModelFormDrawPipeline` passes `form.noshadingOpacity` and `BBSPrograms::getModel`.
 - **Rules (2.2 behaviour, reorganised):** with Iris, outside previews, picking and the shadow pass, a form or limb with the flag and an alpha that `NoshadingPolicy` accepts leaves the pack pass and goes to the **post-composite queue** with the BBS model shader.
   - A **soft form** with the flag is one entry (faces by the soft policy).
   - An **opaque form** sorts its bones: limbs without the flag stay live (or go to the soft queue when soft, as in S3); **opaque flagged limbs go together in one entry** drawn first (render depth -1, with depth write); **soft flagged limbs one entry each**, sorted by the limb, with the depth-only stamp when there are several (the S3 rules, on the other queue). A form flag makes every limb flagged.
@@ -307,7 +307,7 @@ Where it lives in 2.2 (to be re-organised, not copied):
 ## 22. S5b-4 implementation notes ✅
 
 - **One entry point:** `SoftFlatDraw#tryDeferPostComposite(alpha, flag, ui, picking, depthWrite, depthTest, distance, draw)` sends a self-contained draw to the post-composite queue when the gate (the `NoshadingPolicy`, the setting and the Iris world context) says so; the renderer builds that draw with the BBS model shader. `SoftDrawSpec` got a `depthTest` component (3-argument constructor kept, default true) and `SoftEntryRunner` honours it, so zero-thickness flats can be drawn without a depth test as 2.2 does. `SoftDrawMode` (live / soft / no shading) replaces the boolean of `drawBlock` and `drawItem`.
-- **Per form:** **Billboard** (and Video) and **Framebuffer**: the quad with the entity-model vertex format and `BBSShaders::getModel`, no depth write and no depth test; **Extruded**: the model program, depth write and test on; **Block** and **Item**: the same vanilla-layer draw, whose hijack hook sets the BBS model shader after each layer starts (the picking path already does this with its program); **Structure**: the sorted, depth-stamped draw of S4c with the BBS model shader, whatever the opacity.
+- **Per form:** **Billboard** (and Video) and **Framebuffer**: the quad with the entity-model vertex format and `BBSPrograms::getModel`, no depth write and no depth test; **Extruded**: the model program, depth write and test on; **Block** and **Item**: the same vanilla-layer draw, whose hijack hook sets the BBS model shader after each layer starts (the picking path already does this with its program); **Structure**: the sorted, depth-stamped draw of S4c with the BBS model shader, whatever the opacity.
 - **Framebuffer form** also got the soft path (it is a copy of the billboard code and had been left out in S4a): its quads are copied, it is sorted by the face key and drawn back to front when its alpha is below 100 % (this is what Trail copies of such a form need).
 - **Order:** No shading takes precedence over the soft queue for the same form.
 - **Not done, on purpose:** **Label** (text provider, decision S-D10 for the soft queue as well) and **Shape** (the form does not exist in 3.0); the **block entities of a No shading structure** keep the pack render layers (other vertex formats than the BBS shader) and are drawn live, lit by the pack; items and armor held by a No shading model stay live (S5b-3). Opaque No shading structures pay the soft cost (sorting per block) because the same replay is reused.

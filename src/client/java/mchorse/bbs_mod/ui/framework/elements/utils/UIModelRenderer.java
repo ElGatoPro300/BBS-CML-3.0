@@ -8,7 +8,10 @@ import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.platform.GuiDraws;
 import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Programs;
+import mchorse.bbs_mod.platform.ProjectionKind;
 import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -18,7 +21,6 @@ import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GameRenderer;
 
 import org.joml.Intersectiond;
 import org.joml.Matrix3d;
@@ -33,7 +35,6 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.blaze3d.vertex.VertexSorting;
 
 import org.lwjgl.opengl.GL11;
 
@@ -256,7 +257,7 @@ public abstract class UIModelRenderer extends UIElement
             stack.pushPose();
             try
             {
-                RenderSystem.setProjectionMatrix(this.camera.projection, VertexSorting.ORTHOGRAPHIC_Z);
+                ProjectionKind.ORTHOGRAPHIC.set(this.camera.projection);
                 InverseView.set(new Matrix3f(this.camera.view).invert());
                 MatrixStackUtils.multiply(stack, this.camera.view);
                 stack.translate(-this.camera.position.x, -this.camera.position.y, -this.camera.position.z);
@@ -349,6 +350,7 @@ public abstract class UIModelRenderer extends UIElement
 
     protected void setupViewport(UIContext context)
     {
+        GuiDraws.depth();
         GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
 
         Minecraft mc = Minecraft.getInstance();
@@ -380,7 +382,7 @@ public abstract class UIModelRenderer extends UIElement
     {
         Matrix4f matrix4f = context.batcher.getContext().pose().last().pose();
 
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        Programs.use(Programs::positionColor);
         BufferBuilder builder = Meshes.begin(VertexFormat.Mode.DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);
 
         for (int x = 0; x <= 10; x ++)

@@ -1,8 +1,8 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
@@ -10,17 +10,17 @@ import mchorse.bbs_mod.effects.color.render.PackBodyMask;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix4f;
 
@@ -141,11 +141,11 @@ final class OutlineRecordedHullEffects
     private static void pass(OutlineRecordedHulls.Handle handle, List<OutlineGeometryLayer> layers, ColorPassPlan plan, Predicate<OutlineGeometryStyle> only, boolean effect, ColorBounds bounds, PoseStack stack, float opacity, int mask, Matrix4f base, int atlas)
     {
         boolean pack = BBSRendering.useIrisWorldEntityShader(true) && !FramebufferEmission.inFill() && OutlineGroupShells.packReadsMask();
-        Supplier<ShaderInstance> programs = pack ? GameRenderer::getRendertypeEntityTranslucentCullShader : VanillaFormColorPass.PLAIN;
+        Supplier<GpuProgram> programs = pack ? Programs::entityTranslucentCull : VanillaFormColorPass.PLAIN;
 
         ModelSurfaceColorPass.renderAddedPasses(plan, bounds, stack, programs, new Color().set(1F, 1F, 1F, opacity), (selected, shade, lit) ->
         {
-            ShaderInstance shader = selected.get();
+            GpuProgram shader = selected.get();
 
             if (shader == null)
             {
@@ -216,7 +216,7 @@ final class OutlineRecordedHullEffects
         int white = Minecraft.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getId();
         Runnable draw = () -> GlintModelPass.render(table, opacity, GlintFamily.ENTITY, null, stack, texture, light, (selected, tint, lit) ->
         {
-            ShaderInstance program = selected.get();
+            GpuProgram program = selected.get();
 
             if (program == null)
             {
@@ -232,7 +232,7 @@ final class OutlineRecordedHullEffects
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
             RenderSystem.depthMask(false);
 
-            boolean cuts = program == BBSShaders.getEnchantGlint() || PackBodyMask.supports(program);
+            boolean cuts = program == BBSPrograms.getEnchantGlint() || PackBodyMask.supports(program);
 
             try
             {
@@ -278,7 +278,7 @@ final class OutlineRecordedHullEffects
      */
     static boolean deferGlint(OutlineRecordedHulls.Handle handle, List<OutlineGeometryLayer> layers, GlintTable table, PoseStack stack, float opacity, int light, int mask, int atlas)
     {
-        if (table == null || table.isEmpty() || mask == 0 || !VanillaFormColorPass.usesPack() || PackBodyMask.supports(GameRenderer.getRendertypeEntityTranslucentCullShader()))
+        if (table == null || table.isEmpty() || mask == 0 || !VanillaFormColorPass.usesPack() || PackBodyMask.supports(Programs.entityTranslucentCull()))
         {
             return false;
         }

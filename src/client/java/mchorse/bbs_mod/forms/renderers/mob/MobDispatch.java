@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
 import mchorse.bbs_mod.mixin.client.EntityRendererDispatcherInvoker;
+import mchorse.bbs_mod.platform.EntityDraws;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -48,7 +49,7 @@ public final class MobDispatch
 
         try
         {
-            dispatcher.render(entity, 0D, 0D, 0D, 0F, tickDelta, stack, consumers, light);
+            EntityDraws.draw(dispatcher, entity, 0F, tickDelta, stack, consumers, light);
         }
         finally
         {

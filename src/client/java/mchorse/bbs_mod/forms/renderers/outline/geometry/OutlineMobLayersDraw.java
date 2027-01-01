@@ -1,12 +1,13 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.effects.color.render.PackBodyMask;
 import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
@@ -18,7 +19,6 @@ import mchorse.bbs_mod.platform.BuiltMesh;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
@@ -161,7 +161,7 @@ final class OutlineMobLayersDraw
             }
 
             ColorPassPlan steps = OutlineMobEffects.stepsOf(scope.plan, scope.mobBounds, cuboid.bone);
-            ShaderInstance flatProgram = OutlineAfterComposite.usesPackProgram() ? OutlineGeometryPaint.packProgram(OutlineGeometryPaint.isOpaque(mine, alpha)) : BBSShaders.getOutlineGeometry();
+            GpuProgram flatProgram = OutlineAfterComposite.usesPackProgram() ? OutlineGeometryPaint.packProgram(OutlineGeometryPaint.isOpaque(mine, alpha)) : BBSPrograms.getOutlineGeometry();
 
             try (OutlineMobEffects.Scope effects = OutlineMobEffects.open(flatProgram, steps, scope.mobBounds, scope.root))
             {
@@ -170,7 +170,7 @@ final class OutlineMobLayersDraw
         }
     }
 
-    static void drawLayer(OutlineMobShells.Scope scope, ShaderInstance program, float grow, float[] color, OutlineGeometryLayer layer)
+    static void drawLayer(OutlineMobShells.Scope scope, GpuProgram program, float grow, float[] color, OutlineGeometryLayer layer)
     {
         Map<OutlineMobShells.Scope.Batch, List<OutlineMobCuboid>> groups = new LinkedHashMap<>();
         List<OutlineMobCuboid> mine = scope.cuboidsOf(layer);
@@ -398,7 +398,7 @@ final class OutlineMobLayersDraw
         });
     }
 
-    private static void drawGroup(OutlineMobShells.Scope scope, ShaderInstance program, boolean pack, float grow, float[] color, OutlineGeometryLayer layer, List<OutlineMobCuboid> cuboids, int image, int white, Map<OutlineMobCuboid, boolean[]> keep, float alpha)
+    private static void drawGroup(OutlineMobShells.Scope scope, GpuProgram program, boolean pack, float grow, float[] color, OutlineGeometryLayer layer, List<OutlineMobCuboid> cuboids, int image, int white, Map<OutlineMobCuboid, boolean[]> keep, float alpha)
     {
         OutlineGeometryStyle style = layer.style();
 

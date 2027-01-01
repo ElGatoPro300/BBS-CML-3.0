@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.text.render;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.platform.GlyphDraws;
 import mchorse.bbs_mod.text.style.TextBox;
 import mchorse.bbs_mod.text.style.TextCharStyle;
 import mchorse.bbs_mod.text.style.TextGlyph;
@@ -225,10 +226,7 @@ public final class StyledTextArt implements ITextArt
 
         VertexConsumer consumer = provider.getBuffer(renderer.renderType(Font.DisplayMode.NORMAL));
 
-        for (int i = 0; i < (style.bold() ? 2 : 1); i++)
-        {
-            renderer.render(style.italic(), i * shape.getBoldOffset(), 0F, placed, consumer, red(color), green(color), blue(color), alpha(color), light);
-        }
+        GlyphDraws.letter(renderer, shape, style.bold(), style.italic(), color, placed, consumer, light);
     }
 
     private void drawBars(TextGlyph glyph, TextMotion.State state, float dx, float dy, int color, Matrix4f matrix, MultiBufferSource provider, int light)
@@ -266,7 +264,7 @@ public final class StyledTextArt implements ITextArt
 
     private static void bar(BakedGlyph renderer, Matrix4f matrix, VertexConsumer consumer, float width, float y, float grow, int color, int light)
     {
-        renderer.renderEffect(new BakedGlyph.Effect(-grow, y + 1F + grow, width + grow, y - grow, grow > 0F ? 0F : 0.01F, red(color), green(color), blue(color), alpha(color)), matrix, consumer, light);
+        GlyphDraws.bar(renderer, -grow, y + 1F + grow, width + grow, y - grow, grow > 0F ? 0F : 0.01F, color, matrix, consumer, light);
     }
 
     private static int colorOf(TextCharStyle style, TextMotion.State state, int argb, float brightness)
@@ -275,26 +273,6 @@ public final class StyledTextArt implements ITextArt
         int rgb = own == TextCharStyle.NO_COLOR ? argb : own;
 
         return faded(argb, state) & 0xFF000000 | (int) ((rgb >> 16 & 0xFF) * brightness) << 16 | (int) ((rgb >> 8 & 0xFF) * brightness) << 8 | (int) ((rgb & 0xFF) * brightness);
-    }
-
-    private static float alpha(int color)
-    {
-        return (color >>> 24) / 255F;
-    }
-
-    private static float red(int color)
-    {
-        return (color >> 16 & 0xFF) / 255F;
-    }
-
-    private static float green(int color)
-    {
-        return (color >> 8 & 0xFF) / 255F;
-    }
-
-    private static float blue(int color)
-    {
-        return (color & 0xFF) / 255F;
     }
 
     public TextLayout getLayout()

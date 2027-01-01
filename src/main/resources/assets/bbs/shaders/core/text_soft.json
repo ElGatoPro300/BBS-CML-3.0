@@ -1,6 +1,6 @@
 {
-    "vertex": "text_soft",
-    "fragment": "text_soft",
+    "vertex": "bbs:core/text_soft",
+    "fragment": "bbs:core/text_soft",
     "attributes": [
         "Position",
         "Color",

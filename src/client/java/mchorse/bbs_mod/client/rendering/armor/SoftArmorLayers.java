@@ -1,7 +1,9 @@
 package mchorse.bbs_mod.client.rendering.armor;
 
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.platform.GameLayers;
+import mchorse.bbs_mod.platform.LayerStates;
 
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
@@ -38,10 +40,10 @@ public final class SoftArmorLayers
     {
         if (depthWrite)
         {
-            return RenderType.entityTranslucentCull(texture);
+            return GameLayers.translucentCull(texture);
         }
 
-        return BASE_NO_DEPTH.computeIfAbsent(texture, (id) -> translucent("bbs_soft_armor", RenderStateShard.RENDERTYPE_ENTITY_TRANSLUCENT_CULL_SHADER, id, RenderStateShard.CULL));
+        return BASE_NO_DEPTH.computeIfAbsent(texture, (id) -> translucent("bbs_soft_armor", GameLayers.translucentCullProgram(), id, RenderStateShard.CULL));
     }
 
     /** The trim shells, which pick the faces they keep by culling. */
@@ -49,12 +51,12 @@ public final class SoftArmorLayers
     {
         if (depthWrite)
         {
-            return RenderType.entityTranslucentCull(Sheets.ARMOR_TRIMS_SHEET);
+            return GameLayers.translucentCull(Sheets.ARMOR_TRIMS_SHEET);
         }
 
         if (trimNoDepth == null)
         {
-            trimNoDepth = translucent("bbs_soft_armor_trim", RenderStateShard.RENDERTYPE_ENTITY_TRANSLUCENT_CULL_SHADER, Sheets.ARMOR_TRIMS_SHEET, RenderStateShard.CULL);
+            trimNoDepth = translucent("bbs_soft_armor_trim", GameLayers.translucentCullProgram(), Sheets.ARMOR_TRIMS_SHEET, RenderStateShard.CULL);
         }
 
         return trimNoDepth;
@@ -76,7 +78,7 @@ public final class SoftArmorLayers
         return GLINT.computeIfAbsent(armorTexture, (id) ->
         {
             RenderType.CompositeState parameters = RenderType.CompositeState.builder()
-                .setShaderState(new RenderStateShard.ShaderStateShard(BBSShaders::getSoftArmorGlint))
+                .setShaderState(LayerStates.program(BBSPrograms::getSoftArmorGlint))
                 .setTextureState(RenderStateShard.MultiTextureStateShard.builder().add(ItemRenderer.ENCHANTED_GLINT_ENTITY, true, false).add(id, false, false).build())
                 .setWriteMaskState(RenderStateShard.COLOR_WRITE)
                 .setCullState(RenderStateShard.NO_CULL)
@@ -99,7 +101,7 @@ public final class SoftArmorLayers
         {
             RenderType.CompositeState parameters = RenderType.CompositeState.builder()
                 .setShaderState(RenderStateShard.RENDERTYPE_ARMOR_ENTITY_GLINT_SHADER)
-                .setTextureState(new RenderStateShard.TextureStateShard(ItemRenderer.ENCHANTED_GLINT_ENTITY, true, false))
+                .setTextureState(LayerStates.texture(ItemRenderer.ENCHANTED_GLINT_ENTITY, true))
                 .setWriteMaskState(RenderStateShard.COLOR_WRITE)
                 .setCullState(RenderStateShard.CULL)
                 .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
@@ -119,7 +121,7 @@ public final class SoftArmorLayers
     {
         RenderType.CompositeState parameters = RenderType.CompositeState.builder()
             .setShaderState(program)
-            .setTextureState(new RenderStateShard.TextureStateShard(texture, false, false))
+            .setTextureState(LayerStates.texture(texture, false))
             .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
             .setCullState(cull)
             .setLightmapState(RenderStateShard.LIGHTMAP)

@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.window.Cursors;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.platform.GuiDraws;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -423,6 +424,8 @@ public class UIOverlayPanel extends UIElement
 
     protected void renderBackground(UIContext context)
     {
+        GuiDraws.separate(context.batcher);
+
         int color = BBSSettings.surfaceColor();
 
         context.batcher.dropShadow(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 10, Colors.A25 | color, color);

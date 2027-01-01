@@ -391,6 +391,7 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
                 this.stencilMap.setup();
                 this.stencil.apply();
                 this.drawPreview(formContext.stencilMap(this.stencilMap));
+                StencilFormFramebuffer.rebindActive();
                 Matrix4f matrix = this.formEditor.getOrigin(context.getTransition());
                 PoseStack stack = context.render.batcher.getContext().pose();
                 stack.pushPose();

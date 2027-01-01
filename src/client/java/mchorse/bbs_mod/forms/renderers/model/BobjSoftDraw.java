@@ -8,12 +8,11 @@ import mchorse.bbs_mod.client.rendering.soft.SoftTransparency;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.model.scene.SceneModel;
 import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.rendering.soft.SoftDrawSpec;
 import mchorse.bbs_mod.rendering.soft.SoftFaceMode;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
-
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -89,7 +88,7 @@ final class BobjSoftDraw
         return false;
     }
 
-    private void defer(SoftDrawQueue queue, ModelFormSoftDraw.Request request, BOBJModel bobj, Supplier<ShaderInstance> program, float alpha)
+    private void defer(SoftDrawQueue queue, ModelFormSoftDraw.Request request, BOBJModel bobj, Supplier<GpuProgram> program, float alpha)
     {
         boolean soft = SoftOpacityPolicy.isSoft(alpha);
         double distance = SoftFlatDraw.eyeDistanceSq(request.stack());

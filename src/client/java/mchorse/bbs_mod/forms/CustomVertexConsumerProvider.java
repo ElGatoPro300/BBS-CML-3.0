@@ -14,6 +14,7 @@ import mchorse.bbs_mod.modifiers.bevel.RoundingVertexConsumer;
 import mchorse.bbs_mod.modifiers.geometry.CutQuads;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.platform.LayerBuffers;
+import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 
 import net.minecraft.client.renderer.RenderType;
 
@@ -54,6 +55,8 @@ public class CustomVertexConsumerProvider extends LayerBuffers
 
     public static void drawLayer(RenderType layer)
     {
+        StencilFormFramebuffer.rebindActive();
+
         Consumer<RenderType> runnable = RUNNABLES.get();
 
         if (runnable != null)
@@ -61,6 +64,7 @@ public class CustomVertexConsumerProvider extends LayerBuffers
             runnable.accept(layer);
         }
 
+        StencilFormFramebuffer.rebindActive();
         FadedPrograms.replaceOfLayer();
 
         /* The texture the layer draws with now (the hook may have bound the one of the form): the outline of a mob reads it for the cuboids put in this layer */

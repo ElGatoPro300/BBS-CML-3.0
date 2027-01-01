@@ -1,15 +1,16 @@
 package mchorse.bbs_mod.forms.renderers.label;
 
-import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.rendering.holes.HoleBatch;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.platform.BuiltMesh;
 import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 
@@ -52,11 +53,11 @@ public final class LabelBackground
     /** A color is an image that is all white. The faintest one is seen too. */
     public static void drawHoled(BuiltMesh built, HoleBatch batch)
     {
-        ShaderInstance program = BBSShaders.getFlatImage();
-        Uniform least = program.getUniform("LeastAlpha");
+        GpuProgram program = BBSPrograms.getFlatImage();
+        Uniform least = program.bbs$uniform("LeastAlpha");
 
         RenderSystem.setShaderTexture(0, WHITE);
-        RenderSystem.setShader(BBSShaders::getFlatImage);
+        Programs.use(BBSPrograms::getFlatImage);
         least.set(0F);
         batch.during(program, () -> Meshes.draw(built));
         least.set(LEAST_ALPHA);

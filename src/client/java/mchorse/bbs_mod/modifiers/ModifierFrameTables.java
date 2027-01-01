@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.modifiers;
 
-import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.runtime.ModifierCapabilityCollect;
 import mchorse.bbs_mod.modifiers.runtime.ModifierCapabilityTables;
@@ -31,6 +31,6 @@ public final class ModifierFrameTables
             return ModifierCapabilityTables.NONE;
         }
 
-        return ModifierCapabilityCollect.of(form, BBSShaders.getColorLimits(), LiveModifierClock.now());
+        return ModifierCapabilityCollect.of(form, BBSPrograms.getColorLimits(), LiveModifierClock.now());
     }
 }

@@ -16,6 +16,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGradientAnchor;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellOpacity;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -30,8 +31,6 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.iris.MaterialUniformScope;
-
-import net.minecraft.client.renderer.ShaderInstance;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -60,7 +59,7 @@ final class ModelFormMeshPass
     }
 
     /** The body of the form drawn with the normal and specular intensity of its materials set in the program that draws it. */
-    private static void renderBody(ModelInstance model, PoseStack stack, Supplier<ShaderInstance> selected, Color tint, int illumination, int overlay, StencilMap stencilMap, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials)
+    private static void renderBody(ModelInstance model, PoseStack stack, Supplier<GpuProgram> selected, Color tint, int illumination, int overlay, StencilMap stencilMap, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials)
     {
         try (MaterialUniformScope scope = new MaterialUniformScope(selected.get(), materials.normal(), materials.specular()))
         {
@@ -69,7 +68,7 @@ final class ModelFormMeshPass
     }
 
     /** The body of the form for its glint, which is cut by the texture of the form. The meshes of a scene have an image each, and say it themselves. */
-    private static void renderGlintBody(ModelInstance model, PoseStack stack, Supplier<ShaderInstance> selected, Color tint, int illumination, int overlay, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials)
+    private static void renderGlintBody(ModelInstance model, PoseStack stack, Supplier<GpuProgram> selected, Color tint, int illumination, int overlay, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials)
     {
         if (model.model instanceof SceneModel)
         {
@@ -82,7 +81,7 @@ final class ModelFormMeshPass
     }
 
     /** The mesh without colour effects, used as the depth-only stamp of several soft bones. */
-    Runnable stampDraw(ModelInstance model, PoseStack newStack, Supplier<ShaderInstance> program, Color color, int light, int overlay, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials)
+    Runnable stampDraw(ModelInstance model, PoseStack newStack, Supplier<GpuProgram> program, Color color, int light, int overlay, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials)
     {
         return () -> model.render(newStack, program, color, light, overlay, null, shapeKeys, textures, originalMaterials, materials);
     }
@@ -96,7 +95,7 @@ final class ModelFormMeshPass
     }
 
     /** The draw of the mesh, with the images of the form known to the outline (Geometry) while it runs (see OutlineBoneTextures). */
-    ModelFormSoftDraw.MeshDraw meshDraw(ModelInstance model, PoseStack newStack, Supplier<ShaderInstance> program, Color color, int light, int overlay, StencilMap stencilMap, ColorPassPlan colorPlan, ColorBounds colorBounds, GlintTable glintTable, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, OutlineGeometryTable outlineTable, Link shellTexture, ColorElementPlans elements, MaterialDrawSettings materials)
+    ModelFormSoftDraw.MeshDraw meshDraw(ModelInstance model, PoseStack newStack, Supplier<GpuProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ColorPassPlan colorPlan, ColorBounds colorBounds, GlintTable glintTable, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, OutlineGeometryTable outlineTable, Link shellTexture, ColorElementPlans elements, MaterialDrawSettings materials)
     {
         OutlineGroupShells.Frame group = outlineTable == null ? null : OutlineGroupShells.current();
         ModelFormSoftDraw.MeshDraw body = this.meshDrawBody(model, newStack, program, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys, textures, originalMaterials, outlineTable, shellTexture, elements, materials);
@@ -132,7 +131,7 @@ final class ModelFormMeshPass
         };
     }
 
-    private ModelFormSoftDraw.MeshDraw meshDrawBody(ModelInstance model, PoseStack newStack, Supplier<ShaderInstance> program, Color color, int light, int overlay, StencilMap stencilMap, ColorPassPlan colorPlan, ColorBounds colorBounds, GlintTable glintTable, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, OutlineGeometryTable outlineTable, Link shellTexture, ColorElementPlans elements, MaterialDrawSettings materials)
+    private ModelFormSoftDraw.MeshDraw meshDrawBody(ModelInstance model, PoseStack newStack, Supplier<GpuProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ColorPassPlan colorPlan, ColorBounds colorBounds, GlintTable glintTable, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, OutlineGeometryTable outlineTable, Link shellTexture, ColorElementPlans elements, MaterialDrawSettings materials)
     {
         boolean bodyOff = this.shellPass.bodyHidden;
         boolean splitColor = outlineTable != null && !elements.isWhole();
@@ -170,7 +169,7 @@ final class ModelFormMeshPass
         };
     }
 
-    private void runMeshDraw(UnaryOperator<Runnable> geometry, ModelInstance model, PoseStack newStack, Supplier<ShaderInstance> program, Color color, int light, int overlay, StencilMap stencilMap, ColorPassPlan colorPlan, ColorBounds colorBounds, GlintTable glintTable, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, OutlineGeometryTable outlineTable, Link shellTexture, ColorElementPlans elements, MaterialDrawSettings materials, boolean bodyOff, boolean splitColor)
+    private void runMeshDraw(UnaryOperator<Runnable> geometry, ModelInstance model, PoseStack newStack, Supplier<GpuProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ColorPassPlan colorPlan, ColorBounds colorBounds, GlintTable glintTable, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, OutlineGeometryTable outlineTable, Link shellTexture, ColorElementPlans elements, MaterialDrawSettings materials, boolean bodyOff, boolean splitColor)
     {
         /* From a queue, other forms of the model may have been drawn since */
         if (outlineTable != null)
@@ -402,7 +401,7 @@ final class ModelFormMeshPass
         return glowIntensity > 0F ? outlineTable.withExtraGlow(glowIntensity, glowRadius, ModelFormShellPass.packTint(glowColor, glowIntensity)) : outlineTable;
     }
 
-    private void renderSurfacesOnly(UnaryOperator<Runnable> geometry, ModelInstance model, PoseStack newStack, Supplier<ShaderInstance> program, Color color, int light, int overlay, ColorPassPlan colorPlan, ColorBounds colorBounds, GlintTable glintTable, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials, int modelTexture, ModelSurfaceColorPass.Draw draw)
+    private void renderSurfacesOnly(UnaryOperator<Runnable> geometry, ModelInstance model, PoseStack newStack, Supplier<GpuProgram> program, Color color, int light, int overlay, ColorPassPlan colorPlan, ColorBounds colorBounds, GlintTable glintTable, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials, int modelTexture, ModelSurfaceColorPass.Draw draw)
     {
         ColorLimbDraw.run(model, SoftTransparencyBrightness.plan(colorPlan, color.a), (plan) ->
             ModelSurfaceColorPass.render(plan, colorBounds, false, newStack, program, color, light, draw, draw));
@@ -542,7 +541,7 @@ final class ModelFormMeshPass
         }
     }
 
-    private void renderSplitColorBeforeBody(ModelInstance model, PoseStack newStack, Supplier<ShaderInstance> program, Color color, int light, ColorBounds colorBounds, List<ColorElementPlans.Group> groups, Function<ColorElementPlans.Group, ModelSurfaceColorPass.Draw> shellFirstDraw, Function<ColorElementPlans.Group, ModelSurfaceColorPass.Draw> shellOnlyDraw, AtomicReference<Runnable> glintFirst)
+    private void renderSplitColorBeforeBody(ModelInstance model, PoseStack newStack, Supplier<GpuProgram> program, Color color, int light, ColorBounds colorBounds, List<ColorElementPlans.Group> groups, Function<ColorElementPlans.Group, ModelSurfaceColorPass.Draw> shellFirstDraw, Function<ColorElementPlans.Group, ModelSurfaceColorPass.Draw> shellOnlyDraw, AtomicReference<Runnable> glintFirst)
     {
         for (ColorElementPlans.Group group : groups)
         {
@@ -574,7 +573,7 @@ final class ModelFormMeshPass
         }
     }
 
-    private void renderShellDepth(ModelInstance model, PoseStack newStack, Supplier<ShaderInstance> program, OutlineGeometryTable shells, Link shellTexture, float shellAlpha, boolean bodyOff, boolean shellFirst, int rim)
+    private void renderShellDepth(ModelInstance model, PoseStack newStack, Supplier<GpuProgram> program, OutlineGeometryTable shells, Link shellTexture, float shellAlpha, boolean bodyOff, boolean shellFirst, int rim)
     {
         if (shells == null || !SoftReplay.drawsLive())
         {

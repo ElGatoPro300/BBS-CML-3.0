@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.ui.forms.editors.panels.widgets;
 
+import mchorse.bbs_mod.platform.StackLooks;
 import mchorse.bbs_mod.platform.Stacks;
+import mchorse.bbs_mod.platform.TrimChoices;
 import mchorse.bbs_mod.platform.Trims;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.utils.UITrimOverlayPanel;
@@ -10,17 +12,11 @@ import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.utils.UI;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.Holder;
-import net.minecraft.core.Registry;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.PotionItem;
 import net.minecraft.world.item.TippedArrowItem;
-import net.minecraft.world.item.armortrim.ArmorTrim;
-import net.minecraft.world.item.armortrim.TrimMaterial;
-import net.minecraft.world.item.armortrim.TrimPattern;
 
 import java.util.function.Consumer;
 
@@ -91,7 +87,7 @@ public class UIItemComponentsSection extends UIElement
 
         if (this.isPotionColored(updated))
         {
-            Stacks.setPotionColor(updated, rgb);
+            StackLooks.setPotionColor(updated, rgb);
         }
         else
         {
@@ -112,7 +108,7 @@ public class UIItemComponentsSection extends UIElement
 
         if (this.isPotionColored(updated))
         {
-            Stacks.removePotionColor(updated);
+            StackLooks.removePotionColor(updated);
         }
         else
         {
@@ -131,33 +127,14 @@ public class UIItemComponentsSection extends UIElement
             return;
         }
 
-        Registry<TrimPattern> patterns = mc.level.registryAccess().registryOrThrow(Registries.TRIM_PATTERN);
-        Registry<TrimMaterial> materials = mc.level.registryAccess().registryOrThrow(Registries.TRIM_MATERIAL);
-        ArmorTrim existing = Trims.of(this.stack, mc.level.registryAccess());
-        String currentId = existing != null && existing.pattern().unwrapKey().isPresent()
-            ? existing.pattern().unwrapKey().get().location().toString()
-            : "";
+        RegistryAccess registries = mc.level.registryAccess();
 
-        UITrimOverlayPanel.openPattern(this.getContext(), patterns, currentId, (value) ->
+        UITrimOverlayPanel.openPattern(this.getContext(), TrimChoices.patterns(registries), TrimChoices.pattern(this.stack, registries), (value) ->
         {
-            ResourceLocation id = ResourceLocation.tryParse(value);
-            Holder<TrimPattern> patternEntry = id == null ? null : patterns.getHolder(ResourceKey.create(Registries.TRIM_PATTERN, id)).orElse(null);
+            ItemStack updated = this.stack.copy();
 
-            if (patternEntry == null)
+            if (TrimChoices.setPattern(updated, ResourceLocation.tryParse(value), registries))
             {
-                return;
-            }
-
-            ArmorTrim currentTrim = Trims.of(this.stack, mc.level.registryAccess());
-            Holder<TrimMaterial> materialEntry = currentTrim != null
-                ? currentTrim.material()
-                : materials.holders().findFirst().orElse(null);
-
-            if (materialEntry != null)
-            {
-                ItemStack updated = this.stack.copy();
-
-                Trims.set(updated, new ArmorTrim(materialEntry, patternEntry), mc.level.registryAccess());
                 this.commit(updated);
             }
         });
@@ -172,33 +149,14 @@ public class UIItemComponentsSection extends UIElement
             return;
         }
 
-        Registry<TrimPattern> patterns = mc.level.registryAccess().registryOrThrow(Registries.TRIM_PATTERN);
-        Registry<TrimMaterial> materials = mc.level.registryAccess().registryOrThrow(Registries.TRIM_MATERIAL);
-        ArmorTrim existing = Trims.of(this.stack, mc.level.registryAccess());
-        String currentId = existing != null && existing.material().unwrapKey().isPresent()
-            ? existing.material().unwrapKey().get().location().toString()
-            : "";
+        RegistryAccess registries = mc.level.registryAccess();
 
-        UITrimOverlayPanel.openMaterial(this.getContext(), materials, currentId, (value) ->
+        UITrimOverlayPanel.openMaterial(this.getContext(), TrimChoices.materials(registries), TrimChoices.material(this.stack, registries), (value) ->
         {
-            ResourceLocation id = ResourceLocation.tryParse(value);
-            Holder<TrimMaterial> materialEntry = id == null ? null : materials.getHolder(ResourceKey.create(Registries.TRIM_MATERIAL, id)).orElse(null);
+            ItemStack updated = this.stack.copy();
 
-            if (materialEntry == null)
+            if (TrimChoices.setMaterial(updated, ResourceLocation.tryParse(value), registries))
             {
-                return;
-            }
-
-            ArmorTrim currentTrim = Trims.of(this.stack, mc.level.registryAccess());
-            Holder<TrimPattern> patternEntry = currentTrim != null
-                ? currentTrim.pattern()
-                : patterns.holders().findFirst().orElse(null);
-
-            if (patternEntry != null)
-            {
-                ItemStack updated = this.stack.copy();
-
-                Trims.set(updated, new ArmorTrim(materialEntry, patternEntry), mc.level.registryAccess());
                 this.commit(updated);
             }
         });

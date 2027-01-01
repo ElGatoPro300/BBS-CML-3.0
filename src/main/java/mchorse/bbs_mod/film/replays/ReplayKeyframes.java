@@ -884,6 +884,11 @@ public class ReplayKeyframes extends ValueGroup
         return this.playerAnimation.getHandBobbing(tick);
     }
 
+    public void recordHandBobbing(int tick, float distance, float stride)
+    {
+        this.playerAnimation.recordHandBobbing(tick, distance, stride);
+    }
+
     /** Places the entity where the replay is at the tick, without its actions, items and the rest of its channels. */
     public void applyMovement(int tick, IEntity entity, ChannelTime time)
     {

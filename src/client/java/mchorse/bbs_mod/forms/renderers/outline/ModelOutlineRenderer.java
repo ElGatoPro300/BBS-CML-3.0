@@ -1,13 +1,14 @@
 package mchorse.bbs_mod.forms.renderers.outline;
 
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryRenderer;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.modifiers.geometry.CutQuads;
 import mchorse.bbs_mod.modifiers.outline.OutlineTable;
@@ -20,7 +21,6 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.ShaderInstance;
 
 import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -81,7 +81,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
     /** @return the draw of a model, with its cubes marked when the outline goes around them */
     private static Runnable marked(OutlineCaptureGroup.Entry entry, Runnable draw)
     {
-        return !entry.cubes.isVisible() ? draw : () -> OutlineCubeMarking.during(BBSShaders.getOutlineMask(), entry.view::reserveCubes, entry.cubes, draw);
+        return !entry.cubes.isVisible() ? draw : () -> OutlineCubeMarking.during(BBSPrograms.getOutlineMask(), entry.view::reserveCubes, entry.cubes, draw);
     }
 
     public void beginWorld()
@@ -233,7 +233,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
                 RenderSystem.disableCull();
             }
 
-            model.render(stack, BBSShaders::getOutlineMask, color, light, overlay, null, keys, textures, originalMaterials, materials);
+            model.render(stack, BBSPrograms::getOutlineMask, color, light, overlay, null, keys, textures, originalMaterials, materials);
         };
         boolean owner = model == group.owner;
         float[] frame = null;
@@ -298,7 +298,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
         for (RenderLayerSet membership : shells.memberships())
         {
             Predicate<OutlineGeometryStyle> only = shells.stylesOf(membership);
-            Runnable draw = () -> this.withBodyMask(hidden, () -> OutlineGeometryRenderer.redraw(model, stack, shells, BBSShaders::getOutlineMask, new Color().set(1F, 1F, 1F, 1F), light, texture, OutlineGeometryRenderer.Redraw.PLAIN, only, 0));
+            Runnable draw = () -> this.withBodyMask(hidden, () -> OutlineGeometryRenderer.redraw(model, stack, shells, BBSPrograms::getOutlineMask, new Color().set(1F, 1F, 1F, 1F), light, texture, OutlineGeometryRenderer.Redraw.PLAIN, only, 0));
 
             for (OutlineCaptureGroup.Entry entry : group.entries)
             {
@@ -349,7 +349,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
     /**
      * The same for a family that draws its shells with the mask program itself (the hull of a block, an item or a structure).
      *
-     * @param draw the draw of the shells of a group into the mask (it uses the program {@code BBSShaders.getOutlineMask()} and puts the state back), or {@code null} when it draws nothing
+     * @param draw the draw of the shells of a group into the mask (it uses the program {@code BBSPrograms.getOutlineMask()} and puts the state back), or {@code null} when it draws nothing
      */
     public void captureShellDraws(OutlineGeometryTable shells, Function<RenderLayerSet, Runnable> draw)
     {
@@ -404,7 +404,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
     /** @param holes what is left out of it, or {@code null} */
     public void drawIntoMask(BuiltMesh buffer, Holes holes)
     {
-        this.layers.draw(buffer, BBSShaders.getOutlineMask(), null, holes);
+        this.layers.draw(buffer, BBSPrograms.getOutlineMask(), null, holes);
     }
 
     /**
@@ -413,8 +413,8 @@ public final class ModelOutlineRenderer implements AutoCloseable
      */
     public void withBodyMask(int silhouette, Runnable draw)
     {
-        ShaderInstance mask = BBSShaders.getOutlineMask();
-        Uniform uniform = silhouette != 0 && mask != null ? mask.getUniform("UseMask") : null;
+        GpuProgram mask = BBSPrograms.getOutlineMask();
+        Uniform uniform = silhouette != 0 && mask != null ? mask.bbs$uniform("UseMask") : null;
 
         if (uniform == null)
         {
@@ -480,7 +480,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
             {
                 if (entry.layers && entry.reach.reaches(scope))
                 {
-                    this.capture(group, entry, entry.idOf(scope, group), group.elements.shells().getOrDefault(scope, 1F), () -> this.layers.draw(buffer, BBSShaders.getOutlineMask(), null, holes));
+                    this.capture(group, entry, entry.idOf(scope, group), group.elements.shells().getOrDefault(scope, 1F), () -> this.layers.draw(buffer, BBSPrograms.getOutlineMask(), null, holes));
                 }
             }
 
@@ -507,7 +507,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
     /** Draws a layer of the game into the mask, with the marks of its cubes when the outline goes around them. */
     private void drawLayer(OutlineCaptureGroup.Entry entry, BuiltMesh buffer, CutQuads cuts, Holes holes)
     {
-        ShaderInstance mask = BBSShaders.getOutlineMask();
+        GpuProgram mask = BBSPrograms.getOutlineMask();
         OutlineLayerCubes.Marks marks = entry.cubes.isVisible() ? this.layerCubes.of(entry, buffer, cuts) : null;
 
         if (marks == null)
@@ -517,7 +517,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
             return;
         }
 
-        Uniform cube = mask.getUniform("OutlineCube");
+        Uniform cube = mask.bbs$uniform("OutlineCube");
 
         cube.set((float) marks.base(), entry.cubes.opacity(), 1F);
 
@@ -692,7 +692,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
             if (made[0] != null)
             {
-                this.layers.draw(made[0], BBSShaders.getOutlineMask(), null, holes == null ? null : holes.again());
+                this.layers.draw(made[0], BBSPrograms.getOutlineMask(), null, holes == null ? null : holes.again());
             }
         }
         finally
@@ -732,7 +732,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
             entry.view.capture(() ->
             {
-                entry.uniforms(BBSShaders.getOutlineMask(), group.depthSampleRadius, this.opacity * Math.min(1F, shown), id);
+                entry.uniforms(BBSPrograms.getOutlineMask(), group.depthSampleRadius, this.opacity * Math.min(1F, shown), id);
                 draw.run();
             });
         }

@@ -2,6 +2,7 @@ package mchorse.bbs_mod.particles.emitter;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.Camera;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.math.IExpression;
 import mchorse.bbs_mod.math.Variable;
@@ -14,12 +15,11 @@ import mchorse.bbs_mod.particles.components.IComponentParticleUpdate;
 import mchorse.bbs_mod.particles.components.appearance.ParticleComponentAppearanceTinting;
 import mchorse.bbs_mod.platform.BuiltMesh;
 import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 
@@ -492,7 +492,7 @@ public class ParticleEmitter
 
             if (built != null)
             {
-                RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+                Programs.use(Programs::positionTexColor);
                 RenderSystem.disableCull();
                 Meshes.draw(built);
                 RenderSystem.enableCull();
@@ -503,7 +503,7 @@ public class ParticleEmitter
     /**
      * Render all the particles in this particle emitter
      */
-    public void render(VertexFormat format, Supplier<ShaderInstance> program, PoseStack stack, int overlay, float transition)
+    public void render(VertexFormat format, Supplier<GpuProgram> program, PoseStack stack, int overlay, float transition)
     {
         if (this.scheme == null)
         {
@@ -534,7 +534,7 @@ public class ParticleEmitter
         }
     }
 
-    private void renderParticles(VertexFormat format, Supplier<ShaderInstance> program, PoseStack stack, int overlay, float transition, List<Particle> drawn, ParticleStepHold hold)
+    private void renderParticles(VertexFormat format, Supplier<GpuProgram> program, PoseStack stack, int overlay, float transition, List<Particle> drawn, ParticleStepHold hold)
     {
         List<IComponentParticleRender> renders = this.scheme.particleRender;
 
@@ -593,7 +593,7 @@ public class ParticleEmitter
     }
 
     /** Writes every particle into one buffer and draws it; {@code redraw} puts the state of the selected redraw of the colour adjust on it. */
-    private void drawBatch(VertexFormat format, Supplier<ShaderInstance> program, List<Particle> drawn, ParticleStepHold hold, Matrix4f matrix, int overlay, float transition, List<IComponentParticleRender> renders, boolean adjustFirst, boolean redraw)
+    private void drawBatch(VertexFormat format, Supplier<GpuProgram> program, List<Particle> drawn, ParticleStepHold hold, Matrix4f matrix, int overlay, float transition, List<IComponentParticleRender> renders, boolean adjustFirst, boolean redraw)
     {
         BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, format);
 
@@ -654,7 +654,7 @@ public class ParticleEmitter
         }
 
         /* The particles mix with what is behind them (a particle with alpha below 1, a soft form seen through them) */
-        RenderSystem.setShader(redraw ? this.colorAdjust.redrawProgram(program) : program);
+        Programs.use(redraw ? this.colorAdjust.redrawProgram(program) : program);
 
         if (!this.glintPass)
         {

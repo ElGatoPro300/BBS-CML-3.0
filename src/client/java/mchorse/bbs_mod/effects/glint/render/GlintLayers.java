@@ -1,12 +1,13 @@
 package mchorse.bbs_mod.effects.glint.render;
 
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.effects.color.render.iris.IrisLayerUnwrapper;
 import mchorse.bbs_mod.mixin.client.RenderLayerMultiPhaseAccessor;
 import mchorse.bbs_mod.mixin.client.RenderLayerParametersAccessor;
 import mchorse.bbs_mod.mixin.client.RenderPhaseTextureInvoker;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
+import mchorse.bbs_mod.platform.LayerStates;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 
 import net.fabricmc.loader.api.FabricLoader;
@@ -147,7 +148,7 @@ public final class GlintLayers
         if (!GlintAlphaMask.supports(GlintAlphaMask.programOf(family)))
         {
             /* Without a pack the program of the glint of vanilla has no mask: a soft item gets the program of BBS that samples the texture of the item as one, with the look of the glint of vanilla */
-            if (family == GlintFamily.ITEM && soft && !BBSRendering.isIrisShadersEnabled() && BBSShaders.getSoftArmorGlint() != null)
+            if (family == GlintFamily.ITEM && soft && !BBSRendering.isIrisShadersEnabled() && BBSPrograms.getSoftArmorGlint() != null)
             {
                 return MASKED.computeIfAbsent(List.of(family, soft, texture.get(), "bbs"), (key) -> buildSoftItem(texture.get()));
             }
@@ -189,7 +190,7 @@ public final class GlintLayers
     {
         String name = "bbs_enchant_item_soft_mask_" + mask;
         RenderType.CompositeState parameters = RenderType.CompositeState.builder()
-            .setShaderState(new RenderStateShard.ShaderStateShard(BBSShaders::getSoftArmorGlint))
+            .setShaderState(LayerStates.program(BBSPrograms::getSoftArmorGlint))
             .setTextureState(RenderStateShard.MultiTextureStateShard.builder().add(ItemRenderer.ENCHANTED_GLINT_ITEM, true, false).add(mask, false, false).build())
             .setWriteMaskState(RenderStateShard.COLOR_WRITE)
             .setCullState(RenderStateShard.CULL)
@@ -213,7 +214,7 @@ public final class GlintLayers
         String name = (item ? "bbs_enchant_item" : "bbs_enchant_entity") + (soft ? "_soft" : "") + (mask == null ? "" : "_masked_" + mask);
         RenderType.CompositeState.CompositeStateBuilder builder = RenderType.CompositeState.builder()
             .setShaderState(item ? RenderStateShard.RENDERTYPE_GLINT_SHADER : RenderStateShard.RENDERTYPE_ARMOR_ENTITY_GLINT_SHADER)
-            .setTextureState(new RenderStateShard.TextureStateShard(item ? ItemRenderer.ENCHANTED_GLINT_ITEM : ItemRenderer.ENCHANTED_GLINT_ENTITY, true, false))
+            .setTextureState(LayerStates.texture(item ? ItemRenderer.ENCHANTED_GLINT_ITEM : ItemRenderer.ENCHANTED_GLINT_ENTITY, true))
             .setWriteMaskState(RenderStateShard.COLOR_WRITE)
             /* The layers that replace the ones of a mob (they carry the mask) draw the faces that look at the viewer only: the two faces of a flat limb are in one plane, and the far one showed as a ghost */
             .setCullState(mask == null ? RenderStateShard.NO_CULL : RenderStateShard.CULL)

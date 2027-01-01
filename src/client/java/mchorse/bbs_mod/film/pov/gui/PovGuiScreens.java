@@ -4,6 +4,7 @@ import mchorse.bbs_mod.film.pov.PovClientText;
 import mchorse.bbs_mod.film.replays.pov.actions.PovGuiClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovText;
 import mchorse.bbs_mod.mixin.client.PovHandledScreensInvoker;
+import mchorse.bbs_mod.platform.GameRegistries;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
@@ -47,7 +48,7 @@ public final class PovGuiScreens
         {
             return null;
         }
-        MenuType type = BuiltInRegistries.MENU.get(id);
+        MenuType type = GameRegistries.value(BuiltInRegistries.MENU, id);
         MenuScreens.ScreenConstructor provider = PovHandledScreensInvoker.bbs$getPovProvider(type);
         if (provider == null)
         {

@@ -2,10 +2,12 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.platform.ShaderFog;
 
 import net.minecraft.client.Minecraft;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
@@ -125,8 +127,7 @@ public final class OutlineBodyMask
         int previous = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
         int[] viewport = new int[4];
         boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
-        float fogStart = RenderSystem.getShaderFogStart();
-        float fogEnd = RenderSystem.getShaderFogEnd();
+        ShaderFog fog = ShaderFog.capture();
         OutlineGlState saved = OutlineGlState.capture();
         int[] shaderTextures = new int[SHADER_TEXTURES];
         float[] shaderColor = RenderSystem.getShaderColor().clone();
@@ -142,7 +143,7 @@ public final class OutlineBodyMask
 
         try
         {
-            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, framebuffer[slot]);
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, framebuffer[slot]);
             GL30.glFramebufferTexture2D(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, GL11.GL_TEXTURE_2D, withDepth ? depthTexture(slot) : 0, 0);
             GL11.glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
             GL11.glDisable(GL11.GL_SCISSOR_TEST);
@@ -176,8 +177,7 @@ public final class OutlineBodyMask
             }
 
             /* The fog fades the alpha of the body with the distance: the silhouette is the same at any distance */
-            RenderSystem.setShaderFogStart(Float.MAX_VALUE);
-            RenderSystem.setShaderFogEnd(Float.MAX_VALUE);
+            ShaderFog.remove();
 
             drawing = true;
 
@@ -194,9 +194,8 @@ public final class OutlineBodyMask
         }
         finally
         {
-            RenderSystem.setShaderFogStart(fogStart);
-            RenderSystem.setShaderFogEnd(fogEnd);
-            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, previous);
+            fog.apply();
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, previous);
             GL11.glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
 
             if (scissor)
@@ -283,12 +282,12 @@ public final class OutlineBodyMask
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL30.GL_CLAMP_TO_EDGE);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL30.GL_CLAMP_TO_EDGE);
 
-        GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, framebuffer[slot]);
+        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, framebuffer[slot]);
         GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, texture[slot], 0);
 
         boolean complete = GL30.glCheckFramebufferStatus(GL30.GL_FRAMEBUFFER) == GL30.GL_FRAMEBUFFER_COMPLETE;
 
-        GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, previousFramebuffer);
+        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, previousFramebuffer);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, previousTexture);
 
         if (!complete)

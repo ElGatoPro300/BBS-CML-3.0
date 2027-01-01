@@ -3,6 +3,7 @@ package mchorse.bbs_mod.video;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
+import mchorse.bbs_mod.graphics.texture.TextureUploadState;
 import mchorse.bbs_mod.utils.FFMpegUtils;
 import mchorse.bbs_mod.utils.MathUtils;
 
@@ -621,13 +622,7 @@ public class VideoPlayer
             this.textureAllocated = false;
         }
 
-        int binding = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        int rowLength = GL11.glGetInteger(GL11.GL_UNPACK_ROW_LENGTH);
-        int skipPixels = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_PIXELS);
-        int skipRows = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_ROWS);
-        int alignment = GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT);
-
-        try
+        try (TextureUploadState state = new TextureUploadState())
         {
             buffer.rewind();
             this.texture.bind();
@@ -675,14 +670,6 @@ public class VideoPlayer
             {
                 this.texture.generateMipmap();
             }
-        }
-        finally
-        {
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, binding);
-            GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, rowLength);
-            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, skipPixels);
-            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, skipRows);
-            GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, alignment);
         }
 
         this.currentFrame = frame;

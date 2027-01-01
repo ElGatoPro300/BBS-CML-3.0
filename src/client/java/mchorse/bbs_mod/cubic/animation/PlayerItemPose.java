@@ -12,7 +12,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.UseAnim;
 
 /** Shared item poses for procedural rigs and scoped vanilla player forms. */
 public final class PlayerItemPose
@@ -20,7 +19,8 @@ public final class PlayerItemPose
     private PlayerItemPose()
     {}
 
-    public static void prepare(HumanoidModel<?> biped, IEntity target)
+    /** @return the pose of the right arm, and the one of the left */
+    public static HumanoidModel.ArmPose[] getArmPoses(IEntity target)
     {
         HumanoidModel.ArmPose main = getArmPose(target, InteractionHand.MAIN_HAND);
         HumanoidModel.ArmPose off = getArmPose(target, InteractionHand.OFF_HAND);
@@ -32,8 +32,7 @@ public final class PlayerItemPose
 
         boolean left = target.getPlayerAnimationState().has(PlayerAnimationState.LEFT_HANDED);
 
-        biped.rightArmPose = left ? off : main;
-        biped.leftArmPose = left ? main : off;
+        return new HumanoidModel.ArmPose[] {left ? off : main, left ? main : off};
     }
 
     public static void applyConsumption(HumanoidModel<?> biped, IEntity target, float transition)
@@ -45,10 +44,10 @@ public final class PlayerItemPose
         }
 
         PlayerAnimationState state = target.getPlayerAnimationState();
-        UseAnim action = PlayerAnimationAdapter.getUseAction(target);
+        String action = PlayerAnimationAdapter.getUseAction(target);
 
         if (!state.has(PlayerAnimationState.USING_ITEM) || state.isSleeping() || state.isDead()
-            || (action != UseAnim.EAT && action != UseAnim.DRINK))
+            || (!action.equals("EAT") && !action.equals("DRINK")))
         {
             return;
         }
@@ -77,13 +76,13 @@ public final class PlayerItemPose
         {
             return switch (PlayerAnimationAdapter.getUseAction(target))
             {
-                case BLOCK -> HumanoidModel.ArmPose.BLOCK;
-                case BOW -> HumanoidModel.ArmPose.BOW_AND_ARROW;
-                case SPEAR -> HumanoidModel.ArmPose.THROW_SPEAR;
-                case CROSSBOW -> HumanoidModel.ArmPose.CROSSBOW_CHARGE;
-                case SPYGLASS -> HumanoidModel.ArmPose.SPYGLASS;
-                case TOOT_HORN -> HumanoidModel.ArmPose.TOOT_HORN;
-                case BRUSH -> HumanoidModel.ArmPose.BRUSH;
+                case "BLOCK" -> HumanoidModel.ArmPose.BLOCK;
+                case "BOW" -> HumanoidModel.ArmPose.BOW_AND_ARROW;
+                case "SPEAR" -> HumanoidModel.ArmPose.THROW_SPEAR;
+                case "CROSSBOW" -> HumanoidModel.ArmPose.CROSSBOW_CHARGE;
+                case "SPYGLASS" -> HumanoidModel.ArmPose.SPYGLASS;
+                case "TOOT_HORN" -> HumanoidModel.ArmPose.TOOT_HORN;
+                case "BRUSH" -> HumanoidModel.ArmPose.BRUSH;
                 default -> HumanoidModel.ArmPose.ITEM;
             };
         }

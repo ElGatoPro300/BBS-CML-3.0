@@ -2,8 +2,8 @@ package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.holes.HoleBatch;
 import mchorse.bbs_mod.client.rendering.holes.HoleTarget;
 import mchorse.bbs_mod.client.rendering.holes.Holes;
@@ -35,6 +35,7 @@ import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.platform.BuiltMesh;
 import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 import mchorse.bbs_mod.text.render.FontMetrics;
 import mchorse.bbs_mod.text.render.ITextArt;
@@ -56,7 +57,6 @@ import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.GameRenderer;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -370,8 +370,8 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             {
                 CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
                 {
-                    this.setupTarget(context, BBSShaders.getPickerModelsProgram());
-                    RenderSystem.setShader(BBSShaders::getPickerModelsProgram);
+                    this.setupTarget(context, BBSPrograms.getPickerModelsProgram());
+                    Programs.use(BBSPrograms::getPickerModelsProgram);
                 });
 
                 light = 0;
@@ -733,7 +733,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         GeometryStream stream = FormUtilsClient.getProvider().getStream();
         /* In the world of a shader pack it is the pack that draws a color */
         boolean packed = BBSRendering.isIrisShadersEnabled() && !context.ui;
-        HoleBatch batch = stream != null && Holes.areSupportedBy(packed ? GameRenderer.getPositionColorShader() : BBSShaders.getFlatImage()) ? new HoleBatch() : null;
+        HoleBatch batch = stream != null && Holes.areSupportedBy(packed ? Programs.positionColor() : BBSPrograms.getFlatImage()) ? new HoleBatch() : null;
         VertexFormat holed = packed ? PlacedFormats.of(DefaultVertexFormat.POSITION_COLOR) : DefaultVertexFormat.NEW_ENTITY;
         BufferBuilder builder = Meshes.begin(VertexFormat.Mode.QUADS, batch == null ? DefaultVertexFormat.POSITION_COLOR : holed);
         VertexConsumer consumer = stream == null ? builder : stream.wrap(builder, null, batch == null ? null : new HoleTarget(null, batch));
@@ -760,13 +760,13 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
         if (batch == null)
         {
-            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+            Programs.use(Programs::positionColor);
             Meshes.draw(built);
         }
         else if (packed)
         {
-            RenderSystem.setShader(GameRenderer::getPositionColorShader);
-            batch.during(GameRenderer.getPositionColorShader(), () -> Meshes.draw(built));
+            Programs.use(Programs::positionColor);
+            batch.during(Programs.positionColor(), () -> Meshes.draw(built));
         }
         else
         {

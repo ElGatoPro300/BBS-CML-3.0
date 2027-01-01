@@ -1,8 +1,8 @@
 package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.cubic.render.vao.DeformedVaos;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
@@ -20,6 +20,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineImmediateLayers;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineRecordedHulls;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineRecordedMesh;
 import mchorse.bbs_mod.forms.renderers.utils.VaoPass;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
@@ -28,8 +29,6 @@ import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.runtime.PieceReach;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
-
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Vector3f;
 
@@ -176,7 +175,7 @@ final class PathShapeRenderer
         return BBSModClient.getTextures().getTexture(this.getTexture()).id;
     }
 
-    void render(FormRenderingContext context, PathMesh mesh, Supplier<ShaderInstance> shader)
+    void render(FormRenderingContext context, PathMesh mesh, Supplier<GpuProgram> shader)
     {
         boolean picking = context.isPicking();
         PoseStack stack = SoftFlatDraw.copyOf(context.stack);
@@ -213,7 +212,7 @@ final class PathShapeRenderer
         Vector3f middle = new Vector3f(mesh.getMin()).add(mesh.getMax()).mul(0.5F);
         DoubleSupplier distance = () -> SoftFlatDraw.eyeDistanceSq(stack, middle.x, middle.y, middle.z);
         /* With No shading it is drawn after the shader pack composed the frame, with the programs of the mod */
-        Runnable after = () -> VanillaFormColorPass.forcingNativePrograms(() -> this.draw(pass, mesh, () -> pass.effects(plan, bounds, BBSShaders::getModel, tint, light), bounds, tint.a, formOpacity, light, false));
+        Runnable after = () -> VanillaFormColorPass.forcingNativePrograms(() -> this.draw(pass, mesh, () -> pass.effects(plan, bounds, BBSPrograms::getModel, tint, light), bounds, tint.a, formOpacity, light, false));
 
         if (SoftFlatDraw.tryDeferPostComposite(tint.a, this.form.noshadingOpacity.get(), ui, picking, true, true, distance, after))
         {
@@ -250,7 +249,7 @@ final class PathShapeRenderer
             int bound = RenderSystem.getShaderTexture(0);
 
             RenderSystem.setShaderTexture(0, texture);
-            ModelVAORenderer.render(BBSShaders.getOutlineMask(), pass.mesh().get(), pass.stack(), 1F, 1F, 1F, opacity, 0, OutlineImmediateLayers.OVERLAY);
+            ModelVAORenderer.render(BBSPrograms.getOutlineMask(), pass.mesh().get(), pass.stack(), 1F, 1F, 1F, opacity, 0, OutlineImmediateLayers.OVERLAY);
             RenderSystem.setShaderTexture(0, bound);
         });
 

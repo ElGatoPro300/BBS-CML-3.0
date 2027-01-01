@@ -2,9 +2,9 @@ package mchorse.bbs_mod.utils.iris;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.platform.WornTrim;
 
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.armortrim.ArmorTrim;
 
 /**
  * Iris-optional entry points for the entity, item and trim ids of armor and
@@ -32,7 +32,7 @@ public final class IrisArmorHooks
     }
 
     /** Draws the trim with the id of its material until {@link #endTrim()}. */
-    public static void beginTrim(ArmorTrim trim)
+    public static void beginTrim(WornTrim trim)
     {
         if (BBSRendering.isIrisShadersEnabled())
         {

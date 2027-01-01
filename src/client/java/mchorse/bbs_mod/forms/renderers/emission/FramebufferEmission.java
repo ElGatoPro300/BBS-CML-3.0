@@ -2,25 +2,27 @@ package mchorse.bbs_mod.forms.renderers.emission;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.graphics.Framebuffer;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
+import mchorse.bbs_mod.graphics.texture.TextureUploadState;
 import mchorse.bbs_mod.modifiers.pbr.PbrFormat;
 import mchorse.bbs_mod.platform.BuiltMesh;
 import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.iris.IrisUtils;
 import mchorse.bbs_mod.utils.iris.PackPbrFormat;
 import mchorse.bbs_mod.utils.resources.PbrLinks;
 
-import net.minecraft.client.renderer.ShaderInstance;
-
 import org.joml.Matrix3f;
 
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -213,10 +215,10 @@ public final class FramebufferEmission
      * The program of the model drawing a mesh that the game made (a block, an item): the vertices carry the normals turned already and the light, so it is lit by the normal as the layers of vanilla
      * are (not flat as when the form is filled with the models).
      */
-    public static void prepareMeshProgram(ShaderInstance model)
+    public static void prepareMeshProgram(GpuProgram model)
     {
-        Uniform unlit = model.getUniform("Unlit");
-        Uniform normals = model.getUniform("NormalMat");
+        Uniform unlit = model.bbs$uniform("Unlit");
+        Uniform normals = model.bbs$uniform("NormalMat");
 
         if (unlit != null)
         {
@@ -230,9 +232,9 @@ public final class FramebufferEmission
     }
 
     /** Tells the program of the model that the vertices of what it draws carry the shade of their faces already (the blocks of a structure): the lightmap stays, the diffuse is not applied again. */
-    public static void setNoDiffuse(ShaderInstance model, boolean on)
+    public static void setNoDiffuse(GpuProgram model, boolean on)
     {
-        Uniform uniform = model == null ? null : model.getUniform("NoDiffuse");
+        Uniform uniform = model == null ? null : model.bbs$uniform("NoDiffuse");
 
         if (uniform != null)
         {
@@ -289,26 +291,29 @@ public final class FramebufferEmission
             int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
             int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
 
-            while (framebuffer.textures.size() < ATTACHMENTS)
+            try (TextureUploadState textures = new TextureUploadState())
             {
-                Texture texture = new Texture();
-
-                /* The second attachment holds emission that can be brighter than 1 (a glow of intensity past 1), so it is half-float; the others are data in 8 bits */
-                if (framebuffer.textures.size() == 1)
+                while (framebuffer.textures.size() < ATTACHMENTS)
                 {
-                    texture.setFormat(TextureFormat.RGBA_F16);
+                    Texture texture = new Texture();
+
+                    /* The second attachment holds emission that can be brighter than 1 (a glow of intensity past 1), so it is half-float; the others are data in 8 bits */
+                    if (framebuffer.textures.size() == 1)
+                    {
+                        texture.setFormat(TextureFormat.RGBA_F16);
+                    }
+
+                    texture.setSize(main.width, main.height);
+                    texture.setFilter(GL11.GL_NEAREST);
+                    texture.setWrap(GL13.GL_CLAMP_TO_EDGE);
+                    texture.setParameter(GL30.GL_TEXTURE_MAX_LEVEL, 0);
+
+                    framebuffer.attach(texture, GL30.GL_COLOR_ATTACHMENT0 + framebuffer.textures.size());
                 }
-
-                texture.setSize(main.width, main.height);
-                texture.setFilter(GL11.GL_NEAREST);
-                texture.setWrap(GL13.GL_CLAMP_TO_EDGE);
-                texture.setParameter(GL30.GL_TEXTURE_MAX_LEVEL, 0);
-
-                framebuffer.attach(texture, GL30.GL_COLOR_ATTACHMENT0 + framebuffer.textures.size());
             }
 
-            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
-            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
+            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
 
             /* The pack reads the roughness and the reflectance of the quad from the third attachment and its normal from the fourth (see FramebufferSpecularTexture) */
             IrisUtils.trackFramebufferSpecular(main.id, framebuffer.textures.get(2).id, framebuffer.textures.get(3).id);
@@ -351,28 +356,28 @@ public final class FramebufferEmission
     }
 
     /** Called before a program draws while the fill runs: only the program of the model may write the second attachment. */
-    public static void onProgram(ShaderInstance shader)
+    public static void onProgram(GpuProgram shader)
     {
         /* A color effect (a glow, a luminous paint, the darkening of a negative glow) changes the color of the form, never its coverage: the alpha of the buffer is the transparency of the quad and a
          * blend of the effect (the factors it sets on the way to its program) must not lower it. Whether or not the second attachment is used */
         if (fills > 0)
         {
             /* The program of the outline takes the darkening of a negative glow too (its blend has the source factor 0): that one must not lower the alpha of the buffer either */
-            boolean darkening = shader == BBSShaders.getOutlineGeometry() && GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB) == GL11.GL_ZERO;
+            boolean darkening = shader == BBSPrograms.getOutlineGeometry() && GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB) == GL11.GL_ZERO;
 
-            protectAlpha(darkening || shader == BBSShaders.getSurfaceEmission(false) || shader == BBSShaders.getSurfaceEmission(true) || shader == BBSShaders.getTextEmission());
+            protectAlpha(darkening || shader == BBSPrograms.getSurfaceEmission(false) || shader == BBSPrograms.getSurfaceEmission(true) || shader == BBSPrograms.getTextEmission());
         }
 
         if (active)
         {
-            boolean body = shader == BBSShaders.getModel();
+            boolean body = shader == BBSPrograms.getModel();
             /* The program of the text takes the darkening of a negative glow too, told from a glow by its blend (the factor of the source is 0), and that one emits nothing */
             /* The outline emits only where it paints: a draw of it that writes the depth alone (the first attachment closed) must not write the white of its plain mode as emission */
-            boolean effect = shader == BBSShaders.getSurfaceEmission(false) || shader == BBSShaders.getTextEmission() && GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB) != GL11.GL_ZERO
-                || shader == BBSShaders.getOutlineGeometry() && outlineEmits && colorOpen();
+            boolean effect = shader == BBSPrograms.getSurfaceEmission(false) || shader == BBSPrograms.getTextEmission() && GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB) != GL11.GL_ZERO
+                || shader == BBSPrograms.getOutlineGeometry() && outlineEmits && colorOpen();
             /* A negative glow takes light from the emission already written (the buffer is shown with that emission added over it, so a darkening that left it would still glow): the same program,
              * with a blend that keeps what is there times what the darkening leaves */
-            boolean darken = shader == BBSShaders.getSurfaceEmission(true) || shader == BBSShaders.getTextEmission() && !effect;
+            boolean darken = shader == BBSPrograms.getSurfaceEmission(true) || shader == BBSPrograms.getTextEmission() && !effect;
             boolean writes = body || effect || darken;
             /* A draw of another program covers what was drawn before it: where it paints (and the first attachment is open for it) the emission under it is gone, as the model program leaves none where it
              * paints. Otherwise the emission of a form (the luminous outline of a billboard, the _s of a model) would bloom through the forms drawn over it */
@@ -396,7 +401,7 @@ public final class FramebufferEmission
                 GL30.glDisablei(GL11.GL_BLEND, 2);
                 GL30.glDisablei(GL11.GL_BLEND, 3);
 
-                Uniform hasNormal = shader.getUniform("HasNormal");
+                Uniform hasNormal = shader.bbs$uniform("HasNormal");
 
                 if (hasNormal != null)
                 {
@@ -547,13 +552,13 @@ public final class FramebufferEmission
      */
     public static void drawCpuMesh(BuiltMesh built)
     {
-        ShaderInstance shader = RenderSystem.getShader();
+        GpuProgram shader = Programs.current();
 
         /* The vertices built on the CPU carry their normals turned already: the program of the model must not turn them again with the matrix the last VAO left (only inside a fill, where its normal
          * is written for the pack) */
-        if (active && shader != null && shader == BBSShaders.getModel())
+        if (active && shader != null && shader == BBSPrograms.getModel())
         {
-            Uniform normals = shader.getUniform("NormalMat");
+            Uniform normals = shader.bbs$uniform("NormalMat");
 
             if (normals != null)
             {
@@ -617,8 +622,8 @@ public final class FramebufferEmission
     /** The signs of the normal in the space of the quad: the orientation that was verified in game (none flipped). */
     private static void setNormalFlip()
     {
-        ShaderInstance model = BBSShaders.getModel();
-        Uniform uniform = model == null ? null : model.getUniform("NormalFlip");
+        GpuProgram model = BBSPrograms.getModel();
+        Uniform uniform = model == null ? null : model.bbs$uniform("NormalFlip");
 
         if (uniform != null)
         {
@@ -671,8 +676,8 @@ public final class FramebufferEmission
     /** The format the pack reads its specular textures in: with SEUS the emission is the blue of the {@code _s} (see PackPbrFormat), with LabPBR its alpha. */
     private static void setSpecularFormat(boolean seus)
     {
-        ShaderInstance model = BBSShaders.getModel();
-        Uniform uniform = model == null ? null : model.getUniform("SpecularSeus");
+        GpuProgram model = BBSPrograms.getModel();
+        Uniform uniform = model == null ? null : model.bbs$uniform("SpecularSeus");
 
         if (uniform != null)
         {
@@ -682,8 +687,8 @@ public final class FramebufferEmission
 
     private static void setStrength(float value)
     {
-        ShaderInstance model = BBSShaders.getModel();
-        Uniform uniform = model == null ? null : model.getUniform("EmissionStrength");
+        GpuProgram model = BBSPrograms.getModel();
+        Uniform uniform = model == null ? null : model.bbs$uniform("EmissionStrength");
 
         if (uniform != null)
         {
@@ -699,7 +704,7 @@ public final class FramebufferEmission
 
         framebuffer.bind();
         framebuffer.attachments(attachments);
-        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
-        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
+        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
+        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
     }
 }

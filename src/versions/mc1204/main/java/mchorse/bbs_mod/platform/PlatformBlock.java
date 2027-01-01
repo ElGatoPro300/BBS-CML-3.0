@@ -10,12 +10,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** A block that is told when it is picked and used, unless {@link ModelBlockPickCallback} says it cannot be picked. */
-public abstract class PlatformBlock extends Block
+public abstract class PlatformBlock extends ClearBlock
 {
     public PlatformBlock(Properties settings)
     {

@@ -1,9 +1,8 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
-
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
@@ -116,7 +115,7 @@ public final class OutlineGradientPaint
     }
 
     /** Sets the uniforms of the gradient on the program of the shell (the mode is the caller's). */
-    static void upload(ShaderInstance program, OutlineGradient gradient, ColorBounds bounds, Matrix4f groupToModel)
+    static void upload(GpuProgram program, OutlineGradient gradient, ColorBounds bounds, Matrix4f groupToModel)
     {
         float[] positions = new float[8];
         int count = gradient.stops().size();
@@ -124,7 +123,7 @@ public final class OutlineGradientPaint
         for (int i = 0; i < count; i++)
         {
             OutlineGradient.Stop stop = gradient.stops().get(i);
-            Uniform color = program.getUniform("GradientColor" + i);
+            Uniform color = program.bbs$uniform("GradientColor" + i);
 
             positions[i] = stop.position();
 
@@ -137,7 +136,7 @@ public final class OutlineGradientPaint
         set(program, "GradientPos0", positions[0], positions[1], positions[2], positions[3]);
         set(program, "GradientPos1", positions[4], positions[5], positions[6], positions[7]);
 
-        Uniform number = program.getUniform("GradientCount");
+        Uniform number = program.bbs$uniform("GradientCount");
 
         if (number != null)
         {
@@ -149,9 +148,9 @@ public final class OutlineGradientPaint
         set(program, "GradientRow", row.x, row.y, row.z, row.w);
     }
 
-    private static void set(ShaderInstance program, String name, float x, float y, float z, float w)
+    private static void set(GpuProgram program, String name, float x, float y, float z, float w)
     {
-        Uniform uniform = program.getUniform(name);
+        Uniform uniform = program.bbs$uniform(name);
 
         if (uniform != null)
         {

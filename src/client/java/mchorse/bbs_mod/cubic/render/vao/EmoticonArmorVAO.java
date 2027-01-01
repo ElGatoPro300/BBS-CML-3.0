@@ -3,10 +3,10 @@ package mchorse.bbs_mod.cubic.render.vao;
 import mchorse.bbs_mod.bobj.ArmorHinge;
 import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.bobj.BOBJLoader;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.rendering.armor.ArmorTrimShells;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 
-import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -63,7 +63,7 @@ public final class EmoticonArmorVAO extends BOBJModelVAO
     }
 
     /** Renders the armor template over the sidecar with the exact trim-atlas UV transform. */
-    public void renderTrim(TextureAtlasSprite sprite, PoseStack stack, Supplier<ShaderInstance> shader, float red, float green, float blue, float alpha, int light, int overlay)
+    public void renderTrim(TextureAtlasSprite sprite, PoseStack stack, Supplier<GpuProgram> shader, float red, float green, float blue, float alpha, int light, int overlay)
     {
         this.withTexCoords((uvs) ->
         {

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.film.pov.gui;
 
+import mchorse.bbs_mod.platform.GuiDraws;
 import mchorse.bbs_mod.platform.HudSprites;
 import mchorse.bbs_mod.platform.Ids;
 
@@ -30,7 +31,7 @@ public final class PovGuiModeScreen extends Screen
     public void render(GuiGraphics context, int mouseX, int mouseY, float delta)
     {
         GameModeSwitcherScreen.GameModeIcon[] modes = GameModeSwitcherScreen.GameModeIcon.values();
-        context.blit(BACKGROUND, this.width / 2 - 62, this.height / 2 - 58, 0F, 0F, 125, 75, 128, 128);
+        GuiDraws.picture(context, BACKGROUND, this.width / 2 - 62, this.height / 2 - 58, 0F, 0F, 125, 75, 128, 128);
         context.drawCenteredString(this.font, modes[this.selected].getName(), this.width / 2, this.height / 2 - 51, 0xFFFFFF);
         Component footer = Component.translatable("debug.gamemodes.select_next", Component.translatable("debug.gamemodes.press_f4").withStyle(ChatFormatting.AQUA));
         context.drawCenteredString(this.font, footer, this.width / 2, this.height / 2 + 5, 0xFFFFFF);

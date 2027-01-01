@@ -6,7 +6,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 
 /** A living entity that says its tracked data in {@link #defineData}. */
-public abstract class PlatformLivingEntity extends LivingEntity
+public abstract class PlatformLivingEntity extends CommandedLiving
 {
     protected PlatformLivingEntity(EntityType<? extends LivingEntity> type, Level world)
     {

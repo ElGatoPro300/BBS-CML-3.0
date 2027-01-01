@@ -14,8 +14,8 @@ import java.util.Map;
 public final class PlayerActionChannels
 {
     public static final List<String> POSES = List.of("dying", "sleeping", "elytra", "swimming", "crawling");
-    public static final List<String> ITEMS = List.of("eat", "drink", "block", "bow", "crossbow", "spear", "spyglass", "toot_horn", "brush");
-    public static final List<String> USE_ACTIONS = List.of("EAT", "DRINK", "BLOCK", "BOW", "CROSSBOW", "SPEAR", "SPYGLASS", "TOOT_HORN", "BRUSH");
+    public static final List<String> ITEMS = List.of("eat", "drink", "block", "bow", "crossbow", "spear", "spyglass", "toot_horn", "brush", "bundle");
+    public static final List<String> USE_ACTIONS = List.of("EAT", "DRINK", "BLOCK", "BOW", "CROSSBOW", "SPEAR", "SPYGLASS", "TOOT_HORN", "BRUSH", "BUNDLE");
     public static final List<String> FLAGS = List.of("riding", "creative_flying", "riptide", "left_handed", "using_offhand", "swinging_offhand", "touching_water", "crossbow_hold");
     private static final List<Integer> MASKS = List.of(PlayerAnimationState.RIDING, PlayerAnimationState.CREATIVE_FLYING,
         PlayerAnimationState.RIPTIDE, PlayerAnimationState.LEFT_HANDED, PlayerAnimationState.USING_OFFHAND,

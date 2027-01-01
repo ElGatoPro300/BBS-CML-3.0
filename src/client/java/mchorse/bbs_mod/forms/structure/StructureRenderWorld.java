@@ -1,5 +1,8 @@
 package mchorse.bbs_mod.forms.structure;
 
+import mchorse.bbs_mod.platform.GameRegistries;
+import mchorse.bbs_mod.platform.PlatformHeights;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -27,7 +30,7 @@ import org.jetbrains.annotations.Nullable;
  * Virtual BlockRenderView used by the block and fluid renderers for ambient occlusion (AO),
  * interior sky-light occlusion, and biome-dependent color resolution.
  */
-public class StructureRenderWorld implements BlockAndTintGetter
+public class StructureRenderWorld implements BlockAndTintGetter, PlatformHeights
 {
     private final StructureRenderData data;
     private final Biome biome;
@@ -76,13 +79,13 @@ public class StructureRenderWorld implements BlockAndTintGetter
             return null;
         }
 
-        Registry<Biome> registry = mc.level.registryAccess().registryOrThrow(Registries.BIOME);
+        Registry<Biome> registry = GameRegistries.ofWorld(mc.level.registryAccess(), Registries.BIOME);
         ResourceLocation identifier = ResourceLocation.tryParse(id == null ? "" : id);
-        Biome biome = identifier == null ? null : registry.get(identifier);
+        Biome biome = identifier == null ? null : GameRegistries.value(registry, identifier);
 
         if (biome == null)
         {
-            biome = registry.get(Biomes.PLAINS);
+            biome = GameRegistries.value(registry, Biomes.PLAINS.location());
         }
 
         if (biome == null)
@@ -151,7 +154,7 @@ public class StructureRenderWorld implements BlockAndTintGetter
     }
 
     @Override
-    public int getMinBuildHeight()
+    public int bottom()
     {
         return 0;
     }

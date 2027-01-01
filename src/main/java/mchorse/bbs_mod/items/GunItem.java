@@ -3,18 +3,17 @@ package mchorse.bbs_mod.items;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.entity.GunProjectileEntity;
 import mchorse.bbs_mod.forms.FormUtils;
+import mchorse.bbs_mod.platform.EntityActions;
+import mchorse.bbs_mod.platform.PlatformUseItem;
 
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-public class GunItem extends Item
+public class GunItem extends PlatformUseItem
 {
     public static Entity actor;
 
@@ -24,7 +23,7 @@ public class GunItem extends Item
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level world, Player user, InteractionHand hand)
+    protected boolean onUse(Level world, Player user, InteractionHand hand)
     {
         Entity owner = actor == null ? user : actor;
         ItemStack stack = user.getItemInHand(hand);
@@ -44,7 +43,7 @@ public class GunItem extends Item
                 owner.setDeltaMovement(rotationVector);
             }
 
-            return new InteractionResultHolder<>(InteractionResult.SUCCESS, stack);
+            return true;
         }
 
         if (!world.isClientSide)
@@ -69,11 +68,11 @@ public class GunItem extends Item
 
             if (!properties.cmdFiring.isEmpty())
             {
-                owner.getServer().getCommands().performPrefixedCommand(owner.createCommandSourceStack(), properties.cmdFiring);
+                owner.getServer().getCommands().performPrefixedCommand(EntityActions.commands(owner), properties.cmdFiring);
             }
         }
 
-        return new InteractionResultHolder<>(InteractionResult.PASS, stack);
+        return false;
     }
 
     private GunProperties getProperties(ItemStack stack)

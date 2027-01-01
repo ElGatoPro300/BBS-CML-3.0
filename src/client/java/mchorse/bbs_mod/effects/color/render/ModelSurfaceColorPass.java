@@ -5,13 +5,14 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.soft.SoftFade;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.platform.ShaderFog;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.ShaderInstance;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -26,12 +27,12 @@ public final class ModelSurfaceColorPass
     @FunctionalInterface
     public interface Draw
     {
-        void render(Supplier<ShaderInstance> program, Color color, int light);
+        void render(Supplier<GpuProgram> program, Color color, int light);
     }
 
     /** With the effects of the colour modifiers of the form, placed in {@code bounds} when their masks are relative to the form. */
     public static void render(ColorPassPlan plan, ColorBounds bounds, boolean picking, PoseStack root,
-        Supplier<ShaderInstance> program, Color color, int light, Draw draw)
+        Supplier<GpuProgram> program, Color color, int light, Draw draw)
     {
         render(plan, bounds, picking, root, program, ColorShaders.ENTITY, color, light, draw);
     }
@@ -41,20 +42,20 @@ public final class ModelSurfaceColorPass
      * first draw does.
      */
     public static void render(ColorPassPlan plan, ColorBounds bounds, boolean picking, PoseStack root,
-        Supplier<ShaderInstance> program, Color color, int light, Draw draw, Draw added)
+        Supplier<GpuProgram> program, Color color, int light, Draw draw, Draw added)
     {
         render(plan, bounds, picking, root, program, ColorShaders.ENTITY, color, light, draw, added);
     }
 
     /** With the shaders of a vertex format, for geometry that has not the entity one (the text of a label). */
     public static void render(ColorPassPlan plan, ColorBounds bounds, boolean picking, PoseStack root,
-        Supplier<ShaderInstance> program, ColorShaders shaders, Color color, int light, Draw draw)
+        Supplier<GpuProgram> program, ColorShaders shaders, Color color, int light, Draw draw)
     {
         render(plan, bounds, picking, root, program, shaders, color, light, draw, draw);
     }
 
     private static void render(ColorPassPlan plan, ColorBounds bounds, boolean picking, PoseStack root,
-        Supplier<ShaderInstance> program, ColorShaders shaders, Color color, int light, Draw draw, Draw added)
+        Supplier<GpuProgram> program, ColorShaders shaders, Color color, int light, Draw draw, Draw added)
     {
         if (picking || BBSRendering.isIrisShadowPass())
         {
@@ -88,13 +89,13 @@ public final class ModelSurfaceColorPass
     }
 
     /** Only the passes drawn over the form (the glows and the luminous paints), with no draw of the form itself. */
-    public static void renderAddedPasses(ColorPassPlan plan, ColorBounds bounds, PoseStack root, Supplier<ShaderInstance> program, Color color, Draw draw)
+    public static void renderAddedPasses(ColorPassPlan plan, ColorBounds bounds, PoseStack root, Supplier<GpuProgram> program, Color color, Draw draw)
     {
         renderAddedPasses(plan, bounds, root, program, ColorShaders.ENTITY, color, draw);
     }
 
     /** With the shaders of a vertex format, for geometry that has not the entity one (the outline of the text of a label). */
-    public static void renderAddedPasses(ColorPassPlan plan, ColorBounds bounds, PoseStack root, Supplier<ShaderInstance> program, ColorShaders shaders, Color color, Draw draw)
+    public static void renderAddedPasses(ColorPassPlan plan, ColorBounds bounds, PoseStack root, Supplier<GpuProgram> program, ColorShaders shaders, Color color, Draw draw)
     {
         for (ColorPassPlan.Step step : plan.passes(ColorPassPlan.Kind.GLOW))
         {
@@ -109,7 +110,7 @@ public final class ModelSurfaceColorPass
 
     /** A glow: the halo of its radius, then the fullbright redraw (or the darkening one when the intensity is negative). */
     private static void glow(SurfaceColor glow, ColorPassPlan layers, ColorBounds bounds, PoseStack root,
-        Supplier<ShaderInstance> program, ColorShaders shaders, Color color, Draw draw)
+        Supplier<GpuProgram> program, ColorShaders shaders, Color color, Draw draw)
     {
         if (glow.intensity() == 0F)
         {
@@ -181,13 +182,13 @@ public final class ModelSurfaceColorPass
      * A luminous paint: a redraw of the form in one flat colour, with the opacity of its intensity, over what is lit.
      */
     private static void luminous(ColorPassPlan.Step step, ColorBounds bounds, PoseStack root,
-        Supplier<ShaderInstance> program, ColorShaders shaders, Color color, Draw draw)
+        Supplier<GpuProgram> program, ColorShaders shaders, Color color, Draw draw)
     {
         Color flat = new Color().set(1F, 1F, 1F, color.a);
         boolean pack = VanillaFormColorPass.usesPack();
         /* In the pass of a pack the program of the pack lights the flat color again: its emission boost adds light instead of shading, which keeps the faces nearly even (they keep a little of
          * their diffuse light). A boost larger than 1 does not help: measured in game, the pack does not add the square of a large one */
-        ShaderInstance emitting = pack ? program.get() : null;
+        GpuProgram emitting = pack ? program.get() : null;
         boolean boosted = emitting != null && PackEmission.supports(emitting);
         SurfaceColor paint = new SurfaceColor(step.a(), step.b(), step.c(), step.d(), SpatialColorMask.DISABLED);
 
@@ -260,11 +261,9 @@ public final class ModelSurfaceColorPass
             return;
         }
 
-        float fogStart = RenderSystem.getShaderFogStart();
-        float fogEnd = RenderSystem.getShaderFogEnd();
+        ShaderFog fog = ShaderFog.capture();
 
-        RenderSystem.setShaderFogStart(Float.MAX_VALUE);
-        RenderSystem.setShaderFogEnd(Float.MAX_VALUE);
+        ShaderFog.remove();
 
         if (pull)
         {
@@ -283,8 +282,7 @@ public final class ModelSurfaceColorPass
                 RenderSystem.disablePolygonOffset();
             }
 
-            RenderSystem.setShaderFogStart(fogStart);
-            RenderSystem.setShaderFogEnd(fogEnd);
+            fog.apply();
         }
     }
 

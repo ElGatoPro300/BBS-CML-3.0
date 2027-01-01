@@ -4,6 +4,7 @@ import mchorse.bbs_mod.collab.sync.SyncStatusRenderer;
 import mchorse.bbs_mod.graphics.window.Cursors;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.platform.GuiDraws;
 import mchorse.bbs_mod.ui.framework.elements.IFocusedUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
@@ -332,6 +333,7 @@ public class UIContext implements IViewportStack
     public void postRender()
     {
         this.updateScroll();
+        GuiDraws.separate(this.batcher);
 
         this.tooltip.render(this);
         this.notifications.render(this);

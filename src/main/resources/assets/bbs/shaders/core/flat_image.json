@@ -1,6 +1,6 @@
 {
-    "vertex": "flat_image",
-    "fragment": "flat_image",
+    "vertex": "bbs:core/flat_image",
+    "fragment": "bbs:core/flat_image",
     "attributes": [
         "Position",
         "Color",

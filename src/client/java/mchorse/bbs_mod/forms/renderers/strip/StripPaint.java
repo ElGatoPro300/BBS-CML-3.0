@@ -5,17 +5,17 @@ import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix4f;
 
@@ -127,7 +127,7 @@ public final class StripPaint
     /** Draws a strip whose triangles have one color each, with the program of the game. */
     public void draw(RenderStrip strip, int texture, Matrix4f matrix, int light, float opacity)
     {
-        this.draw(strip, texture, matrix, light, opacity, strip.bounds(), GameRenderer::getRendertypeEntityTranslucentShader, false);
+        this.draw(strip, texture, matrix, light, opacity, strip.bounds(), Programs::entityTranslucent, false);
     }
 
     /**
@@ -139,7 +139,7 @@ public final class StripPaint
      * @param plain   the program where no effect has one of its own
      * @param smooth  as in {@link StripDraw#emit}
      */
-    public void draw(RenderStrip strip, int texture, Matrix4f matrix, int light, float opacity, ColorBounds bounds, Supplier<ShaderInstance> plain, boolean smooth)
+    public void draw(RenderStrip strip, int texture, Matrix4f matrix, int light, float opacity, ColorBounds bounds, Supplier<GpuProgram> plain, boolean smooth)
     {
         PoseStack root = new PoseStack();
 
@@ -152,10 +152,10 @@ public final class StripPaint
         {
             VanillaFormColorPass.run(this.plan.forLimb(this.limb).visibleIn(bounds), bounds, root, Color.white(), light, plain, (program, shade, illumination) ->
             {
-                ShaderInstance effect = VanillaFormColorPass.shaderOf(program);
+                GpuProgram effect = VanillaFormColorPass.shaderOf(program);
 
                 RenderSystem.setShaderTexture(0, texture);
-                RenderSystem.setShader(() -> effect != null ? effect : plain.get());
+                Programs.use(() -> effect != null ? effect : plain.get());
                 StripDraw.emit(strip, DefaultVertexFormat.NEW_ENTITY, matrix, shade, illumination == light ? -1 : illumination, smooth);
             });
 
@@ -164,8 +164,8 @@ public final class StripPaint
                 GlintModelPass.render(this.glint, opacity, GlintFamily.ENTITY, null, root, texture, light, (program, tint, illumination) ->
                 {
                     Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightLayer();
-                    RenderSystem.setShader(program);
-                    StripDraw.emit(strip, program.get().getVertexFormat(), matrix, null, illumination, false);
+                    Programs.use(program);
+                    StripDraw.emit(strip, Programs.format(program.get()), matrix, null, illumination, false);
                 });
             }
         });

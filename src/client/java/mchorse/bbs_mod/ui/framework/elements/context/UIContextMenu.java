@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.framework.elements.context;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.platform.GuiDraws;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -102,6 +103,8 @@ public abstract class UIContextMenu extends UIElement
     @Override
     public void render(UIContext context)
     {
+        GuiDraws.separate(context.batcher);
+
         float visibility = this.closing.isForward() ? 1F : this.closing.update();
         if (this.closing.isClosed() && !this.removalQueued)
         {

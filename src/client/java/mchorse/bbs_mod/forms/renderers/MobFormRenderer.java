@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.BBSModClient;
-import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.renderer.item.CastRod;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.client.rendering.soft.SoftTransparencyBrightness;
@@ -62,7 +62,11 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.modifiers.trail.CopyReach;
 import mchorse.bbs_mod.modifiers.trail.MobAnimationState;
 import mchorse.bbs_mod.modifiers.trail.MobStateBake;
+import mchorse.bbs_mod.platform.EntityDraws;
+import mchorse.bbs_mod.platform.GameRegistries;
 import mchorse.bbs_mod.platform.Ids;
+import mchorse.bbs_mod.platform.Spawning;
+import mchorse.bbs_mod.platform.TextureBinds;
 import mchorse.bbs_mod.rendering.soft.SoftClass;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.resources.Link;
@@ -176,7 +180,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             @Override
             public void setupPicker(FormRenderingContext picking)
             {
-                MobFormRenderer.this.setupTarget(picking, BBSShaders.getPickerModelsProgram());
+                MobFormRenderer.this.setupTarget(picking, BBSPrograms.getPickerModelsProgram());
             }
         });
         this.measurer = new MobMeasurer(form, this.effectDraw, new MobMeasurer.Host()
@@ -284,21 +288,32 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             return;
         }
 
-        LivingEntityRenderer renderer = (LivingEntityRenderer) Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(living);
-
         stack.pushPose();
         this.applyTransforms(stack, false, transition);
         MobPoseRenderContext.enter(skeleton, this.form.pose.get(), this.form.poseOverlay.get(), matrices, prefix);
 
+        PlayerAnimationEntity player = entity != null && this.entity instanceof PlayerAnimationEntity animated ? animated : null;
         /* The bones are read where the mob is drawn with them */
         Runnable clock = MobAnimationClock.enter(living, entity, 0, transition);
 
         try (MobAnimationRenderScope animation = new MobAnimationRenderScope(this.entity, this.form, transition))
         {
-            renderer.render(living, 0F, transition, stack, (layer) -> DiscardingVertexConsumer.create(), LightTexture.FULL_BRIGHT);
+            /* As the draw does, or the bones would not be where it puts them */
+            if (player != null)
+            {
+                player.prepare(entity);
+                player.setTransition(transition);
+            }
+
+            EntityDraws.alone(living, transition, stack, (layer) -> DiscardingVertexConsumer.create(), LightTexture.FULL_BRIGHT);
         }
         finally
         {
+            if (player != null)
+            {
+                player.clearAnimationTarget();
+            }
+
             MobPoseRenderContext.exit();
             stack.popPose();
 
@@ -531,7 +546,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         boolean slim = form.slim.get();
         CompoundTag compound = NbtPathOverlay.of(form.mobNBT.get(), form.trackValues.nbt(), form.trackValues.absent());
 
-        Entity entity = BuiltInRegistries.ENTITY_TYPE.get(Ids.parse(id)).create(Minecraft.getInstance().level);
+        Entity entity = Spawning.create(GameRegistries.value(BuiltInRegistries.ENTITY_TYPE, Ids.parse(id)), Minecraft.getInstance().level);
 
         if (entity == null && form.isPlayer())
         {
@@ -624,6 +639,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         finally
         {
             CustomVertexConsumerProvider.clearRunnables();
+            TextureBinds.none();
             stack.popPose();
         }
 

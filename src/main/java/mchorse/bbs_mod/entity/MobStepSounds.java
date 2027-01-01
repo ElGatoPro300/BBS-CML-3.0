@@ -3,6 +3,8 @@ package mchorse.bbs_mod.entity;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
+import mchorse.bbs_mod.platform.GameRegistries;
+import mchorse.bbs_mod.platform.Spawning;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -107,7 +109,7 @@ public final class MobStepSounds
             return null;
         }
 
-        Entity entity = BuiltInRegistries.ENTITY_TYPE.get(identifier).create(world);
+        Entity entity = Spawning.create(GameRegistries.value(BuiltInRegistries.ENTITY_TYPE, identifier), world);
 
         if (entity != null)
         {

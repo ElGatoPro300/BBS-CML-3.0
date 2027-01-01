@@ -29,6 +29,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextPass;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextQuads;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
@@ -37,7 +38,6 @@ import mchorse.bbs_mod.text.render.ITextArt;
 
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix4f;
 
@@ -210,7 +210,7 @@ public class LabelOutlinePass
         boolean glowing = !context.isPicking() && root != null;
         ColorBounds glowBounds = TextColorPass.bounds(LabelGlowPass.SCALE, x, y, w, h);
         ColorPassPlan formGlow = glowing ? VanillaFormColorPass.addedEffectsOf(wholePlan, glowBounds) : null;
-        ShaderInstance emissiveProgram = glowing ? LabelGlowPass.emissiveText() : null;
+        GpuProgram emissiveProgram = glowing ? LabelGlowPass.emissiveText() : null;
 
         OutlineTextPass.Copy copy = (dx, dy, depth, argb, lineLight) -> art.draw(dx, dy, argb, context.stack.last().pose(), consumers, lineLight);
         OutlineTextPass.Flush emit = this.createFlush(consumers, emissiveProgram);
@@ -265,7 +265,7 @@ public class LabelOutlinePass
 
         OutlineTextGlow.glow(form, plan, opacity, false, glowBounds, root, copy, (program, tint, restricted, copies) ->
         {
-            ShaderInstance effect = VanillaFormColorPass.shaderOf(program);
+            GpuProgram effect = VanillaFormColorPass.shaderOf(program);
 
             if (effect == null || (!restricted && !FlatQuadGlow.isCapturing()))
             {
@@ -298,7 +298,7 @@ public class LabelOutlinePass
         }
     }
 
-    private OutlineTextPass.Flush createFlush(CustomVertexConsumerProvider consumers, ShaderInstance emissiveProgram)
+    private OutlineTextPass.Flush createFlush(CustomVertexConsumerProvider consumers, GpuProgram emissiveProgram)
     {
         return (emission, depth) ->
         {

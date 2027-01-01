@@ -393,7 +393,7 @@ public class Animator implements IAnimator
 
         if (state.has(PlayerAnimationState.USING_ITEM))
         {
-            name = PlayerActionSelector.itemAction(PlayerAnimationAdapter.getUseAction(target).name());
+            name = PlayerActionSelector.itemAction(PlayerAnimationAdapter.getUseAction(target));
         }
         else if (state.has(PlayerAnimationState.CROSSBOW_HOLD) || (state.useAction().isEmpty()
             && ((main.is(Items.CROSSBOW) && CrossbowItem.isCharged(main)) || (off.is(Items.CROSSBOW) && CrossbowItem.isCharged(off)))))

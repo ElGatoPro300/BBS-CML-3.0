@@ -78,6 +78,11 @@ public final class HoleSources
         return (id) -> factory.getResource(id).map((resource) -> patched(id, resource, slot));
     }
 
+    public static String patch(String source, boolean vertex, String slot)
+    {
+        return source.contains(IRIS) ? source : vertex ? HoleSourcePatch.vertex(source, slot) : HoleSourcePatch.fragment(source);
+    }
+
     private static Resource patched(ResourceLocation id, Resource resource, String slot)
     {
         boolean vertex = id.getPath().endsWith(".vsh");
@@ -90,7 +95,7 @@ public final class HoleSources
         try (InputStream stream = resource.open())
         {
             String source = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
-            String patched = source.contains(IRIS) ? source : vertex ? HoleSourcePatch.vertex(source, slot) : HoleSourcePatch.fragment(source);
+            String patched = patch(source, vertex, slot);
 
             return patched.equals(source) ? resource : new Resource(resource.source(), () -> new ByteArrayInputStream(patched.getBytes(StandardCharsets.UTF_8)));
         }

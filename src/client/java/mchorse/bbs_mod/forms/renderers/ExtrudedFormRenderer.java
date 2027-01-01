@@ -1,8 +1,8 @@
 package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.cubic.render.vao.DeformedVaos;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
@@ -18,6 +18,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
 import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
 import mchorse.bbs_mod.forms.renderers.utils.VaoPass;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -35,7 +36,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
@@ -84,13 +84,29 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         stack.last().normal().getScale(Vectors.EMPTY_3F);
         stack.last().normal().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
 
+        /* The matrix of the card mirrors Y, which turns the winding of the faces: with the culling some versions of the game leave on, only the back ones showed */
+        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+
+        RenderSystem.disableCull();
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
-        this.renderModel(BBSShaders::getModel,
-            stack,
-            OverlayTexture.NO_OVERLAY, LightTexture.FULL_BRIGHT, Colors.WHITE,
-            context.getTransition(), true, false, () -> MatrixStackUtils.billboard(stack)
-        );
-        RenderSystem.depthFunc(GL11.GL_ALWAYS);
+
+        try
+        {
+            this.renderModel(BBSPrograms::getModel,
+                stack,
+                OverlayTexture.NO_OVERLAY, LightTexture.FULL_BRIGHT, Colors.WHITE,
+                context.getTransition(), true, false, () -> MatrixStackUtils.billboard(stack)
+            );
+        }
+        finally
+        {
+            RenderSystem.depthFunc(GL11.GL_ALWAYS);
+
+            if (cull)
+            {
+                RenderSystem.enableCull();
+            }
+        }
 
         stack.popPose();
     }
@@ -125,7 +141,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
     protected void render3D(FormRenderingContext context)
     {
         boolean shading = this.form.shading.get();
-        Supplier<ShaderInstance> shader = this.getShader(context, VaoPass.getProgram(context, shading), VaoPass.getPicker(shading));
+        Supplier<GpuProgram> shader = this.getShader(context, VaoPass.getProgram(context, shading), VaoPass.getPicker(shading));
 
         this.renderModel(shader, context.stack, context.overlay, context.light, context.color, context.getTransition(), context.ui, context.stencilMap != null, context::faceCamera);
     }
@@ -140,7 +156,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
     }
 
     /** @param face turns the stack to the camera */
-    private void renderModel(Supplier<ShaderInstance> shader, PoseStack matrices, int overlay, int light, int overlayColor, float transition, boolean ui, boolean picking, Runnable face)
+    private void renderModel(Supplier<GpuProgram> shader, PoseStack matrices, int overlay, int light, int overlayColor, float transition, boolean ui, boolean picking, Runnable face)
     {
         Link texture = this.form.texture.get();
         ModelVAO data = BBSModClient.getTextures().getExtruder().get(texture);
@@ -226,7 +242,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
                     ShellGroupPasses.each(this.form, wholePlan, formOpacity, opacity, shellGlint, FlatShellRoutes.unrouted(routed, (pass) -> OutlineFlatPass.draw(this.form, pass.plan(), drawStack, surface, image, true, light, pass.opacity(), ui || picking)));
 
                     /* After the frame there is nothing of the pack to follow: the programs of the mod, with every effect */
-                    VanillaFormColorPass.forcingNativePrograms(() -> vao.effects(all, bounds, BBSShaders::getModel, tint, light));
+                    VanillaFormColorPass.forcingNativePrograms(() -> vao.effects(all, bounds, BBSPrograms::getModel, tint, light));
                 }))
             {
                 return;
@@ -249,7 +265,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
                     try
                     {
                         OutlineFlatPass.drawDepth(this.form, drawStack, surface, image, true, light, opacity, ui || picking);
-                        vao.effects(ColorPassPlan.EMPTY, bounds, BBSShaders::getModel, tint, light);
+                        vao.effects(ColorPassPlan.EMPTY, bounds, BBSPrograms::getModel, tint, light);
                     }
                     finally
                     {

@@ -1,9 +1,11 @@
 package mchorse.bbs_mod.ui.framework.elements.utils;
 
-import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.mixin.client.RenderLayerMultiPhaseAccessor;
 import mchorse.bbs_mod.mixin.client.RenderLayerParametersAccessor;
 import mchorse.bbs_mod.mixin.client.RenderPhaseTextureInvoker;
+import mchorse.bbs_mod.platform.GuiDraws;
+import mchorse.bbs_mod.platform.LayerStates;
 import mchorse.bbs_mod.ui.framework.UIScreenScale;
 
 import net.minecraft.client.gui.Font;
@@ -37,32 +39,34 @@ final class UISharpText
 
     static boolean draw(GuiGraphics context, Font renderer, String label, float x, float y, int color, boolean shadow)
     {
-        if (renderer == null || BBSShaders.getUiTextSharp() == null || !UIScreenScale.isFractional())
+        if (renderer == null || BBSPrograms.getUiTextSharp() == null || !UIScreenScale.isFractional())
         {
             return false;
         }
 
-        MultiBufferSource consumers = context.bufferSource();
-        MultiBufferSource wrapped = (layer) -> consumers.getBuffer(sharpLayerOf(layer));
         boolean prevDepthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         int prevDepthFunc = GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
         boolean prevDepthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
 
         try
         {
-            renderer.drawInBatch(
-                label,
-                x,
-                y,
-                color,
-                shadow,
-                context.pose().last().pose(),
-                wrapped,
-                Font.DisplayMode.NORMAL,
-                0,
-                LightTexture.FULL_BRIGHT
-            );
-            context.flush();
+            GuiDraws.special(context, (consumers) ->
+            {
+                MultiBufferSource wrapped = (layer) -> consumers.getBuffer(sharpLayerOf(layer));
+
+                renderer.drawInBatch(
+                    label,
+                    x,
+                    y,
+                    color,
+                    shadow,
+                    context.pose().last().pose(),
+                    wrapped,
+                    Font.DisplayMode.NORMAL,
+                    0,
+                    LightTexture.FULL_BRIGHT
+                );
+            });
         }
         finally
         {
@@ -121,8 +125,8 @@ final class UISharpText
     private static RenderType buildLayer(ResourceLocation texture)
     {
         RenderType.CompositeState parameters = RenderType.CompositeState.builder()
-            .setShaderState(new RenderStateShard.ShaderStateShard(BBSShaders::getUiTextSharp))
-            .setTextureState(new RenderStateShard.TextureStateShard(texture, true, false))
+            .setShaderState(LayerStates.program(BBSPrograms::getUiTextSharp))
+            .setTextureState(LayerStates.texture(texture, true))
             .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
             .setDepthTestState(RenderStateShard.NO_DEPTH_TEST)
             .setWriteMaskState(RenderStateShard.COLOR_WRITE)

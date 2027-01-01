@@ -13,7 +13,6 @@ import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.modifiers.motion.LiveMotion;
 import mchorse.bbs_mod.modifiers.motion.MotionBakes;
-import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.platform.PlatformEntityRenderer;
 
 import net.minecraft.client.Minecraft;
@@ -23,8 +22,7 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.LivingEntityRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
 
 import org.joml.Matrix4f;
@@ -56,16 +54,8 @@ public class ActorEntityRenderer extends PlatformEntityRenderer<ActorEntity>
     }
 
     @Override
-    public ResourceLocation getTextureLocation(ActorEntity entity)
+    protected void draw(ActorEntity livingEntity, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light, Runnable label)
     {
-        return Ids.parse("minecraft:textures/entity/player/wide/steve.png");
-    }
-
-    @Override
-    public void render(ActorEntity livingEntity, float yaw, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light)
-    {
-        this.updateShadow(livingEntity);
-
         boolean depth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
 
         try
@@ -76,14 +66,14 @@ public class ActorEntityRenderer extends PlatformEntityRenderer<ActorEntity>
 
             if (places == null)
             {
-                this.renderActor(livingEntity, yaw, tickDelta, matrices, vertexConsumers, light);
+                this.renderActor(livingEntity, tickDelta, matrices, vertexConsumers, light, label);
             }
             else
             {
                 /* What follows a replay of the film (a rope, a color mask) finds it from an actor too */
                 int packed = light;
 
-                ColorReplayView.during(places, () -> this.renderActor(livingEntity, yaw, tickDelta, matrices, vertexConsumers, packed));
+                ColorReplayView.during(places, () -> this.renderActor(livingEntity, tickDelta, matrices, vertexConsumers, packed, label));
             }
         }
         finally
@@ -99,7 +89,7 @@ public class ActorEntityRenderer extends PlatformEntityRenderer<ActorEntity>
         }
     }
 
-    private void renderActor(ActorEntity livingEntity, float yaw, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light)
+    private void renderActor(ActorEntity livingEntity, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light, Runnable label)
     {
         if (ActorReplayPresentation.render(livingEntity, matrices, vertexConsumers, tickDelta))
         {
@@ -109,7 +99,7 @@ public class ActorEntityRenderer extends PlatformEntityRenderer<ActorEntity>
         matrices.pushPose();
 
         float bodyYaw = Mth.rotLerp(tickDelta, livingEntity.yBodyRotO, livingEntity.yBodyRot);
-        int overlay = LivingEntityRenderer.getOverlayCoords(livingEntity, 0F);
+        int overlay = OverlayTexture.pack(OverlayTexture.u(0F), OverlayTexture.v(livingEntity.hurtTime > 0 || livingEntity.deathTime > 0));
 
         Matrix4f place = new Matrix4f(matrices.last().pose());
 
@@ -137,12 +127,7 @@ public class ActorEntityRenderer extends PlatformEntityRenderer<ActorEntity>
 
         matrices.popPose();
 
-        super.render(livingEntity, yaw, tickDelta, matrices, vertexConsumers, light);
-    }
-
-    protected boolean isVisible(ActorEntity entity)
-    {
-        return !entity.isInvisible();
+        label.run();
     }
 
     @Override

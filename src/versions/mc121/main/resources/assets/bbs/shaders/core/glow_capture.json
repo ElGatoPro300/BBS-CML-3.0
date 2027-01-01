@@ -1,6 +1,6 @@
 {
-    "vertex": "surface_emission",
-    "fragment": "glow_capture",
+    "vertex": "bbs:core/surface_emission",
+    "fragment": "bbs:core/glow_capture",
     "attributes": [
         "Position",
         "Color",

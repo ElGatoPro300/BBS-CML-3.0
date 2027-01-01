@@ -8,6 +8,7 @@ import mchorse.bbs_mod.forms.forms.BlockForm;
 import mchorse.bbs_mod.items.BlockPickerItem;
 import mchorse.bbs_mod.items.BlockPickerMode;
 import mchorse.bbs_mod.network.ClientNetwork;
+import mchorse.bbs_mod.platform.ClientCalls;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
@@ -16,12 +17,10 @@ import mchorse.bbs_mod.ui.items.UIBlockPickerModeOverlayPanel;
 import mchorse.bbs_mod.ui.items.UIInGameOverlay;
 
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
-import net.fabricmc.fabric.api.event.player.UseItemCallback;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -55,16 +54,16 @@ public final class BlockPickerClient
             return InteractionResult.SUCCESS;
         });
 
-        UseItemCallback.EVENT.register((player, world, hand) ->
+        ClientCalls.onUseItem((player, world, hand) ->
         {
             if (world.isClientSide && player.isShiftKeyDown() && player.getItemInHand(hand).is(BBSMod.BLOCK_PICKER_ITEM))
             {
                 UIInGameOverlay.open(new UIBlockPickerModeOverlayPanel(), 240, 96);
 
-                return InteractionResultHolder.success(player.getItemInHand(hand));
+                return true;
             }
 
-            return InteractionResultHolder.pass(player.getItemInHand(hand));
+            return false;
         });
     }
 

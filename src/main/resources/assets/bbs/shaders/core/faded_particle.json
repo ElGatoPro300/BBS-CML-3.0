@@ -1,6 +1,6 @@
 {
-    "vertex": "faded_particle",
-    "fragment": "faded_particle",
+    "vertex": "bbs:core/faded_particle",
+    "fragment": "bbs:core/faded_particle",
     "attributes": [
         "Position",
         "UV0",

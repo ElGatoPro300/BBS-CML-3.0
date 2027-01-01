@@ -8,6 +8,7 @@ import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.data.model.ModelMesh;
 import mchorse.bbs_mod.cubic.data.model.ModelQuad;
 import mchorse.bbs_mod.cubic.data.model.ModelVertex;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
@@ -15,7 +16,6 @@ import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -132,7 +132,7 @@ public class CubicCubeRenderer implements ICubicRenderer
      *
      * @param program the one they are going to be drawn with
      */
-    public CubicCubeRenderer withMeshes(LimbMeshes meshes, ShaderInstance program)
+    public CubicCubeRenderer withMeshes(LimbMeshes meshes, GpuProgram program)
     {
         this.meshes = meshes;
         this.holed = Holes.areSupportedBy(program);
@@ -179,7 +179,7 @@ public class CubicCubeRenderer implements ICubicRenderer
      *
      * @param draw draws the buffer
      */
-    void drawHoled(ShaderInstance program, Runnable draw)
+    void drawHoled(GpuProgram program, Runnable draw)
     {
         if (this.holes == null)
         {

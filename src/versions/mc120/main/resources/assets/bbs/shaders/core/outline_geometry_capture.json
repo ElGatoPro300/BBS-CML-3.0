@@ -1,6 +1,6 @@
 {
-    "vertex": "outline_geometry",
-    "fragment": "outline_geometry",
+    "vertex": "bbs:core/outline_geometry",
+    "fragment": "bbs:core/outline_geometry",
     "attributes": [
         "Position",
         "Color",

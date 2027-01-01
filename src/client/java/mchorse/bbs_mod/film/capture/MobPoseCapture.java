@@ -3,18 +3,16 @@ package mchorse.bbs_mod.film.capture;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.mob.MobSkeleton;
+import mchorse.bbs_mod.platform.EntityDraws;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.renderer.entity.LivingEntityRenderer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 
 import java.util.Map;
@@ -89,26 +87,16 @@ final class MobPoseCapture
     }
 
     /** The bones of the model of the entity that are away from their rest, as the pose that puts them there. */
-    @SuppressWarnings("unchecked")
     private static Pose sample(LivingEntity entity)
     {
         Pose pose = new Pose();
 
-        if (!(Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(entity) instanceof LivingEntityRenderer<?, ?> renderer))
+        EntityModel<?> model = EntityDraws.pose(entity, DELTA);
+
+        if (model == null)
         {
             return pose;
         }
-
-        EntityModel<LivingEntity> model = (EntityModel<LivingEntity>) renderer.getModel();
-        float limbAngle = entity.walkAnimation.position(DELTA) * (entity.isBaby() ? 3F : 1F);
-        float limbDistance = Math.min(entity.walkAnimation.speed(DELTA), 1F);
-        float bodyYaw = Mth.rotLerp(DELTA, entity.yBodyRotO, entity.yBodyRot);
-        float headYaw = Mth.rotLerp(DELTA, entity.yHeadRotO, entity.yHeadRot);
-        float pitch = Mth.lerp(DELTA, entity.xRotO, entity.getXRot());
-
-        model.young = entity.isBaby();
-        model.prepareMobModel(entity, limbAngle, limbDistance, DELTA);
-        model.setupAnim(entity, limbAngle, limbDistance, entity.tickCount + DELTA, Mth.wrapDegrees(headYaw - bodyYaw), pitch);
 
         boolean forced = entity.isUsingItem() || entity.hurtTime > 0 || entity.deathTime > 0;
         MobSkeleton skeleton = SKELETONS.computeIfAbsent(model, MobSkeleton::new);

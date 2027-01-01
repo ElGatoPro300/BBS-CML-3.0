@@ -2,10 +2,10 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.client.rendering.holes.HoleTextures;
 import mchorse.bbs_mod.client.rendering.holes.Holes;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySheet;
 import mchorse.bbs_mod.modifiers.geometry.mesh.SheetPicture;
 
-import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
 /**
@@ -30,7 +30,7 @@ record ShellHoles(int[] spots, Holes holes)
     }
 
     /** Runs a draw of vertices that say where they are on a sheet. */
-    static void during(GeometrySheet sheet, ShaderInstance program, Runnable draw)
+    static void during(GeometrySheet sheet, GpuProgram program, Runnable draw)
     {
         during(sheet.picture() == null ? null : new ShellHoles(null, holesOf(sheet)), program, draw);
     }
@@ -42,7 +42,7 @@ record ShellHoles(int[] spots, Holes holes)
     }
 
     /** Runs a draw of the triangles. */
-    static void during(ShellHoles holes, ShaderInstance program, Runnable draw)
+    static void during(ShellHoles holes, GpuProgram program, Runnable draw)
     {
         if (holes == null)
         {

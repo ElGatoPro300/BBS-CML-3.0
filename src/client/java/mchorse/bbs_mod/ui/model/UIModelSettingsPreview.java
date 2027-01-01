@@ -2,7 +2,7 @@ package mchorse.bbs_mod.ui.model;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.Camera;
-import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.rendering.soft.SoftTransparency;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.Animator;
@@ -213,10 +213,10 @@ public final class UIModelSettingsPreview extends UIFormRenderer
         {
             return;
         }
-        if (!this.preview.isVAORendered() && BBSShaders.getModel().getUniform("NormalMat") != null)
+        if (!this.preview.isVAORendered() && BBSPrograms.getModel().bbs$uniform("NormalMat") != null)
         {
             /* CPU vertices already carry normals transformed into the preview's view space. */
-            BBSShaders.getModel().getUniform("NormalMat").set(new Matrix3f());
+            BBSPrograms.getModel().bbs$uniform("NormalMat").set(new Matrix3f());
         }
         if (!this.firstPerson)
         {

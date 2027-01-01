@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.client.rendering.armor;
 
 import mchorse.bbs_mod.platform.ModelDraws;
+import mchorse.bbs_mod.platform.NativeImages;
 import mchorse.bbs_mod.platform.VertexSink;
 import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.rendering.armor.GlintTexelRects;
@@ -100,7 +101,7 @@ public final class ArmorGlintMesh
         {
             for (int x = 0; x < width; x++)
             {
-                opaque[y * width + x] = (image.getPixelRGBA(x, y) >>> 24) >= OPAQUE;
+                opaque[y * width + x] = (NativeImages.argb(image, x, y) >>> 24) >= OPAQUE;
             }
         }
 

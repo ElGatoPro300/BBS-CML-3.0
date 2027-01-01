@@ -4,6 +4,7 @@ import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.platform.WorldHeights;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.replays.ReplayBatchProcessor;
@@ -347,9 +348,9 @@ public class UIProcessReplaysPanel extends UIConfirmOverlayPanel
                 return cached;
             }
 
-            double top = world.getMaxBuildHeight() + 5;
+            double top = WorldHeights.top(world) + 5;
             Vec3 pos = new Vec3(x, top, z);
-            BlockHitResult result = RayTracing.rayTrace(world, pos, new Vec3(0D, -1D, 0D), top - world.getMinBuildHeight() + 5D);
+            BlockHitResult result = RayTracing.rayTrace(world, pos, new Vec3(0D, -1D, 0D), top - WorldHeights.bottom(world) + 5D);
 
             double y = Double.NaN;
 

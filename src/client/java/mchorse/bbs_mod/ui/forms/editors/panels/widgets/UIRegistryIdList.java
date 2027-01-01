@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.forms.editors.panels.widgets;
 
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.platform.GameRegistries;
 import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.settings.values.ui.KeyFavorites;
 import mchorse.bbs_mod.settings.values.ui.ValueStringKeys;
@@ -82,7 +83,7 @@ final class UIRegistryIdList extends UIStringList
         {
             try
             {
-                Item item = BuiltInRegistries.ITEM.get(Ids.parse(id));
+                Item item = GameRegistries.value(BuiltInRegistries.ITEM, Ids.parse(id));
 
                 return new ItemStack(item).getHoverName().getString();
             }
@@ -101,7 +102,7 @@ final class UIRegistryIdList extends UIStringList
         {
             try
             {
-                return BuiltInRegistries.BLOCK.get(Ids.parse(id)).getName().getString();
+                return GameRegistries.value(BuiltInRegistries.BLOCK, Ids.parse(id)).getName().getString();
             }
             catch (Exception e)
             {
@@ -120,10 +121,10 @@ final class UIRegistryIdList extends UIStringList
 
                 if (mode == PickerMode.ITEM)
                 {
-                    return new ItemStack(BuiltInRegistries.ITEM.get(rid));
+                    return new ItemStack(GameRegistries.value(BuiltInRegistries.ITEM, rid));
                 }
 
-                Block block = BuiltInRegistries.BLOCK.get(rid);
+                Block block = GameRegistries.value(BuiltInRegistries.BLOCK, rid);
                 Item item = block.asItem();
 
                 return item == Items.AIR ? ItemStack.EMPTY : new ItemStack(item);

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.entity;
 
 import mchorse.bbs_mod.actions.ItemTransfer;
+import mchorse.bbs_mod.platform.EntityActions;
 import mchorse.bbs_mod.platform.GameWorld;
 import mchorse.bbs_mod.platform.Stacks;
 
@@ -144,7 +145,7 @@ public final class ActorInventory
 
             if (!overflow.isEmpty())
             {
-                actor.spawnAtLocation(overflow);
+                EntityActions.drop(actor, overflow);
             }
         }
     }
@@ -193,7 +194,7 @@ public final class ActorInventory
 
             if (!stack.isEmpty())
             {
-                actor.spawnAtLocation(stack);
+                EntityActions.drop(actor, stack);
             }
         }
 
@@ -203,7 +204,7 @@ public final class ActorInventory
             {
                 if (!stack.isEmpty())
                 {
-                    actor.spawnAtLocation(stack.copy());
+                    EntityActions.drop(actor, stack.copy());
                 }
             }
 

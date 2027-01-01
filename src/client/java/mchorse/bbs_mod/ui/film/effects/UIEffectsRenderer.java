@@ -4,6 +4,7 @@ import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.hud.HudRenderScope;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.platform.ProjectionKind;
 import mchorse.bbs_mod.ui.film.UISubtitleRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.clips.ClipContext;
@@ -18,7 +19,6 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexSorting;
 
 import org.lwjgl.opengl.GL11;
 
@@ -214,7 +214,7 @@ public class UIEffectsRenderer
 
         int depth = this.resolveSceneDepthTexId();
 
-        try (HudRenderScope scope = new HudRenderScope())
+        try (HudRenderScope scope = new HudRenderScope(null))
         {
             this.drawnLookShader.applyOutline(values, EffectsClip.getColorValues(context), depth, this::captureScreen);
             this.cameraFocusShader.apply(values, depth, this::captureScreen);
@@ -234,7 +234,7 @@ public class UIEffectsRenderer
             return;
         }
 
-        try (HudRenderScope scope = new HudRenderScope())
+        try (HudRenderScope scope = new HudRenderScope(null))
         {
             this.drawnLookShader.applyCartoon(values, this::captureScreen);
             this.bloomShader.apply(values, EffectsClip.getColorValues(context), EffectsClip.getTextures(context), this::captureScreen);
@@ -254,7 +254,7 @@ public class UIEffectsRenderer
         Batcher2D batcher = createBatcher();
         Map<String, Integer> colors = EffectsClip.getColorValues(context);
 
-        try (HudRenderScope scope = new HudRenderScope())
+        try (HudRenderScope scope = new HudRenderScope(null))
         {
             this.stylizedShader.apply(values, colors, 0, this::captureScreen);
 
@@ -279,7 +279,7 @@ public class UIEffectsRenderer
     {
         Batcher2D batcher = createBatcher();
 
-        try (HudRenderScope scope = new HudRenderScope())
+        try (HudRenderScope scope = new HudRenderScope(null))
         {
             this.colorGradeShader.apply(colors, colorValues, this::captureScreen);
 
@@ -296,7 +296,7 @@ public class UIEffectsRenderer
     {
         float zExtent = Math.max(1000F, Math.max(width, height) * 8F);
 
-        RenderSystem.setProjectionMatrix(new Matrix4f().ortho(0, width, height, 0, -zExtent, zExtent), VertexSorting.ORTHOGRAPHIC_Z);
+        ProjectionKind.ORTHOGRAPHIC.set(new Matrix4f().ortho(0, width, height, 0, -zExtent, zExtent));
         RenderSystem.depthFunc(GL11.GL_ALWAYS);
         RenderSystem.disableCull();
         RenderSystem.enableBlend();
@@ -333,7 +333,7 @@ public class UIEffectsRenderer
         Supplier<Texture> screenCapture = this::captureScreen;
 
         batcher.flush();
-        try (HudRenderScope scope = new HudRenderScope())
+        try (HudRenderScope scope = new HudRenderScope(stack))
         {
             /* 1. GPU Post-processing shader passes (all sharing one scratch texture) */
             this.drawnLookShader.applyCartoon(values, screenCapture);

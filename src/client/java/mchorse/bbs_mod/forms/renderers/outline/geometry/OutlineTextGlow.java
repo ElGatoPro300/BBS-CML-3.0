@@ -4,6 +4,7 @@ import mchorse.bbs_mod.effects.color.render.ColorShaders;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
@@ -11,7 +12,6 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.ShaderInstance;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 
@@ -33,7 +33,7 @@ public final class OutlineTextGlow
     @FunctionalInterface
     public interface Redraw
     {
-        void run(Supplier<ShaderInstance> program, Color tint, boolean restricted, Copies copies);
+        void run(Supplier<GpuProgram> program, Color tint, boolean restricted, Copies copies);
     }
 
     /** Draws the copies of the layers and flushes them, with the factor each channel of their color is multiplied by (the brightness is in the color of the program, or in the emission of a pack). */

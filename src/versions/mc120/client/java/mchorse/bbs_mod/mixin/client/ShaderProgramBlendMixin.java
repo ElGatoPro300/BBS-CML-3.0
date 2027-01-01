@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.mixin.client;
 
-import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.BBSPrograms;
+import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.platform.Programs;
 
 import net.minecraft.client.renderer.ShaderInstance;
 
@@ -19,10 +21,10 @@ public class ShaderProgramBlendMixin
     )
     private void bbs$preserveCallerBlend(BlendMode blendState)
     {
-        ShaderInstance program = (ShaderInstance) (Object) this;
+        GpuProgram program = Programs.of((ShaderInstance) (Object) this);
 
         /* These leave the blending to who draws with them, as all of them do from 1.21 on */
-        if (program != BBSShaders.getEnchantGlint() && program != BBSShaders.getSoftArmorGlint() && program != BBSShaders.getParticleMaskProgram())
+        if (program != BBSPrograms.getEnchantGlint() && program != BBSPrograms.getSoftArmorGlint() && program != BBSPrograms.getParticleMaskProgram())
         {
             blendState.apply();
         }

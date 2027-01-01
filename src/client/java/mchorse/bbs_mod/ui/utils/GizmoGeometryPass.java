@@ -4,12 +4,11 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.platform.BuiltMesh;
 import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.DragStrategy;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformGesture;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.colors.Colors;
-
-import net.minecraft.client.renderer.GameRenderer;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -154,7 +153,7 @@ final class GizmoGeometryPass
             if (built != null)
             {
                 RenderSystem.setShaderColor(1F, 1F, 1F, BBSSettings.gizmoOpacity.get());
-                RenderSystem.setShader(GameRenderer::getPositionColorShader);
+                Programs.use(Programs::positionColor);
                 Meshes.draw(built);
             }
         }
@@ -213,7 +212,7 @@ final class GizmoGeometryPass
 
             if (built != null)
             {
-                RenderSystem.setShader(GameRenderer::getPositionColorShader);
+                Programs.use(Programs::positionColor);
                 Meshes.draw(built);
             }
         }
@@ -272,7 +271,7 @@ final class GizmoGeometryPass
         {
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
-            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+            Programs.use(Programs::positionColor);
             RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
             RenderSystem.depthFunc(GL11.GL_ALWAYS);
             Meshes.draw(built);

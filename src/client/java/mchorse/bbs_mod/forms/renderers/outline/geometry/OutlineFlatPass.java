@@ -1,8 +1,8 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.effects.color.render.FlatQuadGlow;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.PackEmission;
@@ -10,6 +10,7 @@ import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -22,14 +23,13 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 import mchorse.bbs_mod.platform.BuiltMesh;
 import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -424,7 +424,7 @@ public final class OutlineFlatPass
      * @param hollow   whether the outline leaves out the image itself (a form that is translucent: the body does not cover it, so the outline would show through)
      * @param style    the style that sets the texture mode of the own program, or {@code null} for a program that reads none of it
      */
-    static Prepared prepare(ShaderInstance program, boolean plainUv, boolean textured, boolean hollow, OutlineGeometryStyle style, FlatMesh surface, OutlineFlatImage texture, boolean still, float grow, int divisions, boolean rim, int[] sideMap)
+    static Prepared prepare(GpuProgram program, boolean plainUv, boolean textured, boolean hollow, OutlineGeometryStyle style, FlatMesh surface, OutlineFlatImage texture, boolean still, float grow, int divisions, boolean rim, int[] sideMap)
     {
         OutlineFlatField.Result silhouette = silhouetteOf(texture, surface, grow, still, textured, hollow);
 
@@ -474,7 +474,7 @@ public final class OutlineFlatPass
         return new Prepared(whole.on(surface.sheet()), false);
     }
 
-    private static void drawLayer(ShaderInstance program, boolean pack, PoseStack drawStack, Matrix4f matrix, FlatMesh surface, OutlineFlatImage texture, boolean still, int light, OutlineGeometryStyle style, float opacity, float grow, float[] color, boolean rimAllowed, OutlineImmediateLayers.Space formSpace, int[] sideMap)
+    private static void drawLayer(GpuProgram program, boolean pack, PoseStack drawStack, Matrix4f matrix, FlatMesh surface, OutlineFlatImage texture, boolean still, int light, OutlineGeometryStyle style, float opacity, float grow, float[] color, boolean rimAllowed, OutlineImmediateLayers.Space formSpace, int[] sideMap)
     {
         /* The option "Walls in flat parts": the sheet and the walls from the exact shape of the image, as the flat part of a mob has them */
         if (OutlineFlatWalls.eligible(style, texture, still) && formSpace == null && sideMap == null)
@@ -560,7 +560,7 @@ public final class OutlineFlatPass
     }
 
     /** Draws the mesh in the space of the stack, with the colors of the vertices (or the one color), the light and, when it is lit, its normals. */
-    private static void emit(ShaderInstance program, PoseStack drawStack, Matrix4f matrix, GeometrySheet sheet, OutlineFlatShell.Mesh mesh, byte[] colors, float[] color, int vertexLight, boolean luminous)
+    private static void emit(GpuProgram program, PoseStack drawStack, Matrix4f matrix, GeometrySheet sheet, OutlineFlatShell.Mesh mesh, byte[] colors, float[] color, int vertexLight, boolean luminous)
     {
         BuiltMesh built = buffer(drawStack, matrix, sheet, mesh, colors, color, vertexLight, luminous);
 
@@ -599,9 +599,9 @@ public final class OutlineFlatPass
         return Meshes.build(builder);
     }
 
-    private static void draw(ShaderInstance program, GeometrySheet sheet, BuiltMesh built, boolean luminous)
+    private static void draw(GpuProgram program, GeometrySheet sheet, BuiltMesh built, boolean luminous)
     {
-        RenderSystem.setShader(() -> program);
+        Programs.use(program);
 
         /* A layer that is lit reads the lightmap in its program (the texture of the second slot, which the game sets up when its manager is turned on): without
          * it that texture is nothing and the outline is black */
@@ -615,7 +615,7 @@ public final class OutlineFlatPass
         boolean hidden = OutlineGeometryPaint.groupMask(program);
 
         /* A mask that is made just now draws with other programs: the one of the shell is set again */
-        RenderSystem.setShader(() -> program);
+        Programs.use(program);
 
         try
         {
@@ -720,7 +720,7 @@ public final class OutlineFlatPass
         FlatMesh surface = whole.outlined();
 
         boolean pack = BBSRendering.useIrisWorldEntityShader(true) && !FramebufferEmission.inFill() && OutlineGroupShells.packReadsMask();
-        Supplier<ShaderInstance> program = pack ? GameRenderer::getRendertypeEntityTranslucentCullShader : VanillaFormColorPass.PLAIN;
+        Supplier<GpuProgram> program = pack ? Programs::entityTranslucentCull : VanillaFormColorPass.PLAIN;
         Matrix4f matrix = new Matrix4f(drawStack.last().pose());
 
         float reach = 0F;
@@ -744,7 +744,7 @@ public final class OutlineFlatPass
 
             ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), box, drawStack, program, new Color().set(1F, 1F, 1F, opacity), (selected, shade, light) ->
             {
-                ShaderInstance shader = selected.get() == null ? BBSShaders.getOutlineGeometry() : selected.get();
+                GpuProgram shader = selected.get() == null ? BBSPrograms.getOutlineGeometry() : selected.get();
 
                 for (OutlineGeometryLayer layer : layers)
                 {
@@ -764,7 +764,7 @@ public final class OutlineFlatPass
      */
     private static void glow(List<OutlineGeometryLayer> layers, PoseStack drawStack, Matrix4f matrix, FlatMesh surface, OutlineFlatImage texture, boolean still, float opacity, boolean pack, boolean rimAllowed)
     {
-        boolean packEmission = pack && PackEmission.supports(GameRenderer.getRendertypeEntityTranslucentCullShader());
+        boolean packEmission = pack && PackEmission.supports(Programs.entityTranslucentCull());
         Set<List<Object>> keys = new LinkedHashSet<>();
         Set<List<Object>> luminous = new LinkedHashSet<>();
 
@@ -794,14 +794,14 @@ public final class OutlineFlatPass
             int tint = (Integer) key.get(2);
             boolean base = (Boolean) key.get(3);
             ColorPassPlan.Step step = new ColorPassPlan.Step(ColorPassPlan.Kind.GLOW, 1F, 1F, 1F, intensity, radius, ColorPassPlan.TintMode.MULTIPLY, List.of());
-            Supplier<ShaderInstance> program = pack ? GameRenderer::getRendertypeEntityTranslucentCullShader : VanillaFormColorPass.PLAIN;
+            Supplier<GpuProgram> program = pack ? Programs::entityTranslucentCull : VanillaFormColorPass.PLAIN;
 
             FramebufferEmission.emissionOnly(base);
             try
             {
                 ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), gradientBounds(surface.quadXY(), 0F), drawStack, program, new Color().set(1F, 1F, 1F, opacity), (selected, shade, light) ->
                 {
-                    ShaderInstance shader = selected.get() == null ? BBSShaders.getOutlineGeometry() : selected.get();
+                    GpuProgram shader = selected.get() == null ? BBSPrograms.getOutlineGeometry() : selected.get();
 
                     for (OutlineGeometryLayer layer : layers)
                     {
@@ -822,7 +822,7 @@ public final class OutlineFlatPass
     }
 
     /** One layer of a glow: its shell in the color of the layer times the tint of the glow and the brightness of the pass. */
-    private static void glowLayer(ShaderInstance program, PoseStack drawStack, Matrix4f matrix, FlatMesh surface, OutlineFlatImage texture, boolean still, OutlineGeometryStyle style, float opacity, float grow, Color shade, boolean rimAllowed, int tint)
+    private static void glowLayer(GpuProgram program, PoseStack drawStack, Matrix4f matrix, FlatMesh surface, OutlineFlatImage texture, boolean still, OutlineGeometryStyle style, float opacity, float grow, Color shade, boolean rimAllowed, int tint)
     {
         float[] base = OutlineGeometryPaint.flat(style, opacity);
 
@@ -841,7 +841,7 @@ public final class OutlineFlatPass
          * redraw (additive) in a pass for every unit of brightness */
         float factor = FlatQuadGlow.factor(shade);
         boolean capture = FlatQuadGlow.isCapturing();
-        boolean single = capture || FramebufferEmission.filling() && program == BBSShaders.getSurfaceEmission(false);
+        boolean single = capture || FramebufferEmission.filling() && program == BBSPrograms.getSurfaceEmission(false);
         /* Inside a framebuffer form the glow is one pass with the whole brightness in the color of the program: the second attachment blends with "over", so the passes that add up in the world would replace each other */
         int passes = single ? 1 : FlatQuadGlow.passes(factor);
 

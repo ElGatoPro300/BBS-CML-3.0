@@ -1,8 +1,8 @@
 package mchorse.bbs_mod.forms.renderers.utils;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.holes.PlacedFormats;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
@@ -23,6 +23,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatContour;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatPass;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.bevel.BevelGrounds;
@@ -33,6 +34,7 @@ import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.platform.BuiltMesh;
 import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
@@ -42,7 +44,6 @@ import mchorse.bbs_mod.utils.iris.MaterialUniformScope;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix3f;
@@ -127,7 +128,7 @@ public final class TexturedQuadPass
 
                 VanillaFormColorPass.forcingNativePrograms(() -> drawEffects(
                     formPlan.forLimb(null).visibleIn(bounds), bounds,
-                    DefaultVertexFormat.NEW_ENTITY, BBSShaders::getModel, drawStack, color, spec, surface
+                    DefaultVertexFormat.NEW_ENTITY, BBSPrograms::getModel, drawStack, color, spec, surface
                 ));
             }))
         {
@@ -170,7 +171,7 @@ public final class TexturedQuadPass
                 try
                 {
                     OutlineFlatPass.drawDepth(form, drawStack, surface, texture, still, light, color.a, ui || picking);
-                    drawEffects(ColorPassPlan.EMPTY, bounds, DefaultVertexFormat.NEW_ENTITY, BBSShaders::getModel, drawStack, color, spec, surface);
+                    drawEffects(ColorPassPlan.EMPTY, bounds, DefaultVertexFormat.NEW_ENTITY, BBSPrograms::getModel, drawStack, color, spec, surface);
                 }
                 finally
                 {
@@ -210,11 +211,11 @@ public final class TexturedQuadPass
         }
     }
 
-    private static void drawEffects(ColorPassPlan plan, ColorBounds bounds, VertexFormat format, Supplier<ShaderInstance> shader, PoseStack drawStack, Color color, Spec spec, FlatMesh surface)
+    private static void drawEffects(ColorPassPlan plan, ColorBounds bounds, VertexFormat format, Supplier<GpuProgram> shader, PoseStack drawStack, Color color, Spec spec, FlatMesh surface)
     {
         ModelSurfaceColorPass.Draw callback = (program, shade, illumination) ->
         {
-            ShaderInstance effect = VanillaFormColorPass.shaderOf(program);
+            GpuProgram effect = VanillaFormColorPass.shaderOf(program);
 
             if (effect == null)
             {
@@ -245,7 +246,7 @@ public final class TexturedQuadPass
         }
     }
 
-    private static void drawGlintQuad(Supplier<ShaderInstance> program, PoseStack matrices, FlatGlintSpace space, FlatMesh surface, int overlay, int light)
+    private static void drawGlintQuad(Supplier<GpuProgram> program, PoseStack matrices, FlatGlintSpace space, FlatMesh surface, int overlay, int light)
     {
         Matrix4f matrix = matrices.last().pose();
         PoseStack.Pose entry;
@@ -267,10 +268,10 @@ public final class TexturedQuadPass
         Color color = Color.white();
 
         gameRenderer.lightTexture().turnOnLightLayer();
-        RenderSystem.setShader(program);
+        Programs.use(program);
 
         FlatMesh shown = surface.with(program.get());
-        VertexFormat format = shown.holes() == null ? program.get().getVertexFormat() : PlacedFormats.of(program.get().getVertexFormat());
+        VertexFormat format = shown.holes() == null ? Programs.format(program.get()) : PlacedFormats.of(Programs.format(program.get()));
         BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, format);
         boolean formUv = GlintModelPass.isFormUv();
 
@@ -328,7 +329,7 @@ public final class TexturedQuadPass
         }
 
         GameRenderer gameRenderer = Minecraft.getInstance().gameRenderer;
-        ShaderInstance program = GameRenderer.getRendertypeEntityTranslucentShader();
+        GpuProgram program = Programs.entityTranslucent();
         boolean boosted = PackEmission.supports(program);
         FlatMesh shown = surface.with(program);
 
@@ -340,7 +341,7 @@ public final class TexturedQuadPass
         RenderSystem.activeTexture(GL13.GL_TEXTURE0);
         RenderSystem.bindTexture(emission.id);
         RenderSystem.setShaderTexture(0, emission.id);
-        RenderSystem.setShader(GameRenderer::getRendertypeEntityTranslucentShader);
+        Programs.use(Programs::entityTranslucent);
 
         try (RenderPassState state = new RenderPassState(); PackEmission boost = boosted ? new PackEmission(program, 1F) : null)
         {
@@ -363,7 +364,7 @@ public final class TexturedQuadPass
     }
 
     /** The normal and specular intensity of a billboard in the program that draws it, as a model form does with its materials. */
-    private static MaterialUniformScope intensityOf(ShaderInstance program, Spec spec)
+    private static MaterialUniformScope intensityOf(GpuProgram program, Spec spec)
     {
         if (program == null || !(spec.form() instanceof BillboardForm billboard))
         {
@@ -373,7 +374,7 @@ public final class TexturedQuadPass
         return new MaterialUniformScope(program, billboard.pbrNormalIntensity.get(), billboard.pbrSpecularIntensity.get());
     }
 
-    private static void drawQuad(VertexFormat format, Supplier<ShaderInstance> shader, PoseStack matrices, Color color, int light, Spec spec, FlatMesh surface)
+    private static void drawQuad(VertexFormat format, Supplier<GpuProgram> shader, PoseStack matrices, Color color, int light, Spec spec, FlatMesh surface)
     {
         GameRenderer gameRenderer = Minecraft.getInstance().gameRenderer;
         Texture texture = spec.texture();
@@ -400,7 +401,7 @@ public final class TexturedQuadPass
             boolean darkening = ModelSurfaceColorPass.redrawingIntensity() < 0F;
 
             format = DefaultVertexFormat.NEW_ENTITY;
-            shader = () -> BBSShaders.getSurfaceEmission(darkening);
+            shader = () -> BBSPrograms.getSurfaceEmission(darkening);
         }
 
         if (surface.holes() != null)
@@ -409,30 +410,30 @@ public final class TexturedQuadPass
             if (format == DefaultVertexFormat.POSITION_TEX_COLOR)
             {
                 format = DefaultVertexFormat.NEW_ENTITY;
-                shader = BBSShaders::getFlatImage;
+                shader = BBSPrograms::getFlatImage;
             }
 
             surface = surface.with(shader.get());
             format = surface.holes() == null ? format : PlacedFormats.of(format);
         }
 
-        RenderSystem.setShader(shader);
+        Programs.use(shader);
 
         /* The vertices of the quad carry the normal already turned by the matrix of its stack: the program of BBS (the post-composite draw of No shading) must not turn it again with the NormalMat of
          * the last model it drew (a preview of the UI turned by the cursor), nor read the Unlit of the last framebuffer it filled */
-        ShaderInstance drawn = RenderSystem.getShader();
+        GpuProgram drawn = Programs.current();
 
-        if (drawn != null && drawn.getUniform("NormalMat") != null)
+        if (drawn != null && drawn.bbs$uniform("NormalMat") != null)
         {
-            drawn.getUniform("NormalMat").set(new Matrix3f());
+            drawn.bbs$uniform("NormalMat").set(new Matrix3f());
         }
 
-        if (drawn != null && drawn.getUniform("Unlit") != null)
+        if (drawn != null && drawn.bbs$uniform("Unlit") != null)
         {
             /* The image drawn into the buffer of a framebuffer form under a pack is flat albedo: the pack lights the quad that shows the buffer, so the lightmap and the diffuse must not be applied here too */
-            boolean flat = drawn == BBSShaders.getModel() && FramebufferEmission.inFill() && BBSRendering.isFramebufferContentUnlit();
+            boolean flat = drawn == BBSPrograms.getModel() && FramebufferEmission.inFill() && BBSRendering.isFramebufferContentUnlit();
 
-            drawn.getUniform("Unlit").set(flat ? 1F : 0F);
+            drawn.bbs$uniform("Unlit").set(flat ? 1F : 0F);
         }
 
         if (!spec.framebufferMode())
@@ -447,7 +448,7 @@ public final class TexturedQuadPass
         float factor = glow ? FlatQuadGlow.factor(color) : 1F;
         int passes = glow && !capture && !emitting ? FlatQuadGlow.passes(factor) : 1;
 
-        ShaderInstance boostProgram = glow && !capture && VanillaFormColorPass.usesPack() ? shader.get() : null;
+        GpuProgram boostProgram = glow && !capture && VanillaFormColorPass.usesPack() ? shader.get() : null;
         boolean boosted = boostProgram != null && PackEmission.supports(boostProgram);
 
         if (boosted)
@@ -547,7 +548,7 @@ public final class TexturedQuadPass
             return;
         }
 
-        surface.holes().begin(RenderSystem.getShader(), overlay);
+        surface.holes().begin(Programs.current(), overlay);
 
         try
         {
@@ -632,7 +633,7 @@ public final class TexturedQuadPass
         Form form,
         VertexFormat format,
         Texture texture,
-        Supplier<ShaderInstance> shader,
+        Supplier<GpuProgram> shader,
         PoseStack matrices,
         Color color,
         float[] quadXY,
@@ -656,7 +657,7 @@ public final class TexturedQuadPass
             Form form,
             VertexFormat format,
             Texture texture,
-            Supplier<ShaderInstance> shader,
+            Supplier<GpuProgram> shader,
             PoseStack matrices,
             Color color,
             float[] quadXY,
@@ -682,7 +683,7 @@ public final class TexturedQuadPass
             Form form,
             VertexFormat format,
             Texture texture,
-            Supplier<ShaderInstance> shader,
+            Supplier<GpuProgram> shader,
             PoseStack matrices,
             Color color,
             float[] quadXY,

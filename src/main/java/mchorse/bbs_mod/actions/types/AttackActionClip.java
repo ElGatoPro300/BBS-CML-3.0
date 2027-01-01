@@ -5,6 +5,7 @@ import mchorse.bbs_mod.actions.SuperFakePlayer;
 import mchorse.bbs_mod.actions.values.EntityActionTarget;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.platform.EntityActions;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.utils.clips.Clip;
 
@@ -48,7 +49,7 @@ public class AttackActionClip extends ActionClip
             if (victim != null)
             {
                 BBSMod.getActions().changedEntity(victim);
-                victim.hurt(player.level().damageSources().mobAttack(actor == null ? player : actor), damage);
+                EntityActions.hurt(victim, player.level().damageSources().mobAttack(actor == null ? player : actor), damage);
             }
 
             return;
@@ -71,7 +72,7 @@ public class AttackActionClip extends ActionClip
             if (entity != null)
             {
                 BBSMod.getActions().changedEntity(entity);
-                entity.hurt(player.level().damageSources().mobAttack(actor == null ? player : actor), damage);
+                EntityActions.hurt(entity, player.level().damageSources().mobAttack(actor == null ? player : actor), damage);
             }
         }
     }

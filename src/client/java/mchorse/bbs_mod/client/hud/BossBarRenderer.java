@@ -2,6 +2,7 @@ package mchorse.bbs_mod.client.hud;
 
 import mchorse.bbs_mod.camera.clips.hud.BossBarClip;
 import mchorse.bbs_mod.camera.clips.hud.BossBarContent;
+import mchorse.bbs_mod.platform.GuiDraws;
 import mchorse.bbs_mod.platform.HudSprites;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
@@ -43,7 +44,7 @@ public final class BossBarRenderer
         };
         int filled = Math.max(0, Math.min(BossBarClip.WIDTH, (int) (state.progress() * BossBarClip.WIDTH)));
         int tint = state.tint();
-        context.setColor(((tint >> 16) & 255) / 255F, ((tint >> 8) & 255) / 255F, (tint & 255) / 255F, ((tint >>> 24) & 255) / 255F);
+        GuiDraws.color(context, ((tint >> 16) & 255) / 255F, ((tint >> 8) & 255) / 255F, (tint & 255) / 255F, ((tint >>> 24) & 255) / 255F);
         sprite(context, palette + "_background", barY, BossBarClip.WIDTH);
         String notched = "";
         if (state.style() > 0)
@@ -64,7 +65,7 @@ public final class BossBarRenderer
             sprite(context, notched + "_progress", barY, filled);
         }
         context.flush();
-        context.setColor(1F, 1F, 1F, 1F);
+        GuiDraws.color(context, 1F, 1F, 1F, 1F);
         if (!state.text().isEmpty() && (state.textColor() >>> 24) != 0)
         {
             PoseStack matrices = context.pose();
@@ -73,14 +74,14 @@ public final class BossBarRenderer
             {
                 matrices.translate((BossBarClip.WIDTH - textWidth * scale) / 2F, 0F, 0F);
                 matrices.scale(scale, scale, 1F);
-                context.setColor(1F, 1F, 1F, (state.textColor() >>> 24) / 255F);
+                GuiDraws.color(context, 1F, 1F, 1F, (state.textColor() >>> 24) / 255F);
                 context.drawString(client.font, state.text(), 0, 0, state.textColor() | 0xFF000000, state.shadow());
                 context.flush();
             }
             finally
             {
                 matrices.popPose();
-                context.setColor(1F, 1F, 1F, 1F);
+                GuiDraws.color(context, 1F, 1F, 1F, 1F);
             }
         }
     }

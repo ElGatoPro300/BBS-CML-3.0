@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.mixin.client.SpriteAtlasTextureAccessor;
 import mchorse.bbs_mod.mixin.client.SpriteContentsAccessor;
+import mchorse.bbs_mod.platform.NativeImages;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.AbstractTexture;
@@ -158,7 +159,7 @@ final class OutlineAnimatedSprites
                             continue;
                         }
 
-                        int color = image.getPixelRGBA(px, py);
+                        int color = NativeImages.argb(image, px, py);
 
                         if ((color >>> 24) > alpha)
                         {
@@ -169,8 +170,8 @@ final class OutlineAnimatedSprites
 
                     int at = (y * width + x) * 4;
 
-                    /* The color of a native image is ABGR: the bytes in memory are R, G, B, A */
-                    data.put(at, (byte) (best & 255)).put(at + 1, (byte) (best >> 8 & 255)).put(at + 2, (byte) (best >> 16 & 255)).put(at + 3, (byte) alpha);
+                    /* The texture is uploaded as R, G, B, A */
+                    data.put(at, (byte) (best >> 16 & 255)).put(at + 1, (byte) (best >> 8 & 255)).put(at + 2, (byte) (best & 255)).put(at + 3, (byte) alpha);
                 }
             }
 

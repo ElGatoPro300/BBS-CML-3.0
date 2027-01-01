@@ -11,16 +11,17 @@ import mchorse.bbs_mod.forms.renderers.PackColorPasses;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineStructureNotices;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.platform.BlockEntities;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.ui.film.views.MatteWorld;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -163,7 +164,7 @@ public class StructureBlockEntities
                     if (layer.format() == DefaultVertexFormat.NEW_ENTITY)
                     {
                         RenderSystem.enableBlend();
-                        RenderSystem.setShader(() -> effect);
+                        Programs.use(effect);
                     }
                 });
             }
@@ -371,6 +372,6 @@ public class StructureBlockEntities
     @FunctionalInterface
     private interface BlockEntityPass
     {
-        void run(Color shade, ShaderInstance effect, Consumer<RenderType> hook);
+        void run(Color shade, GpuProgram effect, Consumer<RenderType> hook);
     }
 }

@@ -1,8 +1,8 @@
 package mchorse.bbs_mod.effects.glint.render;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelCube;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
@@ -10,6 +10,7 @@ import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.PackBodyMask;
 import mchorse.bbs_mod.forms.renderers.model.ModelPoseSnapshot;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.glint.GlintBlend;
@@ -19,13 +20,12 @@ import mchorse.bbs_mod.modifiers.glint.GlintMapping;
 import mchorse.bbs_mod.modifiers.glint.GlintStyle;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.resources.ResourceLocation;
 
@@ -98,7 +98,7 @@ public final class GlintModelPass
     private static int bodyMask;
     /* The texture whose alpha cuts what is being drawn (see withCut), and the program of the glint that is being drawn ({@code null} for none), which may be the own one */
     private static int cut;
-    private static Supplier<ShaderInstance> drawing;
+    private static Supplier<GpuProgram> drawing;
     private static boolean drawingOwn;
 
     private GlintModelPass()
@@ -349,7 +349,7 @@ public final class GlintModelPass
      * @param program the one a geometry is drawn with. Other things may be drawn while a glint is: the silhouette of a group of forms is made when a draw first reads it
      * @return whether it is the one of the glint that is being drawn: the first texture is its pattern and must stay
      */
-    public static boolean isDrawing(Supplier<ShaderInstance> program)
+    public static boolean isDrawing(Supplier<GpuProgram> program)
     {
         return drawing != null && drawing.get() == program.get();
     }
@@ -399,10 +399,10 @@ public final class GlintModelPass
     }
 
     /** Draws the geometry of a glint, cut by the texture of the model until a part of it says otherwise. */
-    private static void drawGeometry(Supplier<ShaderInstance> program, boolean own, int modelTexture, Runnable draw)
+    private static void drawGeometry(Supplier<GpuProgram> program, boolean own, int modelTexture, Runnable draw)
     {
         int previousCut = cut;
-        Supplier<ShaderInstance> previous = drawing;
+        Supplier<GpuProgram> previous = drawing;
         boolean previousOwn = drawingOwn;
 
         cut = modelTexture;
@@ -534,7 +534,7 @@ public final class GlintModelPass
     /** @return whether the own program of the glint is the one drawn (no shader pack draws its own, and the program loaded) */
     static boolean hasOwnProgram()
     {
-        return (ownForced || !(BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld())) && BBSShaders.getEnchantGlint() != null;
+        return (ownForced || !(BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld())) && BBSPrograms.getEnchantGlint() != null;
     }
 
     /** @return the id of the image the glint of a style reads, bound the way {@link #bindGlintTexture} does */
@@ -557,7 +557,7 @@ public final class GlintModelPass
         /* A shader pack draws the glint with the program of its own, which reads the UV of the model and has no mask,
          * glow in the dark or blend: it gets the program of the game. Without a pack the program of the glint is ours. */
         boolean pack = BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld() && !ownForced;
-        ShaderInstance own = BBSShaders.getEnchantGlint();
+        GpuProgram own = BBSPrograms.getEnchantGlint();
 
         if (pack || own == null)
         {
@@ -577,7 +577,7 @@ public final class GlintModelPass
         /* The Form mapping is given by the UV the form writes; the size of the UV mapping is estimated from the texture */
         GlintStyle sized = form || explicitUv ? style : GlintUvScale.scaled(style, modelTexture);
 
-        Supplier<ShaderInstance> program = family == GlintFamily.ITEM ? GameRenderer::getRendertypeGlintShader : GameRenderer::getRendertypeArmorEntityGlintShader;
+        Supplier<GpuProgram> program = family == GlintFamily.ITEM ? Programs::glint : Programs::armorEntityGlint;
 
         /* The glint of a model with flat bones tests less or equal, which would leave it over the texels the model leaves transparent: the program of the pack, when the patch of
          * {@link GlintAlphaMask} reached it, discards them by the texture of the model (its UV0 is the texel). Where it did not, the glint is as it was */
@@ -596,7 +596,7 @@ public final class GlintModelPass
 
         /* The silhouette of the body (the glint over the shells of a body that is translucent or hidden): the program of the pack, when the patch of ColorMaskShaderTransformer / GlintAlphaMask reached
          * it, leaves out what the silhouette covers, so the glint stays in the pass of the pack and the shells keep its bloom. The hull of a recorded mesh sets it by itself */
-        ShaderInstance glintProgram = program.get();
+        GpuProgram glintProgram = program.get();
         PackBodyMask hiddenBy = bodyMask != 0 && !recordedHull && PackBodyMask.supports(glintProgram) ? new PackBodyMask(glintProgram, bodyMask, 1) : null;
 
         /* A translucent flat form writes no depth to be equal to, so its glint tests less or equal: without the mask by the alpha of its image the glint covered the whole quad, its
@@ -674,7 +674,7 @@ public final class GlintModelPass
     }
 
     /** The own program: limited to the opaque texels of the skin by its alpha, so the depth test only has to hide what is behind. */
-    private static void own(GlintStyle style, GlintFamily family, PoseStack root, int modelTexture, int light, ShaderInstance program, ModelSurfaceColorPass.Draw draw)
+    private static void own(GlintStyle style, GlintFamily family, PoseStack root, int modelTexture, int light, GpuProgram program, ModelSurfaceColorPass.Draw draw)
     {
         try (UniformScope scope = new UniformScope(style))
         {
@@ -810,9 +810,9 @@ public final class GlintModelPass
         RenderSystem.setShaderTexture(0, id);
     }
 
-    private static void set(ShaderInstance program, String name, Matrix3f value)
+    private static void set(GpuProgram program, String name, Matrix3f value)
     {
-        Uniform uniform = program.getUniform(name);
+        Uniform uniform = program.bbs$uniform(name);
 
         if (uniform != null)
         {
@@ -820,9 +820,9 @@ public final class GlintModelPass
         }
     }
 
-    private static void set(ShaderInstance program, String name, Matrix4f value)
+    private static void set(GpuProgram program, String name, Matrix4f value)
     {
-        Uniform uniform = program.getUniform(name);
+        Uniform uniform = program.bbs$uniform(name);
 
         if (uniform != null)
         {
@@ -830,9 +830,9 @@ public final class GlintModelPass
         }
     }
 
-    private static void set(ShaderInstance program, String name, int value)
+    private static void set(GpuProgram program, String name, int value)
     {
-        Uniform uniform = program.getUniform(name);
+        Uniform uniform = program.bbs$uniform(name);
 
         if (uniform != null)
         {
@@ -840,9 +840,9 @@ public final class GlintModelPass
         }
     }
 
-    private static void set(ShaderInstance program, String name, float value)
+    private static void set(GpuProgram program, String name, float value)
     {
-        Uniform uniform = program.getUniform(name);
+        Uniform uniform = program.bbs$uniform(name);
 
         if (uniform != null)
         {

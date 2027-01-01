@@ -3,13 +3,13 @@ package mchorse.bbs_mod.forms.renderers.mob;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.MobFormRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.platform.EntityDraws;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.pose.Pose;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
@@ -68,11 +68,10 @@ public final class MobRestFaces
                 return new Rest(recorder.quads(), recorder.bones(), frames);
             }
 
-            EntityRenderer<Entity> renderer = (EntityRenderer<Entity>) Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(entity);
             Link[] main = {MobDefaultTextureResolver.primary(entity)};
 
             /* The bones are told where each part stands, and each quad the part it belongs to: an empty pose leaves the mob as it is */
-            if (renderer instanceof LivingEntityRenderer<?, ?> living)
+            if (Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(entity) instanceof LivingEntityRenderer living)
             {
                 MobPoseRenderContext.enter(new MobSkeleton(living.getModel()), new Pose(), new Pose(), matrices, "");
                 posed = true;
@@ -80,7 +79,7 @@ public final class MobRestFaces
 
             MobFaceRecorder.tagging(true);
 
-            renderer.render(entity, 0F, 0F, new PoseStack(), (RenderType layer) ->
+            EntityDraws.alone(entity, 0F, new PoseStack(), (RenderType layer) ->
             {
                 ResourceLocation texture = MobDefaultTextureResolver.entitySkinTexture(layer);
 

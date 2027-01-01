@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.framework;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.collab.coop.CoopSessionClient;
 import mchorse.bbs_mod.graphics.window.Cursors;
+import mchorse.bbs_mod.platform.GuiDraws;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.IViewport;
@@ -68,7 +69,19 @@ public abstract class UIBaseMenu
 
         this.main = new UIElement();
         this.main.full(this.viewport);
-        this.overlay = new UIElement();
+        this.overlay = new UIElement()
+        {
+            @Override
+            public void render(UIContext context)
+            {
+                if (!this.getChildren().isEmpty())
+                {
+                    GuiDraws.separate(context.batcher);
+                }
+
+                super.render(context);
+            }
+        };
         this.overlay.full(this.viewport);
         this.root.add(this.main, this.overlay);
 

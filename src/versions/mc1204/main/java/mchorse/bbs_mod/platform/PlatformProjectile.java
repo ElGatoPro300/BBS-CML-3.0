@@ -12,7 +12,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 
 /** A projectile without tracked data, with what hitting something does in this version of the game. */
-public abstract class PlatformProjectile extends Projectile
+public abstract class PlatformProjectile extends CommandedProjectile
 {
     public PlatformProjectile(EntityType<? extends Projectile> type, Level world)
     {

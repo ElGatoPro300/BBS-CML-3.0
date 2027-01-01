@@ -16,14 +16,13 @@ import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.platform.BuiltMesh;
 import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.platform.Poses;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.interps.Lerps;
-
-import net.minecraft.client.renderer.GameRenderer;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
@@ -152,7 +151,7 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
         }
 
         BBSModClient.getTextures().bindTexture(texture);
-        RenderSystem.setShader(FadedPrograms::image);
+        Programs.use(FadedPrograms::image);
         RenderSystem.enableBlend();
 
         if (additive)
@@ -194,7 +193,7 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
         Draw.fillBox(builder, stack, -outlineOffset, -outlineSize, -outlineOffset, outlineOffset, outlineSize, outlineOffset, 0F, 0F, 0F);
         Draw.fillBox(builder, stack, -axisOffset, -axisSize, -axisOffset, axisOffset, axisSize, axisOffset, 0F, 1F, 0F);
 
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        Programs.use(Programs::positionColor);
         RenderSystem.disableDepthTest();
 
         Meshes.draw(builder);

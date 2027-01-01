@@ -10,13 +10,12 @@ import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.items.GunProperties;
 import mchorse.bbs_mod.platform.FrameTime;
+import mchorse.bbs_mod.platform.PlatformItemRenderer;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.model_blocks.ItemEditorGizmo;
 import mchorse.bbs_mod.ui.model_blocks.UIModelBlockEditorMenu;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.pose.Transform;
-
-import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -30,7 +29,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 
-public class GunItemRenderer implements BuiltinItemRendererRegistry.DynamicItemRenderer
+public class GunItemRenderer extends PlatformItemRenderer<GunItemRenderer.Item>
 {
     private Map<ItemStack, Item> map = new HashMap<>();
 
@@ -54,47 +53,48 @@ public class GunItemRenderer implements BuiltinItemRendererRegistry.DynamicItemR
     }
 
     @Override
-    public void render(ItemStack stack, ItemDisplayContext mode, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay)
+    protected Item find(ItemStack stack)
     {
-        Item item = this.get(stack);
+        return this.get(stack);
+    }
 
-        if (item != null)
+    @Override
+    protected void draw(Item item, ItemDisplayContext mode, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay)
+    {
+        GunProperties properties = item.properties;
+        Form form = properties.getForm(mode);
+        Transform transform = properties.getTransform(mode);
+        boolean zoom = mode.firstPerson() && BBSModClient.getGunZoom() != null && properties.getZoomForm() != null;
+
+        if (zoom)
         {
-            GunProperties properties = item.properties;
-            Form form = properties.getForm(mode);
-            Transform transform = properties.getTransform(mode);
-            boolean zoom = mode.firstPerson() && BBSModClient.getGunZoom() != null && properties.getZoomForm() != null;
+            form = properties.getZoomForm();
+            transform = properties.zoomTransform;
+        }
 
-            if (zoom)
-            {
-                form = properties.getZoomForm();
-                transform = properties.zoomTransform;
-            }
+        /* Preview zoom form */
+        if (UIScreen.getCurrentMenu() instanceof UIModelBlockEditorMenu editorMenu && editorMenu.currentSection == editorMenu.sectionZoom)
+        {
+            form = editorMenu.getGunProperties().getZoomForm();
+            transform = editorMenu.getGunProperties().zoomTransform;
+        }
 
-            /* Preview zoom form */
-            if (UIScreen.getCurrentMenu() instanceof UIModelBlockEditorMenu editorMenu && editorMenu.currentSection == editorMenu.sectionZoom)
-            {
-                form = editorMenu.getGunProperties().getZoomForm();
-                transform = editorMenu.getGunProperties().zoomTransform;
-            }
+        if (form != null)
+        {
+            item.expiration = 20;
 
-            if (form != null)
-            {
-                item.expiration = 20;
+            matrices.pushPose();
+            matrices.translate(0.5F, 0F, 0.5F);
+            ItemEditorGizmo.capture(item.stack, mode, transform, matrices);
+            MatrixStackUtils.applyTransform(matrices, transform);
 
-                matrices.pushPose();
-                matrices.translate(0.5F, 0F, 0.5F);
-                ItemEditorGizmo.capture(stack, mode, transform, matrices);
-                MatrixStackUtils.applyTransform(matrices, transform);
+            RenderSystem.enableDepthTest();
+            FormUtilsClient.render(form, new FormRenderingContext()
+                .set(FormRenderType.fromModelMode(mode), item.formEntity, matrices, light, overlay, FrameTime.partial())
+                .camera(Minecraft.getInstance().gameRenderer.getMainCamera()));
+            RenderSystem.disableDepthTest();
 
-                RenderSystem.enableDepthTest();
-                FormUtilsClient.render(form, new FormRenderingContext()
-                    .set(FormRenderType.fromModelMode(mode), item.formEntity, matrices, light, overlay, FrameTime.partial())
-                    .camera(Minecraft.getInstance().gameRenderer.getMainCamera()));
-                RenderSystem.disableDepthTest();
-
-                matrices.popPose();
-            }
+            matrices.popPose();
         }
     }
 
@@ -110,7 +110,7 @@ public class GunItemRenderer implements BuiltinItemRendererRegistry.DynamicItemR
             return this.map.get(stack);
         }
 
-        Item item = new Item(GunProperties.get(stack));
+        Item item = new Item(stack, GunProperties.get(stack));
 
         this.map.put(stack, item);
 
@@ -119,12 +119,14 @@ public class GunItemRenderer implements BuiltinItemRendererRegistry.DynamicItemR
 
     public static class Item
     {
+        public ItemStack stack;
         public GunProperties properties;
         public IEntity formEntity;
         public int expiration = 20;
 
-        public Item(GunProperties properties)
+        public Item(ItemStack stack, GunProperties properties)
         {
+            this.stack = stack;
             this.properties = properties;
             this.formEntity = new StubEntity(Minecraft.getInstance().level);
         }

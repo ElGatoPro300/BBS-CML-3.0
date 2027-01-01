@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers.mob;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.effects.glint.render.GlintLayers;
 import mchorse.bbs_mod.forms.forms.MobForm;
+import mchorse.bbs_mod.platform.EntityDraws;
 import mchorse.bbs_mod.platform.VertexSink;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -13,7 +14,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 
@@ -203,19 +203,11 @@ public final class MobDefaultTextureResolver
     }
 
     /** The texture the renderer of the entity gives for it. */
-    @SuppressWarnings("unchecked")
     public static Link primary(Entity entity)
     {
         try
         {
-            EntityRenderer<Entity> renderer = (EntityRenderer<Entity>) Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(entity);
-
-            if (renderer == null)
-            {
-                return null;
-            }
-
-            ResourceLocation texture = renderer.getTextureLocation(entity);
+            ResourceLocation texture = EntityDraws.texture(entity);
 
             if (texture == null)
             {

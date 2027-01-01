@@ -4,16 +4,16 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.clips.misc.ImageOverlay;
 import mchorse.bbs_mod.camera.clips.misc.ScreenCanvas;
 import mchorse.bbs_mod.camera.clips.misc.VideoOverlay;
-import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.hud.HudRenderScope;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.platform.Programs;
+import mchorse.bbs_mod.platform.ProjectionKind;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.Quad;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.video.VideoPlayer;
-
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
@@ -22,7 +22,6 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexSorting;
 import com.mojang.math.Axis;
 
 import org.lwjgl.opengl.GL11;
@@ -44,7 +43,7 @@ public class UIImageRenderer
         }
 
         batcher.flush();
-        try (HudRenderScope scope = new HudRenderScope())
+        try (HudRenderScope scope = new HudRenderScope(stack))
         {
             int width = UISubtitleRenderer.getCanvasWidth();
             int height = UISubtitleRenderer.getCanvasHeight();
@@ -52,7 +51,7 @@ public class UIImageRenderer
             float zExtent = Math.max(1000F, Math.max(width, height) * 8F);
             Matrix4f ortho = new Matrix4f().ortho(0, width, height, 0, -zExtent, zExtent);
 
-            RenderSystem.setProjectionMatrix(ortho, VertexSorting.ORTHOGRAPHIC_Z);
+            ProjectionKind.ORTHOGRAPHIC.set(ortho);
             RenderSystem.depthFunc(GL11.GL_ALWAYS);
             RenderSystem.disableCull();
             RenderSystem.enableBlend();
@@ -128,12 +127,12 @@ public class UIImageRenderer
 
                 texture.setFilterMipmap(overlay.linear, overlay.mipmap);
 
-                ShaderInstance program = BBSShaders.getImageOverlayProgram();
+                GpuProgram program = BBSPrograms.getImageOverlayProgram();
 
                 if (program != null)
                 {
-                    Uniform blendModeUniform = program.getUniform("BlendMode");
-                    Uniform premultipliedUniform = program.getUniform("Premultiplied");
+                    Uniform blendModeUniform = program.bbs$uniform("BlendMode");
+                    Uniform premultipliedUniform = program.bbs$uniform("Premultiplied");
 
                     if (premultipliedUniform != null)
                     {
@@ -146,7 +145,7 @@ public class UIImageRenderer
                     }
                 }
 
-                Supplier<ShaderInstance> supplier = program != null ? () -> program : GameRenderer::getPositionTexColorShader;
+                Supplier<GpuProgram> supplier = program != null ? () -> program : Programs::positionTexColor;
 
                 if (overlay.blendMode != 0)
                 {

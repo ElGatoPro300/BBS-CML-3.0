@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.forms.renderers;
 
-import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawMode;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
@@ -229,7 +229,7 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
         {
             if (picking != null)
             {
-                VanillaMeshPass.drawPicking(stack, tint, light, overlay, () -> this.setupTarget(picking, BBSShaders.getPickerModelsProgram()), mesh);
+                VanillaMeshPass.drawPicking(stack, tint, light, overlay, () -> this.setupTarget(picking, BBSPrograms.getPickerModelsProgram()), mesh);
 
                 return;
             }

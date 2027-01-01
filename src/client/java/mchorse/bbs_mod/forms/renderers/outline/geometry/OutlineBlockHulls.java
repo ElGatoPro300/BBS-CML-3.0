@@ -2,12 +2,12 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.platform.BlockLooks;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -32,7 +32,7 @@ public final class OutlineBlockHulls
     /** @return whether the game draws this block with a block entity renderer (a chest, a bed, a sign...), whose cuboids the outline of a mob collects as it draws */
     public static boolean usesCuboids(BlockState state)
     {
-        return state.getRenderShape() == RenderShape.ENTITYBLOCK_ANIMATED;
+        return BlockLooks.isDrawnByEntity(state);
     }
 
     /**

@@ -1,13 +1,13 @@
 package mchorse.bbs_mod.forms.renderers.outline;
 
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.graphics.FullscreenPass;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.modifiers.outline.OutlineScreenGradient;
 
-import net.minecraft.client.renderer.ShaderInstance;
-
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
@@ -175,27 +175,27 @@ final class OutlineView implements AutoCloseable
             this.buildTiles(stretch);
             this.targets.horizontal.apply();
 
-            ShaderInstance horizontal = BBSShaders.getOutlineHorizontal();
+            GpuProgram horizontal = BBSPrograms.getOutlineHorizontal();
             RenderSystem.setShaderTexture(0, this.targets.mask.textures.get(1).id);
             RenderSystem.setShaderTexture(1, this.targets.mask.textures.get(2).id);
             RenderSystem.setShaderTexture(2, this.targets.sceneDepth.id);
             RenderSystem.setShaderTexture(3, this.targets.tilesNear.getMainTexture().id);
-            horizontal.getUniform("Radius").set((int) Math.ceil(this.radius));
-            horizontal.getUniform("SceneSampleRadius").set(this.sceneSampleRadius);
+            horizontal.bbs$uniform("Radius").set((int) Math.ceil(this.radius));
+            horizontal.bbs$uniform("SceneSampleRadius").set(this.sceneSampleRadius);
             /* Without marks nothing reads them: any texture fills the slot */
             int cubes = this.cubes ? this.targets.cubes.id : this.targets.mask.textures.get(0).id;
 
             RenderSystem.setShaderTexture(4, cubes);
-            horizontal.getUniform("Cubes").set(this.cubes ? 1 : 0);
-            horizontal.getUniform("Stretch").set(stretch[0], stretch[1]);
+            horizontal.bbs$uniform("Cubes").set(this.cubes ? 1 : 0);
+            horizontal.bbs$uniform("Stretch").set(stretch[0], stretch[1]);
             FullscreenPass.draw(horizontal);
 
-            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, state.draw);
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, state.draw);
             state.restoreViewport();
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
 
-            ShaderInstance composite = BBSShaders.getOutlineComposite();
+            GpuProgram composite = BBSPrograms.getOutlineComposite();
             RenderSystem.setShaderTexture(0, this.targets.mask.textures.get(0).id);
             RenderSystem.setShaderTexture(1, this.targets.mask.textures.get(1).id);
             RenderSystem.setShaderTexture(2, this.targets.mask.textures.get(2).id);
@@ -204,11 +204,11 @@ final class OutlineView implements AutoCloseable
             RenderSystem.setShaderTexture(5, this.targets.tilesNear.getMainTexture().id);
             /* Without a gradient nothing reads the table: any texture fills the slot */
             RenderSystem.setShaderTexture(6, this.gradients.isEmpty() ? this.targets.mask.textures.get(0).id : this.gradients.upload());
-            composite.getUniform("Radius").set((int) Math.ceil(this.radius));
+            composite.bbs$uniform("Radius").set((int) Math.ceil(this.radius));
             RenderSystem.setShaderTexture(7, cubes);
-            composite.getUniform("Cubes").set(this.cubes ? 1 : 0);
-            composite.getUniform("Stretch").set(stretch[0], stretch[1]);
-            composite.getUniform("Seconds").set(Float.isNaN(this.rainbowSeconds) ? seconds : this.rainbowSeconds);
+            composite.bbs$uniform("Cubes").set(this.cubes ? 1 : 0);
+            composite.bbs$uniform("Stretch").set(stretch[0], stretch[1]);
+            composite.bbs$uniform("Seconds").set(Float.isNaN(this.rainbowSeconds) ? seconds : this.rainbowSeconds);
             FullscreenPass.draw(composite);
         }
     }
@@ -221,21 +221,21 @@ final class OutlineView implements AutoCloseable
      */
     private void buildTiles(float[] stretch)
     {
-        ShaderInstance tiles = BBSShaders.getOutlineTiles();
+        GpuProgram tiles = BBSPrograms.getOutlineTiles();
         int radius = (int) Math.ceil(this.radius);
         int reachX = (int) Math.ceil((radius + 0.5F) * stretch[0]) - 1;
         int reachY = (int) Math.ceil((radius + 0.5F) * stretch[1]) - 1;
 
         this.targets.tiles.apply();
         RenderSystem.setShaderTexture(0, this.targets.mask.textures.get(1).id);
-        tiles.getUniform("Pass").set(0);
-        tiles.getUniform("TileReach").set(Math.max(1, (reachX + OutlineTargets.TILE - 1) / OutlineTargets.TILE),
+        tiles.bbs$uniform("Pass").set(0);
+        tiles.bbs$uniform("TileReach").set(Math.max(1, (reachX + OutlineTargets.TILE - 1) / OutlineTargets.TILE),
             Math.max(1, (reachY + OutlineTargets.TILE - 1) / OutlineTargets.TILE));
         FullscreenPass.draw(tiles);
 
         this.targets.tilesNear.apply();
         RenderSystem.setShaderTexture(0, this.targets.tiles.getMainTexture().id);
-        tiles.getUniform("Pass").set(1);
+        tiles.bbs$uniform("Pass").set(1);
         FullscreenPass.draw(tiles);
     }
 

@@ -146,8 +146,6 @@
         "EmitterParticleOriginMixin",
         "CastRodPredicateMixin",
         "SecondaryCameraAccessor",
-        "ShaderProgramWindowAccessor",
-        "ShaderProgramHolesMixin",
         "VertexBufferAccessor",
         "iris.IrisPipelineManagerAccessor",
         "iris.IrisSecondaryPipelineMixin",

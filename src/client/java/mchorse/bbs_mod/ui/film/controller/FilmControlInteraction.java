@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film.controller;
 
+import mchorse.bbs_mod.platform.ClientCalls;
 import mchorse.bbs_mod.platform.Reach;
 
 import net.minecraft.client.Minecraft;
@@ -204,7 +205,7 @@ public class FilmControlInteraction
             return false;
         }
 
-        if (result.shouldSwing())
+        if (ClientCalls.swings(result))
         {
             player.swing(hand);
         }

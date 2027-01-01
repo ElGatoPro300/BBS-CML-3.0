@@ -23,7 +23,7 @@ import mchorse.bbs_mod.utils.interps.Lerps;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.LivingEntity;
 
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -67,7 +67,7 @@ public class MorphRenderer
                 RenderSystem.enableDepthTest();
 
                 float bodyYaw = Lerps.lerp(player.yBodyRotO, player.yBodyRot, g);
-                int overlay = LivingEntityRenderer.getOverlayCoords(player, 0F);
+                int overlay = OverlayTexture.pack(OverlayTexture.u(0F), OverlayTexture.v(player.hurtTime > 0 || player.deathTime > 0));
 
                 /* The modifiers of a live form run on the clock of the entity, as the Step and the Trail do */
                 LiveModifierClock.set(player.tickCount + g);

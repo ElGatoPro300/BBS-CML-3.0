@@ -1,6 +1,6 @@
 {
-    "vertex": "soft_armor_glint",
-    "fragment": "soft_armor_glint",
+    "vertex": "bbs:core/soft_armor_glint",
+    "fragment": "bbs:core/soft_armor_glint",
     "attributes": [
         "Position",
         "Color",

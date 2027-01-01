@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.platform.ProjectionKind;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.ui.film.views.GizmoViewState;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -28,7 +29,6 @@ import org.joml.Vector4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexSorting;
 
 import org.lwjgl.opengl.GL11;
 
@@ -439,7 +439,7 @@ public class Gizmo
         context.batcher.flush();
 
         MatrixStackUtils.cacheMatrices();
-        RenderSystem.setProjectionMatrix(projection, VertexSorting.ORTHOGRAPHIC_Z);
+        ProjectionKind.SCENE.set(projection);
 
         UIUtils.viewportAreaModelPreview(area, context.menu.width, context.menu.height);
 
@@ -645,7 +645,7 @@ public class Gizmo
         this.setViewportHeight(area.h);
 
         MatrixStackUtils.cacheMatrices();
-        RenderSystem.setProjectionMatrix(projection, VertexSorting.ORTHOGRAPHIC_Z);
+        ProjectionKind.SCENE.set(projection);
 
         UIUtils.viewportAreaModelPreview(area, context.menu.width, context.menu.height);
 

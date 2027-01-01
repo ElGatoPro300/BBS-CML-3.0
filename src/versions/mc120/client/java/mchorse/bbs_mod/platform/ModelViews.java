@@ -47,6 +47,12 @@ public final class ModelViews
         get().mul(matrix);
     }
 
+    /** Gives the programs the matrix on top. */
+    public static void apply()
+    {
+        RenderSystem.applyModelViewMatrix();
+    }
+
     /** Takes off what {@link #push} put, and gives the programs the matrix they had, which here can be another one than the one of the stack. */
     public static void popTo(Matrix4f applied)
     {

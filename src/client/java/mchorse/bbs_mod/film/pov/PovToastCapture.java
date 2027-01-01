@@ -48,7 +48,7 @@ public final class PovToastCapture
 
     public void capture(Minecraft client, int tick)
     {
-        PovToastManagerAccessor manager = (PovToastManagerAccessor) client.getToasts();
+        PovToastManagerAccessor manager = Toasts.manager(client);
         List<Toast> current = new ArrayList<>();
         for (Object entry : manager.bbs$getPovToastEntries())
         {
@@ -102,7 +102,7 @@ public final class PovToastCapture
             PovTutorialToastAccessor access = (PovTutorialToastAccessor) tutorial;
             clip.type.set("tutorial");
             clip.tutorialIcon.set(access.bbs$getPovTutorialType().name());
-            write(clip, tick, access.bbs$getPovTutorialTitle(), access.bbs$getPovTutorialDescription(), ItemStack.EMPTY);
+            write(clip, tick, Toasts.title(tutorial), Toasts.description(tutorial), ItemStack.EMPTY);
             PovRecording.write(clip.progressVisible, tick, access.bbs$hasPovTutorialProgress());
             PovRecording.write(clip.progress, tick, access.bbs$getPovTutorialProgress());
         }

@@ -30,7 +30,7 @@ public class IrisTextureWrapper extends AbstractTexture
         this.index = index;
     }
 
-    @Override
+    /* Only some versions of the game ask for it */
     public void load(ResourceManager manager) throws IOException
     {}
 

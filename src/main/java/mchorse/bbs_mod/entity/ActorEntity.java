@@ -14,7 +14,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
@@ -103,11 +102,11 @@ public class ActorEntity extends PlatformLivingEntity implements IEntityFormProv
     }
 
     @Override
-    protected void actuallyHurt(DamageSource source, float amount)
+    protected void onHurt(Runnable damage)
     {
         float before = this.getHealth();
 
-        super.actuallyHurt(source, amount);
+        damage.run();
 
         float lost = before - this.getHealth();
 
@@ -169,9 +168,8 @@ public class ActorEntity extends PlatformLivingEntity implements IEntityFormProv
     }
 
     @Override
-    protected void dropEquipment()
+    protected void onDrop()
     {
-        super.dropEquipment();
         this.inventory.drop(this, true);
     }
 
@@ -358,7 +356,7 @@ public class ActorEntity extends PlatformLivingEntity implements IEntityFormProv
     }
 
     @Override
-    protected int getPermissionLevel()
+    protected int commandLevel()
     {
         return 4;
     }

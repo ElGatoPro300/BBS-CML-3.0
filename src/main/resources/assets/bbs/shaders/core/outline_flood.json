@@ -1,6 +1,6 @@
 {
-    "vertex": "outline_screen",
-    "fragment": "outline_flood",
+    "vertex": "bbs:core/outline_screen",
+    "fragment": "bbs:core/outline_flood",
     "attributes": [
         "Position",
         "UV0"

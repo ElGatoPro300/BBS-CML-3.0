@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.forms.editors.utils;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.platform.GameRegistries;
 import mchorse.bbs_mod.settings.values.ui.KeyFavorites;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -88,7 +89,7 @@ public final class UIBiomePickerOverlay extends UIOverlayPanel
             return;
         }
 
-        Registry<Biome> registry = mc.level.registryAccess().registryOrThrow(Registries.BIOME);
+        Registry<Biome> registry = GameRegistries.ofWorld(mc.level.registryAccess(), Registries.BIOME);
         List<BiomeEntry> entries = collectBiomes(registry);
         UIBiomePickerOverlay overlay = new UIBiomePickerOverlay(entries, callback);
 
@@ -102,7 +103,7 @@ public final class UIBiomePickerOverlay extends UIOverlayPanel
 
         for (ResourceLocation id : registry.keySet())
         {
-            Biome biome = registry.get(id);
+            Biome biome = GameRegistries.value(registry, id);
 
             if (biome == null)
             {

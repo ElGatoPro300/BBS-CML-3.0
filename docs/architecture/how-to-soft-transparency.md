@@ -36,7 +36,7 @@ if (!SoftFlatDraw.tryDefer(alpha, context.ui, picking, true, distance, softDraw)
 }
 ```
 
-3. `noshadingDraw` must use the **BBS model shader** (`BBSShaders::getModel`, entity-model vertex format). For vanilla render layers set it in the `CustomVertexConsumerProvider` hijack hook, after the layer starts (see `BlockFormRenderer#drawBlock`). Use `SoftDrawMode` to tell the three cases apart.
+3. `noshadingDraw` must use the **BBS model shader** (`BBSPrograms::getModel`, entity-model vertex format). For vanilla render layers set it in the `CustomVertexConsumerProvider` hijack hook, after the layer starts (see `BlockFormRenderer#drawBlock`). Use `SoftDrawMode` to tell the three cases apart.
 4. Sort key: the squared eye-space distance of the point that stands for the draw (center of a block, origin of an item, the point of a face the look ray reaches for a flat: `SoftSortKey#faceDistanceSq`). Flats: `depthWrite = false`; zero-thickness flats with No shading: `depthTest = false`.
 5. Previews (`context.ui`), picking and the shadow pass are never deferred: pass them to the gate, do not decide yourself.
 6. A replay must leave no GL state behind (blend, colour, depth mask, lightmap). `SoftEntryRunner` restores the common ones; vanilla render layers set their own state, so reset it in your hijack hook for queued draws.

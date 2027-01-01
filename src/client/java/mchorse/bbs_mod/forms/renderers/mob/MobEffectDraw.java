@@ -2,8 +2,8 @@ package mchorse.bbs_mod.forms.renderers.mob;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.RenderStateGuard;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
@@ -30,11 +30,13 @@ import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
 import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -43,7 +45,6 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -324,7 +325,7 @@ public final class MobEffectDraw
         FormRenderingContext picking = draw.picking();
         boolean sorted = BBSSettings.mobFaceSorting == null || BBSSettings.mobFaceSorting.get();
         boolean[] depthOnly = {false};
-        ShaderInstance[] effect = new ShaderInstance[1];
+        GpuProgram[] effect = new GpuProgram[1];
 
         MobPbrIntensity intensity = new MobPbrIntensity(this.host.form());
 
@@ -371,7 +372,7 @@ public final class MobEffectDraw
         RenderSystem.enableDepthTest();
     }
 
-    private void setupLayerHijack(MobDrawSpec draw, FormRenderingContext picking, boolean translucent, boolean[] bound, boolean[] depthOnly, ShaderInstance[] effect, MobPbrIntensity intensity)
+    private void setupLayerHijack(MobDrawSpec draw, FormRenderingContext picking, boolean translucent, boolean[] bound, boolean[] depthOnly, GpuProgram[] effect, MobPbrIntensity intensity)
     {
         if (picking != null)
         {
@@ -384,7 +385,7 @@ public final class MobEffectDraw
                 }
 
                 this.host.setupPicker(picking);
-                RenderSystem.setShader(BBSShaders::getPickerModelsProgram);
+                Programs.use(BBSPrograms::getPickerModelsProgram);
             });
 
             return;
@@ -408,10 +409,10 @@ public final class MobEffectDraw
             if (effect[0] != null)
             {
                 RenderSystem.enableBlend();
-                RenderSystem.setShader(() -> effect[0]);
+                Programs.use(effect[0]);
 
                 /* The layer set its own blend when it started: the darkening of a negative glow differs from a glow only by its blending (it keeps what is there, taking light from it), so it is set again */
-                if (effect[0] == BBSShaders.getSurfaceEmission(true))
+                if (effect[0] == BBSPrograms.getSurfaceEmission(true))
                 {
                     RenderSystem.blendFunc(GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_ALPHA);
                     RenderSystem.depthMask(false);
@@ -424,21 +425,21 @@ public final class MobEffectDraw
             else if (!translucent && FramebufferEmission.filling() && FramebufferEmission.claimTexture(RenderSystem.getShaderTexture(0)))
             {
                 /* A framebuffer form being filled, and the texture of the mob has PBR: the program of the model, which writes the attachments (see FramebufferEmission) */
-                ShaderInstance model = BBSShaders.getModel();
+                GpuProgram model = BBSPrograms.getModel();
 
-                RenderSystem.setShader(BBSShaders::getModel);
+                Programs.use(BBSPrograms::getModel);
                 FramebufferEmission.prepareMeshProgram(model);
                 FramebufferEmission.onProgram(model);
             }
-            else if (FramebufferEmission.filling() && RenderSystem.getShader() != null)
+            else if (FramebufferEmission.filling() && Programs.current() != null)
             {
                 /* A layer of the mob with another program: it covers the emission drawn under it (see FramebufferEmission) */
                 FramebufferEmission.coverOpacity(draw.tint() == null ? 1F : draw.tint().a);
-                FramebufferEmission.onProgram(RenderSystem.getShader());
+                FramebufferEmission.onProgram(Programs.current());
             }
 
             /* The program the layer ended up with takes the intensity of the form */
-            intensity.apply(RenderSystem.getShader());
+            intensity.apply(Programs.current());
 
             if (translucent)
             {
@@ -462,7 +463,7 @@ public final class MobEffectDraw
         });
     }
 
-    private void executeBodyAndGlint(MobDrawSpec draw, CustomVertexConsumerProvider consumers, FormRenderingContext picking, boolean translucent, boolean sorted, boolean[] bound, boolean[] depthOnly, ShaderInstance[] effect)
+    private void executeBodyAndGlint(MobDrawSpec draw, CustomVertexConsumerProvider consumers, FormRenderingContext picking, boolean translucent, boolean sorted, boolean[] bound, boolean[] depthOnly, GpuProgram[] effect)
     {
         if (translucent && picking == null && sorted)
         {
@@ -671,7 +672,7 @@ public final class MobEffectDraw
         return !this.bbsProgram && draw.colors().isEmpty() && (draw.capture() != null || ModelOutlineRenderer.get().namedLimbs().isEmpty());
     }
 
-    private void renderEffects(MobDrawSpec draw, CustomVertexConsumerProvider consumers, boolean[] bound, ShaderInstance[] program, boolean sorted)
+    private void renderEffects(MobDrawSpec draw, CustomVertexConsumerProvider consumers, boolean[] bound, GpuProgram[] program, boolean sorted)
     {
         if (draw.capture() != null)
         {
@@ -695,7 +696,7 @@ public final class MobEffectDraw
         });
     }
 
-    private void renderEffectPasses(MobDrawSpec draw, ColorPassPlan plan, CustomVertexConsumerProvider consumers, boolean[] bound, ShaderInstance[] program, boolean sorted)
+    private void renderEffectPasses(MobDrawSpec draw, ColorPassPlan plan, CustomVertexConsumerProvider consumers, boolean[] bound, GpuProgram[] program, boolean sorted)
     {
         if (this.bbsProgram && plan.isEmpty())
         {
@@ -717,19 +718,19 @@ public final class MobEffectDraw
             (selected, shade, illumination) -> this.drawShaded(draw, consumers, bound, program, sorted, selected, shade, illumination));
     }
 
-    private void drawBbsProgram(MobDrawSpec draw, CustomVertexConsumerProvider consumers, boolean[] bound, ShaderInstance[] program, boolean sorted)
+    private void drawBbsProgram(MobDrawSpec draw, CustomVertexConsumerProvider consumers, boolean[] bound, GpuProgram[] program, boolean sorted)
     {
-        ShaderInstance model = BBSShaders.getModel();
+        GpuProgram model = BBSPrograms.getModel();
 
-        if (model.getUniform("NormalMat") != null)
+        if (model.bbs$uniform("NormalMat") != null)
         {
-            model.getUniform("NormalMat").set(new Matrix3f());
+            model.bbs$uniform("NormalMat").set(new Matrix3f());
         }
 
         this.drawShaded(draw, consumers, bound, program, sorted, () -> model, draw.tint() == null ? Color.white() : draw.tint(), draw.light());
     }
 
-    private void renderPackPass(MobDrawSpec draw, ColorPassPlan plan, CustomVertexConsumerProvider consumers, boolean[] bound, ShaderInstance[] program, boolean sorted)
+    private void renderPackPass(MobDrawSpec draw, ColorPassPlan plan, CustomVertexConsumerProvider consumers, boolean[] bound, GpuProgram[] program, boolean sorted)
     {
         Color base = draw.tint() == null ? Color.white() : draw.tint();
 
@@ -818,7 +819,7 @@ public final class MobEffectDraw
         }
     }
 
-    private void drawShaded(MobDrawSpec draw, CustomVertexConsumerProvider consumers, boolean[] bound, ShaderInstance[] program, boolean sorted, Supplier<ShaderInstance> selected, Color shade, int illumination)
+    private void drawShaded(MobDrawSpec draw, CustomVertexConsumerProvider consumers, boolean[] bound, GpuProgram[] program, boolean sorted, Supplier<GpuProgram> selected, Color shade, int illumination)
     {
         program[0] = VanillaFormColorPass.shaderOf(selected);
         bound[0] = false;

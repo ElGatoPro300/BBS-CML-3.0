@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.entities;
 
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.platform.EntityActions;
 import mchorse.bbs_mod.utils.AABB;
 
 import net.minecraft.util.Mth;
@@ -577,7 +578,7 @@ public class StubEntity implements IEntity
         float delta = (float) Mth.length(this.x - this.prevX, 0D, this.z - this.prevZ);
         float speed = Math.min(delta * 4F, 1F);
 
-        this.limbAnimator.update(speed, 0.4F);
+        EntityActions.swingLegs(this.limbAnimator, speed);
 
         this.tickHandSwing();
         this.age += 1;

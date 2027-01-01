@@ -19,6 +19,7 @@ import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.platform.Poses;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.PlayerUtils;
@@ -28,7 +29,6 @@ import mchorse.bbs_mod.utils.joml.Vectors;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.GameRenderer;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
@@ -90,7 +90,7 @@ public class Recorder extends WorldFilmController
             .rotateX(MathUtils.toRad(-position.angle.pitch))
             .rotateZ(MathUtils.toRad(-position.angle.roll));
 
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        Programs.use(Programs::positionColor);
         BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         appendCameraBodyAndFrame(builder, stack, position, x, y, z, fov, aspect, r, g, b, a, drawForward);
@@ -324,6 +324,7 @@ public class Recorder extends WorldFilmController
             Morph morph = Morph.getMorph(player);
 
             this.keyframes.record(this.tick, morph.entity, null);
+            this.keyframes.recordHandBobbing(this.tick, player.walkDist, player.bob);
             HotbarRecording.recordJump(this.keyframes, this.tick, player.getJumpRidingScale());
             this.pov.capture(this.tick);
         }

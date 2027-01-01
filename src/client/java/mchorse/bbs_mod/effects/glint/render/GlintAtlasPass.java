@@ -3,14 +3,15 @@ package mchorse.bbs_mod.effects.glint.render;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintLayer;
 import mchorse.bbs_mod.modifiers.glint.GlintMapping;
 import mchorse.bbs_mod.modifiers.glint.GlintStyle;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
+import mchorse.bbs_mod.platform.Programs;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 
 import org.joml.Matrix3f;
@@ -194,7 +195,7 @@ public final class GlintAtlasPass
          * @param glint   the id of the image of the glint, for the first sampler
          * @param mask    the id of the atlas of the blocks, for the second sampler (the glint stays on what the blocks draw)
          */
-        void draw(ShaderInstance program, GlintStyle style, int glint, int mask);
+        void draw(GpuProgram program, GlintStyle style, int glint, int mask);
     }
 
     /** Puts back what {@link #setup} changed, once the form is drawn. */
@@ -208,7 +209,7 @@ public final class GlintAtlasPass
      * Puts the program, the images and the normals of the own program on a layer that starts to draw: the vertices of a
      * block form are already in the space of its stack, so the program takes the normals as they are.
      */
-    public static void setup(ShaderInstance program, GlintStyle style, int glint, int mask)
+    public static void setup(GpuProgram program, GlintStyle style, int glint, int mask)
     {
         /* The layer set its own state when it started (no blend, depth written): the glint is added over the blocks, not drawn over them */
         RenderSystem.enableBlend();
@@ -222,13 +223,13 @@ public final class GlintAtlasPass
         /* The own program does not give the exact depth of the first draw: pulled toward the camera, so the glint of a face does not fight with the one of a face under it */
         RenderSystem.enablePolygonOffset();
         RenderSystem.polygonOffset(-1F, -5F);
-        RenderSystem.setShader(() -> program);
+        Programs.use(program);
         RenderSystem.setShaderTexture(0, glint);
         RenderSystem.setShaderTexture(1, mask);
 
-        if (program.getUniform("NormalMat") != null)
+        if (program.bbs$uniform("NormalMat") != null)
         {
-            program.getUniform("NormalMat").set(new Matrix3f());
+            program.bbs$uniform("NormalMat").set(new Matrix3f());
         }
     }
 }

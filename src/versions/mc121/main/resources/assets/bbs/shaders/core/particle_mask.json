@@ -1,6 +1,6 @@
 {
-    "vertex": "particle_mask",
-    "fragment": "particle_mask",
+    "vertex": "bbs:core/particle_mask",
+    "fragment": "bbs:core/particle_mask",
     "attributes": [
         "Position",
         "UV0",

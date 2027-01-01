@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.effects.color.render;
 
-import net.minecraft.client.renderer.ShaderInstance;
+import mchorse.bbs_mod.graphics.GpuProgram;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
@@ -17,14 +17,14 @@ public final class PackEmission implements AutoCloseable
     private final float previous;
 
     /** @return whether the program takes the emission boost */
-    public static boolean supports(ShaderInstance shader)
+    public static boolean supports(GpuProgram shader)
     {
-        return shader != null && GL20.glGetUniformLocation(shader.getId(), "bbsEmission") >= 0;
+        return shader != null && GL20.glGetUniformLocation(shader.bbs$id(), "bbsEmission") >= 0;
     }
 
-    public PackEmission(ShaderInstance shader, float value)
+    public PackEmission(GpuProgram shader, float value)
     {
-        this.program = shader.getId();
+        this.program = shader.bbs$id();
         this.location = GL20.glGetUniformLocation(this.program, "bbsEmission");
         this.previous = this.location < 0 ? 0F : GL20.glGetUniformf(this.program, this.location);
 

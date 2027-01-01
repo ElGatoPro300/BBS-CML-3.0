@@ -8,6 +8,7 @@ import mchorse.bbs_mod.forms.particles.VanillaParticlePreviewRenderer;
 import mchorse.bbs_mod.forms.particles.VanillaParticleScope;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.platform.ModelViews;
+import mchorse.bbs_mod.platform.ProjectionKind;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
@@ -20,7 +21,6 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexSorting;
 
 import org.lwjgl.opengl.GL11;
 
@@ -75,10 +75,10 @@ public final class PovViewParticleRenderer
         int light = LevelRenderer.getLightColor(client.level, BlockPos.containing(client.gameRenderer.getMainCamera().getPosition()));
         float fov = (float) Math.max(1D, Math.min(179D, BBSModClient.getCameraController().getFOV()));
         ModelViews.pushIdentity();
-        RenderSystem.applyModelViewMatrix();
+        ModelViews.apply();
         try (VanillaParticleScope scope = VanillaParticleScope.lit(light, true))
         {
-            RenderSystem.setProjectionMatrix(new Matrix4f().perspective((float) Math.toRadians(fov), 320F / 180F, 0.05F, 100F), VertexSorting.ORTHOGRAPHIC_Z);
+            ProjectionKind.SCENE.set(new Matrix4f().perspective((float) Math.toRadians(fov), 320F / 180F, 0.05F, 100F));
             RenderSystem.depthFunc(GL11.GL_ALWAYS);
             FormRenderingContext context = new FormRenderingContext();
             context.light = light;
@@ -87,7 +87,7 @@ public final class PovViewParticleRenderer
         finally
         {
             ModelViews.pop();
-            RenderSystem.applyModelViewMatrix();
+            ModelViews.apply();
         }
     }
 

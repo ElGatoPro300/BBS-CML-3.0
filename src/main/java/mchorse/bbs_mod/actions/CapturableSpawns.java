@@ -2,6 +2,7 @@ package mchorse.bbs_mod.actions;
 
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.platform.Entities;
+import mchorse.bbs_mod.platform.Spawning;
 
 import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.Entity;
@@ -34,7 +35,7 @@ public final class CapturableSpawns
     {
         try
         {
-            Entity entity = type.create(world);
+            Entity entity = Spawning.summon(type, world);
 
             return entity != null && accepts(entity);
         }

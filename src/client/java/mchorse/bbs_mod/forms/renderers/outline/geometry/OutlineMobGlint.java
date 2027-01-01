@@ -6,6 +6,7 @@ import mchorse.bbs_mod.client.rendering.holes.PlacedFormats;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintLayer;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
@@ -14,10 +15,10 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.platform.BuiltMesh;
 import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.platform.Vertices;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix4f;
 
@@ -124,7 +125,7 @@ final class OutlineMobGlint
         planes.run();
     }
 
-    private static void shells(OutlineMobShells.Scope scope, ShaderInstance program, float r, float g, float b, int light, String bone, boolean restricted)
+    private static void shells(OutlineMobShells.Scope scope, GpuProgram program, float r, float g, float b, int light, String bone, boolean restricted)
     {
         if (program == null)
         {
@@ -197,7 +198,7 @@ final class OutlineMobGlint
      * The flat parts that the pass of the flat forms outlines (a sheet, not a box): their sheet is drawn with the program of the glint too, its UV reading the silhouette of the part
      * grown by the width, which goes in the slot 1 so the glint stays inside the outline (and inside the texture of the part, where it is opaque).
      */
-    private static void flatSheets(OutlineMobShells.Scope scope, ShaderInstance program, OutlineGeometryLayer layer, float r, float g, float b, int light, String bone, boolean restricted)
+    private static void flatSheets(OutlineMobShells.Scope scope, GpuProgram program, OutlineGeometryLayer layer, float r, float g, float b, int light, String bone, boolean restricted)
     {
         int at = scope.layers.indexOf(layer);
 
@@ -269,9 +270,9 @@ final class OutlineMobGlint
     }
 
     /** Draws a mesh with the program of the glint: position and UV when that is its format (the color is the one of the program), the format of the shells otherwise. */
-    static void draw(ShaderInstance program, OutlineMobShells.Scope.Mesh mesh, float r, float g, float b, float a, int light)
+    static void draw(GpuProgram program, OutlineMobShells.Scope.Mesh mesh, float r, float g, float b, float a, int light)
     {
-        boolean positionOnly = program.getVertexFormat() == DefaultVertexFormat.POSITION_TEX;
+        boolean positionOnly = Programs.isPositionTexture(program);
         ShellHoles holes = Holes.areSupportedBy(program) ? mesh.holes() : null;
         VertexFormat position = holes == null ? DefaultVertexFormat.POSITION_TEX : PlacedFormats.of(DefaultVertexFormat.POSITION_TEX);
         BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, positionOnly ? position : DefaultVertexFormat.NEW_ENTITY);
@@ -295,7 +296,7 @@ final class OutlineMobGlint
             return;
         }
 
-        RenderSystem.setShader(() -> program);
+        Programs.use(program);
 
         if (positionOnly)
         {

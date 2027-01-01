@@ -1,8 +1,7 @@
 package mchorse.bbs_mod.effects.color.render;
 
-import mchorse.bbs_mod.client.BBSShaders;
-
-import net.minecraft.client.renderer.ShaderInstance;
+import mchorse.bbs_mod.client.BBSPrograms;
+import mchorse.bbs_mod.graphics.GpuProgram;
 
 /**
  * The shaders the colour passes draw with, by the vertex format of the geometry: a model and most vanilla layers carry
@@ -13,20 +12,20 @@ public enum ColorShaders
     ENTITY, TEXT;
 
     /** @return the program of the effects that run in the draw (tint, paint, grade) */
-    public ShaderInstance base()
+    public GpuProgram base()
     {
-        return this == TEXT ? BBSShaders.getTextModel() : BBSShaders.getModel();
+        return this == TEXT ? BBSPrograms.getTextModel() : BBSPrograms.getModel();
     }
 
     /** @return the program of a glow or luminous redraw; the darkening of a negative glow differs only by its blending, which the pass sets */
-    public ShaderInstance emission(boolean darkening)
+    public GpuProgram emission(boolean darkening)
     {
-        return this == TEXT ? BBSShaders.getTextEmission() : BBSShaders.getSurfaceEmission(darkening);
+        return this == TEXT ? BBSPrograms.getTextEmission() : BBSPrograms.getSurfaceEmission(darkening);
     }
 
     /** @return the program that writes the radiance of a glow to the halo target */
-    public ShaderInstance capture()
+    public GpuProgram capture()
     {
-        return this == TEXT ? BBSShaders.getTextGlowCapture() : BBSShaders.getGlowCapture();
+        return this == TEXT ? BBSPrograms.getTextGlowCapture() : BBSPrograms.getGlowCapture();
     }
 }

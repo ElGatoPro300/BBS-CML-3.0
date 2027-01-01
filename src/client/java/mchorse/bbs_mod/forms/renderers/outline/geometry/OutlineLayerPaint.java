@@ -1,14 +1,15 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
 import mchorse.bbs_mod.effects.color.render.ColorShaders;
 import mchorse.bbs_mod.effects.color.render.MaskedModelColorPass;
 import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
@@ -19,7 +20,6 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
@@ -45,10 +45,10 @@ final class OutlineLayerPaint
     @FunctionalInterface
     interface ShellDraw
     {
-        void draw(ShaderInstance program, PoseStack stack, float r, float g, float b, float a, int light, int overlay, float[] faces);
+        void draw(GpuProgram program, PoseStack stack, float r, float g, float b, float a, int light, int overlay, float[] faces);
     }
 
-    private final ShaderInstance program;
+    private final GpuProgram program;
     /** Whether the program is the vanilla one of a shader pack: no uniforms of its own, so the color is the one of the vertices. */
     private final boolean pack;
     /** The box of the form, where the gradient is measured. */
@@ -78,7 +78,7 @@ final class OutlineLayerPaint
     /** Whether the draw in course is the second of a gradient that multiplies a texture (see {@link #drawLayer}): full light, and no boost. */
     private boolean multiplying;
 
-    OutlineLayerPaint(ShaderInstance program, boolean pack, ColorBounds bounds, boolean color, Color tint, OutlineGeometryRenderer.Redraw redraw, int mask, int light, Link texture, int gameTexture, Matrix4f base, boolean hull)
+    OutlineLayerPaint(GpuProgram program, boolean pack, ColorBounds bounds, boolean color, Color tint, OutlineGeometryRenderer.Redraw redraw, int mask, int light, Link texture, int gameTexture, Matrix4f base, boolean hull)
     {
         this.program = program;
         this.pack = pack;
@@ -419,7 +419,7 @@ final class OutlineLayerPaint
             this.silhouettes(cutsByImages);
 
 
-            ShaderInstance capture = this.program == BBSShaders.getGlowCapture() && OutlineGeometryPaint.varies(style, meshed) ? BBSShaders.getOutlineGeometryCapture() : null;
+            GpuProgram capture = this.program == BBSPrograms.getGlowCapture() && OutlineGeometryPaint.varies(style, meshed) ? BBSPrograms.getOutlineGeometryCapture() : null;
 
             /* The capture of the halo of a layer whose color varies: the own program, so the halo has the color of each fragment */
             if (capture != null)

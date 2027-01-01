@@ -6,7 +6,7 @@ import java.util.List;
 public final class PlayerActionSelector
 {
     public static final List<String> EXTRA_ACTIONS = List.of("swimming", "swimming_idle", "crawling", "flying", "flying_idle", "elytra",
-        "riding", "riding_idle", "sleeping", "riptide", "blocking", "bow", "crossbow_charge", "crossbow_hold", "throw_spear", "spyglass", "toot_horn", "brush", "drink");
+        "riding", "riding_idle", "sleeping", "riptide", "blocking", "bow", "crossbow_charge", "crossbow_hold", "throw_spear", "spyglass", "toot_horn", "brush", "drink", "bundle");
 
     private PlayerActionSelector()
     {}
@@ -78,6 +78,7 @@ public final class PlayerActionSelector
             case "SPYGLASS" -> "spyglass";
             case "TOOT_HORN" -> "toot_horn";
             case "BRUSH" -> "brush";
+            case "BUNDLE" -> "bundle";
             case "EAT" -> "consume";
             case "DRINK" -> "drink";
             default -> "";

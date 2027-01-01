@@ -38,7 +38,7 @@ public final class MobAnimationRenderScope implements AutoCloseable
         {
             case "mob_animation_enabled", "mob_walk_position", "mob_walk_strength" -> entity instanceof LivingEntity;
             case "mob_attack_progress" -> entity instanceof LivingEntity && !(entity instanceof PlayerAnimationEntity)
-                && Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(entity) instanceof LivingEntityRenderer<?, ?> renderer
+                && Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(entity) instanceof LivingEntityRenderer renderer
                 && renderer.getModel() instanceof HumanoidModel;
             case "mob_on_fire", "mob_frozen", "mob_sneaking" -> true;
             case "mob_hurt", "mob_death_time", "mob_swimming" -> entity instanceof LivingEntity;

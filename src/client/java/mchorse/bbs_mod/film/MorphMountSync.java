@@ -8,6 +8,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.MobFormRenderer;
 import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
+import mchorse.bbs_mod.platform.Spawning;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
@@ -238,7 +239,7 @@ public final class MorphMountSync
 
         if (seat == null)
         {
-            seat = EntityType.ARMOR_STAND.create(rider.level());
+            seat = Spawning.create(EntityType.ARMOR_STAND, rider.level());
             SEATS.put(rider, new WeakReference<>(seat));
         }
 

@@ -2,9 +2,7 @@ package mchorse.bbs_mod.platform;
 
 import mchorse.bbs_mod.mixin.LivingEntityAccessor;
 import mchorse.bbs_mod.mixin.client.DataTrackerEntriesAccessor;
-import mchorse.bbs_mod.mixin.client.EntityShadowInvoker;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializer;
@@ -48,10 +46,5 @@ public final class MobData
     public static List<ParticleOptions> swirls(LivingEntity entity, boolean ambient)
     {
         return entity.getEntityData().get(LivingEntityAccessor.bbs$getPotionSwirls());
-    }
-
-    public static float shadowRadius(Entity entity)
-    {
-        return ((EntityShadowInvoker) Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(entity)).bbs$getShadowRadius(entity);
     }
 }

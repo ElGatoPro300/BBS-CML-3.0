@@ -10,6 +10,7 @@ import mchorse.bbs_mod.film.replays.pov.PovHandTracks;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.mixin.client.PovHeldItemAccessor;
 import mchorse.bbs_mod.modifiers.rope.RopeHand;
+import mchorse.bbs_mod.platform.UseActions;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
@@ -26,7 +27,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.UseAnim;
 
 import org.joml.Matrix4f;
 
@@ -106,7 +106,7 @@ public final class PovHandPlayback
         float tick = frame.tick();
         boolean main = hand == InteractionHand.MAIN_HAND;
         boolean right = (player.getMainArm() == HumanoidArm.RIGHT) == main;
-        UseAnim action = player.getUseItem().getUseAnimation();
+        String action = UseActions.of(player.getUseItem());
 
         if (BBSRendering.isIrisShadersEnabled() && !PovIrisHandPass.accepts(item))
         {
@@ -114,7 +114,7 @@ public final class PovHandPlayback
         }
 
         if (player.isUsingItem() && hand != player.getUsedItemHand()
-            && (action == UseAnim.BOW || action == UseAnim.CROSSBOW))
+            && (action.equals("BOW") || action.equals("CROSSBOW")))
         {
             return;
         }

@@ -2,7 +2,7 @@ package mchorse.bbs_mod.forms.renderers.mob;
 
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.platform.Entities;
-import mchorse.bbs_mod.platform.MobData;
+import mchorse.bbs_mod.platform.EntityShadows;
 
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
@@ -44,6 +44,6 @@ public final class MobSizes
             return 0.25F * slime.getSize();
         }
 
-        return MobData.shadowRadius(entity);
+        return EntityShadows.radius(entity);
     }
 }

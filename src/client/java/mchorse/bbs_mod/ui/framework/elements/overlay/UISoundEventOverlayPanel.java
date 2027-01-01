@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.framework.elements.overlay;
 
 import mchorse.bbs_mod.audio.SoundCatalog;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.platform.GameRegistries;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -67,7 +68,7 @@ public final class UISoundEventOverlayPanel extends UIOverlayPanel
             return;
         }
 
-        SoundEvent event = BuiltInRegistries.SOUND_EVENT.get(identifier);
+        SoundEvent event = GameRegistries.value(BuiltInRegistries.SOUND_EVENT, identifier);
 
         if (event == null)
         {
@@ -299,7 +300,7 @@ public final class UISoundEventOverlayPanel extends UIOverlayPanel
             return;
         }
 
-        SoundEvent event = BuiltInRegistries.SOUND_EVENT.get(entry.identifier());
+        SoundEvent event = GameRegistries.value(BuiltInRegistries.SOUND_EVENT, entry.identifier());
 
         if (event != null)
         {

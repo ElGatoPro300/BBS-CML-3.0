@@ -5,6 +5,7 @@ import mchorse.bbs_mod.effects.glint.render.GlintAlphaMask;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
@@ -15,7 +16,6 @@ import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -81,7 +81,7 @@ final class OutlineFlatWalls
      * @param grow   the width, in the units of the rectangle
      * @param color  the color of the layer
      */
-    static void draw(ShaderInstance program, boolean pack, Matrix4f matrix, Matrix4f normals, FlatMesh surface, OutlineFlatImage image, int light, OutlineGeometryStyle style, float opacity, float grow, float[] color)
+    static void draw(GpuProgram program, boolean pack, Matrix4f matrix, Matrix4f normals, FlatMesh surface, OutlineFlatImage image, int light, OutlineGeometryStyle style, float opacity, float grow, float[] color)
     {
         /* The outline is in the plane of the image, so it is only the ring around it: nothing of it under the image, where it would fight with it for the depth */
         boolean hollow = true;
@@ -192,7 +192,7 @@ final class OutlineFlatWalls
      * The sheet and the walls of a layer for a glow or a redraw, in the color of a pass at full light and pulled a little toward the viewer: they share the plane of the layer, which they
      * would fight with otherwise.
      */
-    static void redraw(ShaderInstance program, Matrix4f matrix, FlatMesh surface, OutlineFlatImage image, float opacity, float grow, float[] color)
+    static void redraw(GpuProgram program, Matrix4f matrix, FlatMesh surface, OutlineFlatImage image, float opacity, float grow, float[] color)
     {
         OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, surface, grow, true);
         Matrix4f toForm = new Matrix4f(matrix).invert();
@@ -286,7 +286,7 @@ final class OutlineFlatWalls
         }
     }
 
-    private static void glintLayers(ShaderInstance program, List<OutlineGeometryLayer> layers, Matrix4f matrix, Matrix4f toForm, Matrix3f toStack, FlatMesh whole, OutlineFlatImage image, boolean still, float r, float g, float b, int light, float opacity)
+    private static void glintLayers(GpuProgram program, List<OutlineGeometryLayer> layers, Matrix4f matrix, Matrix4f toForm, Matrix3f toStack, FlatMesh whole, OutlineFlatImage image, boolean still, float r, float g, float b, int light, float opacity)
     {
         if (program == null || layers.isEmpty())
         {

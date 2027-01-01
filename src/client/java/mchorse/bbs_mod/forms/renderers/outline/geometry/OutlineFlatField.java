@@ -1,15 +1,14 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.FullscreenPass;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.OffscreenTextures;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
-
-import net.minecraft.client.renderer.ShaderInstance;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -124,7 +123,7 @@ public final class OutlineFlatField
     /** @return whether the programs of the field loaded */
     public static boolean available()
     {
-        return BBSShaders.getOutlineSeed() != null && BBSShaders.getOutlineFlood() != null && BBSShaders.getOutlineRange() != null;
+        return BBSPrograms.getOutlineSeed() != null && BBSPrograms.getOutlineFlood() != null && BBSPrograms.getOutlineRange() != null;
     }
 
     /**
@@ -220,12 +219,12 @@ public final class OutlineFlatField
             RenderSystem.setShaderTexture(0, field.done.getMainTexture().id);
             RenderSystem.setShaderTexture(1, source.id);
 
-            ShaderInstance program = BBSShaders.getOutlineRange();
+            GpuProgram program = BBSPrograms.getOutlineRange();
 
-            program.getUniform("Radius").set(radius);
-            program.getUniform("Colored").set(colored ? 1 : 0);
-            program.getUniform("Hollow").set(hollow ? 1 : 0);
-            program.getUniform("Grid").set((float) columns, (float) rows, (float) margin);
+            program.bbs$uniform("Radius").set(radius);
+            program.bbs$uniform("Colored").set(colored ? 1 : 0);
+            program.bbs$uniform("Hollow").set(hollow ? 1 : 0);
+            program.bbs$uniform("Grid").set((float) columns, (float) rows, (float) margin);
             FullscreenPass.draw(program);
 
             return new Result(range.getMainTexture().id, outWidth, outHeight, margin, columns, rows);
@@ -274,16 +273,16 @@ public final class OutlineFlatField
     /** The seed pass and the passes of jump flooding, from the largest jump to 1 (and once more at 1, which mends the few pixels the jumps miss). */
     private static void flood(Field field, OutlineFlatImage source, int columns, int rows, int margin, float[] crop)
     {
-        ShaderInstance seed = BBSShaders.getOutlineSeed();
-        ShaderInstance flood = BBSShaders.getOutlineFlood();
+        GpuProgram seed = BBSPrograms.getOutlineSeed();
+        GpuProgram flood = BBSPrograms.getOutlineFlood();
 
         field.first.apply();
         RenderSystem.clearColor(-1F, -1F, 0F, 0F);
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
         RenderSystem.setShaderTexture(0, source.id);
-        seed.getUniform("Scale").set((float) field.width / columns, (float) field.height / rows);
-        seed.getUniform("Offset").set(-(float) margin / columns, -(float) margin / rows);
-        seed.getUniform("Crop").setMat2x2(crop[0], crop[1], crop[2], crop[3]);
+        seed.bbs$uniform("Scale").set((float) field.width / columns, (float) field.height / rows);
+        seed.bbs$uniform("Offset").set(-(float) margin / columns, -(float) margin / rows);
+        seed.bbs$uniform("Crop").setMat2x2(crop[0], crop[1], crop[2], crop[3]);
         FullscreenPass.draw(seed);
 
         Framebuffer from = field.first;
@@ -303,13 +302,13 @@ public final class OutlineFlatField
     }
 
     /** @return the buffer that holds the result */
-    private static Framebuffer flood(ShaderInstance program, Framebuffer from, Framebuffer to, int jump)
+    private static Framebuffer flood(GpuProgram program, Framebuffer from, Framebuffer to, int jump)
     {
         to.apply();
         RenderSystem.clearColor(-1F, -1F, 0F, 0F);
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
         RenderSystem.setShaderTexture(0, from.getMainTexture().id);
-        program.getUniform("Jump").set(jump);
+        program.bbs$uniform("Jump").set(jump);
         FullscreenPass.draw(program);
 
         return to;

@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.effects.color.render;
 
-import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
@@ -44,7 +44,7 @@ public final class ParticleAgeRamp
         try
         {
             ModifierCapabilityTables tables = ModifierCapabilityCollect.collect(form, frame.getContext(), frame.getMaps(), frame.getTick(),
-                frame.getContextModifiers(), BBSShaders.getColorLimits(), frame.getRealTick());
+                frame.getContextModifiers(), BBSPrograms.getColorLimits(), frame.getRealTick());
 
             return tables.color();
         }

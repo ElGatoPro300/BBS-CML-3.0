@@ -4,8 +4,8 @@
         "srcrgb": "srcalpha",
         "dstrgb": "1-srcalpha"
     },
-    "vertex": "ui_text_sharp",
-    "fragment": "ui_text_sharp",
+    "vertex": "bbs:core/ui_text_sharp",
+    "fragment": "bbs:core/ui_text_sharp",
     "attributes": [
         "Position",
         "Color",

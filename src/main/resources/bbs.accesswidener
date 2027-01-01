@@ -12,5 +12,3 @@ accessible class com/mojang/blaze3d/platform/GlStateManager$TextureState
 
 accessible field net/minecraft/client/Minecraft mainRenderTarget Lcom/mojang/blaze3d/pipeline/RenderTarget;
 mutable field net/minecraft/client/Minecraft mainRenderTarget Lcom/mojang/blaze3d/pipeline/RenderTarget;
-
-accessible field net/minecraft/client/renderer/RenderType sortOnUpload Z

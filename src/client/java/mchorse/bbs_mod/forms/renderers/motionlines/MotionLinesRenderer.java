@@ -1,8 +1,8 @@
 package mchorse.bbs_mod.forms.renderers.motionlines;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
@@ -11,16 +11,16 @@ import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.strip.RenderStrip;
 import mchorse.bbs_mod.forms.renderers.strip.StripDraw;
 import mchorse.bbs_mod.forms.renderers.strip.StripPaint;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.motionlines.MotionLine;
 import mchorse.bbs_mod.modifiers.motionlines.MotionLines;
 import mchorse.bbs_mod.modifiers.motionlines.MotionLinesSettings;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -77,7 +77,7 @@ public final class MotionLinesRenderer
 
         Eye eye = Eye.now();
         boolean shadow = BBSRendering.isIrisShadowPass();
-        int faintest = !shadow ? 0 : (int) Math.ceil(BBSModClient.getShadowCasters().faintest(GameRenderer.getRendertypeEntityTranslucentShader()) * 255F);
+        int faintest = !shadow ? 0 : (int) Math.ceil(BBSModClient.getShadowCasters().faintest(Programs.entityTranslucent()) * 255F);
 
         for (MotionLines.Group group : lines.groups())
         {
@@ -107,7 +107,7 @@ public final class MotionLinesRenderer
             {
                 if (shadow)
                 {
-                    draw(painted.mesh(), StripPaint.NONE, light, bounds, GameRenderer::getRendertypeEntityTranslucentShader);
+                    draw(painted.mesh(), StripPaint.NONE, light, bounds, Programs::entityTranslucent);
                 }
                 else
                 {
@@ -143,14 +143,14 @@ public final class MotionLinesRenderer
         Vector3f middle = new Matrix4f(RenderSystem.getModelViewMatrix()).transformPosition(mesh.middle(), new Vector3f());
         DoubleSupplier distance = middle::lengthSquared;
 
-        Runnable afterPack = () -> VanillaFormColorPass.forcingNativePrograms(() -> GlintModelPass.forcingOwnProgram(() -> draw(mesh, paint, light, bounds, BBSShaders::getModel)));
+        Runnable afterPack = () -> VanillaFormColorPass.forcingNativePrograms(() -> GlintModelPass.forcingOwnProgram(() -> draw(mesh, paint, light, bounds, BBSPrograms::getModel)));
 
         if (luminous && SoftFlatDraw.deferPostComposite(ui, false, true, distance, afterPack))
         {
             return;
         }
 
-        Runnable draw = () -> draw(mesh, paint, light, bounds, GameRenderer::getRendertypeEntityTranslucentShader);
+        Runnable draw = () -> draw(mesh, paint, light, bounds, Programs::entityTranslucent);
 
         if (mesh.least() >= SoftOpacityPolicy.LIVE_DEPTH_WRITE)
         {
@@ -167,7 +167,7 @@ public final class MotionLinesRenderer
         }
     }
 
-    private static void draw(Mesh mesh, StripPaint paint, int light, ColorBounds bounds, Supplier<ShaderInstance> program)
+    private static void draw(Mesh mesh, StripPaint paint, int light, ColorBounds bounds, Supplier<GpuProgram> program)
     {
         float opacity = mesh.least() >= SoftOpacityPolicy.LIVE_DEPTH_WRITE ? 1F : Math.min(MAX_SOFT, mesh.average());
 

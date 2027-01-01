@@ -8,6 +8,7 @@ import mchorse.bbs_mod.cubic.animation.controller.ControllerContext;
 import mchorse.bbs_mod.cubic.animation.controller.ControllerHeldItems;
 import mchorse.bbs_mod.cubic.animation.controller.ControllerView;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.platform.EntityActions;
 import mchorse.bbs_mod.platform.Stacks;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
@@ -24,8 +25,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CrossbowItem;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemCooldowns;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -147,7 +146,7 @@ public final class PlayerControllerQueries implements BiFunction<String, List<Ob
         context.set("v.is_holding_right", this.entity.getEquipmentStack(EquipmentSlot.MAINHAND).isEmpty() ? 0D : 1D);
         context.set("v.is_holding_left", this.entity.getEquipmentStack(EquipmentSlot.OFFHAND).isEmpty() ? 0D : 1D);
         boolean using = this.state.has(PlayerAnimationState.USING_ITEM);
-        String action = using ? PlayerAnimationAdapter.getUseAction(this.entity).name() : "";
+        String action = using ? PlayerAnimationAdapter.getUseAction(this.entity) : "";
         context.set("v.is_holding_spyglass", action.equals("SPYGLASS") ? 1D : 0D);
         context.set("v.is_tooting_goat_horn", action.equals("TOOT_HORN") ? 1D : 0D);
         context.set("v.is_using_brush", action.equals("BRUSH") ? 1D : 0D);
@@ -236,7 +235,7 @@ public final class PlayerControllerQueries implements BiFunction<String, List<Ob
             case "main_hand_item_use_duration" -> using && !state.has(PlayerAnimationState.USING_OFFHAND) ? (double) state.useTicks() : 0D;
             case "item_in_use_duration" -> using ? state.useTicks() / 20D : 0D;
             case "main_hand_item_max_duration" -> this.itemUseDuration();
-            case "blocking" -> bool(using && PlayerAnimationAdapter.getUseAction(entity).name().equals("BLOCK"));
+            case "blocking" -> bool(using && PlayerAnimationAdapter.getUseAction(entity).equals("BLOCK"));
             case "item_is_charged" -> bool(CrossbowItem.isCharged(this.item(arguments)));
             case "get_equipped_item_name" -> this.itemName(this.item(arguments)).replace("minecraft:", "");
             case "is_item_name_any" -> this.itemNameAny(arguments);
@@ -312,13 +311,12 @@ public final class PlayerControllerQueries implements BiFunction<String, List<Ob
     private double itemCooldownRemaining(List<Object> arguments)
     {
         if (!(this.nativeEntity instanceof Player player)) return 0D;
-        Item item = this.item(arguments).getItem();
-        ItemCooldowns cooldowns = player.getCooldowns();
-        float now = cooldowns.getCooldownPercent(item, 0F);
+        ItemStack item = this.item(arguments);
+        float now = EntityActions.cooldown(player, item, 0F);
         if (now <= 0F) return 0D;
         /* The game only tells the fraction left; how much a tick takes from it gives the time. */
-        float next = cooldowns.getCooldownPercent(item, 1F);
-        float tick = next > 0F ? now - next : cooldowns.getCooldownPercent(item, -1F) - now;
+        float next = EntityActions.cooldown(player, item, 1F);
+        float tick = next > 0F ? now - next : EntityActions.cooldown(player, item, -1F) - now;
         return tick <= 0F ? 0.05D : now / tick / 20D;
     }
 

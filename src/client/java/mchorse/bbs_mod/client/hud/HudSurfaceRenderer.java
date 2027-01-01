@@ -6,6 +6,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.Renderbuffer;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.platform.ProjectionKind;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.film.UIImageRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
@@ -16,7 +17,6 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexSorting;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
@@ -55,7 +55,7 @@ public final class HudSurfaceRenderer
     private static void renderSurface(PoseStack stack, Batcher2D batcher, Link link, HudLayout layout, int width, int height, Consumer<GuiGraphics> painter)
     {
         batcher.flush();
-        try (HudRenderScope scope = new HudRenderScope())
+        try (HudRenderScope scope = new HudRenderScope(stack))
         {
             Framebuffer framebuffer = surface(link);
             if (framebuffer.getMainTexture().width != width * HudDrawContext.SCALE || framebuffer.getMainTexture().height != height * HudDrawContext.SCALE)
@@ -67,12 +67,13 @@ public final class HudSurfaceRenderer
             RenderSystem.colorMask(true, true, true, true);
             RenderSystem.clearColor(0F, 0F, 0F, 0F);
             framebuffer.applyClear();
-            RenderSystem.setProjectionMatrix(new Matrix4f().ortho(0F, width, height, 0F, -1000F, 1000F), VertexSorting.ORTHOGRAPHIC_Z);
+            ProjectionKind.ORTHOGRAPHIC.set(new Matrix4f().ortho(0F, width, height, 0F, -1000F, 1000F));
             RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
             GuiGraphics context = new HudDrawContext(width, height);
+            scope.bindSurface(framebuffer);
             painter.accept(context);
             context.flush();
             scope.restoreTarget();

@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.dashboard.panels;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -10,8 +11,6 @@ import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.utils.background.BackgroundImageFit;
 import mchorse.bbs_mod.utils.background.BackgroundLayoutMath;
 import mchorse.bbs_mod.utils.colors.Colors;
-
-import net.minecraft.client.renderer.GameRenderer;
 
 import org.joml.Matrix4f;
 
@@ -87,7 +86,7 @@ final class UIBackgroundModeRenderer
         pushQuad(builder, mat, area.x, area.ey() - vignetteH, area.ex(), area.ey(), 0, 0, botVignette, botVignette);
 
         RenderSystem.enableBlend();
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        Programs.use(Programs::positionColor);
         Meshes.draw(builder);
         context.batcher.getContext().flush();
     }
@@ -117,7 +116,7 @@ final class UIBackgroundModeRenderer
         pushQuad(builder, mat, area.x, area.ey() - vignetteH, area.ex(), area.ey(), 0, 0, 0x4c000000, 0x4c000000);
 
         RenderSystem.enableBlend();
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        Programs.use(Programs::positionColor);
         Meshes.draw(builder);
         context.batcher.getContext().flush();
     }
@@ -206,7 +205,7 @@ final class UIBackgroundModeRenderer
         float startY = area.y - offsetY;
 
         RenderSystem.setShaderTexture(0, texture.id);
-        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+        Programs.use(Programs::positionTexColor);
 
         Matrix4f mat = context.batcher.getContext().pose().last().pose();
         BufferBuilder builder = Meshes.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
@@ -248,7 +247,7 @@ final class UIBackgroundModeRenderer
         pushQuad(builder, mat, area.x, area.ey() - vignetteH, area.ex(), area.ey(), 0, 0, 0x48000000, 0x48000000);
 
         RenderSystem.enableBlend();
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        Programs.use(Programs::positionColor);
         Meshes.draw(builder);
         context.batcher.getContext().flush();
     }

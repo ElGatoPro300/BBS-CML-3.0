@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers.block;
 
 import mchorse.bbs_mod.forms.structure.StructureLighting;
 import mchorse.bbs_mod.forms.structure.StructureRenderWorld;
+import mchorse.bbs_mod.platform.PlatformHeights;
 
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.core.BlockPos;
@@ -28,7 +29,7 @@ import java.util.Objects;
  * Virtual single-block {@link BlockAndTintGetter} supplying biome tinting, face brightness,
  * and unpacked block/sky light levels for {@link mchorse.bbs_mod.forms.forms.BlockForm}.
  */
-public class SingleBlockRenderView implements BlockAndTintGetter
+public class SingleBlockRenderView implements BlockAndTintGetter, PlatformHeights
 {
     private final LevelLightEngine lighting;
 
@@ -125,7 +126,7 @@ public class SingleBlockRenderView implements BlockAndTintGetter
     }
 
     @Override
-    public int getMinBuildHeight()
+    public int bottom()
     {
         return 0;
     }

@@ -6,6 +6,7 @@ import mchorse.bbs_mod.effects.color.render.ColorShaders;
 import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.renderers.mob.MobPackColorPass;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -13,7 +14,6 @@ import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.ShaderInstance;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 
@@ -42,7 +42,7 @@ public final class PackColorPasses
     @FunctionalInterface
     public interface ShadedDraw
     {
-        void render(ShaderInstance effect, Color shade, int illumination);
+        void render(GpuProgram effect, Color shade, int illumination);
     }
 
     private PackColorPasses()

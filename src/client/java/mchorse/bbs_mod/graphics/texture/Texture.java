@@ -1,8 +1,8 @@
 package mchorse.bbs_mod.graphics.texture;
 
+import mchorse.bbs_mod.platform.TextureBinds;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
-import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.TextureUtil;
 
 import org.lwjgl.opengl.GL11;
@@ -121,24 +121,24 @@ public class Texture
 
     public void bind()
     {
-        GL11.glBindTexture(this.target, this.id);
+        TextureBinds.bind(this.target, this.id);
     }
 
     public void bind(int texture)
     {
-        GlStateManager.glActiveTexture(texture);
-        GL11.glBindTexture(this.target, this.id);
+        TextureBinds.unit(texture);
+        TextureBinds.bind(this.target, this.id);
     }
 
     public void unbind()
     {
-        GL11.glBindTexture(this.target, 0);
+        TextureBinds.bind(this.target, 0);
     }
 
     public void unbind(int texture)
     {
-        GlStateManager.glActiveTexture(texture);
-        GL11.glBindTexture(this.target, 0);
+        TextureBinds.unit(texture);
+        TextureBinds.bind(this.target, 0);
     }
 
     public void setFormat(TextureFormat format)

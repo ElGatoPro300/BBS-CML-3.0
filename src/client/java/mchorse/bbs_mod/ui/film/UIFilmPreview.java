@@ -664,11 +664,11 @@ public class UIFilmPreview extends UIElement
             .rotate(Axis.XN.rotationDegrees(mcCamera.getXRot()))
             .rotate(Axis.YP.rotationDegrees(mcCamera.getYRot()))
             .scale(-1F, -1F, -1F));
-        RenderSystem.applyModelViewMatrix();
+        ModelViews.apply();
         RenderSystem.renderCrosshair(10);
 
         ModelViews.pop();
-        RenderSystem.applyModelViewMatrix();
+        ModelViews.apply();
     }
 
     public UIPlacementGizmo2D getPlacementGizmo()

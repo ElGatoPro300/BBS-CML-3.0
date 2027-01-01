@@ -6,6 +6,7 @@ import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.utils.fluid.FluidParameters;
 import mchorse.bbs_mod.forms.forms.utils.fluid.FluidSurface;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
@@ -15,12 +16,12 @@ import mchorse.bbs_mod.modifiers.geometry.mesh.HoleOrder;
 import mchorse.bbs_mod.modifiers.geometry.mesh.SheetPicture;
 import mchorse.bbs_mod.platform.BuiltMesh;
 import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Vector3f;
 
@@ -120,7 +121,7 @@ public final class FluidMeshRenderer
     public static void draw(
         FluidSurface surface,
         PoseStack stack,
-        Supplier<ShaderInstance> shader,
+        Supplier<GpuProgram> shader,
         int overlay,
         int light,
         Link texture,
@@ -133,7 +134,7 @@ public final class FluidMeshRenderer
     }
 
     /** @param queued whether the draw is replayed from the soft queue, which sets the depth mask of the entry itself */
-    public static void draw(FluidSurface surface, PoseStack stack, Supplier<ShaderInstance> shader, int overlay,
+    public static void draw(FluidSurface surface, PoseStack stack, Supplier<GpuProgram> shader, int overlay,
         int light, Link texture, Color color, boolean sphere, boolean picking, boolean queued)
     {
         try (RenderPassState state = new RenderPassState())
@@ -147,8 +148,8 @@ public final class FluidMeshRenderer
             Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightLayer();
             Minecraft.getInstance().gameRenderer.overlayTexture().setupOverlayColor();
 
-            ShaderInstance program = shader.get();
-            RenderSystem.setShader(() -> program);
+            GpuProgram program = shader.get();
+            Programs.use(program);
             RenderSystem.enableDepthTest();
 
             if (!queued)

@@ -14,14 +14,15 @@ import mchorse.bbs_mod.forms.structure.TransformingVertexConsumer;
 import mchorse.bbs_mod.modifiers.bevel.EdgeAmount;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
+import mchorse.bbs_mod.platform.BlockLooks;
 import mchorse.bbs_mod.platform.BuiltMesh;
+import mchorse.bbs_mod.platform.GameLayers;
 import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.PlatformHeights;
 import mchorse.bbs_mod.platform.Vertices;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.BakedModel;
@@ -146,7 +147,7 @@ public class BakedBlockGrid
         List<BakedBuffer> buffers = holed.faces().buffers();
 
         this.draw(buffers.get(0), holed.faces().spotsOf(0), this.blockLayer, holed.holes(), entry, consumers, light, overlay);
-        this.draw(buffers.get(1), holed.faces().spotsOf(1), Sheets.translucentCullBlockSheet(), holed.holes(), entry, consumers, light, overlay);
+        this.draw(buffers.get(1), holed.faces().spotsOf(1), GameLayers.translucentBlocks(), holed.holes(), entry, consumers, light, overlay);
     }
 
     /** @return how many faces the blocks have */
@@ -160,7 +161,7 @@ public class BakedBlockGrid
     private void draw(BakedBuffer blocks, BakedBuffer fluids, PoseStack.Pose entry, CustomVertexConsumerProvider consumers, int light, int overlay)
     {
         this.draw(blocks, null, this.blockLayer, null, entry, consumers, light, overlay);
-        this.draw(fluids, null, Sheets.translucentCullBlockSheet(), null, entry, consumers, light, overlay);
+        this.draw(fluids, null, GameLayers.translucentBlocks(), null, entry, consumers, light, overlay);
     }
 
     /** @param spots where each vertex is on the picture of {@code holes}, or {@code null} for no holes */
@@ -211,12 +212,12 @@ public class BakedBlockGrid
         this.fluidMesh = null;
         this.faces = null;
         this.rounded = null;
-        this.blockLayer = ItemBlockRenderTypes.getRenderType(state, false);
+        this.blockLayer = GameLayers.ofBlock(state);
 
         BlockRenderDispatcher manager = Minecraft.getInstance().getBlockRenderer();
         GridRenderView view = new GridRenderView(state, biomeId, layout);
         boolean cull = layout.hasTouchingNeighbors();
-        boolean skipInterior = cull && !layout.hollow && state.isSolidRender(view, BlockPos.ZERO);
+        boolean skipInterior = cull && !layout.hollow && BlockLooks.isSolid(state, view, BlockPos.ZERO);
 
         if (state.getRenderShape() == RenderShape.MODEL)
         {
@@ -378,7 +379,7 @@ public class BakedBlockGrid
      * O(1) virtual {@link BlockAndTintGetter} backed directly by {@link BlockGridLayout}
      * so vanilla face culling and AO resolve touching neighbors without allocating a map.
      */
-    private static final class GridRenderView implements BlockAndTintGetter
+    private static final class GridRenderView implements BlockAndTintGetter, PlatformHeights
     {
         private final BlockState state;
         private final Biome biome;
@@ -466,7 +467,7 @@ public class BakedBlockGrid
         }
 
         @Override
-        public int getMinBuildHeight()
+        public int bottom()
         {
             return 0;
         }

@@ -1,8 +1,8 @@
 package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.FadedPrograms;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
@@ -11,10 +11,12 @@ import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
 import mchorse.bbs_mod.forms.renderers.utils.TexturedQuadPass;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -23,9 +25,7 @@ import mchorse.bbs_mod.utils.Quad;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
@@ -65,7 +65,7 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
 
         VertexFormat format = DefaultVertexFormat.NEW_ENTITY;
 
-        this.renderModel(format, GameRenderer::getRendertypeEntityTranslucentShader,
+        this.renderModel(format, Programs::entityTranslucent,
             stack,
             OverlayTexture.NO_OVERLAY, LightTexture.FULL_BRIGHT, Colors.WHITE,
             context.getTransition(), true, false, () -> MatrixStackUtils.billboard(stack)
@@ -109,10 +109,11 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
             shading = true;
         }
 
-        VertexFormat format = shading ? DefaultVertexFormat.NEW_ENTITY : DefaultVertexFormat.POSITION_TEX_COLOR;
-        Supplier<ShaderInstance> shader = this.getShader(context,
-            shading ? GameRenderer::getRendertypeEntityTranslucentShader : FadedPrograms::image,
-            shading ? BBSShaders::getPickerBillboardProgram : BBSShaders::getPickerBillboardNoShadingProgram
+        VertexFormat format = shading ? DefaultVertexFormat.NEW_ENTITY
+            : context.isPicking() ? DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR : DefaultVertexFormat.POSITION_TEX_COLOR;
+        Supplier<GpuProgram> shader = this.getShader(context,
+            shading ? Programs::entityTranslucent : FadedPrograms::image,
+            shading ? BBSPrograms::getPickerBillboardProgram : BBSPrograms::getPickerBillboardNoShadingProgram
         );
 
         /* An image drawn into the buffer of a framebuffer form under a pack: with the program of the model, flat (the pack lights the quad that shows the buffer; the vanilla program would apply the lightmap
@@ -120,7 +121,7 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         if (context.stencilMap == null && !context.ui && FramebufferEmission.inFill() && BBSRendering.isFramebufferContentUnlit())
         {
             format = DefaultVertexFormat.NEW_ENTITY;
-            shader = BBSShaders::getModel;
+            shader = BBSPrograms::getModel;
         }
 
         this.renderModel(format, shader, context.stack, context.overlay, context.light, context.color, context.getTransition(), context.ui, context.stencilMap != null, context::faceCamera);
@@ -151,7 +152,7 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
     }
 
     /** @param face turns the stack to the camera */
-    private void renderModel(VertexFormat format, Supplier<ShaderInstance> shader, PoseStack matrices, int overlay, int light, int overlayColor, float transition, boolean ui, boolean picking, Runnable face)
+    private void renderModel(VertexFormat format, Supplier<GpuProgram> shader, PoseStack matrices, int overlay, int light, int overlayColor, float transition, boolean ui, boolean picking, Runnable face)
     {
         Texture texture = this.getTexture(transition);
 

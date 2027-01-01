@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.modifiers.types.color;
 
-import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.color.ColorLimitOverflow;
@@ -449,7 +449,7 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
             this.targets.add(new UIText().text(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_TARGETS_EMPTY).color(Colors.setA(Colors.WHITE, 0.6F), true));
         }
 
-        ColorLimits limits = BBSShaders.getColorLimits();
+        ColorLimits limits = BBSPrograms.getColorLimits();
         Set<String> beyondEffects = ColorLimitOverflow.effectsBeyond(this.hostModifiers(), limits.shaderEffects());
 
         for (int i = 0; i < effects.size(); i++)
@@ -485,7 +485,7 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
             this.targets.add(toggle);
         }
 
-        this.targets.add(new UIText().text(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_TARGETS_HINT.format(BBSShaders.getColorLimits().masksPerEffect())).color(Colors.setA(Colors.WHITE, 0.6F), true));
+        this.targets.add(new UIText().text(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_TARGETS_HINT.format(BBSPrograms.getColorLimits().masksPerEffect())).color(Colors.setA(Colors.WHITE, 0.6F), true));
         this.relayoutInspectorKeepingScroll();
     }
 }

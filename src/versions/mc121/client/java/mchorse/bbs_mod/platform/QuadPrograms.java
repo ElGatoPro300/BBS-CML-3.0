@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.platform;
 
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.ShaderInstance;
+import mchorse.bbs_mod.graphics.GpuProgram;
 
 import java.util.function.Supplier;
 
@@ -11,8 +10,8 @@ public final class QuadPrograms
     private QuadPrograms()
     {}
 
-    public static Supplier<ShaderInstance> lit()
+    public static Supplier<GpuProgram> lit()
     {
-        return GameRenderer::getRendertypeEntityTranslucentShader;
+        return Programs::entityTranslucent;
     }
 }

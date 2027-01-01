@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.soft.SoftTextureState;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.platform.ModelViews;
+import mchorse.bbs_mod.platform.ProjectionKind;
 import mchorse.bbs_mod.rendering.soft.SoftFaceMode;
 import mchorse.bbs_mod.rendering.soft.SoftFacePolicy;
 
@@ -14,7 +15,6 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexSorting;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
@@ -219,19 +219,19 @@ record SoftReplay(SoftTextureState textures, SoftFaceMode faces, boolean flipWin
     }
 
     /** The matrices and the state of depth and blend that the queue gave the entry: put back before the second pass of a form drawn once per pass. */
-    private record PassState(Matrix4f modelView, Matrix4f projection, boolean depthMask, int depthFunc, boolean blend, int[] blendFunc)
+    private record PassState(Matrix4f modelView, Matrix4f projection, ProjectionKind kind, boolean depthMask, int depthFunc, boolean blend, int[] blendFunc)
     {
         static PassState capture()
         {
-            return new PassState(new Matrix4f(RenderSystem.getModelViewMatrix()), new Matrix4f(RenderSystem.getProjectionMatrix()), GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK), GL11.glGetInteger(GL11.GL_DEPTH_FUNC),
+            return new PassState(new Matrix4f(RenderSystem.getModelViewMatrix()), new Matrix4f(RenderSystem.getProjectionMatrix()), ProjectionKind.current(), GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK), GL11.glGetInteger(GL11.GL_DEPTH_FUNC),
                 GL11.glIsEnabled(GL11.GL_BLEND), new int[] {GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA), GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA)});
         }
 
         void restore()
         {
             ModelViews.set(this.modelView);
-            RenderSystem.applyModelViewMatrix();
-            RenderSystem.setProjectionMatrix(this.projection, VertexSorting.ORTHOGRAPHIC_Z);
+            ModelViews.apply();
+            this.kind.set(this.projection);
             RenderSystem.depthMask(this.depthMask);
             RenderSystem.depthFunc(this.depthFunc);
 

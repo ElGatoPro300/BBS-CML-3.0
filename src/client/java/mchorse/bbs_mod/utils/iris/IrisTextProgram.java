@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.utils.iris;
 
-import net.minecraft.client.renderer.ShaderInstance;
+import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.platform.Programs;
 
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.pipeline.IrisRenderingPipeline;
@@ -17,7 +18,7 @@ public final class IrisTextProgram
     {}
 
     /** @return the program of the pack for the text layers, or {@code null} when there is no pack or the Iris internals changed */
-    public static ShaderInstance get()
+    public static GpuProgram get()
     {
         try
         {
@@ -28,7 +29,7 @@ public final class IrisTextProgram
                 return null;
             }
 
-            return irisPipeline.getShaderMap().getShader(ShaderKey.TEXT);
+            return Programs.of(irisPipeline.getShaderMap().getShader(ShaderKey.TEXT));
         }
         catch (Throwable ignored)
         {

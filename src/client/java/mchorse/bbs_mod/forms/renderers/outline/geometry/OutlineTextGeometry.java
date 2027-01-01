@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.BBSModClient;
-import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.effects.color.render.FlatQuadGlow;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.PackEmission;
@@ -10,6 +10,7 @@ import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
@@ -18,12 +19,11 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -276,8 +276,8 @@ public final class OutlineTextGeometry
     {
         List<OutlineGeometryLayer> layers = OutlineFlatPass.withFormGlow(OutlineImmediateLayers.layersOf(form, false), plan);
         boolean pack = OutlineAfterComposite.usesPackProgram();
-        boolean emitted = pack && PackEmission.supports(GameRenderer.getRendertypeEntityTranslucentCullShader());
-        Supplier<ShaderInstance> program = pack ? GameRenderer::getRendertypeEntityTranslucentCullShader : VanillaFormColorPass.PLAIN;
+        boolean emitted = pack && PackEmission.supports(Programs.entityTranslucentCull());
+        Supplier<GpuProgram> program = pack ? Programs::entityTranslucentCull : VanillaFormColorPass.PLAIN;
         boolean front = frontOf(matrix);
         float reach = 0F;
         Set<List<Object>> keys = new LinkedHashSet<>();
@@ -325,7 +325,7 @@ public final class OutlineTextGeometry
                 {
                     ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), thick, root, program, new Color().set(1F, 1F, 1F, opacity), (selected, shade, light) ->
                     {
-                        ShaderInstance shader = selected.get();
+                        GpuProgram shader = selected.get();
 
                         /* The brightness is the bloom of the layer under a pack that takes it: only the halo (the capture) is drawn here */
                         if (shader == null || emitted && intensity > 0F && !FlatQuadGlow.isCapturing())
@@ -363,7 +363,7 @@ public final class OutlineTextGeometry
 
                 ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), thick, root, program, new Color().set(1F, 1F, 1F, opacity), (selected, shade, light) ->
                 {
-                    ShaderInstance shader = selected.get();
+                    GpuProgram shader = selected.get();
 
                     if (shader == null)
                     {
@@ -402,7 +402,7 @@ public final class OutlineTextGeometry
     }
 
     /** One layer of a redraw: its sheet and walls in the color of the layer times the tint and the brightness of the pass, at full light. */
-    private static void redrawLayer(ShaderInstance program, OutlineTextGrid grid, OutlineGeometryLayer layer, int index, int count, boolean front, Matrix4f matrix, FlatMesh whole, Matrix4f toForm, float opacity, Color shade, int tint)
+    private static void redrawLayer(GpuProgram program, OutlineTextGrid grid, OutlineGeometryLayer layer, int index, int count, boolean front, Matrix4f matrix, FlatMesh whole, Matrix4f toForm, float opacity, Color shade, int tint)
     {
         FlatMesh surface = whole.outlined();
         OutlineGeometryStyle style = layer.style();
@@ -417,7 +417,7 @@ public final class OutlineTextGeometry
         FlatMesh.Placed placed = placedOf(matrix, surface, front, index, count, REDRAW_LIFT);
         boolean capture = FlatQuadGlow.isCapturing();
         float factor = FlatQuadGlow.factor(shade);
-        boolean single = capture || FramebufferEmission.filling() && program == BBSShaders.getSurfaceEmission(false);
+        boolean single = capture || FramebufferEmission.filling() && program == BBSPrograms.getSurfaceEmission(false);
         /* Inside a framebuffer form the glow is one pass with the whole brightness in the color of the program: the second attachment blends with "over", so the passes that add up in the world would replace each other */
         int passes = single ? 1 : FlatQuadGlow.passes(factor);
         float modulator = FlatQuadGlow.modulator(single, false, factor);
@@ -476,7 +476,7 @@ public final class OutlineTextGeometry
             glintLayers(selected.get(), grid, layers, front, matrix, surface, tint.r, tint.g, tint.b, illumination, opacity)));
     }
 
-    private static void glintLayers(ShaderInstance program, OutlineTextGrid grid, List<OutlineGeometryLayer> layers, boolean front, Matrix4f matrix, FlatMesh whole, float r, float g, float b, int light, float opacity)
+    private static void glintLayers(GpuProgram program, OutlineTextGrid grid, List<OutlineGeometryLayer> layers, boolean front, Matrix4f matrix, FlatMesh whole, float r, float g, float b, int light, float opacity)
     {
         if (program == null)
         {

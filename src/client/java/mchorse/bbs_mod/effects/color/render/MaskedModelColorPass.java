@@ -1,15 +1,15 @@
 package mchorse.bbs_mod.effects.color.render;
 
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.ColorTexturePasses;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.utils.iris.IrisTextProgram;
-
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -31,7 +31,7 @@ public final class MaskedModelColorPass
      * are relative to the form. Picking never gets here.
      */
     public static void render(ColorPassPlan plan, ColorBounds bounds, PoseStack root,
-        Supplier<ShaderInstance> program, Consumer<Supplier<ShaderInstance>> geometry)
+        Supplier<GpuProgram> program, Consumer<Supplier<GpuProgram>> geometry)
     {
         render(ColorEffects.DEFAULT, SurfaceColor.DISABLED, 0, plan, bounds, root, program, ColorShaders.ENTITY, geometry);
     }
@@ -40,7 +40,7 @@ public final class MaskedModelColorPass
      * The effects the shader runs before lighting, for the text layers of vanilla: their vertices have no normal or
      * overlay, so they are drawn with the text variant of the model shader.
      */
-    public static void renderText(ColorPassPlan plan, ColorBounds bounds, PoseStack root, Consumer<Supplier<ShaderInstance>> geometry)
+    public static void renderText(ColorPassPlan plan, ColorBounds bounds, PoseStack root, Consumer<Supplier<GpuProgram>> geometry)
     {
         render(ColorEffects.DEFAULT, SurfaceColor.DISABLED, 0, plan, bounds, root, VanillaFormColorPass.PLAIN, ColorShaders.TEXT, geometry);
     }
@@ -50,19 +50,19 @@ public final class MaskedModelColorPass
      * effect alone, with the masks that restrict it.
      */
     public static void renderSurface(SurfaceColor surface, int mode, ColorPassPlan layers, ColorBounds bounds, PoseStack root,
-        Supplier<ShaderInstance> program, ColorShaders shaders, Consumer<Supplier<ShaderInstance>> geometry)
+        Supplier<GpuProgram> program, ColorShaders shaders, Consumer<Supplier<GpuProgram>> geometry)
     {
         render(new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), surface, mode, layers, bounds, root, program, shaders, geometry);
     }
 
     /** @return whether a program can take a redraw of mode 2 or 3 (a glow or a luminous paint): the native ones and the packs that are patched for it */
-    public static boolean supportsRedraw(ShaderInstance shader)
+    public static boolean supportsRedraw(GpuProgram shader)
     {
-        return ColorMaskUniformScope.supports(shader.getId()) && GL20.glGetUniformLocation(shader.getId(), "bbsSurfaceMode") >= 0;
+        return ColorMaskUniformScope.supports(shader.bbs$id()) && GL20.glGetUniformLocation(shader.bbs$id(), "bbsSurfaceMode") >= 0;
     }
 
     private static void render(ColorEffects effects, SurfaceColor surface, int mode, ColorPassPlan plan, ColorBounds bounds,
-        PoseStack root, Supplier<ShaderInstance> program, ColorShaders shaders, Consumer<Supplier<ShaderInstance>> geometry)
+        PoseStack root, Supplier<GpuProgram> program, ColorShaders shaders, Consumer<Supplier<GpuProgram>> geometry)
     {
         boolean redraw = mode == 2 || mode == 3;
 
@@ -73,20 +73,20 @@ public final class MaskedModelColorPass
             return;
         }
 
-        ShaderInstance packText = shaders == ColorShaders.TEXT && VanillaFormColorPass.usesPack() ? IrisTextProgram.get() : null;
+        GpuProgram packText = shaders == ColorShaders.TEXT && VanillaFormColorPass.usesPack() ? IrisTextProgram.get() : null;
         boolean pack = VanillaFormColorPass.usesPack() && (shaders == ColorShaders.ENTITY
             || packText != null && (!redraw || ModelSurfaceColorPass.redrawingMasked() && supportsRedraw(packText)));
-        ShaderInstance shader = pack ? (shaders == ColorShaders.TEXT ? IrisTextProgram.get() : program.get()) : redraw ? shaders.emission(mode == 2 && surface.intensity() < 0F) : shaders.base();
+        GpuProgram shader = pack ? (shaders == ColorShaders.TEXT ? IrisTextProgram.get() : program.get()) : redraw ? shaders.emission(mode == 2 && surface.intensity() < 0F) : shaders.base();
 
-        if (shader == BBSShaders.getModel())
+        if (shader == BBSPrograms.getModel())
         {
             /* CPU geometry already transforms normals; VAO draws replace this with their own matrix. */
-            shader.getUniform("NormalMat").set(new Matrix3f());
+            shader.bbs$uniform("NormalMat").set(new Matrix3f());
         }
 
-        if (!ColorMaskUniformScope.supports(shader.getId())
-            || (!plan.isEmpty() && !ColorLayerUniformScope.supports(shader.getId()))
-            || (mode != 0 && GL20.glGetUniformLocation(shader.getId(), "bbsSurfaceMode") < 0))
+        if (!ColorMaskUniformScope.supports(shader.bbs$id())
+            || (!plan.isEmpty() && !ColorLayerUniformScope.supports(shader.bbs$id()))
+            || (mode != 0 && GL20.glGetUniformLocation(shader.bbs$id(), "bbsSurfaceMode") < 0))
         {
             /* A shader that cannot take the layers still gets the effects that need no mask, as a grade of the texture */
             if (!redraw)
@@ -98,16 +98,16 @@ public final class MaskedModelColorPass
         }
 
         Matrix4f rootView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(root.last().pose());
-        ShaderInstance previousShader = RenderSystem.getShader();
+        GpuProgram previousShader = Programs.current();
 
-        try (ColorMaskUniformScope scope = new ColorMaskUniformScope(shader.getId(), effects, rootView, surface, mode);
-            ColorLayerUniformScope layers = plan.isEmpty() ? null : new ColorLayerUniformScope(shader.getId(), plan, bounds, rootView, ColorWorldView::current))
+        try (ColorMaskUniformScope scope = new ColorMaskUniformScope(shader.bbs$id(), effects, rootView, surface, mode);
+            ColorLayerUniformScope layers = plan.isEmpty() ? null : new ColorLayerUniformScope(shader.bbs$id(), plan, bounds, rootView, ColorWorldView::current))
         {
             geometry.accept(() -> shader);
         }
         finally
         {
-            RenderSystem.setShader(() -> previousShader);
+            Programs.use(previousShader);
         }
     }
 

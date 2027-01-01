@@ -1,6 +1,6 @@
 {
-    "vertex": "outline_screen",
-    "fragment": "glow_blur",
+    "vertex": "bbs:core/outline_screen",
+    "fragment": "bbs:core/glow_blur",
     "attributes": [
         "Position",
         "UV0"

@@ -30,6 +30,7 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
@@ -41,7 +42,6 @@ import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.iris.IrisArmorHooks;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -172,7 +172,7 @@ final class ModelFormEquipmentPass
     }
 
     /** @param bones the ones whose armor and items are drawn. The armor of a skinned model fades with its own bones */
-    void render(IEntity target, Supplier<ShaderInstance> program, PoseStack stack, ModelInstance model, Color color, int light, boolean ui, float transition, GlintTable glintTable, Predicate<String> bones)
+    void render(IEntity target, Supplier<GpuProgram> program, PoseStack stack, ModelInstance model, Color color, int light, boolean ui, float transition, GlintTable glintTable, Predicate<String> bones)
     {
         Runnable held = () ->
         {

@@ -4,9 +4,10 @@ import mchorse.bbs_mod.mixin.client.PovBookEditAccessor;
 import mchorse.bbs_mod.mixin.client.PovCreativeScreenAccessor;
 import mchorse.bbs_mod.mixin.client.PovHorseScreenAccessor;
 import mchorse.bbs_mod.mixin.client.PovMerchantScreenAccessor;
-import mchorse.bbs_mod.mixin.client.PovRecipeBookAccessor;
 import mchorse.bbs_mod.mixin.client.PovTextFieldAccessor;
+import mchorse.bbs_mod.platform.EnchantingBooks;
 import mchorse.bbs_mod.platform.GameClient;
+import mchorse.bbs_mod.platform.GameRegistries;
 import mchorse.bbs_mod.platform.Menus;
 
 import net.minecraft.client.Minecraft;
@@ -22,7 +23,6 @@ import net.minecraft.client.gui.screens.inventory.MerchantScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.ResourceLocation;
@@ -33,7 +33,6 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 
 /** Native codecs preserve recipe/merchant components; opaque metadata is not exposed as raw JSON in the UI. */
 public final class PovGuiMetadata
@@ -43,12 +42,7 @@ public final class PovGuiMetadata
         CompoundTag data = new CompoundTag();
         CompoundTag recipes = new CompoundTag();
         client.player.getRecipeBook().getBookSettings().write(recipes);
-        ListTag known = new ListTag();
-        for (ResourceLocation id : ((PovRecipeBookAccessor) client.player.getRecipeBook()).bbs$getPovKnownRecipes())
-        {
-            known.add(StringTag.valueOf(id.toString()));
-        }
-        recipes.put("known", known);
+        PovGuiRecipeBook.capture(client.player.getRecipeBook(), client.level.registryAccess(), recipes);
         data.put("recipes", recipes);
         ListTag fields = new ListTag();
         for (EditBox field : fields(screen))
@@ -100,18 +94,8 @@ public final class PovGuiMetadata
     {
         Minecraft client = Minecraft.getInstance();
         CompoundTag recipes = data.getCompound("recipes");
+        PovGuiRecipeBook.restore(player.getRecipeBook(), client.level.registryAccess(), recipes);
         player.getRecipeBook().setBookSettings(RecipeBookSettings.read(recipes));
-        Set<ResourceLocation> known = ((PovRecipeBookAccessor) player.getRecipeBook()).bbs$getPovKnownRecipes();
-        known.clear();
-        for (Tag entry : recipes.getList("known", Tag.TAG_STRING))
-        {
-            ResourceLocation id = ResourceLocation.tryParse(entry.getAsString());
-            if (id != null)
-            {
-                known.add(id);
-            }
-        }
-        player.getRecipeBook().setupCollections(client.getConnection().getRecipeManager().getRecipes(), client.level.registryAccess());
     }
 
     public static void apply(Screen screen, CompoundTag data)
@@ -121,7 +105,7 @@ public final class PovGuiMetadata
         {
             PovCreativeScreenAccessor target = (PovCreativeScreenAccessor) creative;
             ResourceLocation id = ResourceLocation.tryParse(data.getString("tab"));
-            CreativeModeTab tab = id == null ? null : BuiltInRegistries.CREATIVE_MODE_TAB.get(id);
+            CreativeModeTab tab = id == null ? null : GameRegistries.value(BuiltInRegistries.CREATIVE_MODE_TAB, id);
             if (tab != null)
             {
                 target.bbs$selectPovTab(tab);
@@ -170,7 +154,7 @@ public final class PovGuiMetadata
     public static void selectTab(CompoundTag data)
     {
         ResourceLocation id = ResourceLocation.tryParse(data.getString("tab"));
-        CreativeModeTab tab = id == null ? null : BuiltInRegistries.CREATIVE_MODE_TAB.get(id);
+        CreativeModeTab tab = id == null ? null : GameRegistries.value(BuiltInRegistries.CREATIVE_MODE_TAB, id);
         if (tab != null)
         {
             PovCreativeScreenAccessor.bbs$setPovTab(tab);
@@ -193,7 +177,7 @@ public final class PovGuiMetadata
         }
         if (screen instanceof EnchantmentScreen book)
         {
-            data.putInt("ticks", book.time);
+            data.putInt("ticks", EnchantingBooks.ticks(book));
             data.putFloat("next_page_angle", book.flip);
             data.putFloat("page_angle", book.oFlip);
             data.putFloat("approximate_page_angle", book.flipT);
@@ -217,7 +201,7 @@ public final class PovGuiMetadata
         if (screen instanceof EnchantmentScreen book)
         {
             CompoundTag data = decode(text);
-            book.time = data.getInt("ticks");
+            EnchantingBooks.ticks(book, data.getInt("ticks"));
             book.flip = data.getFloat("next_page_angle");
             book.oFlip = data.getFloat("page_angle");
             book.flipT = data.getFloat("approximate_page_angle");

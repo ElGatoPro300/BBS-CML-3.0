@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.client.rendering.holes.Spots;
 import mchorse.bbs_mod.cubic.round.CubeRounding;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryQuads;
 import mchorse.bbs_mod.modifiers.geometry.mesh.QuadSink;
 import mchorse.bbs_mod.modifiers.geometry.mesh.ShellSpace;
@@ -13,11 +14,11 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 import mchorse.bbs_mod.platform.BuiltMesh;
 import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.platform.Vertices;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
@@ -301,7 +302,7 @@ final class OutlineMobMesh
         return Meshes.build(builder);
     }
 
-    static void drawTwoPass(ShaderInstance program, OutlineGeometryStyle style, int image, int white, float[] drawn, float[] imageUv, float[] gradientUv, OutlineGradient spread, int[] faceOf, int at, byte[] sides, float[] solid, float[] normals, int light, float alpha, ShellHoles holes)
+    static void drawTwoPass(GpuProgram program, OutlineGeometryStyle style, int image, int white, float[] drawn, float[] imageUv, float[] gradientUv, OutlineGradient spread, int[] faceOf, int at, byte[] sides, float[] solid, float[] normals, int light, float alpha, ShellHoles holes)
     {
         OutlineTextureMode mode = style.textureMode();
         float[] plain = {1F, 1F, 1F, alpha};
@@ -364,7 +365,7 @@ final class OutlineMobMesh
         }
     }
 
-    static void submit(ShaderInstance program, boolean pack, float[] drawn, float[] uvs, int[] faceOf, int at, byte[] colors, float[] color, float[] normals, int light, ShellHoles holes)
+    static void submit(GpuProgram program, boolean pack, float[] drawn, float[] uvs, int[] faceOf, int at, byte[] colors, float[] color, float[] normals, int light, ShellHoles holes)
     {
         BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
 
@@ -377,7 +378,7 @@ final class OutlineMobMesh
 
         if (built != null)
         {
-            RenderSystem.setShader(() -> program);
+            Programs.use(program);
 
             LightTexture manager = Minecraft.getInstance().gameRenderer.lightTexture();
             boolean lit = light != LightTexture.FULL_BRIGHT;

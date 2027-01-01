@@ -139,8 +139,8 @@ Marks: **[read]** read in this repo, **[2.2]** read in 2.2 through a summarising
 |---|---|---|---|
 | No shader pack | `POSITION_TEXTURE_COLOR_LIGHT` | `GameRenderer::getParticleProgram` | [read] `ParticleFormRenderer#render3D` |
 | Iris shaders on | `POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL` | `getRenderTypeEntityTranslucentProgram` | [read] same |
-| Picking, no pack | the draw format above | `BBSShaders.getPickerParticlesProgram` (`picker_particles`) | [read] |
-| Picking, Iris | the Iris format above | `BBSShaders.getPickerBillboardProgram` | [read] |
+| Picking, no pack | the draw format above | `BBSPrograms.getPickerParticlesProgram` (`picker_particles`) | [read] |
+| Picking, Iris | the Iris format above | `BBSPrograms.getPickerBillboardProgram` | [read] |
 
 - **[read]** `picker_particles.json` declares the attributes `Position, Color, UV0, UV2` (`POSITION_COLOR_TEXTURE_LIGHT`, colour before texture), while the draw without a pack uses `POSITION_TEXTURE_COLOR_LIGHT` (texture before colour). **[not verified]** Whether this order difference is harmless (attributes bound by name) or breaks the picking of a particle form without a pack. It matters for P7: a new particle program must exist in the formats of the table, and the picker variant must match.
 - **[read]** The billboard component writes by the `format` it receives, so a per-particle effect can live in the component loop for every format.
@@ -400,7 +400,7 @@ Both redraws write no depth (`depthMask(false)`, `LEQUAL`, put back by `RenderPa
 | Piece | Where | Role |
 |---|---|---|
 | `particle_mask.json / .vsh / .fsh` | `assets/bbs/shaders/core` | A copy of the vanilla particle program (format `POSITION_TEXTURE_COLOR_LIGHT`, lightmap and fog) whose fragment shader runs `bbsApplyEffects(texture * particleColor)` from `bbs_color_mask.glsl` before the light: the **same include and the same uniforms as the model shader**, so the tints, paints and grades and their masks (box, ellipsoid, triangle, texture; union, intersect, subtract; invert; strength; the Form, Model and World spaces) are evaluated per fragment exactly as for a model. `discard` below alpha 0.1 as the vanilla program does. |
-| `BBSShaders#getParticleMaskProgram` | `client` | Registered last in `setup()` so a failure to compile it cannot take the other programs down; `null` then, and the draw falls back to the centre mode. |
+| `BBSPrograms#getParticleMaskProgram` | `client` | Registered last in `setup()` so a failure to compile it cannot take the other programs down; `null` then, and the draw falls back to the centre mode. |
 | `ParticleColorPass#wantsShader`, `#useShader`, `#shaderPlan` | `effects/color/render` | The mode is chosen **per draw**: if any tint, paint or grade has a mask in the by-vertex mode, **all of the tints, paints and grades of the form go to the shader** (in their plan order; the CPU skips them), otherwise everything stays on the CPU. Alphas and redraws always stay on the CPU. |
 | `ParticleFormRenderer#maskScope` | `forms/renderers` | Builds the `ColorLayerUniformScope` for the program: the view of a Form or Model mask is `particleView x offset of the form from the camera x linear part of the form`, and the world one is `camera x inverse of particleView` (in double precision). |
 | `ParticleEmitter#redrawProgram` | `particles/emitter` | The redraws of P6 use the vanilla particle program, since the program of the draw already has the effects built in (they would be applied twice). |

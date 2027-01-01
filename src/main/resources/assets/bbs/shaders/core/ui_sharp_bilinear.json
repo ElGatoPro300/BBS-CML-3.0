@@ -4,8 +4,8 @@
         "srcrgb": "srcalpha",
         "dstrgb": "1-srcalpha"
     },
-    "vertex": "ui_sharp_bilinear",
-    "fragment": "ui_sharp_bilinear",
+    "vertex": "bbs:core/ui_sharp_bilinear",
+    "fragment": "bbs:core/ui_sharp_bilinear",
     "attributes": [
         "Position",
         "UV0",

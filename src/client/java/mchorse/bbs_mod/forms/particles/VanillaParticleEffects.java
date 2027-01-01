@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.particles;
 
 import mchorse.bbs_mod.forms.forms.utils.ParticleSettings;
+import mchorse.bbs_mod.platform.GameRegistries;
 import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.platform.ParticleArguments;
 import mchorse.bbs_mod.resources.Link;
@@ -52,7 +53,7 @@ public final class VanillaParticleEffects
             return null;
         }
 
-        ParticleType<?> type = BuiltInRegistries.PARTICLE_TYPE.get(settings.particle);
+        ParticleType<?> type = GameRegistries.value(BuiltInRegistries.PARTICLE_TYPE, settings.particle);
         String args = settings.arguments == null ? "" : settings.arguments.trim();
 
         try
@@ -84,7 +85,7 @@ public final class VanillaParticleEffects
             {
                 if (args.isEmpty() || id != null && BuiltInRegistries.BLOCK.containsKey(id))
                 {
-                    return ofBlock(type, args.isEmpty() ? Blocks.STONE.defaultBlockState() : BuiltInRegistries.BLOCK.get(id).defaultBlockState());
+                    return ofBlock(type, args.isEmpty() ? Blocks.STONE.defaultBlockState() : GameRegistries.value(BuiltInRegistries.BLOCK, id).defaultBlockState());
                 }
 
                 return ParticleArguments.fromCommand(type, args);
@@ -92,7 +93,7 @@ public final class VanillaParticleEffects
 
             if (type == ParticleTypes.ITEM && id != null && BuiltInRegistries.ITEM.containsKey(id))
             {
-                return new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(BuiltInRegistries.ITEM.get(id)));
+                return new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(GameRegistries.value(BuiltInRegistries.ITEM, id)));
             }
 
             return type instanceof ParticleOptions effect ? effect : ParticleArguments.fromCommand(type, args);
@@ -206,7 +207,7 @@ public final class VanillaParticleEffects
             return false;
         }
 
-        ParticleType<?> type = BuiltInRegistries.PARTICLE_TYPE.get(particle);
+        ParticleType<?> type = GameRegistries.value(BuiltInRegistries.PARTICLE_TYPE, particle);
 
         return !(type instanceof SimpleParticleType);
     }
@@ -218,7 +219,7 @@ public final class VanillaParticleEffects
             return "";
         }
 
-        ParticleType<?> type = BuiltInRegistries.PARTICLE_TYPE.get(particle);
+        ParticleType<?> type = GameRegistries.value(BuiltInRegistries.PARTICLE_TYPE, particle);
 
         if (type == ParticleTypes.DUST)
         {

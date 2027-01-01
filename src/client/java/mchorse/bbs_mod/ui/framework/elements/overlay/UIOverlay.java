@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.framework.elements.overlay;
 
+import mchorse.bbs_mod.platform.GuiDraws;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.utils.EventPropagation;
@@ -183,6 +184,8 @@ public class UIOverlay extends UIElement
     @Override
     public void render(UIContext context)
     {
+        GuiDraws.separate(context.batcher);
+
         if (Colors.getA(this.background) > 0F)
         {
             float visibility = 1F;

@@ -1,8 +1,8 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.holes.HoleTextures;
 import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
@@ -375,7 +375,7 @@ public final class OutlineRecordedHulls
 
         try
         {
-            ModelVAORenderer.renderRange(BBSShaders.getOutlineMask(), shell.vao(), around(handle, stack, layer), 1F, 1F, 1F, 1F, LightTexture.FULL_BRIGHT, OutlineImmediateLayers.OVERLAY, 0, shell.count());
+            ModelVAORenderer.renderRange(BBSPrograms.getOutlineMask(), shell.vao(), around(handle, stack, layer), 1F, 1F, 1F, 1F, LightTexture.FULL_BRIGHT, OutlineImmediateLayers.OVERLAY, 0, shell.count());
         }
         finally
         {

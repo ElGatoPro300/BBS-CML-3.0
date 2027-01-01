@@ -2,10 +2,9 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGrid.Quad;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
-
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix4f;
 
@@ -52,7 +51,7 @@ public final class OutlineTextGlint
             glyphs(selected.get(), quads, matrix, tint.r, tint.g, tint.b, illumination, opacity)));
     }
 
-    private static void glyphs(ShaderInstance program, List<Quad> quads, Matrix4f matrix, float r, float g, float b, int light, float opacity)
+    private static void glyphs(GpuProgram program, List<Quad> quads, Matrix4f matrix, float r, float g, float b, int light, float opacity)
     {
         if (program == null)
         {

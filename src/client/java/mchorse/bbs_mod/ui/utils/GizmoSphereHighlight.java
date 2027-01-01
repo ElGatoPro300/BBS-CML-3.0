@@ -1,7 +1,8 @@
 package mchorse.bbs_mod.ui.utils;
 
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.BBSPrograms;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
@@ -11,7 +12,6 @@ import mchorse.bbs_mod.utils.ProjectedSphere;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix4f;
 import org.joml.Vector2f;
@@ -180,15 +180,15 @@ final class GizmoSphereHighlight
             this.maskValid = true;
         }
 
-        ShaderInstance previewProgram = BBSShaders.getPickerPreviewProgram();
-        Uniform target = previewProgram.getUniform("Target");
+        GpuProgram previewProgram = BBSPrograms.getPickerPreviewProgram();
+        Uniform target = previewProgram.bbs$uniform("Target");
 
         if (target != null)
         {
             target.set(Gizmo.STENCIL_TRACKBALL);
         }
 
-        Uniform highlight = previewProgram.getUniform("HighlightColor");
+        Uniform highlight = previewProgram.bbs$uniform("HighlightColor");
 
         if (highlight != null)
         {
@@ -198,7 +198,7 @@ final class GizmoSphereHighlight
         }
 
         RenderSystem.enableBlend();
-        context.batcher.texturedBox(BBSShaders::getPickerPreviewProgram, texture.id, Colors.WHITE, rectX, rectY, rw, rh, 0, ph, pw, 0, texture.width, texture.height);
+        context.batcher.texturedBox(BBSPrograms::getPickerPreviewProgram, texture.id, Colors.WHITE, rectX, rectY, rw, rh, 0, ph, pw, 0, texture.width, texture.height);
     }
 
     void drawFrostedTrackball(PoseStack stack, float opacity, float lastSphereLocalRadius, boolean lit, GizmoRings rings)

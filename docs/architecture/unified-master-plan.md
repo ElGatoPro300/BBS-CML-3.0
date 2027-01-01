@@ -1,6 +1,6 @@
 # One branch for every Minecraft version — unification plan
 
-> **Status:** in progress on the branch `master-for-smart` since 2027-01-01, with the approval of the project owner. **U1 is done**, with the five Yarn versions tested in the game. **U2 is done** for 1.21.1. **U3 is built and checked** (1.20.1 and 1.20.4); it still needs the test in the game. Next: U4.
+> **Status:** in progress on the branch `master-for-smart` since 2027-01-01, with the approval of the project owner. **U1 is done**, with the five Yarn versions tested in the game. **U2 is done** for 1.21.1. **U3 is done** (1.20.1 and 1.20.4). **U4 is built and checked** (1.21.4); it still needs the test in the game. Next: U5, which needs its own blueprint first.
 >
 > **Goal:** one branch holds the code of all nine Minecraft versions, and one command builds the nine jars. The version branches stop being used.
 
@@ -176,6 +176,32 @@ The smallest step, and the first that uses Java 17 and `src/versions`. The rules
 - **What the compiler and the checks did not see** in 1.20.x, only that comparison did: vertices without their end (the cubes of the models, the box of a label), the camera turned the other way (its rotation looks backwards before 1.21), the program and the lights of some forms, and mobs that the version does not have. Compare the sources like this in U4 to U7 too.
 
 ### U4 — 1.21.4
+
+**Done outside of the game on 2027-01-01.** `buildAll` builds the four versions, and the 41 checks pass on each one.
+
+The folders are split again, as 1.21.4 is the first version without the old programs, item renderers and mob models:
+
+| Folder | Versions | Java files |
+|---|---|---|
+| `to1211` | 1.20.1, 1.20.4, 1.21.1 | 66 |
+| `from1204` | 1.20.4, 1.21.1, 1.21.4 | 16 |
+| `mc121` | 1.21.1, 1.21.4 | 66 |
+| `mc1204to1211` | 1.20.4, 1.21.1 | 2 |
+| `mc120` | 1.20.1, 1.20.4 | 91 |
+| `mc1201` | 1.20.1 | 32 |
+| `mc1204` | 1.20.4 | 14 |
+| `mc1211` | 1.21.1 | 37 |
+| `mc1214` | 1.21.4 | 116 |
+
+- **Programs:** the shared code only knows `GpuProgram`, an interface that a mixin gives to the program of the game. `Programs` and `ProgramLoader` adapt the rest. `BBSPrograms` has the ones of BBS, and `BBSShaders` stays in each folder for the addons (IRL CAL uses it).
+- **Files of the programs:** all the versions share the ones of 1.21.4, which name their sources as `bbs:core/...`. `ProgramLoader` takes the prefix away for the older ones.
+- **Mobs and entities:** `EntityDraws`, `MobModels`, `MobMeasure`, `EntityShadows` and `PlatformEntityRenderer` hide the render states of 1.21.4.
+- **Items:** `PlatformItemRenderer`. The `items/*.json` of 1.21.4 are in `mc1214`, and the models they replace in `to1211`.
+- **An access widener of a folder** has no header line, as it is written after the shared one.
+- **Against the reference:** same mixins (two more: the one of `GpuProgram`, and the arms of a player) and same access (more lines, which the adapters read).
+- **Left different on purpose in 1.21.4**, to be equal to the others: an actor turns red when it is hurt, and the bones of a player mob follow the pose of the item it holds. The client checks `FramebufferBindingClientCheck` and `ModelShadowFormatClientCheck` of that branch were not brought.
+- **Taken from 1.21.4 for all the versions:** the track of the bundle action, the names of the chroma blocks and of the model block as items, and a few guards of the state of OpenGL.
+- **Only the comparison of the sources saw** the state of the textures lost in a framebuffer form, and the state of the interface between its layers. Count the calls of each name in both sources too: it finds what was dropped.
 
 ### U5 — 1.21.11
 

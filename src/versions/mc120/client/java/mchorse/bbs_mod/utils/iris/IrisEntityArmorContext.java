@@ -3,6 +3,7 @@ package mchorse.bbs_mod.utils.iris;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
+import mchorse.bbs_mod.platform.WornTrim;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -93,8 +94,10 @@ final class IrisEntityArmorContext
         };
     }
 
-    static void beginTrim(ArmorTrim trim)
+    static void beginTrim(WornTrim worn)
     {
+        ArmorTrim trim = worn == null ? null : worn.trim();
+
         if (isActive() && trim != null)
         {
             CapturedRenderingState state = CapturedRenderingState.INSTANCE;

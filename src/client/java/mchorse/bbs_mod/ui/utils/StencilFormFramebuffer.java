@@ -2,19 +2,19 @@ package mchorse.bbs_mod.ui.utils;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.Framebuffer;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.Renderbuffer;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.platform.RenderTargets;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.colors.Colors;
-
-import net.minecraft.client.renderer.ShaderInstance;
 
 import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -31,6 +31,9 @@ import java.util.Map;
 
 public class StencilFormFramebuffer
 {
+    /** The one the pass in progress picks into. */
+    private static Framebuffer activeTarget;
+
     private Framebuffer framebuffer;
 
     /** The depth state of the caller, put back by {@link #unbind()}: the pass sets its own and must not leak it. */
@@ -41,6 +44,15 @@ public class StencilFormFramebuffer
 
     /** Reused readback buffer for the tolerance region pick (grows as needed). */
     private FloatBuffer pickBuffer;
+
+    /** Binds again the one of the pass in progress, when the layers of the game bind their own. */
+    public static void rebindActive()
+    {
+        if (activeTarget != null && RenderTargets.areBoundByLayers())
+        {
+            activeTarget.bind();
+        }
+    }
 
     public Framebuffer getFramebuffer()
     {
@@ -67,15 +79,15 @@ public class StencilFormFramebuffer
     public void renderPreview(UIContext context, Area area, int index, int color)
     {
         Texture texture = this.getFramebuffer().getMainTexture();
-        ShaderInstance program = BBSShaders.getPickerPreviewProgram();
-        Uniform target = program.getUniform("Target");
+        GpuProgram program = BBSPrograms.getPickerPreviewProgram();
+        Uniform target = program.bbs$uniform("Target");
 
         if (target != null)
         {
             target.set(index);
         }
 
-        Uniform highlight = program.getUniform("HighlightColor");
+        Uniform highlight = program.bbs$uniform("HighlightColor");
 
         if (highlight != null)
         {
@@ -84,7 +96,7 @@ public class StencilFormFramebuffer
         }
 
         RenderSystem.enableBlend();
-        context.batcher.texturedBox(BBSShaders::getPickerPreviewProgram, texture.id, Colors.WHITE,
+        context.batcher.texturedBox(BBSPrograms::getPickerPreviewProgram, texture.id, Colors.WHITE,
             area.x, area.y, area.w, area.h,
             0, texture.height, texture.width, 0, texture.width, texture.height);
     }
@@ -157,6 +169,8 @@ public class StencilFormFramebuffer
 
     public void apply()
     {
+        activeTarget = this.framebuffer;
+
         if (this.callerDepth == null)
         {
             this.callerDepth = new RenderPassState.Depth();
@@ -195,6 +209,8 @@ public class StencilFormFramebuffer
 
     public void pick(int x, int y)
     {
+        rebindActive();
+
         try (MemoryStack stack = MemoryStack.stackPush())
         {
             FloatBuffer floats = stack.mallocFloat(4);
@@ -315,6 +331,7 @@ public class StencilFormFramebuffer
 
     public void unbind()
     {
+        activeTarget = null;
         this.framebuffer.unbind();
 
         if (this.callerDepth != null)

@@ -6,18 +6,18 @@ import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.forms.renderers.strip.RenderStrip;
 import mchorse.bbs_mod.forms.renderers.strip.StripDraw;
 import mchorse.bbs_mod.forms.renderers.strip.StripPaint;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.rope.RopeGeometry;
 import mchorse.bbs_mod.modifiers.rope.RopeModifier;
 import mchorse.bbs_mod.modifiers.rope.RopeSettings;
 import mchorse.bbs_mod.modifiers.rope.RopeStyle;
 import mchorse.bbs_mod.platform.BuiltMesh;
 import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.platform.Vertices;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -89,7 +89,7 @@ final class RopeMesh
         if (BBSRendering.isIrisShadowPass())
         {
             /* The shadow of a thread is drawn with another program (see emit) */
-            ShaderInstance program = isLine(settings, space) ? GameRenderer.getRendertypeLinesShader() : GameRenderer.getRendertypeLeashShader();
+            GpuProgram program = isLine(settings, space) ? Programs.lines() : Programs.leash();
 
             if (alpha >= BBSModClient.getShadowCasters().faintest(program))
             {
@@ -178,7 +178,7 @@ final class RopeMesh
         boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
         boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
-        RenderSystem.setShader(GameRenderer::getRendertypeLeashShader);
+        Programs.use(Programs::leash);
         RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
         RenderSystem.enableDepthTest();
         RenderSystem.enableBlend();
@@ -242,7 +242,7 @@ final class RopeMesh
         float width = RenderSystem.getShaderLineWidth();
         boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
-        RenderSystem.setShader(GameRenderer::getRendertypeLinesShader);
+        Programs.use(Programs::lines);
         RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
         RenderSystem.lineWidth(pixels * settings.thickness() / RopeModifier.DEFAULT_THICKNESS);
         RenderSystem.enableDepthTest();

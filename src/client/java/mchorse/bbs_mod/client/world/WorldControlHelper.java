@@ -1,9 +1,9 @@
 package mchorse.bbs_mod.client.world;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.platform.ClientCalls;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -228,21 +228,7 @@ public class WorldControlHelper
             }
         }
 
-        ClientLevel world = mc.level;
-
-        if (world == null)
-        {
-            return fallback;
-        }
-
-        try
-        {
-            return world.getGameRules().getBoolean(key);
-        }
-        catch (Exception e)
-        {
-            return fallback;
-        }
+        return ClientCalls.gameRule(key, fallback);
     }
 
     /* Weather */

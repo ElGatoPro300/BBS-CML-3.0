@@ -131,6 +131,7 @@ import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.network.ServerNetwork;
 import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.platform.PlatformBlock;
+import mchorse.bbs_mod.platform.Registration;
 import mchorse.bbs_mod.platform.Stacks;
 import mchorse.bbs_mod.resources.AssetProvider;
 import mchorse.bbs_mod.resources.ISourcePack;
@@ -167,7 +168,6 @@ import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
-import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityTypeBuilder;
 import net.fabricmc.loader.api.FabricLoader;
 
 import net.minecraft.core.BlockPos;
@@ -179,17 +179,14 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.storage.LevelResource;
 
 import java.io.File;
@@ -290,49 +287,41 @@ public class BBSMod implements ModInitializer
     public static final EntityType<ActorEntity> ACTOR_ENTITY = Registry.register(
         BuiltInRegistries.ENTITY_TYPE,
         Ids.of(MOD_ID, "actor"),
-        FabricEntityTypeBuilder.create(MobCategory.CREATURE, ActorEntity::new)
-            .dimensions(EntityDimensions.fixed(0.6F, 1.8F))
-            .trackRangeBlocks(256)
-            .trackedUpdateRate(1)
-            .build());
+        Registration.entity("actor", MobCategory.CREATURE, ActorEntity::new, 0.6F, 1.8F, 16));
 
     public static final EntityType<GunProjectileEntity> GUN_PROJECTILE_ENTITY = Registry.register(
         BuiltInRegistries.ENTITY_TYPE,
         Ids.of(MOD_ID, "gun_projectile"),
-        FabricEntityTypeBuilder.create(MobCategory.MISC, GunProjectileEntity::new)
-            .dimensions(EntityDimensions.fixed(0.25F, 0.25F))
-            .trackRangeChunks(24)
-            .trackedUpdateRate(1)
-            .build());
+        Registration.entity("gun_projectile", MobCategory.MISC, GunProjectileEntity::new, 0.25F, 0.25F, 24));
 
-    public static final Block MODEL_BLOCK = new ModelBlock(PlatformBlock.withoutParticles(BlockBehaviour.Properties.of())
+    public static final Block MODEL_BLOCK = new ModelBlock(PlatformBlock.withoutParticles(Registration.block("model"))
         .noLootTable()
         .noOcclusion()
         .forceSolidOff()
         .strength(0F)
         .lightLevel((state) -> state.getValue(ModelBlock.LIGHT_LEVEL)));
-    public static final Block CHROMA_RED_BLOCK = createChromaBlock();
-    public static final Block CHROMA_GREEN_BLOCK = createChromaBlock();
-    public static final Block CHROMA_BLUE_BLOCK = createChromaBlock();
-    public static final Block CHROMA_CYAN_BLOCK = createChromaBlock();
-    public static final Block CHROMA_MAGENTA_BLOCK = createChromaBlock();
-    public static final Block CHROMA_YELLOW_BLOCK = createChromaBlock();
-    public static final Block CHROMA_BLACK_BLOCK = createChromaBlock();
-    public static final Block CHROMA_WHITE_BLOCK = createChromaBlock();
+    public static final Block CHROMA_RED_BLOCK = createChromaBlock("chroma_red");
+    public static final Block CHROMA_GREEN_BLOCK = createChromaBlock("chroma_green");
+    public static final Block CHROMA_BLUE_BLOCK = createChromaBlock("chroma_blue");
+    public static final Block CHROMA_CYAN_BLOCK = createChromaBlock("chroma_cyan");
+    public static final Block CHROMA_MAGENTA_BLOCK = createChromaBlock("chroma_magenta");
+    public static final Block CHROMA_YELLOW_BLOCK = createChromaBlock("chroma_yellow");
+    public static final Block CHROMA_BLACK_BLOCK = createChromaBlock("chroma_black");
+    public static final Block CHROMA_WHITE_BLOCK = createChromaBlock("chroma_white");
 
-    public static final BlockItem MODEL_BLOCK_ITEM = new BlockItem(MODEL_BLOCK, new Item.Properties());
-    public static final GunItem GUN_ITEM = new GunItem(new Item.Properties().stacksTo(1));
-    public static final StructurePickerItem STRUCTURE_PICKER_ITEM = new StructurePickerItem(new Item.Properties().stacksTo(1));
-    public static final MobKillerItem MOB_KILLER_ITEM = new MobKillerItem(new Item.Properties().stacksTo(1));
-    public static final BlockPickerItem BLOCK_PICKER_ITEM = new BlockPickerItem(new Item.Properties().stacksTo(1));
-    public static final BlockItem CHROMA_RED_BLOCK_ITEM = new BlockItem(CHROMA_RED_BLOCK, new Item.Properties());
-    public static final BlockItem CHROMA_GREEN_BLOCK_ITEM = new BlockItem(CHROMA_GREEN_BLOCK, new Item.Properties());
-    public static final BlockItem CHROMA_BLUE_BLOCK_ITEM = new BlockItem(CHROMA_BLUE_BLOCK, new Item.Properties());
-    public static final BlockItem CHROMA_CYAN_BLOCK_ITEM = new BlockItem(CHROMA_CYAN_BLOCK, new Item.Properties());
-    public static final BlockItem CHROMA_MAGENTA_BLOCK_ITEM = new BlockItem(CHROMA_MAGENTA_BLOCK, new Item.Properties());
-    public static final BlockItem CHROMA_YELLOW_BLOCK_ITEM = new BlockItem(CHROMA_YELLOW_BLOCK, new Item.Properties());
-    public static final BlockItem CHROMA_BLACK_BLOCK_ITEM = new BlockItem(CHROMA_BLACK_BLOCK, new Item.Properties());
-    public static final BlockItem CHROMA_WHITE_BLOCK_ITEM = new BlockItem(CHROMA_WHITE_BLOCK, new Item.Properties());
+    public static final BlockItem MODEL_BLOCK_ITEM = new BlockItem(MODEL_BLOCK, Registration.item("model"));
+    public static final GunItem GUN_ITEM = new GunItem(Registration.item("gun").stacksTo(1));
+    public static final StructurePickerItem STRUCTURE_PICKER_ITEM = new StructurePickerItem(Registration.item("structure_picker").stacksTo(1));
+    public static final MobKillerItem MOB_KILLER_ITEM = new MobKillerItem(Registration.item("mob_killer").stacksTo(1));
+    public static final BlockPickerItem BLOCK_PICKER_ITEM = new BlockPickerItem(Registration.item("block_picker").stacksTo(1));
+    public static final BlockItem CHROMA_RED_BLOCK_ITEM = new BlockItem(CHROMA_RED_BLOCK, Registration.item("chroma_red"));
+    public static final BlockItem CHROMA_GREEN_BLOCK_ITEM = new BlockItem(CHROMA_GREEN_BLOCK, Registration.item("chroma_green"));
+    public static final BlockItem CHROMA_BLUE_BLOCK_ITEM = new BlockItem(CHROMA_BLUE_BLOCK, Registration.item("chroma_blue"));
+    public static final BlockItem CHROMA_CYAN_BLOCK_ITEM = new BlockItem(CHROMA_CYAN_BLOCK, Registration.item("chroma_cyan"));
+    public static final BlockItem CHROMA_MAGENTA_BLOCK_ITEM = new BlockItem(CHROMA_MAGENTA_BLOCK, Registration.item("chroma_magenta"));
+    public static final BlockItem CHROMA_YELLOW_BLOCK_ITEM = new BlockItem(CHROMA_YELLOW_BLOCK, Registration.item("chroma_yellow"));
+    public static final BlockItem CHROMA_BLACK_BLOCK_ITEM = new BlockItem(CHROMA_BLACK_BLOCK, Registration.item("chroma_black"));
+    public static final BlockItem CHROMA_WHITE_BLOCK_ITEM = new BlockItem(CHROMA_WHITE_BLOCK, Registration.item("chroma_white"));
 
     public static final GameRules.Key<GameRules.BooleanValue> BBS_EDITING_RULE = GameRuleRegistry.register("bbsEditing", GameRules.Category.MISC, GameRuleFactory.createBooleanRule(true));
 
@@ -374,9 +363,9 @@ public class BBSMod implements ModInitializer
 
     private static File worldFolder;
 
-    private static Block createChromaBlock()
+    private static Block createChromaBlock(String name)
     {
-        return new Block(PlatformBlock.withoutParticles(BlockBehaviour.Properties.of())
+        return new Block(PlatformBlock.withoutParticles(Registration.block(name))
             .noLootTable()
             .requiresCorrectToolForDrops()
             .strength(-1F, 3600000F));

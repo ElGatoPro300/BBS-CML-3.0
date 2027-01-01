@@ -1,8 +1,7 @@
 package mchorse.bbs_mod.platform;
 
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.mixin.client.VertexBufferAccessor;
-
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix4f;
 
@@ -34,9 +33,9 @@ public final class OrderedQuads
      * @param indices  the ones of all of those faces, which can be fewer than the buffer has
      * @param vertices how many the buffer has
      */
-    public static void draw(VertexBuffer buffer, int[] runs, int indices, int vertices, Matrix4f modelView, ShaderInstance program)
+    public static void draw(VertexBuffer buffer, int[] runs, int indices, int vertices, Matrix4f modelView, GpuProgram program)
     {
-        drawInOrder(buffer, runs, indices, () -> buffer.drawWithShader(modelView, RenderSystem.getProjectionMatrix(), program));
+        drawInOrder(buffer, runs, indices, () -> buffer.drawWithShader(modelView, RenderSystem.getProjectionMatrix(), Programs.vanilla(program)));
     }
 
     private static void drawInOrder(VertexBuffer buffer, int[] runs, int count, Runnable draw)

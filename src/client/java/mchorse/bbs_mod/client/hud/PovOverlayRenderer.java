@@ -4,6 +4,7 @@ import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.replays.pov.PovOverlayTracks;
 import mchorse.bbs_mod.film.replays.pov.PovTrackSampling;
 import mchorse.bbs_mod.platform.Effects;
+import mchorse.bbs_mod.platform.GuiDraws;
 import mchorse.bbs_mod.platform.HudSprites;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
@@ -61,10 +62,10 @@ public final class PovOverlayRenderer
             float remaining = PovTrackSampling.timer(effect.duration, tick, true);
             float alpha = PovTrackSampling.held(effect.duration, tick, 0) < 0 || remaining > 200F ? 1F
                 : (float) Math.min(1D, 0.25D + remaining / 200D + Math.cos(remaining * Math.PI / 5D) * 0.25D);
-            context.setColor(1F, 1F, 1F, Math.max(0F, alpha));
-            context.blit(x + 3, y + 3, 0, 18, 18, icon);
+            GuiDraws.color(context, 1F, 1F, 1F, Math.max(0F, alpha));
+            GuiDraws.sprite(context, icon, x + 3, y + 3, 18, 18);
             context.flush();
-            context.setColor(1F, 1F, 1F, 1F);
+            GuiDraws.color(context, 1F, 1F, 1F, 1F);
         }
     }
 

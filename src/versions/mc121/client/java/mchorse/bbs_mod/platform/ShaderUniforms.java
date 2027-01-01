@@ -1,7 +1,8 @@
 package mchorse.bbs_mod.platform;
 
+import mchorse.bbs_mod.graphics.GpuProgram;
+
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix4f;
 
@@ -15,14 +16,14 @@ public final class ShaderUniforms
     {}
 
     /** The one that undoes the turn of the camera, or {@code null} when the program does not have it. */
-    public static Uniform viewRotation(ShaderInstance program)
+    public static Uniform viewRotation(GpuProgram program)
     {
-        return program.getUniform("ViewRotationMat");
+        return program.bbs$uniform("ViewRotationMat");
     }
 
     /** Gives a program what the game gives it before each draw. */
-    public static void setDefaults(ShaderInstance program, VertexFormat.Mode mode, Matrix4f modelView, Matrix4f projection)
+    public static void setDefaults(GpuProgram program, VertexFormat.Mode mode, Matrix4f modelView, Matrix4f projection)
     {
-        program.setDefaultUniforms(mode, modelView, projection, Minecraft.getInstance().getWindow());
+        Programs.vanilla(program).setDefaultUniforms(mode, modelView, projection, Minecraft.getInstance().getWindow());
     }
 }

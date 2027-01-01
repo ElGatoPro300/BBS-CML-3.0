@@ -4,6 +4,7 @@ import mchorse.bbs_mod.actions.SuperFakePlayer;
 import mchorse.bbs_mod.actions.types.ActionClip;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.platform.EntityActions;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.utils.clips.Clip;
 
@@ -27,7 +28,7 @@ public class CommandActionClip extends ActionClip
         String command = this.command.get();
         CommandSourceStack source = actor == null
             ? player.createCommandSourceStack()
-            : actor.createCommandSourceStack();
+            : EntityActions.commands(actor);
 
         player.getServer().getCommands().performPrefixedCommand(source, command);
     }

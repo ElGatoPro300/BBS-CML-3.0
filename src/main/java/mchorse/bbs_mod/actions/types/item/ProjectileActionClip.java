@@ -5,11 +5,11 @@ import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.mixin.FishingBobberEntityAccessor;
 import mchorse.bbs_mod.platform.FishingHooks;
+import mchorse.bbs_mod.platform.Spawning;
 import mchorse.bbs_mod.utils.clips.Clip;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -51,7 +51,7 @@ public final class ProjectileActionClip extends SpawnActionClip
         }
         else
         {
-            entity = EntityType.loadEntityRecursive(data, player.serverLevel(), value -> value);
+            entity = Spawning.load(data, player.serverLevel());
         }
 
         if (!(entity instanceof Projectile projectile))

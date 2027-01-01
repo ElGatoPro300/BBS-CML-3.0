@@ -1,16 +1,14 @@
 package mchorse.bbs_mod.client.rendering.holes;
 
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.geometry.mesh.HoleAmounts;
+import mchorse.bbs_mod.platform.Programs;
 
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.List;
 
@@ -23,24 +21,24 @@ public final class Holes
     private final int[] overlays;
     /** The program that has them now, or {@code null}. */
     private HoleScope scope;
-    private ShaderInstance program;
+    private GpuProgram program;
 
     /** Whether all the programs that blocks are drawn with leave the holes out. One of a shader pack or of a resource pack may not have taken them. */
     public static boolean areSupportedByBlocks()
     {
-        return HoleScope.supports(GameRenderer.getRendertypeEntityCutoutShader())
-            && HoleScope.supports(GameRenderer.getRendertypeEntityTranslucentCullShader())
-            && (BBSRendering.isIrisShadersEnabled() || HoleScope.supports(BBSShaders.getModel()));
+        return HoleScope.supports(Programs.entityCutout())
+            && HoleScope.supports(Programs.entityTranslucentCull())
+            && (BBSRendering.isIrisShadersEnabled() || HoleScope.supports(BBSPrograms.getModel()));
     }
 
     /** Whether a program leaves out what falls on the holes. */
-    public static boolean areSupportedBy(ShaderInstance program)
+    public static boolean areSupportedBy(GpuProgram program)
     {
         return HoleScope.supports(program);
     }
 
     /** @return the attribute to give the places of the vertices in, for a program that takes the holes */
-    public static int slotOf(ShaderInstance program)
+    public static int slotOf(GpuProgram program)
     {
         return HoleScope.slotOf(program);
     }
@@ -67,11 +65,11 @@ public final class Holes
     /** Gives them to the program that is about to draw; it goes after the state of its layer, and {@link #finish} after the last one. */
     public void begin()
     {
-        this.begin(RenderSystem.getShader(), OverlayTexture.NO_OVERLAY);
+        this.begin(Programs.current(), OverlayTexture.NO_OVERLAY);
     }
 
     /** @param overlay the one of the draw, whose place in the vertices is taken, when its groups do not have their own */
-    public void begin(ShaderInstance program, int overlay)
+    public void begin(GpuProgram program, int overlay)
     {
         this.finish();
         this.program = program;
@@ -85,7 +83,7 @@ public final class Holes
     }
 
     /** @return the program that has them now, or {@code null} */
-    public ShaderInstance program()
+    public GpuProgram program()
     {
         return this.scope == null ? null : this.program;
     }

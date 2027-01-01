@@ -9,6 +9,8 @@ import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.tween.ModelBindingGeometry;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Programs;
+import mchorse.bbs_mod.platform.ProjectionKind;
 import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -25,7 +27,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenStyle;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GameRenderer;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -35,7 +36,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.blaze3d.vertex.VertexSorting;
 
 import org.lwjgl.opengl.GL11;
 
@@ -400,7 +400,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
             MatrixStackUtils.cacheMatrices();
             try
             {
-                RenderSystem.setProjectionMatrix(projection, VertexSorting.ORTHOGRAPHIC_Z);
+                ProjectionKind.SCENE.set(projection);
                 RenderSystem.disableCull();
                 RenderSystem.enableBlend();
                 RenderSystem.defaultBlendFunc();
@@ -456,7 +456,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
         int steps = 6;
         float step = (half * 2F) / steps;
 
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        Programs.use(Programs::positionColor);
         BufferBuilder builder = Meshes.begin(VertexFormat.Mode.DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);
 
         for (int i = 0; i <= steps; i++)
@@ -492,7 +492,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
         if (texture != null && texture != BBSModClient.getTextures().getError())
         {
             BBSModClient.getTextures().bindTexture(texture);
-            RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+            Programs.use(Programs::positionTexColor);
             BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_TEX_COLOR);
 
             for (ModelBindingGeometry.SurfaceTriangle tri : extracted.triangles())
@@ -508,7 +508,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
         }
         else
         {
-            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+            Programs.use(Programs::positionColor);
             BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
             for (ModelBindingGeometry.SurfaceTriangle tri : extracted.triangles())
@@ -545,7 +545,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
         float g = ((accentRgb >>> 8) & 0xFF) / 255F;
         float b = (accentRgb & 0xFF) / 255F;
 
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        Programs.use(Programs::positionColor);
 
         /* Pass 1: occluded ghost behind model geometry so the user can distinguish front vs back. */
         GL11.glDepthMask(false);
@@ -566,7 +566,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
         float maxExtent = Math.max(0.5F, Math.max(bounds.extentX(), Math.max(bounds.extentY(), bounds.extentZ())));
         float radius = Math.max(0.02F, maxExtent * 0.022F);
 
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        Programs.use(Programs::positionColor);
         GL11.glDepthMask(false);
         GL11.glDepthFunc(GL11.GL_LEQUAL);
         drawDiamond(view, hitPoint.x, hitPoint.y, hitPoint.z, radius, 0.45F, 0.92F, 1F, 0.78F);

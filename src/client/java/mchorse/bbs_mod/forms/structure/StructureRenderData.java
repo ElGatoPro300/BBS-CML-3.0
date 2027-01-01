@@ -1,10 +1,10 @@
 package mchorse.bbs_mod.forms.structure;
 
 import mchorse.bbs_mod.forms.forms.utils.BlockGridLayout;
+import mchorse.bbs_mod.platform.GameRegistries;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
@@ -412,7 +412,7 @@ public class StructureRenderData
 
         for (int i = 0; i < palette.length; i++)
         {
-            palette[i] = NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), paletteNbt.getCompound(i));
+            palette[i] = NbtUtils.readBlockState(GameRegistries.blocks(), paletteNbt.getCompound(i));
         }
 
         return palette;

@@ -4,12 +4,14 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.clips.misc.ImageOverlay;
 import mchorse.bbs_mod.camera.clips.misc.ScreenCanvas;
 import mchorse.bbs_mod.camera.clips.misc.Subtitle;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.hud.HudRenderScope;
 import mchorse.bbs_mod.graphics.Framebuffer;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.platform.Poses;
+import mchorse.bbs_mod.platform.ProjectionKind;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.text.style.TextLayer;
 import mchorse.bbs_mod.ui.film.views.FilmPreviewCanvas;
@@ -19,7 +21,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.ShaderInstance;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -29,7 +30,6 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexSorting;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -105,7 +105,7 @@ public final class UISubtitleRenderer
     private static void renderFrame(PoseStack stack, Batcher2D batcher, Subtitle subtitle)
     {
         batcher.flush();
-        try (HudRenderScope scope = new HudRenderScope())
+        try (HudRenderScope scope = new HudRenderScope(stack))
         {
             FontRenderer font = BBSModClient.getFonts().getFontRenderer(subtitle.font);
             /* Letters with a style are not on whole pixels */
@@ -140,8 +140,9 @@ public final class UISubtitleRenderer
             RenderSystem.clearColor(0F, 0F, 0F, 0F);
             framebuffer.applyClear();
             RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
-            RenderSystem.setProjectionMatrix(new Matrix4f().ortho(0F, rasterW, 0F, rasterH, -1000F, 1000F), VertexSorting.ORTHOGRAPHIC_Z);
+            ProjectionKind.ORTHOGRAPHIC.set(new Matrix4f().ortho(0F, rasterW, 0F, rasterH, -1000F, 1000F));
             blend();
+            scope.bindSurface(framebuffer);
             paint(batcher, font, subtitle, measured, rasterW, rasterH);
             batcher.flush();
             scope.restoreTarget();
@@ -261,10 +262,10 @@ public final class UISubtitleRenderer
             .rotateXYZ((float) Math.toRadians(overlay.rotationX), (float) Math.toRadians(overlay.rotationY), (float) Math.toRadians(overlay.rotation));
         transition.setupMatrix(matrix);
         bounds(overlay, matrix, fw, fh, width, height);
-        RenderSystem.setProjectionMatrix(new Matrix4f().ortho(0F, width, height, 0F, -10000F, 10000F), VertexSorting.ORTHOGRAPHIC_Z);
-        ShaderInstance program = BBSShaders.getSubtitlesProgram();
-        Uniform blur = program.getUniform("Blur");
-        Uniform size = program.getUniform("TextureSize");
+        ProjectionKind.ORTHOGRAPHIC.set(new Matrix4f().ortho(0F, width, height, 0F, -10000F, 10000F));
+        GpuProgram program = BBSPrograms.getSubtitlesProgram();
+        Uniform blur = program.bbs$uniform("Blur");
+        Uniform size = program.bbs$uniform("TextureSize");
         if (blur != null)
         {
             blur.set(Math.min(MAX_BLUR, subtitle.shadow * rasterScale / subtitle.size), subtitle.shadowOpaque ? 1F : 0F);

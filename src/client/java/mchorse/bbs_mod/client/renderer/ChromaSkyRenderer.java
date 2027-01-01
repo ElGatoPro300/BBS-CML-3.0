@@ -4,9 +4,8 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.utils.colors.Color;
-
-import net.minecraft.client.renderer.GameRenderer;
 
 import org.joml.Matrix4f;
 
@@ -21,12 +20,18 @@ import org.lwjgl.opengl.GL11;
 /** Camera-facing chroma fallback for packs that generate their own sky. */
 public final class ChromaSkyRenderer
 {
+    public static Color getActiveColor()
+    {
+        Integer override = BBSRendering.getChromaSkyColorArgb();
+
+        return Color.rgba(override == null ? BBSSettings.chromaSkyColor.get() : override);
+    }
+
     public static void renderBillboard()
     {
         float distance = BBSRendering.getChromaSkyBillboard();
         if (!BBSRendering.isChromaSkyEnabled() || distance <= 0F) return;
-        Integer override = BBSRendering.getChromaSkyColorArgb();
-        Color color = Color.rgba(override == null ? BBSSettings.chromaSkyColor.get() : override);
+        Color color = getActiveColor();
         PoseStack stack = new PoseStack();
         /* Cancel the active model-view transform: the quad is authored in view space. */
         stack.last().pose().set(RenderSystem.getModelViewMatrix()).invert();
@@ -41,7 +46,7 @@ public final class ChromaSkyRenderer
             BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
             Draw.fillQuad(builder, stack, -width, -height, 0F, width, -height, 0F,
                 width, height, 0F, -width, height, 0F, color.r, color.g, color.b, 1F);
-            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+            Programs.use(Programs::positionColor);
             Meshes.draw(builder);
         }
         finally

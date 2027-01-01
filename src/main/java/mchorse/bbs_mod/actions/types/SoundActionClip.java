@@ -9,6 +9,7 @@ import mchorse.bbs_mod.camera.values.ValuePoint;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.platform.GameRegistries;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
@@ -319,7 +320,7 @@ public final class SoundActionClip extends ActionClip
         {
             /* The clip cuts the sound at its end when it is asked to (a loop always is); otherwise the sound ends with its file */
             int length = this.duration.get();
-            boolean cut = this.loop.get() || this.fit.get() || this.follow.get() || id.equals(SoundEvents.MINECART_RIDING.getLocation());
+            boolean cut = this.loop.get() || this.fit.get() || this.follow.get() || id.equals(GameRegistries.id(SoundEvents.MINECART_RIDING));
 
             next.handle = ClientSoundBridge.follow(world, id, SoundSource.valueOf(this.category.get()), entity, this.follow.get(), this.loop.get(), this.originX(point), this.originY(point), this.originZ(point),
                 this.volume.get(), this.volumeCurve(relative), this.pitch.get(), this.seed.get(), cut ? Math.max(1, length - relative) : 0, relative + this.offset.get(),
@@ -366,7 +367,7 @@ public final class SoundActionClip extends ActionClip
             Point point = this.position.get();
 
             /* The rolling of a cart recorded before the options existed has a length and neither of them: it is cut at its length too, or it sounds to the end of its file */
-            boolean legacy = id.equals(SoundEvents.MINECART_RIDING.getLocation());
+            boolean legacy = id.equals(GameRegistries.id(SoundEvents.MINECART_RIDING));
             int length = this.duration.get();
             boolean fitted = this.fit.get() && (length > 1 || !BBSSettings.recordingSoundOneTickWhole.get());
             /* A loop never ends by itself, so the clip always cuts it, even a clip of one tick */

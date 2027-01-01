@@ -2,8 +2,8 @@ package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftOwnerStamp;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.ActionsConfig;
@@ -38,6 +38,7 @@ import mchorse.bbs_mod.forms.renderers.model.ModelPoseSnapshot;
 import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.bevel.BevelGrounds;
 import mchorse.bbs_mod.modifiers.bevel.FormBevels;
@@ -63,7 +64,6 @@ import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.pose.Pose;
 
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.world.InteractionHand;
 
 import org.joml.Matrix4f;
@@ -1079,9 +1079,9 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         }
 
         @Override
-        public Supplier<ShaderInstance> resolveWorldShader(FormRenderingContext context, Supplier<ShaderInstance> mainShader)
+        public Supplier<GpuProgram> resolveWorldShader(FormRenderingContext context, Supplier<GpuProgram> mainShader)
         {
-            return ModelFormRenderer.this.getShader(context, mainShader, BBSShaders::getPickerModelsProgram);
+            return ModelFormRenderer.this.getShader(context, mainShader, BBSPrograms::getPickerModelsProgram);
         }
     }
 }

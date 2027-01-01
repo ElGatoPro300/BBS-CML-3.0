@@ -17,6 +17,7 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.platform.ProjectionKind;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.controller.FilmEditorController;
 import mchorse.bbs_mod.ui.film.controller.UIFilmController;
@@ -48,7 +49,6 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexSorting;
 
 import org.lwjgl.opengl.GL11;
 
@@ -223,7 +223,7 @@ public final class FilmPovHandEditor
         MatrixStackUtils.cacheMatrices();
         try (RenderPassState state = new RenderPassState())
         {
-            RenderSystem.setProjectionMatrix(this.projection(scene, camera), VertexSorting.ORTHOGRAPHIC_Z);
+            ProjectionKind.SCENE.set(this.projection(scene, camera));
             RenderSystem.disableScissor();
             RenderSystem.enableDepthTest();
             RenderSystem.depthFunc(GL11.GL_LEQUAL);

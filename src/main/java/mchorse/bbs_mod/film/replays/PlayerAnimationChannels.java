@@ -5,6 +5,7 @@ import mchorse.bbs_mod.film.replays.runtime.HandBobbingTimeline;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
+import mchorse.bbs_mod.platform.EntityActions;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
@@ -66,7 +67,7 @@ public final class PlayerAnimationChannels
 
         if (entity instanceof MCEntity adapter && adapter.getMcEntity() instanceof Player player)
         {
-            this.insert(this.walkDistance, tick, player.walkDist, changedOnly);
+            this.insert(this.walkDistance, tick, EntityActions.walked(player), changedOnly);
             this.insert(this.strideDistance, tick, player.bob, changedOnly);
         }
         boolean hold = false;
@@ -76,7 +77,14 @@ public final class PlayerAnimationChannels
             hold |= entity.getEquipmentStack(slot).is(Items.CROSSBOW) && CrossbowItem.isCharged(entity.getEquipmentStack(slot));
         }
 
-        this.actions.record(tick, state, PlayerAnimationAdapter.getUseAction(entity).name(), hold, changedOnly);
+        this.actions.record(tick, state, PlayerAnimationAdapter.getUseAction(entity), hold, changedOnly);
+    }
+
+    /** What the camera of the player saw, over what the entity says. */
+    public void recordHandBobbing(int tick, float distance, float stride)
+    {
+        this.insert(this.walkDistance, tick, distance, false);
+        this.insert(this.strideDistance, tick, stride, false);
     }
 
     public boolean isEmpty()

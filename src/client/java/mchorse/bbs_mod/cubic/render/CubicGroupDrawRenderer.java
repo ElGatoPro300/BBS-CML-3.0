@@ -5,10 +5,9 @@ import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.OutlineCubeMarking;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.platform.BuiltMesh;
 import mchorse.bbs_mod.platform.Meshes;
-
-import net.minecraft.client.renderer.ShaderInstance;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -23,10 +22,10 @@ import java.util.function.Supplier;
 public final class CubicGroupDrawRenderer extends CubicCubeRenderer
 {
     private final CubicCubeRenderer renderer;
-    private final Supplier<ShaderInstance> shader;
+    private final Supplier<GpuProgram> shader;
     private final VertexFormat format;
 
-    public CubicGroupDrawRenderer(CubicCubeRenderer renderer, Supplier<ShaderInstance> shader, VertexFormat format)
+    public CubicGroupDrawRenderer(CubicCubeRenderer renderer, Supplier<GpuProgram> shader, VertexFormat format)
     {
         super(0, 0, null, null);
 

@@ -2,14 +2,15 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySheet;
 import mchorse.bbs_mod.platform.BuiltMesh;
 import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.platform.Vertices;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
@@ -373,7 +374,7 @@ final class OutlineMobWalls
      * @param toForm   from the space of the draw to the one of the form, which the side of a wall (the Faces mode) is found in
      * @param faces    whether the Faces mode is on: the own program reads the side from the u, a shader pack from the color of the vertices ({@code sideColors}, four floats a side)
      */
-    static void draw(ShaderInstance program, Matrix4f matrix, Matrix4f toForm, GeometrySheet sheet, float[] segments, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors)
+    static void draw(GpuProgram program, Matrix4f matrix, Matrix4f toForm, GeometrySheet sheet, float[] segments, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors)
     {
         draw(program, matrix, toForm, sheet, segments, depth, color, light, luminous, faces, sideColors, null);
     }
@@ -403,13 +404,13 @@ final class OutlineMobWalls
     }
 
     /** @param uv the coordinates of the texture of each corner, or {@code null} for walls that read none */
-    static void draw(ShaderInstance program, Matrix4f matrix, Matrix4f toForm, GeometrySheet sheet, float[] segments, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors, Uv uv)
+    static void draw(GpuProgram program, Matrix4f matrix, Matrix4f toForm, GeometrySheet sheet, float[] segments, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors, Uv uv)
     {
         draw(program, matrix, toForm, sheet, segments, depth, color, light, luminous, faces, sideColors, uv, null);
     }
 
     /** @param normals the matrix the normals are taken to the space of the draw with (the normal matrix of the stack, which is what lights the form), or {@code null} for {@code matrix} */
-    static void draw(ShaderInstance program, Matrix4f matrix, Matrix4f toForm, GeometrySheet sheet, float[] segments, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors, Uv uv, Matrix4f normals)
+    static void draw(GpuProgram program, Matrix4f matrix, Matrix4f toForm, GeometrySheet sheet, float[] segments, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors, Uv uv, Matrix4f normals)
     {
         if (segments.length == 0)
         {
@@ -449,7 +450,7 @@ final class OutlineMobWalls
             return;
         }
 
-        RenderSystem.setShader(() -> program);
+        Programs.use(program);
 
         if (faces)
         {
@@ -591,7 +592,7 @@ final class OutlineMobWalls
      *
      * @param depth how far each layer stands from the plane of the part
      */
-    static void drawSheet(ShaderInstance program, Matrix4f matrix, Matrix4f toForm, GeometrySheet sheet, float[] rects, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors)
+    static void drawSheet(GpuProgram program, Matrix4f matrix, Matrix4f toForm, GeometrySheet sheet, float[] rects, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors)
     {
         drawSheet(program, matrix, toForm, sheet, rects, depth, color, light, luminous, faces, sideColors, null);
     }
@@ -639,13 +640,13 @@ final class OutlineMobWalls
     }
 
     /** @param uv the coordinates of the texture of each corner, or {@code null} for a sheet that reads none */
-    static void drawSheet(ShaderInstance program, Matrix4f matrix, Matrix4f toForm, GeometrySheet sheet, float[] rects, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors, Uv uv)
+    static void drawSheet(GpuProgram program, Matrix4f matrix, Matrix4f toForm, GeometrySheet sheet, float[] rects, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors, Uv uv)
     {
         drawSheet(program, matrix, toForm, sheet, rects, depth, color, light, luminous, faces, sideColors, uv, null);
     }
 
     /** @param normals as in {@link #draw} */
-    static void drawSheet(ShaderInstance program, Matrix4f matrix, Matrix4f toForm, GeometrySheet sheet, float[] rects, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors, Uv uv, Matrix4f normals)
+    static void drawSheet(GpuProgram program, Matrix4f matrix, Matrix4f toForm, GeometrySheet sheet, float[] rects, float depth, float[] color, int light, boolean luminous, boolean faces, float[] sideColors, Uv uv, Matrix4f normals)
     {
         if (rects.length == 0)
         {
@@ -678,7 +679,7 @@ final class OutlineMobWalls
             return;
         }
 
-        RenderSystem.setShader(() -> program);
+        Programs.use(program);
         RenderSystem.enableCull();
 
         LightTexture manager = Minecraft.getInstance().gameRenderer.lightTexture();
