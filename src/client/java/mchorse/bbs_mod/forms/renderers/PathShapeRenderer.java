@@ -29,12 +29,12 @@ import mchorse.bbs_mod.modifiers.runtime.PieceReach;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.CompiledShaderProgram;
 
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 
@@ -176,10 +176,10 @@ final class PathShapeRenderer
         return BBSModClient.getTextures().getTexture(this.getTexture()).id;
     }
 
-    void render(FormRenderingContext context, PathMesh mesh, Supplier<ShaderProgram> shader)
+    void render(FormRenderingContext context, PathMesh mesh, Supplier<CompiledShaderProgram> shader)
     {
         boolean picking = context.isPicking();
-        MatrixStack stack = SoftFlatDraw.copyOf(context.stack);
+        PoseStack stack = SoftFlatDraw.copyOf(context.stack);
 
         if (picking && OutlineBodyMask.drawing() && this.hasOutline())
         {
@@ -187,7 +187,7 @@ final class PathShapeRenderer
         }
 
         GeometryStream stream = FormUtilsClient.getProvider().getStream();
-        BoneDeform deform = stream == null ? null : stream.within(stack.peek().getPositionMatrix());
+        BoneDeform deform = stream == null ? null : stream.within(stack.last().pose());
         VaoPass pass = new VaoPass(() -> DeformedVaos.of(this.uploaded.getVao(mesh), PieceReach.FORM, deform, null), stack, context.overlay, 1F, 1F);
         Color tint = new Color().set(context.color, true);
 
@@ -266,7 +266,7 @@ final class PathShapeRenderer
         boolean culling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
         /* The two faces of a band are almost in the same place; one that is mirrored shows its inside */
-        if (pass.stack().peek().getPositionMatrix().determinant() > 0F)
+        if (pass.stack().last().pose().determinant() > 0F)
         {
             RenderSystem.enableCull();
         }

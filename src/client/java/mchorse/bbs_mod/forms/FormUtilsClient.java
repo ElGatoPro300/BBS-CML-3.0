@@ -53,13 +53,13 @@ import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.ui.framework.UIContext;
 
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.TexturedRenderLayers;
-import net.minecraft.client.render.model.ModelBaker;
-import net.minecraft.client.util.BufferAllocator;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.resources.model.ModelBakery;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 
@@ -118,39 +118,39 @@ public class FormUtilsClient
     {
         if (customVertexConsumerProvider == null)
         {
-            SequencedMap<RenderLayer, BufferAllocator> layers = new Object2ObjectLinkedOpenHashMap<>();
+            SequencedMap<RenderType, ByteBufferBuilder> layers = new Object2ObjectLinkedOpenHashMap<>();
 
-            assignAllocator(layers, TexturedRenderLayers.getEntitySolid());
-            assignAllocator(layers, TexturedRenderLayers.getEntityCutout());
-            assignAllocator(layers, TexturedRenderLayers.getBannerPatterns());
-            assignAllocator(layers, TexturedRenderLayers.getItemEntityTranslucentCull());
-            assignAllocator(layers, TexturedRenderLayers.getShieldPatterns());
-            assignAllocator(layers, TexturedRenderLayers.getBeds());
-            assignAllocator(layers, TexturedRenderLayers.getShulkerBoxes());
-            assignAllocator(layers, TexturedRenderLayers.getSign());
-            assignAllocator(layers, TexturedRenderLayers.getHangingSign());
-            assignAllocator(layers, TexturedRenderLayers.getChest());
-            assignAllocator(layers, RenderLayer.getArmorEntityGlint());
+            assignAllocator(layers, Sheets.solidBlockSheet());
+            assignAllocator(layers, Sheets.cutoutBlockSheet());
+            assignAllocator(layers, Sheets.bannerSheet());
+            assignAllocator(layers, Sheets.translucentItemSheet());
+            assignAllocator(layers, Sheets.shieldSheet());
+            assignAllocator(layers, Sheets.bedSheet());
+            assignAllocator(layers, Sheets.shulkerBoxSheet());
+            assignAllocator(layers, Sheets.signSheet());
+            assignAllocator(layers, Sheets.hangingSignSheet());
+            assignAllocator(layers, Sheets.chestSheet());
+            assignAllocator(layers, RenderType.armorEntityGlint());
             assignAllocator(layers, SoftArmorLayers.irisGlint());
-            assignAllocator(layers, RenderLayer.getGlint());
-            assignAllocator(layers, RenderLayer.getGlintTranslucent());
-            assignAllocator(layers, RenderLayer.getEntityGlint());
-            assignAllocator(layers, RenderLayer.getWaterMask());
+            assignAllocator(layers, RenderType.glint());
+            assignAllocator(layers, RenderType.glintTranslucent());
+            assignAllocator(layers, RenderType.entityGlint());
+            assignAllocator(layers, RenderType.waterMask());
 
-            for (RenderLayer layer : ModelBaker.BLOCK_DESTRUCTION_RENDER_LAYERS)
+            for (RenderType layer : ModelBakery.DESTROY_TYPES)
             {
                 assignAllocator(layers, layer);
             }
 
-            customVertexConsumerProvider = new CustomVertexConsumerProvider(new BufferAllocator(1536), layers);
+            customVertexConsumerProvider = new CustomVertexConsumerProvider(new ByteBufferBuilder(1536), layers);
         }
 
         return customVertexConsumerProvider;
     }
 
-    private static void assignAllocator(SequencedMap<RenderLayer, BufferAllocator> layers, RenderLayer layer)
+    private static void assignAllocator(SequencedMap<RenderType, ByteBufferBuilder> layers, RenderType layer)
     {
-        layers.put(layer, new BufferAllocator(layer.getExpectedBufferSize()));
+        layers.put(layer, new ByteBufferBuilder(layer.bufferSize()));
     }
 
     public static <T extends Form> void register(Class<? extends T> clazz, IFormRendererFactory<T> function)
@@ -223,13 +223,13 @@ public class FormUtilsClient
     {
         MatrixCache matrices = new MatrixCache().unsolved(true);
 
-        collectMatrices(form, entity, new MatrixStack(), matrices, "", transition);
+        collectMatrices(form, entity, new PoseStack(), matrices, "", transition);
 
         return matrices;
     }
 
     /** Collects the matrices of a body part form into the shared cache; a form without a renderer adds none */
-    public static void collectMatrices(Form form, IEntity entity, MatrixStack stack, MatrixCache matrices, String prefix, float transition)
+    public static void collectMatrices(Form form, IEntity entity, PoseStack stack, MatrixCache matrices, String prefix, float transition)
     {
         FormRenderer renderer = getRenderer(form);
 
@@ -240,7 +240,7 @@ public class FormUtilsClient
     }
 
     /** Applies the group pose of the modifiers below a Trail; a form without a renderer has none */
-    public static void applyGroupPose(Form form, MatrixStack stack)
+    public static void applyGroupPose(Form form, PoseStack stack)
     {
         FormRenderer renderer = getRenderer(form);
 

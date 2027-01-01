@@ -26,7 +26,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Timer;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -934,7 +934,7 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
         boolean confirm = this.saveFeedback.take();
 
         this.getType().getRepository().save(id, document.toData().asMap(), (written) ->
-            MinecraftClient.getInstance().execute(() -> this.onSaveFinished(document, id, confirm, written)));
+            Minecraft.getInstance().execute(() -> this.onSaveFinished(document, id, confirm, written)));
     }
 
     @Override
@@ -1002,7 +1002,7 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
                     return;
                 }
 
-                if (this.data instanceof Film film && CollabFilmClientNetwork.isConnected() && MinecraftClient.getInstance().getServer() == null)
+                if (this.data instanceof Film film && CollabFilmClientNetwork.isConnected() && Minecraft.getInstance().getSingleplayerServer() == null)
                 {
                     CollabFilmCache.writePeriodicClientBackup(film);
                 }

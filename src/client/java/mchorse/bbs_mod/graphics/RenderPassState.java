@@ -1,10 +1,10 @@
 package mchorse.bbs_mod.graphics;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.BufferRenderer;
+import net.minecraft.client.renderer.CompiledShaderProgram;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferUploader;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.ARBDrawBuffersBlend;
@@ -47,7 +47,7 @@ public final class RenderPassState implements AutoCloseable
     private final int vao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
     private final int arrayBuffer = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
     private final int program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
-    private final ShaderProgram shader = RenderSystem.getShader();
+    private final CompiledShaderProgram shader = RenderSystem.getShader();
     private final boolean[] colorMask = new boolean[4];
     private final ColorBuffers colorBuffers;
 
@@ -166,7 +166,7 @@ public final class RenderPassState implements AutoCloseable
 
         RenderSystem.activeTexture(this.activeTexture);
         GlStateManager._glUseProgram(this.program);
-        BufferRenderer.resetCurrentVertexBuffer();
+        BufferUploader.invalidate();
         GL30.glBindVertexArray(this.vao);
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.arrayBuffer);
         /* Element buffers belong to their VAO. Minecraft may have updated its shared

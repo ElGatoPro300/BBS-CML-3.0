@@ -5,12 +5,12 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGrid.Quad;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.CompiledShaderProgram;
 
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 
@@ -39,7 +39,7 @@ public final class OutlineTextGlint
      * @param matrix the one that takes pixels of the font to the space of the draw (the stack of the text)
      * @param root   the stack of the form before the pixels are scaled
      */
-    public static void draw(GlintTable table, List<Quad> quads, MatrixStack root, Matrix4f matrix, float opacity, int light)
+    public static void draw(GlintTable table, List<Quad> quads, PoseStack root, Matrix4f matrix, float opacity, int light)
     {
         if (quads.isEmpty())
         {
@@ -52,7 +52,7 @@ public final class OutlineTextGlint
             glyphs(selected.get(), quads, matrix, tint.r, tint.g, tint.b, illumination, opacity)));
     }
 
-    private static void glyphs(ShaderProgram program, List<Quad> quads, Matrix4f matrix, float r, float g, float b, int light, float opacity)
+    private static void glyphs(CompiledShaderProgram program, List<Quad> quads, Matrix4f matrix, float r, float g, float b, int light, float opacity)
     {
         if (program == null)
         {

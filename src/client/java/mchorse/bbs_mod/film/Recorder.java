@@ -23,22 +23,22 @@ import mchorse.bbs_mod.utils.PlayerUtils;
 import mchorse.bbs_mod.utils.joml.Matrices;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.ShaderProgramKeys;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.CoreShaders;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.List;
 
@@ -67,7 +67,7 @@ public class Recorder extends WorldFilmController
     private final Runnable returnToEditor;
 
     /** The frustum of a camera in a color; the line that goes straight ahead is only drawn for the current camera. */
-    public static void renderCameraPreview(Position position, Camera camera, MatrixStack stack, float r, float g, float b, float a, boolean drawForward)
+    public static void renderCameraPreview(Position position, Camera camera, PoseStack stack, float r, float g, float b, float a, boolean drawForward)
     {
         if (!BBSSettings.recordingOverlays.get())
         {
@@ -76,9 +76,9 @@ public class Recorder extends WorldFilmController
 
         Vector4f vector = Vectors.TEMP_4F;
         Matrix4f matrix = Matrices.TEMP_4F;
-        float x = (float) (position.point.x - camera.getPos().x);
-        float y = (float) (position.point.y - camera.getPos().y);
-        float z = (float) (position.point.z - camera.getPos().z);
+        float x = (float) (position.point.x - camera.getPosition().x);
+        float y = (float) (position.point.y - camera.getPosition().y);
+        float z = (float) (position.point.z - camera.getPosition().z);
         float fov = MathUtils.toRad(position.angle.fov);
         float aspect = BBSRendering.getVideoWidth() / (float) BBSRendering.getVideoHeight();
         float thickness = 0.025F;
@@ -90,8 +90,8 @@ public class Recorder extends WorldFilmController
             .rotateX(MathUtils.toRad(-position.angle.pitch))
             .rotateZ(MathUtils.toRad(-position.angle.roll));
 
-        RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+        RenderSystem.setShader(CoreShaders.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         appendCameraBodyAndFrame(builder, stack, position, x, y, z, fov, aspect, r, g, b, a, drawForward);
 
@@ -113,7 +113,7 @@ public class Recorder extends WorldFilmController
             Draw.fillBoxTo(builder, stack, x, y, z, x + vector.x, y + vector.y, z + vector.z, thickness, 0F, 0.5F, 1F, 1F);
         }
 
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        BufferUploader.drawWithShader(builder.buildOrThrow());
 
         RenderSystem.disableDepthTest();
     }
@@ -121,7 +121,7 @@ public class Recorder extends WorldFilmController
     /** Draws the camera body, lens and near framing rectangle aligned with the infinite frustum rays. */
     private static void appendCameraBodyAndFrame(
         BufferBuilder builder,
-        MatrixStack stack,
+        PoseStack stack,
         Position position,
         float x,
         float y,
@@ -145,9 +145,9 @@ public class Recorder extends WorldFilmController
             .rotateX(MathUtils.toRad(-position.angle.pitch))
             .rotateZ(MathUtils.toRad(position.angle.roll));
 
-        stack.push();
+        stack.pushPose();
         stack.translate(x, y, z);
-        stack.multiplyPositionMatrix(cameraRotation);
+        stack.mulPose(cameraRotation);
 
         /* Camera body (shaded) + lens in the forward blue tint when active, or camera tint otherwise */
         float bodyR = drawForward ? 0F : r * 0.72F;
@@ -166,7 +166,7 @@ public class Recorder extends WorldFilmController
         Draw.fillBox(builder, stack, -w - halfT, -h - halfT, frameZ - halfT, -w + halfT, h + halfT, frameZ + halfT, r, g, b, a);
         Draw.fillBox(builder, stack, w - halfT, -h - halfT, frameZ - halfT, w + halfT, h + halfT, frameZ + halfT, r, g, b, a);
 
-        stack.pop();
+        stack.popPose();
     }
 
     private static void transformFrustum(Vector4f vector, Matrix4f matrix, float x, float y)
@@ -283,8 +283,8 @@ public class Recorder extends WorldFilmController
     /** Paused native screens extend the take without simulating film/world actors or actions. */
     public void updatePausedPov()
     {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (!client.isPaused() || client.player == null || this.paused || !this.pov.capturesPausedScreen(client.currentScreen)
+        Minecraft client = Minecraft.getInstance();
+        if (!client.isPaused() || client.player == null || this.paused || !this.pov.capturesPausedScreen(client.screen)
             || !this.advanceCountdown())
         {
             return;
@@ -305,16 +305,16 @@ public class Recorder extends WorldFilmController
 
     private void capturePlayerFrame()
     {
-        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+        LocalPlayer player = Minecraft.getInstance().player;
 
         if (this.lastPosition == null)
         {
             this.lastPosition = new Vector3d(player.getX(), player.getY(), player.getZ());
-            this.lastRotation = new Vector4f(player.getYaw(), player.getPitch(), player.getHeadYaw(), player.getBodyYaw());
+            this.lastRotation = new Vector4f(player.getYRot(), player.getXRot(), player.getYHeadRot(), player.getVisualRotationYInDegrees());
             this.inventory.fromPlayer(player);
 
             this.hp = player.getHealth();
-            this.hunger = player.getHungerManager().getFoodLevel();
+            this.hunger = player.getFoodData().getFoodLevel();
             this.xpLevel = player.experienceLevel;
             this.xpProgress = player.experienceProgress;
         }
@@ -324,8 +324,8 @@ public class Recorder extends WorldFilmController
             Morph morph = Morph.getMorph(player);
 
             this.keyframes.record(this.tick, morph.entity, null);
-            this.keyframes.recordHandBobbing(this.tick, player.distanceMoved, player.strideDistance);
-            HotbarRecording.recordJump(this.keyframes, this.tick, player.getMountJumpStrength());
+            this.keyframes.recordHandBobbing(this.tick, player.walkDist, player.bob);
+            HotbarRecording.recordJump(this.keyframes, this.tick, player.getJumpRidingScale());
             this.pov.capture(this.tick);
         }
     }

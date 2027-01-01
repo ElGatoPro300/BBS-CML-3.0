@@ -6,7 +6,7 @@ import mchorse.bbs_mod.collab.locks.AssetLockType;
 import mchorse.bbs_mod.collab.permissions.BbsOpDomain;
 import mchorse.bbs_mod.collab.permissions.BbsOpManager;
 
-import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.level.ServerPlayer;
 
 import java.util.function.BiPredicate;
 
@@ -32,17 +32,17 @@ public final class CollabFilmWriteGuard
         return predicate != null && predicate.test(filmId, branch);
     }
 
-    public static boolean canWrite(ServerPlayerEntity player, String filmId)
+    public static boolean canWrite(ServerPlayer player, String filmId)
     {
-        return filmId != null && canWrite(player, filmId, CollabFilmBranchBridge.branchOf(filmId, player == null ? null : player.getUuid()), false);
+        return filmId != null && canWrite(player, filmId, CollabFilmBranchBridge.branchOf(filmId, player == null ? null : player.getUUID()), false);
     }
 
-    public static boolean canWrite(ServerPlayerEntity player, String filmId, String branch)
+    public static boolean canWrite(ServerPlayer player, String filmId, String branch)
     {
         return canWrite(player, filmId, branch, false);
     }
 
-    public static boolean canWriteBase(ServerPlayerEntity player, String filmId, boolean recording)
+    public static boolean canWriteBase(ServerPlayer player, String filmId, boolean recording)
     {
         if (player == null || filmId == null || filmId.isEmpty())
         {
@@ -67,12 +67,12 @@ public final class CollabFilmWriteGuard
         return AssetLockManager.canEdit(player, AssetLockType.FILM, filmId);
     }
 
-    public static boolean canWrite(ServerPlayerEntity player, String filmId, String branch, boolean recording)
+    public static boolean canWrite(ServerPlayer player, String filmId, String branch, boolean recording)
     {
         return canWriteBase(player, filmId, recording) && !isExtraLocked(filmId, branch);
     }
 
-    public static boolean canWriteFolder(ServerPlayerEntity player, String folder)
+    public static boolean canWriteFolder(ServerPlayer player, String folder)
     {
         if (player == null || folder == null || folder.isEmpty())
         {
@@ -95,7 +95,7 @@ public final class CollabFilmWriteGuard
 
             if (CollabFilmServer.isFilmDeleted(id)
                 || !AssetLockManager.canEdit(player, AssetLockType.FILM, id)
-                || isExtraLocked(id, CollabFilmBranchBridge.branchOf(id, player.getUuid())))
+                || isExtraLocked(id, CollabFilmBranchBridge.branchOf(id, player.getUUID())))
             {
                 return false;
             }

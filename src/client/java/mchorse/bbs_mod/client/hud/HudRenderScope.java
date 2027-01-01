@@ -3,14 +3,13 @@ package mchorse.bbs_mod.client.hud;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.RenderPassState;
 
-import net.minecraft.client.util.math.MatrixStack;
-
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
@@ -21,7 +20,7 @@ public final class HudRenderScope implements AutoCloseable
     private static final ThreadLocal<Framebuffer> SURFACE = new ThreadLocal<>();
 
     private final Framebuffer previousSurface = SURFACE.get();
-    private final MatrixStack matrices;
+    private final PoseStack matrices;
     private final ProjectionType projectionType = RenderSystem.getProjectionType();
     private final Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix());
     private final float[] color = RenderSystem.getShaderColor().clone();
@@ -35,14 +34,14 @@ public final class HudRenderScope implements AutoCloseable
         this(null);
     }
 
-    public HudRenderScope(MatrixStack matrices)
+    public HudRenderScope(PoseStack matrices)
     {
         this.matrices = matrices;
         RenderSystem.getModelViewStack().pushMatrix().identity();
         if (this.matrices != null)
         {
-            this.matrices.push();
-            this.matrices.loadIdentity();
+            this.matrices.pushPose();
+            this.matrices.setIdentity();
         }
         GL11.glGetFloatv(GL11.GL_COLOR_CLEAR_VALUE, this.clearColor);
     }
@@ -89,7 +88,7 @@ public final class HudRenderScope implements AutoCloseable
         this.restoreSurface();
         if (this.matrices != null)
         {
-            this.matrices.pop();
+            this.matrices.popPose();
         }
         RenderSystem.getModelViewStack().popMatrix();
         this.state.close();

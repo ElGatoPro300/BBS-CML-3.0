@@ -23,16 +23,17 @@ import mchorse.bbs_mod.utils.Quad;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.gl.ShaderProgramKeys;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.CompiledShaderProgram;
+import net.minecraft.client.renderer.CoreShaders;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
+
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.List;
 import java.util.function.Supplier;
@@ -50,9 +51,9 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
     @Override
     public void renderInUI(UIContext context, int x1, int y1, int x2, int y2)
     {
-        MatrixStack stack = context.batcher.getContext().getMatrices();
+        PoseStack stack = context.batcher.getContext().pose();
 
-        stack.push();
+        stack.pushPose();
 
         Matrix4f uiMatrix = ModelFormRenderer.getUIMatrix(context, x1, y1, x2, y2);
 
@@ -62,15 +63,15 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         stack.scale(1.5F, 1.5F, 1.5F);
         stack.scale(this.form.uiScale.get(), this.form.uiScale.get(), this.form.uiScale.get());
 
-        VertexFormat format = VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL;
+        VertexFormat format = DefaultVertexFormat.NEW_ENTITY;
 
-        this.renderModel(format, BBSShaders.vanilla(ShaderProgramKeys.RENDERTYPE_ENTITY_TRANSLUCENT),
+        this.renderModel(format, BBSShaders.vanilla(CoreShaders.RENDERTYPE_ENTITY_TRANSLUCENT),
             stack,
-            OverlayTexture.DEFAULT_UV, LightmapTextureManager.MAX_LIGHT_COORDINATE, Colors.WHITE,
+            OverlayTexture.NO_OVERLAY, LightTexture.FULL_BRIGHT, Colors.WHITE,
             context.getTransition(), true, false, () -> MatrixStackUtils.billboard(stack)
         );
 
-        stack.pop();
+        stack.popPose();
     }
 
     @Override
@@ -108,10 +109,10 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
             shading = true;
         }
 
-        VertexFormat format = shading ? VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL
-            : context.isPicking() ? VertexFormats.POSITION_TEXTURE_LIGHT_COLOR : VertexFormats.POSITION_TEXTURE_COLOR;
-        Supplier<ShaderProgram> shader = this.getShader(context,
-            shading ? BBSShaders.vanilla(ShaderProgramKeys.RENDERTYPE_ENTITY_TRANSLUCENT) : FadedPrograms::image,
+        VertexFormat format = shading ? DefaultVertexFormat.NEW_ENTITY
+            : context.isPicking() ? DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR : DefaultVertexFormat.POSITION_TEX_COLOR;
+        Supplier<CompiledShaderProgram> shader = this.getShader(context,
+            shading ? BBSShaders.vanilla(CoreShaders.RENDERTYPE_ENTITY_TRANSLUCENT) : FadedPrograms::image,
             shading ? BBSShaders::getPickerBillboardProgram : BBSShaders::getPickerBillboardNoShadingProgram
         );
 
@@ -119,7 +120,7 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
          * and the diffuse a second time) and writing the attachments of its PBR when it has any (see FramebufferEmission) */
         if (context.stencilMap == null && !context.ui && FramebufferEmission.inFill() && BBSRendering.isFramebufferContentUnlit())
         {
-            format = VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL;
+            format = DefaultVertexFormat.NEW_ENTITY;
             shader = BBSShaders::getModel;
         }
 
@@ -151,7 +152,7 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
     }
 
     /** @param face turns the stack to the camera */
-    private void renderModel(VertexFormat format, Supplier<ShaderProgram> shader, MatrixStack matrices, int overlay, int light, int overlayColor, float transition, boolean ui, boolean picking, Runnable face)
+    private void renderModel(VertexFormat format, Supplier<CompiledShaderProgram> shader, PoseStack matrices, int overlay, int light, int overlayColor, float transition, boolean ui, boolean picking, Runnable face)
     {
         Texture texture = this.getTexture(transition);
 

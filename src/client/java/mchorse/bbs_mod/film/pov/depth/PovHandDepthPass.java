@@ -4,7 +4,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.graphics.FullscreenPass;
 
-import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.renderer.CompiledShaderProgram;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -34,7 +34,7 @@ final class PovHandDepthPass
         RenderSystem.disableCull();
         GL11.glDisable(GL11.GL_STENCIL_TEST);
         GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
-        ShaderProgram shader = BBSShaders.getPovHandDepth();
+        CompiledShaderProgram shader = BBSShaders.getPovHandDepth();
         RenderSystem.setShaderTexture(0, world.texture().id);
         RenderSystem.setShaderTexture(1, replays.texture().id);
         RenderSystem.setShaderTexture(2, scene.texture().id);

@@ -5,10 +5,11 @@ import mchorse.bbs_mod.modifiers.bevel.BevelPlan;
 import mchorse.bbs_mod.modifiers.bevel.EdgeAmount;
 import mchorse.bbs_mod.modifiers.bevel.RoundingVertexConsumer;
 
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.model.geom.ModelPart;
 
 import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 /** Rounds the edges of the cubes of a mob, and of what it wears, as much as its bones say. It is done to each cube as it is drawn, before its points are moved or sorted. Render thread only. */
 public final class MobBevel

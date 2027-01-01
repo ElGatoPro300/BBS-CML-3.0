@@ -1,9 +1,9 @@
 package mchorse.bbs_mod.film.pov.compat;
 
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderLayers;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.ItemStack;
+import net.minecraft.client.renderer.ItemBlockRenderTypes;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
 
 import net.irisshaders.iris.pathways.HandRenderer;
 
@@ -13,7 +13,7 @@ public final class PovIrisHandPass
     public static boolean translucent(ItemStack item)
     {
         return item.getItem() instanceof BlockItem block
-            && RenderLayers.getBlockLayer(block.getBlock().getDefaultState()) == RenderLayer.getTranslucent();
+            && ItemBlockRenderTypes.getChunkRenderType(block.getBlock().defaultBlockState()) == RenderType.translucent();
     }
 
     public static boolean accepts(ItemStack item)

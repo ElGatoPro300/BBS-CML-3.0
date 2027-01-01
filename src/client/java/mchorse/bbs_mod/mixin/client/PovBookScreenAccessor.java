@@ -1,16 +1,16 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.client.gui.screen.ingame.BookScreen;
+import net.minecraft.client.gui.screens.inventory.BookViewScreen;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(BookScreen.class)
+@Mixin(BookViewScreen.class)
 public interface PovBookScreenAccessor
 {
-    @Accessor("contents")
-    BookScreen.Contents bbs$getPovBookContents();
+    @Accessor("bookAccess")
+    BookViewScreen.BookAccess bbs$getPovBookContents();
 
-    @Accessor("pageIndex")
+    @Accessor("currentPage")
     int bbs$getPovBookPage();
 }

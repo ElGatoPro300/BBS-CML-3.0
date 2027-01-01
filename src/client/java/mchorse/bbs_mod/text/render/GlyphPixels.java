@@ -2,12 +2,12 @@ package mchorse.bbs_mod.text.render;
 
 import mchorse.bbs_mod.text.style.GlyphMask;
 
-import net.minecraft.client.font.EmptyBakedGlyph;
-import net.minecraft.client.font.Glyph;
-import net.minecraft.client.font.RenderableGlyph;
-import net.minecraft.client.texture.NativeImage;
+import net.minecraft.client.gui.font.glyphs.EmptyGlyph;
 
+import com.mojang.blaze3d.font.GlyphInfo;
+import com.mojang.blaze3d.font.SheetGlyphInfo;
 import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.platform.TextureUtil;
 
 import org.lwjgl.opengl.GL11;
@@ -24,7 +24,7 @@ import java.nio.ByteBuffer;
 record GlyphPixels(GlyphMask mask, float oversample, float x, float y)
 {
     /** @return the picture, or {@code null} for a letter that draws nothing */
-    static GlyphPixels read(Glyph glyph)
+    static GlyphPixels read(GlyphInfo glyph)
     {
         GlyphPixels[] out = {null};
 
@@ -32,16 +32,16 @@ record GlyphPixels(GlyphMask mask, float oversample, float x, float y)
         {
             out[0] = read(shape);
 
-            return EmptyBakedGlyph.INSTANCE;
+            return EmptyGlyph.INSTANCE;
         });
 
         return out[0];
     }
 
-    private static GlyphPixels read(RenderableGlyph shape)
+    private static GlyphPixels read(SheetGlyphInfo shape)
     {
-        int w = shape.getWidth();
-        int h = shape.getHeight();
+        int w = shape.getPixelWidth();
+        int h = shape.getPixelHeight();
 
         if (w <= 0 || h <= 0)
         {
@@ -52,12 +52,12 @@ record GlyphPixels(GlyphMask mask, float oversample, float x, float y)
         int packing = GL11.glGetInteger(GL11.GL_PACK_ALIGNMENT);
         int row = GL11.glGetInteger(GL11.GL_PACK_ROW_LENGTH);
         int texture = TextureUtil.generateTextureId();
-        boolean color = shape.hasColor();
+        boolean color = shape.isColored();
         ByteBuffer buffer = MemoryUtil.memAlloc(w * h * 4);
 
         try
         {
-            TextureUtil.prepareImage(color ? NativeImage.InternalFormat.RGBA : NativeImage.InternalFormat.RED, texture, w, h);
+            TextureUtil.prepareImage(color ? NativeImage.InternalGlFormat.RGBA : NativeImage.InternalGlFormat.RED, texture, w, h);
             GlStateManager._bindTexture(texture);
             shape.upload(0, 0);
             GL11.glPixelStorei(GL11.GL_PACK_ALIGNMENT, 1);
@@ -71,7 +71,7 @@ record GlyphPixels(GlyphMask mask, float oversample, float x, float y)
                 values[i] = (buffer.get(i * 4 + (color ? 3 : 0)) & 0xFF) / 255F;
             }
 
-            return new GlyphPixels(new GlyphMask(w, h, values), shape.getOversample(), shape.getXMin(), shape.getYMin());
+            return new GlyphPixels(new GlyphMask(w, h, values), shape.getOversample(), shape.getLeft(), shape.getTop());
         }
         finally
         {

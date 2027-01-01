@@ -14,10 +14,10 @@ import mchorse.bbs_mod.utils.FFMpegUtils;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 
 import org.lwjgl.glfw.GLFW;
 
@@ -35,12 +35,12 @@ public class UIScreen extends Screen implements IFileDropListener
 
     public static void open(UIBaseMenu menu)
     {
-        MinecraftClient.getInstance().setScreen(new UIScreen(Text.empty(), menu));
+        Minecraft.getInstance().setScreen(new UIScreen(Component.empty(), menu));
     }
 
     public static UIBaseMenu getCurrentMenu()
     {
-        Screen currentScreen = MinecraftClient.getInstance().currentScreen;
+        Screen currentScreen = Minecraft.getInstance().screen;
 
         if (currentScreen instanceof UIScreen uiScreen)
         {
@@ -50,16 +50,16 @@ public class UIScreen extends Screen implements IFileDropListener
         return null;
     }
 
-    public UIScreen(Text title, UIBaseMenu menu)
+    public UIScreen(Component title, UIBaseMenu menu)
     {
         super(title);
 
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
-        this.client = mc;
+        this.minecraft = mc;
 
         this.menu = menu;
-        this.context = new UIRenderingContext(new DrawContext(mc, mc.getBufferBuilders().getEntityVertexConsumers()));
+        this.context = new UIRenderingContext(new GuiGraphics(mc, mc.renderBuffers().bufferSource()));
 
         this.menu.context.setup(this.context);
     }
@@ -76,7 +76,7 @@ public class UIScreen extends Screen implements IFileDropListener
 
     public void update()
     {
-        this.scale.refresh(this.client);
+        this.scale.refresh(this.minecraft);
 
         this.menu.update();
     }
@@ -87,9 +87,9 @@ public class UIScreen extends Screen implements IFileDropListener
     }
 
     @Override
-    public void onFilesDropped(List<Path> paths)
+    public void onFilesDrop(List<Path> paths)
     {
-        super.onFilesDropped(paths);
+        super.onFilesDrop(paths);
 
         String[] filePaths = new String[paths.size()];
         int i = 0;
@@ -107,7 +107,7 @@ public class UIScreen extends Screen implements IFileDropListener
     @Override
     public void removed()
     {
-        this.scale.close(this.client);
+        this.scale.close(this.minecraft);
 
         super.removed();
 
@@ -116,28 +116,28 @@ public class UIScreen extends Screen implements IFileDropListener
 
         if (this.menu.canHideHUD())
         {
-            MinecraftClient.getInstance().options.hudHidden = false;
+            Minecraft.getInstance().options.hideGui = false;
         }
     }
 
     @Override
-    public void onDisplayed()
+    public void added()
     {
-        this.scale.open(this.client);
+        this.scale.open(this.minecraft);
 
-        super.onDisplayed();
+        super.added();
 
         this.menu.onOpen(null);
         DiscordPresenceManager.INSTANCE.onBbsUiOpened(this.menu);
 
         if (this.menu.canHideHUD())
         {
-            MinecraftClient.getInstance().options.hudHidden = true;
+            Minecraft.getInstance().options.hideGui = true;
         }
     }
 
     @Override
-    public boolean shouldPause()
+    public boolean isPauseScreen()
     {
         return this.menu.canPause();
     }
@@ -151,7 +151,7 @@ public class UIScreen extends Screen implements IFileDropListener
     }
 
     @Override
-    public void resize(MinecraftClient client, int width, int height)
+    public void resize(Minecraft client, int width, int height)
     {
         if (this.scale.refresh(client))
         {
@@ -200,11 +200,11 @@ public class UIScreen extends Screen implements IFileDropListener
     }
 
     @Override
-    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta)
+    public void renderBackground(GuiGraphics context, int mouseX, int mouseY, float delta)
     {}
 
     @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta)
+    public void render(GuiGraphics context, int mouseX, int mouseY, float delta)
     {
         if (BBSModClient.getWindows().inputHandle() != 0L)
         {
@@ -216,7 +216,7 @@ public class UIScreen extends Screen implements IFileDropListener
 
         BBSModClient.getTextures().getModelPreviews().beginFrame();
 
-        this.menu.context.setTransition(this.client.getRenderTickCounter().getTickDelta(false));
+        this.menu.context.setTransition(this.minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false));
         this.menu.renderMenu(this.context, mouseX, mouseY);
         this.menu.context.render.executeRunnables();
     }

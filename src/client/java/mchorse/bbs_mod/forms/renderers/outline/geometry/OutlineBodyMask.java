@@ -3,10 +3,10 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.render.Fog;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.FogParameters;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
@@ -116,9 +116,9 @@ public final class OutlineBodyMask
         owner[slot] = null;
         deep[slot] = withDepth;
 
-        Framebuffer main = MinecraftClient.getInstance().getFramebuffer();
+        RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
 
-        if (!ensure(slot, main.textureWidth, main.textureHeight))
+        if (!ensure(slot, main.width, main.height))
         {
             return 0;
         }
@@ -126,7 +126,7 @@ public final class OutlineBodyMask
         int previous = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
         int[] viewport = new int[4];
         boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
-        Fog savedFog = RenderSystem.getShaderFog();
+        FogParameters savedFog = RenderSystem.getShaderFog();
         OutlineGlState saved = OutlineGlState.capture();
         int[] shaderTextures = new int[SHADER_TEXTURES];
         float[] shaderColor = RenderSystem.getShaderColor().clone();
@@ -176,7 +176,7 @@ public final class OutlineBodyMask
             }
 
             /* The fog fades the alpha of the body with the distance: the silhouette is the same at any distance */
-            RenderSystem.setShaderFog(Fog.DUMMY);
+            RenderSystem.setShaderFog(FogParameters.NO_FOG);
 
             drawing = true;
 
@@ -210,8 +210,8 @@ public final class OutlineBodyMask
             }
 
             RenderSystem.setShaderColor(shaderColor[0], shaderColor[1], shaderColor[2], shaderColor[3]);
-            MinecraftClient.getInstance().gameRenderer.getLightmapTextureManager().enable();
-            MinecraftClient.getInstance().gameRenderer.getOverlayTexture().setupOverlayColor();
+            Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightLayer();
+            Minecraft.getInstance().gameRenderer.overlayTexture().setupOverlayColor();
         }
 
         return texture[slot];

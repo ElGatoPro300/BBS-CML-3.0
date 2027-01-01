@@ -7,9 +7,9 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.utils.clips.Clip;
 
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.server.world.ServerWorld;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
 
 public class CommandActionClip extends ActionClip
 {
@@ -26,11 +26,11 @@ public class CommandActionClip extends ActionClip
         this.applyPositionRotation(player, replay, tick);
 
         String command = this.command.get();
-        ServerCommandSource source = actor == null
-            ? player.getCommandSource()
-            : (player.getWorld() instanceof ServerWorld serverWorld ? actor.getCommandSource(serverWorld) : player.getCommandSource());
+        CommandSourceStack source = actor == null
+            ? player.createCommandSourceStack()
+            : (player.level() instanceof ServerLevel serverWorld ? actor.createCommandSourceStackForNameResolution(serverWorld) : player.createCommandSourceStack());
 
-        player.getServer().getCommandManager().executeWithPrefix(source, command);
+        player.getServer().getCommands().performPrefixedCommand(source, command);
     }
 
     @Override

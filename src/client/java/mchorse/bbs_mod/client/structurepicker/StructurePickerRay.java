@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.client.structurepicker;
 
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.phys.Vec3;
 
 /** Ray maths of the structure picker: where the crosshair meets a box, and where it comes closest to an axis. */
 public final class StructurePickerRay
@@ -11,7 +11,7 @@ public final class StructurePickerRay
     {}
 
     /** Distance along the ray to the box, or -1 when the ray misses it; the ray starts inside the box at 0. */
-    public static double intersectBox(Vec3d origin, Vec3d direction, double minX, double minY, double minZ, double maxX, double maxY, double maxZ)
+    public static double intersectBox(Vec3 origin, Vec3 direction, double minX, double minY, double minZ, double maxX, double maxY, double maxZ)
     {
         double near = 0D;
         double far = Double.MAX_VALUE;
@@ -48,14 +48,14 @@ public final class StructurePickerRay
     }
 
     /** Where along the axis line (point + s * axis) the ray passes nearest to it: s, or NaN when they are parallel. */
-    public static double closestOnAxis(Vec3d origin, Vec3d direction, Vec3d point, Vec3d axis)
+    public static double closestOnAxis(Vec3 origin, Vec3 direction, Vec3 point, Vec3 axis)
     {
-        Vec3d w = point.subtract(origin);
-        double a = axis.dotProduct(axis);
-        double b = axis.dotProduct(direction);
-        double c = direction.dotProduct(direction);
-        double d = axis.dotProduct(w);
-        double e = direction.dotProduct(w);
+        Vec3 w = point.subtract(origin);
+        double a = axis.dot(axis);
+        double b = axis.dot(direction);
+        double c = direction.dot(direction);
+        double d = axis.dot(w);
+        double e = direction.dot(w);
         double denominator = a * c - b * b;
 
         if (Math.abs(denominator) < EPSILON)

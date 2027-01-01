@@ -5,18 +5,19 @@ import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.mob.DiscardingVertexConsumer;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.component.ComponentMap;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.item.ModelTransformationMode;
-import net.minecraft.world.World;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 /**
  * The Outline (Geometry) of an item form (see {@link OutlineRecordedHulls}). Adapted to 1.21.4 where
@@ -28,26 +29,26 @@ public final class OutlineItemHulls
     {}
 
     /** What an item mesh is kept by: the item, its components, and how it is held. */
-    private record Key(Item item, ComponentMap components, ModelTransformationMode mode)
+    private record Key(Item item, DataComponentMap components, ItemDisplayContext mode)
     {}
 
     /** @return whether the game draws this item with a special/built-in renderer whose cuboids the mob outline collects */
-    public static boolean usesCuboids(ItemStack item, World world)
+    public static boolean usesCuboids(ItemStack item, Level world)
     {
         if (item.isEmpty())
         {
             return false;
         }
 
-        if (item.isOf(Items.SHIELD) || item.isOf(Items.TRIDENT) || item.getItem() == BBSMod.MODEL_BLOCK_ITEM || item.getItem() == BBSMod.GUN_ITEM)
+        if (item.is(Items.SHIELD) || item.is(Items.TRIDENT) || item.getItem() == BBSMod.MODEL_BLOCK_ITEM || item.getItem() == BBSMod.GUN_ITEM)
         {
             return true;
         }
 
-        return item.getItem() instanceof BlockItem blockItem && OutlineBlockHulls.usesCuboids(blockItem.getBlock().getDefaultState());
+        return item.getItem() instanceof BlockItem blockItem && OutlineBlockHulls.usesCuboids(blockItem.getBlock().defaultBlockState());
     }
 
-    public static void draw(Form form, ItemStack item, ModelTransformationMode mode, World world, MatrixStack stack, float opacity, float formOpacity, int light, boolean writeDepth, boolean picking)
+    public static void draw(Form form, ItemStack item, ItemDisplayContext mode, Level world, PoseStack stack, float opacity, float formOpacity, int light, boolean writeDepth, boolean picking)
     {
         if (picking || item.isEmpty() || usesCuboids(item, world))
         {
@@ -57,7 +58,7 @@ public final class OutlineItemHulls
         OutlineRecordedHulls.draw(form, new Key(item.getItem(), item.getComponents(), mode), () -> record(item, mode, world), true, VanillaFormColorPass.ITEM, stack, opacity, formOpacity, light, writeDepth, false);
     }
 
-    public static void drawIntoMask(ItemStack item, ModelTransformationMode mode, World world, MatrixStack stack)
+    public static void drawIntoMask(ItemStack item, ItemDisplayContext mode, Level world, PoseStack stack)
     {
         if (item.isEmpty() || usesCuboids(item, world))
         {
@@ -67,7 +68,7 @@ public final class OutlineItemHulls
         OutlineRecordedHulls.drawIntoMask(new Key(item.getItem(), item.getComponents(), mode), () -> record(item, mode, world), true, stack);
     }
 
-    public static void capture(Form form, ItemStack item, ModelTransformationMode mode, World world, MatrixStack stack)
+    public static void capture(Form form, ItemStack item, ItemDisplayContext mode, Level world, PoseStack stack)
     {
         if (item.isEmpty() || usesCuboids(item, world))
         {
@@ -78,17 +79,17 @@ public final class OutlineItemHulls
     }
 
     /** @return what the game draws for the item, or {@code null} when its renderer fails */
-    private static OutlineRecordedMesh record(ItemStack item, ModelTransformationMode mode, World world)
+    private static OutlineRecordedMesh record(ItemStack item, ItemDisplayContext mode, Level world)
     {
         OutlineRecordedMesh mesh = new OutlineRecordedMesh();
         OutlineTriangleRecorder recorder = new OutlineTriangleRecorder(mesh, true);
 
         /* The glint writes the item again into its own layers: those are not the item */
-        VertexConsumerProvider provider = (layer) -> layer.toString().contains("glint") ? DiscardingVertexConsumer.create() : recorder;
+        MultiBufferSource provider = (layer) -> layer.toString().contains("glint") ? DiscardingVertexConsumer.create() : recorder;
 
         try
         {
-            MinecraftClient.getInstance().getItemRenderer().renderItem(item, mode, LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, new MatrixStack(), provider, world, 0);
+            Minecraft.getInstance().getItemRenderer().renderStatic(item, mode, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, new PoseStack(), provider, world, 0);
         }
         catch (RuntimeException e)
         {

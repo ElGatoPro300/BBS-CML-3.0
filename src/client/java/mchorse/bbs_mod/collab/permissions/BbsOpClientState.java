@@ -14,7 +14,7 @@ import mchorse.bbs_mod.ui.morphing.UIMorphingPanel;
 import mchorse.bbs_mod.ui.particles.UIParticleSchemePanel;
 import mchorse.bbs_mod.ui.utility.audio.UIAudioEditorPanel;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import java.util.Collections;
 import java.util.EnumSet;
@@ -57,14 +57,14 @@ public final class BbsOpClientState
 
     public static boolean isConnected()
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
-        if (client == null || client.getNetworkHandler() == null || !ClientNetwork.isIsBBSModOnServer())
+        if (client == null || client.getConnection() == null || !ClientNetwork.isIsBBSModOnServer())
         {
             return false;
         }
 
-        return !client.isIntegratedServerRunning() || synced;
+        return !client.hasSingleplayerServer() || synced;
     }
 
     public static int getLevel()

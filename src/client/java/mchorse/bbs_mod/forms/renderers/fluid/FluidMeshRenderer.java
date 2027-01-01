@@ -16,19 +16,19 @@ import mchorse.bbs_mod.modifiers.geometry.mesh.SheetPicture;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.CompiledShaderProgram;
 
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.function.Supplier;
 
@@ -41,7 +41,7 @@ public final class FluidMeshRenderer
     private static final float[] WHOLE = {0F, 0F, 0F, 0F, 1F, 0F, 1F, 1F, 0F, 1F, 0F, 0F};
 
     /** What the vertices have besides their place. */
-    private record Paint(MatrixStack.Entry entry, float red, float green, float blue, float alpha, boolean plain, int overlay, int light)
+    private record Paint(PoseStack.Pose entry, float red, float green, float blue, float alpha, boolean plain, int overlay, int light)
     {
         /** @param rest where the surface looked before anything was done to it: its relief is not the one of what moves it */
         private void write(BufferBuilder builder, Vector3f point, Vector3f normal, Vector3f rest, float u, float v, int overlay)
@@ -49,13 +49,13 @@ public final class FluidMeshRenderer
             /* Preserve readable surface relief even when the native pass has no directional lights. */
             float shade = this.plain ? 1F : Math.max(0.3F, Math.min(1.5F, 0.82F + 0.18F * Math.abs(rest.y) + 1.1F * rest.x + 0.7F * rest.z));
 
-            normal.mul(this.entry.getNormalMatrix()).normalize();
-            builder.vertex(this.entry.getPositionMatrix(), point.x, point.y, point.z)
-                .color(Math.min(1F, this.red * shade), Math.min(1F, this.green * shade), Math.min(1F, this.blue * shade), this.alpha)
-                .texture(u, v)
-                .overlay(overlay)
-                .light(this.light)
-                .normal(normal.x, normal.y, normal.z);
+            normal.mul(this.entry.normal()).normalize();
+            builder.addVertex(this.entry.pose(), point.x, point.y, point.z)
+                .setColor(Math.min(1F, this.red * shade), Math.min(1F, this.green * shade), Math.min(1F, this.blue * shade), this.alpha)
+                .setUv(u, v)
+                .setOverlay(overlay)
+                .setLight(this.light)
+                .setNormal(normal.x, normal.y, normal.z);
         }
     }
 
@@ -86,10 +86,10 @@ public final class FluidMeshRenderer
     }
 
     /** The same for a draw that comes later. */
-    public static void trace(FluidSurface surface, MatrixStack stack)
+    public static void trace(FluidSurface surface, PoseStack stack)
     {
         GeometryStream stream = FormUtilsClient.getProvider().getStream();
-        BoneDeform deform = stream == null ? null : stream.within(stack.peek().getPositionMatrix());
+        BoneDeform deform = stream == null ? null : stream.within(stack.last().pose());
 
         if (deform != null)
         {
@@ -124,8 +124,8 @@ public final class FluidMeshRenderer
 
     public static void draw(
         FluidSurface surface,
-        MatrixStack stack,
-        Supplier<ShaderProgram> shader,
+        PoseStack stack,
+        Supplier<CompiledShaderProgram> shader,
         int overlay,
         int light,
         Link texture,
@@ -138,7 +138,7 @@ public final class FluidMeshRenderer
     }
 
     /** @param queued whether the draw is replayed from the soft queue, which sets the depth mask of the entry itself */
-    public static void draw(FluidSurface surface, MatrixStack stack, Supplier<ShaderProgram> shader, int overlay,
+    public static void draw(FluidSurface surface, PoseStack stack, Supplier<CompiledShaderProgram> shader, int overlay,
         int light, Link texture, Color color, boolean sphere, boolean picking, boolean queued)
     {
         try (RenderPassState state = new RenderPassState())
@@ -149,10 +149,10 @@ public final class FluidMeshRenderer
             }
 
             BBSModClient.getTextures().bindTexture(texture);
-            MinecraftClient.getInstance().gameRenderer.getLightmapTextureManager().enable();
-            MinecraftClient.getInstance().gameRenderer.getOverlayTexture().setupOverlayColor();
+            Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightLayer();
+            Minecraft.getInstance().gameRenderer.overlayTexture().setupOverlayColor();
 
-            ShaderProgram program = shader.get();
+            CompiledShaderProgram program = shader.get();
             RenderSystem.setShader(program);
             RenderSystem.enableDepthTest();
 
@@ -185,13 +185,13 @@ public final class FluidMeshRenderer
             float blue = FluidParameters.finite(color.b, 1F, 0F, 1F);
             float alpha = FluidParameters.finite(color.a, 1F, 0F, 1F);
 
-            BufferBuilder builder = Tessellator.getInstance().begin(
-                VertexFormat.DrawMode.TRIANGLES,
-                VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL
+            BufferBuilder builder = Tesselator.getInstance().begin(
+                VertexFormat.Mode.TRIANGLES,
+                DefaultVertexFormat.NEW_ENTITY
             );
-            Paint paint = new Paint(stack.peek(), red, green, blue, alpha, sphere || picking, overlay, light);
+            Paint paint = new Paint(stack.last(), red, green, blue, alpha, sphere || picking, overlay, light);
             GeometryStream stream = FormUtilsClient.getProvider().getStream();
-            BoneDeform deform = stream == null ? null : stream.within(stack.peek().getPositionMatrix());
+            BoneDeform deform = stream == null ? null : stream.within(stack.last().pose());
 
             HoleOrder order = deform != null && Holes.areSupportedBy(program) ? HoleOrder.of(deform) : null;
             SheetPicture picture = order == null ? null : holedSheet(surface, order).picture(deform, false, false, stream.pictures());
@@ -216,7 +216,7 @@ public final class FluidMeshRenderer
                 deformed(builder, paint, surface.sheet(), deform, sphere, picture);
             }
 
-            BuiltBuffer built = builder.endNullable();
+            MeshData built = builder.build();
 
             Holes holes = built == null || picture == null ? null : new Holes(HoleTextures.of(picture.picture()), picture.amounts());
 
@@ -227,7 +227,7 @@ public final class FluidMeshRenderer
 
             if (built != null)
             {
-                BufferRenderer.drawWithGlobalProgram(built);
+                BufferUploader.drawWithShader(built);
             }
 
             if (holes != null)

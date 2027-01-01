@@ -3,8 +3,8 @@ package mchorse.bbs_mod.commands;
 import mchorse.bbs_mod.collab.permissions.BbsOpCommand;
 import mchorse.bbs_mod.collab.permissions.CollabModelCommands;
 
-import net.minecraft.server.command.CommandManager;
-import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 
@@ -13,9 +13,9 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
  */
 public final class CollabCommands
 {
-    public static LiteralArgumentBuilder<ServerCommandSource> buildNode()
+    public static LiteralArgumentBuilder<CommandSourceStack> buildNode()
     {
-        LiteralArgumentBuilder<ServerCommandSource> collab = CommandManager.literal("collab");
+        LiteralArgumentBuilder<CommandSourceStack> collab = Commands.literal("collab");
 
         collab.then(BbsOpCommand.buildNode());
         collab.then(CollabModelCommands.buildNode());

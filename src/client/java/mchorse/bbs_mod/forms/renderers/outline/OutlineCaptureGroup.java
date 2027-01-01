@@ -24,8 +24,9 @@ import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
 import mchorse.bbs_mod.settings.values.core.ValueColor;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.gl.GlUniform;
-import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.renderer.CompiledShaderProgram;
+
+import com.mojang.blaze3d.shaders.Uniform;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -262,15 +263,15 @@ final class OutlineCaptureGroup
             });
         }
 
-        void uniforms(ShaderProgram shader, float depthSampleRadius, float opacity, int id)
+        void uniforms(CompiledShaderProgram shader, float depthSampleRadius, float opacity, int id)
         {
-            shader.getUniform("OutlineColor").set(this.color.r, this.color.g, this.color.b, this.color.a * opacity);
-            shader.getUniform("OutlineStyle").set((float) id, this.thickness, this.speed, this.scale);
+            shader.getUniform("OutlineColor").setMat2x2(this.color.r, this.color.g, this.color.b, this.color.a * opacity);
+            shader.getUniform("OutlineStyle").setMat2x2((float) id, this.thickness, this.speed, this.scale);
             shader.getUniform("OutlineCube").set(0F, 0F, 0F);
             shader.getUniform("DepthSampleRadius").set(depthSampleRadius);
 
             /* A contour with an opacity of its own is made from the whole silhouette: the alpha of what is captured (an invisible body) does not cut it */
-            GlUniform solid = shader.getUniform("SolidAlpha");
+            Uniform solid = shader.getUniform("SolidAlpha");
 
             if (solid != null)
             {

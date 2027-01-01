@@ -4,16 +4,16 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.actions.RecordedWorldItem;
 import mchorse.bbs_mod.actions.types.item.ItemPickupActionClip;
 
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.data.DataTracker;
-import net.minecraft.entity.data.TrackedData;
-import net.minecraft.entity.data.TrackedDataHandlerRegistry;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -30,50 +30,50 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 public class ItemEntityMixin implements RecordedWorldItem
 {
     @Unique
-    private static final TrackedData<Boolean> BBS_RECORDED = DataTracker.registerData(ItemEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> BBS_RECORDED = SynchedEntityData.defineId(ItemEntity.class, EntityDataSerializers.BOOLEAN);
     @Unique
-    private static final TrackedData<Integer> BBS_RECORDED_AGE = DataTracker.registerData(ItemEntity.class, TrackedDataHandlerRegistry.INTEGER);
+    private static final EntityDataAccessor<Integer> BBS_RECORDED_AGE = SynchedEntityData.defineId(ItemEntity.class, EntityDataSerializers.INT);
     @Unique
-    private NbtCompound bbs$restoreData;
+    private CompoundTag bbs$restoreData;
     @Unique
     private boolean bbs$discardOnLoad;
     @Unique
     private boolean bbs$simulating;
 
     @Shadow
-    private int itemAge;
+    private int age;
 
-    @Inject(method = "initDataTracker", at = @At("TAIL"))
-    private void bbs$initRecorded(DataTracker.Builder builder, CallbackInfo info)
+    @Inject(method = "defineSynchedData", at = @At("TAIL"))
+    private void bbs$initRecorded(SynchedEntityData.Builder builder, CallbackInfo info)
     {
-        builder.add(BBS_RECORDED, false);
-        builder.add(BBS_RECORDED_AGE, 0);
+        builder.define(BBS_RECORDED, false);
+        builder.define(BBS_RECORDED_AGE, 0);
     }
 
     @Override
     public boolean bbs$isRecorded()
     {
-        return ((ItemEntity) (Object) this).getDataTracker().get(BBS_RECORDED);
+        return ((ItemEntity) (Object) this).getEntityData().get(BBS_RECORDED);
     }
 
     @Override
     public void bbs$setRecorded(boolean value)
     {
-        ((ItemEntity) (Object) this).getDataTracker().set(BBS_RECORDED, value);
+        ((ItemEntity) (Object) this).getEntityData().set(BBS_RECORDED, value);
     }
 
     @Override
     public void bbs$setRecordedAge(int age)
     {
-        ((ItemEntity) (Object) this).getDataTracker().set(BBS_RECORDED_AGE, age);
+        ((ItemEntity) (Object) this).getEntityData().set(BBS_RECORDED_AGE, age);
     }
 
-    @Inject(method = "getItemAge", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "getAge", at = @At("HEAD"), cancellable = true)
     private void bbs$sampleAnimationAge(CallbackInfoReturnable<Integer> info)
     {
         if (this.bbs$isRecorded())
         {
-            info.setReturnValue(((ItemEntity) (Object) this).getDataTracker().get(BBS_RECORDED_AGE));
+            info.setReturnValue(((ItemEntity) (Object) this).getEntityData().get(BBS_RECORDED_AGE));
         }
     }
 
@@ -89,13 +89,13 @@ public class ItemEntityMixin implements RecordedWorldItem
         else if (this.bbs$isRecorded())
         {
             /* A recorded item does not despawn: its age is the one of the recording */
-            this.itemAge = Math.min(this.itemAge, 5000);
+            this.age = Math.min(this.age, 5000);
 
             if (!this.bbs$simulating)
             {
-                item.prevX = item.getX();
-                item.prevY = item.getY();
-                item.prevZ = item.getZ();
+                item.xo = item.getX();
+                item.yo = item.getY();
+                item.zo = item.getZ();
                 info.cancel();
             }
         }
@@ -108,13 +108,13 @@ public class ItemEntityMixin implements RecordedWorldItem
     }
 
     @Override
-    public void bbs$setRestoreData(NbtCompound data)
+    public void bbs$setRestoreData(CompoundTag data)
     {
         this.bbs$restoreData = data;
     }
 
-    @Inject(method = "writeCustomDataToNbt", at = @At("TAIL"))
-    private void bbs$saveRecovery(NbtCompound data, CallbackInfo info)
+    @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
+    private void bbs$saveRecovery(CompoundTag data, CallbackInfo info)
     {
         if (this.bbs$isRecorded())
         {
@@ -126,14 +126,14 @@ public class ItemEntityMixin implements RecordedWorldItem
         }
     }
 
-    @Inject(method = "readCustomDataFromNbt", at = @At("TAIL"))
-    private void bbs$loadRecovery(NbtCompound data, CallbackInfo info)
+    @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
+    private void bbs$loadRecovery(CompoundTag data, CallbackInfo info)
     {
         if (data.getBoolean("BBSRecordedItem"))
         {
             if (data.contains("BBSOriginalItem", 10))
             {
-                ((ItemEntity) (Object) this).readNbt(data.getCompound("BBSOriginalItem"));
+                ((ItemEntity) (Object) this).load(data.getCompound("BBSOriginalItem"));
             }
             else
             {
@@ -142,7 +142,7 @@ public class ItemEntityMixin implements RecordedWorldItem
         }
     }
 
-    @Inject(method = "canMerge()Z", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "isMergable()Z", at = @At("HEAD"), cancellable = true)
     private void bbs$preventRecordedMerge(CallbackInfoReturnable<Boolean> info)
     {
         if (this.bbs$isRecorded())
@@ -151,8 +151,8 @@ public class ItemEntityMixin implements RecordedWorldItem
         }
     }
 
-    @Inject(method = "damage", at = @At("HEAD"), cancellable = true)
-    private void bbs$protectRecorded(ServerWorld world, DamageSource source, float amount, CallbackInfoReturnable<Boolean> info)
+    @Inject(method = "hurtServer", at = @At("HEAD"), cancellable = true)
+    private void bbs$protectRecorded(ServerLevel world, DamageSource source, float amount, CallbackInfoReturnable<Boolean> info)
     {
         if (this.bbs$isRecorded())
         {
@@ -160,8 +160,8 @@ public class ItemEntityMixin implements RecordedWorldItem
         }
     }
 
-    @WrapMethod(method = "onPlayerCollision")
-    private void bbs$recordPickup(PlayerEntity user, Operation<Void> original)
+    @WrapMethod(method = "playerTouch")
+    private void bbs$recordPickup(Player user, Operation<Void> original)
     {
         if (this.bbs$isRecorded())
         {
@@ -169,7 +169,7 @@ public class ItemEntityMixin implements RecordedWorldItem
         }
         ItemEntity item = (ItemEntity) (Object) this;
 
-        if (!(user instanceof ServerPlayerEntity player))
+        if (!(user instanceof ServerPlayer player))
         {
             original.call(user);
             return;
@@ -189,12 +189,12 @@ public class ItemEntityMixin implements RecordedWorldItem
         }
 
         BBSMod.getActions().getRecorder(player).observeItem(item);
-        ItemStack stack = item.getStack().copy();
+        ItemStack stack = item.getItem().copy();
         ItemPickupActionClip clip = new ItemPickupActionClip();
         clip.target.capture(item);
         BBSMod.getActions().pickedUpItem(item);
         original.call(user);
-        int taken = item.isRemoved() ? stack.getCount() : stack.getCount() - item.getStack().getCount();
+        int taken = item.isRemoved() ? stack.getCount() : stack.getCount() - item.getItem().getCount();
 
         if (taken > 0)
         {

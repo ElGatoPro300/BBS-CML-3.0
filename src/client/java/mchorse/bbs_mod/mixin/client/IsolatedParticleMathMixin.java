@@ -10,30 +10,30 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 /** Vanilla particle subclasses also use Math.random; scope only their native call sites. */
 @Mixin(targets = {
-    "net.minecraft.client.particle.AbstractSlowingParticle",
-    "net.minecraft.client.particle.BlockFallingDustParticle",
-    "net.minecraft.client.particle.BlockLeakParticle",
-    "net.minecraft.client.particle.BlockLeakParticle$Falling",
-    "net.minecraft.client.particle.BlockLeakParticle$Landing",
+    "net.minecraft.client.particle.RisingParticle",
+    "net.minecraft.client.particle.FallingDustParticle",
+    "net.minecraft.client.particle.DripParticle",
+    "net.minecraft.client.particle.DripParticle$FallingParticle",
+    "net.minecraft.client.particle.DripParticle$DripLandParticle",
     "net.minecraft.client.particle.BubbleColumnUpParticle",
-    "net.minecraft.client.particle.CloudParticle",
-    "net.minecraft.client.particle.ConnectionParticle",
-    "net.minecraft.client.particle.CurrentDownParticle",
-    "net.minecraft.client.particle.DamageParticle",
+    "net.minecraft.client.particle.PlayerCloudParticle",
+    "net.minecraft.client.particle.FlyTowardsPositionParticle",
+    "net.minecraft.client.particle.WaterCurrentDownParticle",
+    "net.minecraft.client.particle.CritParticle",
     "net.minecraft.client.particle.DustPlumeParticle",
-    "net.minecraft.client.particle.ExplosionSmokeParticle",
-    "net.minecraft.client.particle.FishingParticle",
-    "net.minecraft.client.particle.LavaEmberParticle",
-    "net.minecraft.client.particle.OminousSpawningParticle",
+    "net.minecraft.client.particle.ExplodeParticle",
+    "net.minecraft.client.particle.WakeParticle",
+    "net.minecraft.client.particle.LavaParticle",
+    "net.minecraft.client.particle.FlyStraightTowardsParticle",
     "net.minecraft.client.particle.PortalParticle",
-    "net.minecraft.client.particle.RainSplashParticle",
+    "net.minecraft.client.particle.WaterDropParticle",
     "net.minecraft.client.particle.ReversePortalParticle",
     "net.minecraft.client.particle.SnowflakeParticle",
     "net.minecraft.client.particle.SpellParticle",
     "net.minecraft.client.particle.SquidInkParticle",
-    "net.minecraft.client.particle.SuspendParticle",
-    "net.minecraft.client.particle.WaterBubbleParticle",
-    "net.minecraft.client.particle.WaterSuspendParticle"
+    "net.minecraft.client.particle.SuspendedTownParticle",
+    "net.minecraft.client.particle.BubbleParticle",
+    "net.minecraft.client.particle.SuspendedParticle"
 })
 public class IsolatedParticleMathMixin
 {

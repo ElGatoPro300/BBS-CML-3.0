@@ -1,11 +1,11 @@
 package mchorse.bbs_mod.forms.structure;
 
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.command.argument.BlockArgumentParser;
-import net.minecraft.registry.Registries;
-import net.minecraft.state.property.Property;
-import net.minecraft.util.Identifier;
+import net.minecraft.commands.arguments.blocks.BlockStateParser;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -147,7 +147,7 @@ public final class StructurePaletteOverrides
         {
             try
             {
-                return BlockArgumentParser.block(Registries.BLOCK, spec, false).blockState();
+                return BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, spec, false).blockState();
             }
             catch (Exception ignored)
             {
@@ -155,16 +155,16 @@ public final class StructurePaletteOverrides
             }
         }
 
-        Identifier id = Identifier.tryParse(spec);
+        ResourceLocation id = ResourceLocation.tryParse(spec);
 
-        if (id == null || !Registries.BLOCK.containsId(id))
+        if (id == null || !BuiltInRegistries.BLOCK.containsKey(id))
         {
             return null;
         }
 
-        Block block = Registries.BLOCK.get(id);
+        Block block = BuiltInRegistries.BLOCK.getValue(id);
 
-        return block.getDefaultState();
+        return block.defaultBlockState();
     }
 
     private record Rule(BlockState match, BlockState target, boolean matchExactState, boolean targetExactState)
@@ -188,9 +188,9 @@ public final class StructurePaletteOverrides
             {
                 for (Property property : candidate.getProperties())
                 {
-                    if (result.contains(property))
+                    if (result.hasProperty(property))
                     {
-                        result = result.with(property, candidate.get(property));
+                        result = result.setValue(property, candidate.getValue(property));
                     }
                 }
             }

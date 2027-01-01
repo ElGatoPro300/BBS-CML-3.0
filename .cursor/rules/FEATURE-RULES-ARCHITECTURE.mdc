@@ -31,7 +31,7 @@ The BBS CML 3.0 architecture strictly enforces a two-layer architectural boundar
 /* WRONG — Domain logic directly coupled to Minecraft rendering API */
 public class ColorMaskData
 {
-    public void apply(MatrixStack matrices, VertexConsumerProvider provider) { ... }
+    public void apply(PoseStack matrices, MultiBufferSource provider) { ... }
 }
 
 /* RIGHT — Domain defines pure data; Adapter executes low-level rendering */
@@ -42,7 +42,7 @@ public class ColorMaskData
 
 public class ColorMaskRenderer  /* Adapter layer handles OpenGL/Minecraft */
 {
-    public void execute(ColorPassConfig config, MatrixStack matrices, ...) { ... }
+    public void execute(ColorPassConfig config, PoseStack matrices, ...) { ... }
 }
 ```
 

@@ -18,9 +18,9 @@ import mchorse.bbs_mod.modifiers.motionlines.MotionLinesSettings;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.gl.ShaderProgramKeys;
-import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.renderer.CompiledShaderProgram;
+import net.minecraft.client.renderer.CoreShaders;
+import net.minecraft.client.renderer.LightTexture;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -77,14 +77,14 @@ public final class MotionLinesRenderer
 
         Eye eye = Eye.now();
         boolean shadow = BBSRendering.isIrisShadowPass();
-        int faintest = !shadow ? 0 : (int) Math.ceil(BBSModClient.getShadowCasters().faintest(BBSShaders.program(ShaderProgramKeys.RENDERTYPE_ENTITY_TRANSLUCENT)) * 255F);
+        int faintest = !shadow ? 0 : (int) Math.ceil(BBSModClient.getShadowCasters().faintest(BBSShaders.program(CoreShaders.RENDERTYPE_ENTITY_TRANSLUCENT)) * 255F);
 
         for (MotionLines.Group group : lines.groups())
         {
             MotionLinesSettings settings = group.settings();
             StripPaint.Limbs limbs = StripPaint.limbsOf(renderer.getForm(), group.entry().layers().included(), true);
             int average = settings.textured() ? renderer.averageColor() : -1;
-            int light = settings.luminous() ? LightmapTextureManager.MAX_LIGHT_COORDINATE : context.light;
+            int light = settings.luminous() ? LightTexture.FULL_BRIGHT : context.light;
             List<Painted> meshes = new ArrayList<>();
             ColorBounds bounds = null;
 
@@ -107,7 +107,7 @@ public final class MotionLinesRenderer
             {
                 if (shadow)
                 {
-                    draw(painted.mesh(), StripPaint.NONE, light, bounds, BBSShaders.vanilla(ShaderProgramKeys.RENDERTYPE_ENTITY_TRANSLUCENT));
+                    draw(painted.mesh(), StripPaint.NONE, light, bounds, BBSShaders.vanilla(CoreShaders.RENDERTYPE_ENTITY_TRANSLUCENT));
                 }
                 else
                 {
@@ -150,7 +150,7 @@ public final class MotionLinesRenderer
             return;
         }
 
-        Runnable draw = () -> draw(mesh, paint, light, bounds, BBSShaders.vanilla(ShaderProgramKeys.RENDERTYPE_ENTITY_TRANSLUCENT));
+        Runnable draw = () -> draw(mesh, paint, light, bounds, BBSShaders.vanilla(CoreShaders.RENDERTYPE_ENTITY_TRANSLUCENT));
 
         if (mesh.least() >= SoftOpacityPolicy.LIVE_DEPTH_WRITE)
         {
@@ -167,7 +167,7 @@ public final class MotionLinesRenderer
         }
     }
 
-    private static void draw(Mesh mesh, StripPaint paint, int light, ColorBounds bounds, Supplier<ShaderProgram> program)
+    private static void draw(Mesh mesh, StripPaint paint, int light, ColorBounds bounds, Supplier<CompiledShaderProgram> program)
     {
         float opacity = mesh.least() >= SoftOpacityPolicy.LIVE_DEPTH_WRITE ? 1F : Math.min(MAX_SOFT, mesh.average());
 

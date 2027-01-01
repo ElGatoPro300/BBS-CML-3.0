@@ -5,7 +5,7 @@ import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -333,7 +333,7 @@ public final class CollabPresenceClient
 
     public static void sendCursorThrottled(String filmId, int editorType, float tick, float row, List<Integer> selectedIndices, int playheadTick)
     {
-        if (!CollabFilmClientNetwork.isConnected() || MinecraftClient.getInstance().player == null)
+        if (!CollabFilmClientNetwork.isConnected() || Minecraft.getInstance().player == null)
         {
             return;
         }
@@ -446,9 +446,9 @@ public final class CollabPresenceClient
 
     private static UUID localPlayerUuid()
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
-        return mc.player == null ? null : mc.player.getUuid();
+        return mc.player == null ? null : mc.player.getUUID();
     }
 
     private CollabPresenceClient()

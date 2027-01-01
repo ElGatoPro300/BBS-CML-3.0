@@ -21,11 +21,11 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
-import net.minecraft.network.PacketByteBuf;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
+import net.minecraft.server.level.ServerPlayer;
 
 import java.util.ArrayList;
 import java.util.Map;
@@ -76,7 +76,7 @@ final class CollabCommitReceivers
             (payload, context) -> handleBranchCheckout(context.server(), context.player(), payload.asPacketByteBuf()));
     }
 
-    private static void handleCommitIndex(MinecraftServer server, ServerPlayerEntity player)
+    private static void handleCommitIndex(MinecraftServer server, ServerPlayer player)
     {
         server.execute(() ->
         {
@@ -87,9 +87,9 @@ final class CollabCommitReceivers
         });
     }
 
-    private static void handleCommitsQuery(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    private static void handleCommitsQuery(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
-        String filmId = buf.readString();
+        String filmId = buf.readUtf();
 
         server.execute(() ->
         {
@@ -100,16 +100,16 @@ final class CollabCommitReceivers
                 graph = CollabCommitNetwork.emptyGraph(filmId);
             }
 
-            CollabCommitNetwork.sendCommits(player, graph, filmId, FilmBranchStore.playerBranch(filmId, player.getUuid()));
+            CollabCommitNetwork.sendCommits(player, graph, filmId, FilmBranchStore.playerBranch(filmId, player.getUUID()));
             CollabCommitNetwork.sendCommitSelectionsTo(player, filmId);
             CollabCommitNetwork.sendPlayerCommitPositionsTo(server, player, filmId);
         });
     }
 
-    private static void handleCommitDiff(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    private static void handleCommitDiff(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
-        String filmId = buf.readString();
-        String commitId = buf.readString();
+        String filmId = buf.readUtf();
+        String commitId = buf.readUtf();
 
         server.execute(() ->
         {
@@ -124,20 +124,20 @@ final class CollabCommitReceivers
 
             CollabFilmNetwork.sendCompressed(player, CollabCommitNetwork.CLIENT_COMMIT_DIFF, bytes, (out) ->
             {
-                out.writeString(filmId);
-                out.writeString(commitId);
+                out.writeUtf(filmId);
+                out.writeUtf(commitId);
             });
         });
     }
 
-    private static void handleCommitHead(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    private static void handleCommitHead(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
-        String filmId = buf.readString();
+        String filmId = buf.readUtf();
 
         server.execute(() ->
         {
             FilmCommitStorage.Store store = FilmCommitStorage.get(filmId);
-            String branch = FilmBranchStore.playerBranch(filmId, player.getUuid());
+            String branch = FilmBranchStore.playerBranch(filmId, player.getUUID());
             String head = store == null ? "" : store.branchHead(branch);
             String headValue = head == null ? "" : head;
             MapType data = store == null || headValue.isEmpty() ? new MapType() : FilmCommitStorage.snapshot(store, headValue);
@@ -151,30 +151,30 @@ final class CollabCommitReceivers
 
             CollabFilmNetwork.sendCompressed(player, CollabCommitNetwork.CLIENT_COMMIT_HEAD, bytes, (out) ->
             {
-                out.writeString(filmId);
-                out.writeString(headValue);
+                out.writeUtf(filmId);
+                out.writeUtf(headValue);
             });
         });
     }
 
-    private static void handleCommitSelection(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    private static void handleCommitSelection(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
-        String filmId = buf.readString(512);
-        String commitId = buf.readString(64);
+        String filmId = buf.readUtf(512);
+        String commitId = buf.readUtf(64);
 
-        server.execute(() -> CollabCommitNetwork.updateCommitSelection(server, player.getUuid(), filmId, commitId));
+        server.execute(() -> CollabCommitNetwork.updateCommitSelection(server, player.getUUID(), filmId, commitId));
     }
 
-    private static void handleCommitRename(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    private static void handleCommitRename(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
         if (!BbsOpManager.canEdit(player, BbsOpDomain.FILM))
         {
             return;
         }
 
-        String filmId = buf.readString();
-        String commitId = buf.readString();
-        String message = buf.readString(1024);
+        String filmId = buf.readUtf();
+        String commitId = buf.readUtf();
+        String message = buf.readUtf(1024);
 
         server.execute(() ->
         {
@@ -190,7 +190,7 @@ final class CollabCommitReceivers
                 return;
             }
 
-            if (!author.equals(player.getUuid().toString()) && !BehaviorLogManager.isManager(server, player))
+            if (!author.equals(player.getUUID().toString()) && !BehaviorLogManager.isManager(server, player))
             {
                 return;
             }
@@ -204,15 +204,15 @@ final class CollabCommitReceivers
         });
     }
 
-    private static void handleCommitColor(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    private static void handleCommitColor(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
         if (!BbsOpManager.canEdit(player, BbsOpDomain.FILM))
         {
             return;
         }
 
-        String filmId = buf.readString(512);
-        String commitId = buf.readString(64);
+        String filmId = buf.readUtf(512);
+        String commitId = buf.readUtf(64);
         int color = Colors.opaque(buf.readInt());
 
         server.execute(() ->
@@ -226,15 +226,15 @@ final class CollabCommitReceivers
         });
     }
 
-    private static void handleCommitRevert(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    private static void handleCommitRevert(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
         if (!BbsOpManager.canEdit(player, BbsOpDomain.FILM))
         {
             return;
         }
 
-        String filmId = buf.readString();
-        String commitId = buf.readString();
+        String filmId = buf.readUtf();
+        String commitId = buf.readUtf();
         byte mode = buf.readByte();
 
         server.execute(() ->
@@ -247,7 +247,7 @@ final class CollabCommitReceivers
             String targetBranch = FilmCommitService.branchOfCommit(filmId, commitId);
 
             if (targetBranch == null || targetBranch.isEmpty()
-                || !targetBranch.equals(FilmBranchStore.playerBranch(filmId, player.getUuid())))
+                || !targetBranch.equals(FilmBranchStore.playerBranch(filmId, player.getUUID())))
             {
                 return;
             }
@@ -284,22 +284,22 @@ final class CollabCommitReceivers
         });
     }
 
-    private static void handleCommitSquash(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    private static void handleCommitSquash(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
         if (!BbsOpManager.canEdit(player, BbsOpDomain.FILM))
         {
             return;
         }
 
-        String filmId = buf.readString();
-        String commitId = buf.readString();
+        String filmId = buf.readUtf();
+        String commitId = buf.readUtf();
 
         server.execute(() ->
         {
             String targetBranch = FilmCommitService.branchOfCommit(filmId, commitId);
 
             if (targetBranch == null || targetBranch.isEmpty()
-                || !targetBranch.equals(FilmBranchStore.playerBranch(filmId, player.getUuid())))
+                || !targetBranch.equals(FilmBranchStore.playerBranch(filmId, player.getUUID())))
             {
                 return;
             }
@@ -314,19 +314,19 @@ final class CollabCommitReceivers
             FilmCommit squashed = FilmCommitService.squash(
                 filmId,
                 commitId,
-                player.getUuid().toString(),
+                player.getUUID().toString(),
                 player.getGameProfile().getName(),
                 null
             );
 
             if (squashed == null)
             {
-                player.sendMessage(Text.translatable("bbs.collab.commits.squash_rejected").formatted(Formatting.YELLOW), false);
+                player.displayClientMessage(Component.translatable("bbs.collab.commits.squash_rejected").withStyle(ChatFormatting.YELLOW), false);
 
                 return;
             }
 
-            CollabPresenceServer.recordEditorEntry(filmId, player.getUuid(), targetBranch);
+            CollabPresenceServer.recordEditorEntry(filmId, player.getUUID(), targetBranch);
             BehaviorLogManager.record(player, BehaviorType.EDIT.id, BehaviorType.SUB_EDIT_FILM, filmId, new ArrayList<>(),
                 Map.of("commit", squashed.id, "squashed", commitId, "branch", targetBranch));
             CollabCommitNetwork.broadcastCommits(server, filmId, FilmCommitService.list(filmId));
@@ -334,7 +334,7 @@ final class CollabCommitReceivers
         });
     }
 
-    private static void handleCommitCreate(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    private static void handleCommitCreate(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
         if (!BbsOpManager.canEdit(player, BbsOpDomain.FILM))
         {
@@ -343,9 +343,9 @@ final class CollabCommitReceivers
 
         CollabFilmNetwork.crusher(player).receive(buf, (bytes, packetByteBuf) ->
         {
-            String filmId = packetByteBuf.readString();
-            String message = packetByteBuf.readString(240);
-            String sentBranch = packetByteBuf.isReadable() ? packetByteBuf.readString(80) : "";
+            String filmId = packetByteBuf.readUtf();
+            String message = packetByteBuf.readUtf(240);
+            String sentBranch = packetByteBuf.isReadable() ? packetByteBuf.readUtf(80) : "";
             MapType payload = CollabCommitNetwork.readFilmPayload(bytes);
 
             server.execute(() ->
@@ -357,7 +357,7 @@ final class CollabCommitReceivers
                     return;
                 }
 
-                String branch = FilmBranchStore.playerBranch(filmId, player.getUuid());
+                String branch = FilmBranchStore.playerBranch(filmId, player.getUUID());
 
                 if (!sentBranch.isEmpty() && !sentBranch.equals(branch))
                 {
@@ -383,7 +383,7 @@ final class CollabCommitReceivers
                 FilmCommit commit = FilmCommitService.commit(
                     filmId,
                     data,
-                    player.getUuid().toString(),
+                    player.getUUID().toString(),
                     player.getGameProfile().getName(),
                     System.currentTimeMillis(),
                     message,
@@ -406,16 +406,16 @@ final class CollabCommitReceivers
         });
     }
 
-    private static void handleBranchCreate(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    private static void handleBranchCreate(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
         if (!BbsOpManager.canEdit(player, BbsOpDomain.FILM))
         {
             return;
         }
 
-        String filmId = buf.readString();
-        String name = buf.readString(80);
-        String commitId = buf.readString();
+        String filmId = buf.readUtf();
+        String name = buf.readUtf(80);
+        String commitId = buf.readUtf();
 
         server.execute(() ->
         {
@@ -431,19 +431,19 @@ final class CollabCommitReceivers
         });
     }
 
-    private static void handleBranchCheckout(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    private static void handleBranchCheckout(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
         if (!BbsOpManager.canEdit(player, BbsOpDomain.FILM))
         {
             return;
         }
 
-        String filmId = buf.readString();
-        String branch = buf.readString(80);
+        String filmId = buf.readUtf();
+        String branch = buf.readUtf(80);
 
         server.execute(() ->
         {
-            if (CollabCommitNetwork.isPlayerInCoop(player.getUuid()))
+            if (CollabCommitNetwork.isPlayerInCoop(player.getUUID()))
             {
                 sendCheckoutFailure(player, branch, "bbs.collab.commits.checkout_reason.in_coop");
 
@@ -473,37 +473,37 @@ final class CollabCommitReceivers
                 return;
             }
 
-            if (!FilmBranchStore.setBranch(filmId, player.getUuid(), branch))
+            if (!FilmBranchStore.setBranch(filmId, player.getUUID(), branch))
             {
                 sendCheckoutFailure(player, branch, "bbs.collab.commits.checkout_reason.save_failed");
 
                 return;
             }
 
-            String actual = FilmBranchStore.playerBranch(filmId, player.getUuid());
+            String actual = FilmBranchStore.playerBranch(filmId, player.getUUID());
 
             if (!branch.equals(actual))
             {
-                player.sendMessage(Text.translatable("bbs.collab.commits.checkout_failed", branch,
-                    Text.translatable("bbs.collab.commits.checkout_reason.mismatch", actual)).formatted(Formatting.YELLOW), false);
+                player.displayClientMessage(Component.translatable("bbs.collab.commits.checkout_failed", branch,
+                    Component.translatable("bbs.collab.commits.checkout_reason.mismatch", actual)).withStyle(ChatFormatting.YELLOW), false);
 
                 return;
             }
 
             CollabPresenceServer.onPlayerBranchCheckout(server, player, filmId, branch);
             BehaviorLogManager.record(player, BehaviorType.EDIT.id, BehaviorType.SUB_EDIT_FILM, filmId, new ArrayList<>(), Map.of("branch", branch));
-            player.sendMessage(Text.translatable("bbs.collab.commits.checkout_ok", branch).formatted(Formatting.GREEN), true);
+            player.displayClientMessage(Component.translatable("bbs.collab.commits.checkout_ok", branch).withStyle(ChatFormatting.GREEN), true);
             CollabCommitNetwork.sendFilmBranchState(server, player, filmId);
             CollabCommitNetwork.broadcastPlayerCommitPositions(server, filmId);
         });
     }
 
-    private static void sendCheckoutFailure(ServerPlayerEntity player, String branch, String reasonKey)
+    private static void sendCheckoutFailure(ServerPlayer player, String branch, String reasonKey)
     {
-        player.sendMessage(Text.translatable("bbs.collab.commits.checkout_failed", branch, Text.translatable(reasonKey)).formatted(Formatting.YELLOW), false);
+        player.displayClientMessage(Component.translatable("bbs.collab.commits.checkout_failed", branch, Component.translatable(reasonKey)).withStyle(ChatFormatting.YELLOW), false);
     }
 
-    private static boolean denyLockedFilm(MinecraftServer server, ServerPlayerEntity player, String filmId)
+    private static boolean denyLockedFilm(MinecraftServer server, ServerPlayer player, String filmId)
     {
         if (!AssetLockManager.canEdit(player, AssetLockType.FILM, filmId))
         {
@@ -515,7 +515,7 @@ final class CollabCommitReceivers
         return false;
     }
 
-    private static void notifyFilmLockedIfNeeded(MinecraftServer server, ServerPlayerEntity player, String filmId)
+    private static void notifyFilmLockedIfNeeded(MinecraftServer server, ServerPlayer player, String filmId)
     {
         if (!AssetLockManager.canEdit(player, AssetLockType.FILM, filmId))
         {

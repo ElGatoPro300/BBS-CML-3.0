@@ -46,13 +46,13 @@ import mchorse.bbs_mod.utils.RayTracing;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.Mouse;
-import net.minecraft.client.util.InputUtil;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.world.World;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.MouseHandler;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.HitResult;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.glfw.GLFW;
@@ -117,7 +117,7 @@ public class UIFilmController extends UIElement
         {
             Area area = this.panel.preview.getViewport();
             UIContext context = this.getContext();
-            World world = MinecraftClient.getInstance().world;
+            Level world = Minecraft.getInstance().level;
             Camera camera = this.panel.getCamera();
 
             HitResult result = RayTracing.rayTrace(
@@ -129,7 +129,7 @@ public class UIFilmController extends UIElement
 
             if (result.getType() == HitResult.Type.BLOCK)
             {
-                this.panel.replayEditor.moveReplay(result.getPos().x, result.getPos().y, result.getPos().z);
+                this.panel.replayEditor.moveReplay(result.getLocation().x, result.getLocation().y, result.getLocation().z);
             }
         }).active(hasActor).category(category);
         this.keys().register(Keys.FILM_CONTROLLER_RESTART_ACTIONS, this::restartActions).category(category);
@@ -487,7 +487,7 @@ public class UIFilmController extends UIElement
                 return true;
             }
 
-            InputUtil.Key utilKey = InputUtil.fromKeyCode(context.getKeyCode(), context.getScanCode());
+            InputConstants.Key utilKey = InputConstants.getKey(context.getKeyCode(), context.getScanCode());
 
             if (this.actorControl.canControlWithKeyboard(utilKey))
             {
@@ -692,13 +692,13 @@ public class UIFilmController extends UIElement
                 RunnerCameraController runner = this.panel.getRunner();
                 int duration = runner.getContext().clips == null ? 0 : runner.getContext().clips.calculateDuration();
 
-                CameraPreviewTimeline.render(runner.getContext().clips, runner.ticks, context.tickCounter().getTickDelta(true), duration, runner.getPosition(), context.camera(), context.matrixStack());
+                CameraPreviewTimeline.render(runner.getContext().clips, runner.ticks, context.tickCounter().getGameTimeDeltaPartialTick(true), duration, runner.getPosition(), context.camera(), context.matrixStack());
             }
         }
 
-        Mouse mouse = MinecraftClient.getInstance().mouse;
-        int x = (int) mouse.getX();
-        int y = (int) mouse.getY();
+        MouseHandler mouse = Minecraft.getInstance().mouseHandler;
+        int x = (int) mouse.xpos();
+        int y = (int) mouse.ypos();
 
         this.actorControl.handleControlMouse(x, y);
 

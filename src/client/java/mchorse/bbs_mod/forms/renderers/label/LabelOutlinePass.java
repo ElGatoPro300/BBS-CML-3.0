@@ -35,14 +35,14 @@ import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.text.render.ITextArt;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.CompiledShaderProgram;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.RenderType;
 
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 
@@ -64,7 +64,7 @@ public class LabelOutlinePass
     public void drawOutline(
         LabelForm form,
         FormRenderingContext context,
-        MatrixStack root,
+        PoseStack root,
         CustomVertexConsumerProvider consumers,
         ITextArt art,
         int light,
@@ -83,7 +83,7 @@ public class LabelOutlinePass
 
         if (contour.isActive() && !context.isPicking() && LabelGlowPass.channel(opacity) < 4 && onlyShell == null)
         {
-            OutlineTextContour.captureBody(this.glyphQuads(art), new Matrix4f(context.stack.peek().getPositionMatrix()));
+            OutlineTextContour.captureBody(this.glyphQuads(art), new Matrix4f(context.stack.last().pose()));
         }
 
         ShellGroupPasses.eachByMembership(form, wholePlan, ShellGroupPasses.formOpacityOf(wholePlan, opacity), opacity, wholeGlint, (pass) ->
@@ -120,7 +120,7 @@ public class LabelOutlinePass
     public void drawGlint(
         LabelForm form,
         FormRenderingContext context,
-        MatrixStack root,
+        PoseStack root,
         CustomVertexConsumerProvider consumers,
         ITextArt art,
         float opacity,
@@ -141,7 +141,7 @@ public class LabelOutlinePass
 
         this.glyphQuads(art);
 
-        Matrix4f matrix = new Matrix4f(context.stack.peek().getPositionMatrix());
+        Matrix4f matrix = new Matrix4f(context.stack.last().pose());
         boolean pack = OutlineAfterComposite.usesPackProgram();
 
         /* A label with No shading is drawn after the frame of the pack was composed (see OutlineAfterComposite): the program of the glint of the pack has no frame to draw in then, and drawn with it the
@@ -172,8 +172,8 @@ public class LabelOutlinePass
             return;
         }
 
-        MatrixStack kept = SoftFlatDraw.copyOf(context.stack);
-        MatrixStack keptRoot = SoftFlatDraw.copyOf(root);
+        PoseStack kept = SoftFlatDraw.copyOf(context.stack);
+        PoseStack keptRoot = SoftFlatDraw.copyOf(root);
 
         if (!quads.isEmpty() && SoftFlatDraw.deferPostComposite(context.ui, false, true, () -> SoftFlatDraw.eyeDistanceSq(kept), () ->
             VanillaFormColorPass.forcingNativePrograms(() -> GlintModelPass.forcingOwnProgram(() -> OutlineTextGlint.draw(table, quads, keptRoot, matrix, opacity, light)))))
@@ -183,16 +183,16 @@ public class LabelOutlinePass
 
         GlintVanillaPass.render(table, opacity, GlintFamily.ITEM, false, () ->
         {
-            art.draw(0F, 0F, 0xFFFFFFFF, context.stack.peek().getPositionMatrix(), consumers, light);
+            art.draw(0F, 0F, 0xFFFFFFFF, context.stack.last().pose(), consumers, light);
             RenderSystem.enableDepthTest();
-            consumers.draw();
+            consumers.endBatch();
         });
     }
 
     private void drawOutlineGroup(
         LabelForm form,
         FormRenderingContext context,
-        MatrixStack root,
+        PoseStack root,
         CustomVertexConsumerProvider consumers,
         ITextArt art,
         int light,
@@ -205,14 +205,14 @@ public class LabelOutlinePass
         GlintTable shellGlint
     )
     {
-        Matrix4f placed = new Matrix4f(context.stack.peek().getPositionMatrix());
+        Matrix4f placed = new Matrix4f(context.stack.last().pose());
         FlatMesh surface = FlatMesh.ofText(context.stack, x, y, w, h);
         boolean glowing = !context.isPicking() && root != null;
         ColorBounds glowBounds = TextColorPass.bounds(LabelGlowPass.SCALE, x, y, w, h);
         ColorPassPlan formGlow = glowing ? VanillaFormColorPass.addedEffectsOf(wholePlan, glowBounds) : null;
-        ShaderProgram emissiveProgram = glowing ? LabelGlowPass.emissiveText() : null;
+        CompiledShaderProgram emissiveProgram = glowing ? LabelGlowPass.emissiveText() : null;
 
-        OutlineTextPass.Copy copy = (dx, dy, depth, argb, lineLight) -> art.draw(dx, dy, argb, context.stack.peek().getPositionMatrix(), consumers, lineLight);
+        OutlineTextPass.Copy copy = (dx, dy, depth, argb, lineLight) -> art.draw(dx, dy, argb, context.stack.last().pose(), consumers, lineLight);
         OutlineTextPass.Flush emit = this.createFlush(consumers, emissiveProgram);
 
         OutlineTextPass.Geometry geometry = context.isPicking() || root == null || formGlow == null ? null : (layer, index, count) ->
@@ -234,7 +234,7 @@ public class LabelOutlinePass
                 return false;
             }
 
-            Matrix4f toForm = new Matrix4f(root.peek().getPositionMatrix()).invert();
+            Matrix4f toForm = new Matrix4f(root.last().pose()).invert();
             ColorPassPlan steps = wholePlan.forLimb(null).visibleIn(glowBounds).shaderSteps();
 
             OutlineTextGeometry.draw(grid, layer, index, count, placed, surface, toForm, glowBounds, steps, root, opacity, light);
@@ -252,7 +252,7 @@ public class LabelOutlinePass
             }
         }
 
-        OutlineGradientAnchor anchor = root == null || context.isPicking() ? null : OutlineGroupShells.anchorFor(form, () -> glowBounds, root.peek().getPositionMatrix());
+        OutlineGradientAnchor anchor = root == null || context.isPicking() ? null : OutlineGroupShells.anchorFor(form, () -> glowBounds, root.last().pose());
 
         OutlineGradientAnchor.with(anchor, () -> OutlineTextPass.draw(form, formGlow, opacity, context.isPicking(), light, copy, emit, geometry));
 
@@ -265,7 +265,7 @@ public class LabelOutlinePass
 
         OutlineTextGlow.glow(form, plan, opacity, false, glowBounds, root, copy, (program, tint, restricted, copies) ->
         {
-            ShaderProgram effect = VanillaFormColorPass.shaderOf(program);
+            CompiledShaderProgram effect = VanillaFormColorPass.shaderOf(program);
 
             if (effect == null || (!restricted && !FlatQuadGlow.isCapturing()))
             {
@@ -279,7 +279,7 @@ public class LabelOutlinePass
 
         if (grid != null)
         {
-            OutlineTextGeometry.redraw(grid, form, plan, glowBounds, root, placed, surface, new Matrix4f(root.peek().getPositionMatrix()).invert(), opacity);
+            OutlineTextGeometry.redraw(grid, form, plan, glowBounds, root, placed, surface, new Matrix4f(root.last().pose()).invert(), opacity);
         }
 
         GlintTable glint = geometry == null ? null : shellGlint;
@@ -298,14 +298,14 @@ public class LabelOutlinePass
         }
     }
 
-    private OutlineTextPass.Flush createFlush(CustomVertexConsumerProvider consumers, ShaderProgram emissiveProgram)
+    private OutlineTextPass.Flush createFlush(CustomVertexConsumerProvider consumers, CompiledShaderProgram emissiveProgram)
     {
         return (emission, depth) ->
         {
             RenderSystem.enableDepthTest();
             RenderSystem.depthFunc(GL11.GL_LESS);
 
-            Consumer<RenderLayer> previous = CustomVertexConsumerProvider.getHijack();
+            Consumer<RenderType> previous = CustomVertexConsumerProvider.getHijack();
 
             LabelGlowPass.setOffsetUnits(depth * LabelGlowPass.UNITS_PER_DEPTH);
             CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
@@ -328,7 +328,7 @@ public class LabelOutlinePass
 
             try (PackEmission boost = emitted ? new PackEmission(emissiveProgram, emission) : null)
             {
-                consumers.draw();
+                consumers.endBatch();
             }
             finally
             {
@@ -358,7 +358,7 @@ public class LabelOutlinePass
         if (!key.equals(this.glintKey))
         {
             this.glintKey = key;
-            this.glintQuads = OutlineTextQuads.quadsOf((provider) -> art.draw(0F, 0F, 0xFFFFFFFF, new Matrix4f(), provider, LightmapTextureManager.MAX_LIGHT_COORDINATE));
+            this.glintQuads = OutlineTextQuads.quadsOf((provider) -> art.draw(0F, 0F, 0xFFFFFFFF, new Matrix4f(), provider, LightTexture.FULL_BRIGHT));
         }
 
         return this.glintQuads;
@@ -371,7 +371,7 @@ public class LabelOutlinePass
         if (!key.equals(this.silhouetteKey))
         {
             this.silhouetteKey = key;
-            this.silhouette = OutlineTextQuads.gridOf((provider) -> art.draw(0F, 0F, 0xFFFFFFFF, new Matrix4f(), provider, LightmapTextureManager.MAX_LIGHT_COORDINATE));
+            this.silhouette = OutlineTextQuads.gridOf((provider) -> art.draw(0F, 0F, 0xFFFFFFFF, new Matrix4f(), provider, LightTexture.FULL_BRIGHT));
         }
 
         return this.silhouette;

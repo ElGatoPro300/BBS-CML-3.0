@@ -11,7 +11,7 @@ import mchorse.bbs_mod.resources.Link;
 
 import net.fabricmc.loader.api.FabricLoader;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -130,7 +130,7 @@ public final class NewsService
         CompletableFuture.runAsync(() ->
         {
             Snapshot cached = this.load(selectedLanguage, false);
-            MinecraftClient.getInstance().execute(() ->
+            Minecraft.getInstance().execute(() ->
             {
                 if (!cached.articles().isEmpty() || cached.priority() != null)
                 {
@@ -139,7 +139,7 @@ public final class NewsService
             });
 
             Snapshot fetched = this.load(selectedLanguage, true);
-            MinecraftClient.getInstance().execute(() -> this.publish(request, fetched));
+            Minecraft.getInstance().execute(() -> this.publish(request, fetched));
         });
     }
 
@@ -283,7 +283,7 @@ public final class NewsService
 
             if (cached != null)
             {
-                MinecraftClient.getInstance().execute(() ->
+                Minecraft.getInstance().execute(() ->
                 {
                     if (request == this.aboutGeneration)
                     {
@@ -296,7 +296,7 @@ public final class NewsService
             AboutManifest fetched = this.readAboutSafe(true);
             AboutManifest resolved = fetched != null ? fetched : cached;
 
-            MinecraftClient.getInstance().execute(() ->
+            Minecraft.getInstance().execute(() ->
             {
                 if (request == this.aboutGeneration)
                 {
@@ -368,7 +368,7 @@ public final class NewsService
 
             if (cached != null && !cached.addons().isEmpty())
             {
-                MinecraftClient.getInstance().execute(() ->
+                Minecraft.getInstance().execute(() ->
                 {
                     if (request == this.addonsGeneration)
                     {
@@ -383,7 +383,7 @@ public final class NewsService
                 ? fetched
                 : (cached != null && !cached.addons().isEmpty() ? cached : AddonCatalogManifest.defaults());
 
-            MinecraftClient.getInstance().execute(() ->
+            Minecraft.getInstance().execute(() ->
             {
                 if (request == this.addonsGeneration)
                 {

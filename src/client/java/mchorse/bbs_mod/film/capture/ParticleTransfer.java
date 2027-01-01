@@ -15,7 +15,7 @@ import mchorse.bbs_mod.ui.film.utils.UIFilmUndoHandler;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -117,7 +117,7 @@ public final class ParticleTransfer
             if (step)
             {
                 /* The step closes on the next turn of the game, once the list of the replays has been made again */
-                MinecraftClient.getInstance().send(() -> undo.endTake(film));
+                Minecraft.getInstance().schedule(() -> undo.endTake(film));
             }
         }
     }

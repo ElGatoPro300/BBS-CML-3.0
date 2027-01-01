@@ -2,11 +2,11 @@ package mchorse.bbs_mod.film.converter.io.mineimator;
 
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProjectReader;
 
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.registry.Registries;
-import net.minecraft.state.property.Property;
-import net.minecraft.util.Identifier;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -56,7 +56,7 @@ final class MineimatorBlocks
             return null;
         }
 
-        BlockState result = found.getDefaultState();
+        BlockState result = found.defaultBlockState();
 
         for (Property<?> property : result.getProperties())
         {
@@ -68,13 +68,13 @@ final class MineimatorBlocks
 
     private static Block getBlock(String name)
     {
-        Identifier id = name.isEmpty() ? null : Identifier.tryParse(name);
+        ResourceLocation id = name.isEmpty() ? null : ResourceLocation.tryParse(name);
 
-        return id != null && Registries.BLOCK.containsId(id) ? Registries.BLOCK.get(id) : null;
+        return id != null && BuiltInRegistries.BLOCK.containsKey(id) ? BuiltInRegistries.BLOCK.getValue(id) : null;
     }
 
     private static <T extends Comparable<T>> BlockState with(BlockState state, Property<T> property, String value)
     {
-        return value == null ? state : property.parse(value).map((parsed) -> state.with(property, parsed)).orElse(state);
+        return value == null ? state : property.getValue(value).map((parsed) -> state.setValue(property, parsed)).orElse(state);
     }
 }

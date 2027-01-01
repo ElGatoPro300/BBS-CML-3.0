@@ -10,10 +10,10 @@ import mchorse.bbs_mod.network.ServerNetwork;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
-import net.minecraft.network.PacketByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.Identifier;
+import net.minecraft.server.level.ServerPlayer;
 
 import java.util.Set;
 import java.util.UUID;
@@ -24,9 +24,9 @@ import java.util.UUID;
  */
 public final class CollabPermissionNetwork
 {
-    public static final Identifier CLIENT_BBSOP_SYNC = Identifier.of(BBSMod.MOD_ID, "collab_bbsop_sync");
-    public static final Identifier SERVER_SET_BBSOP = Identifier.of(BBSMod.MOD_ID, "collab_bbsop_set");
-    public static final Identifier SERVER_SET_BBSOP_GRANT = Identifier.of(BBSMod.MOD_ID, "collab_bbsop_grant");
+    public static final ResourceLocation CLIENT_BBSOP_SYNC = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_bbsop_sync");
+    public static final ResourceLocation SERVER_SET_BBSOP = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_bbsop_set");
+    public static final ResourceLocation SERVER_SET_BBSOP_GRANT = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_bbsop_grant");
 
     public static void registerServer()
     {
@@ -44,14 +44,14 @@ public final class CollabPermissionNetwork
         );
     }
 
-    public static void sendBbsOpSync(ServerPlayerEntity player, int level, Set<BbsOpDomain> whitelist)
+    public static void sendBbsOpSync(ServerPlayer player, int level, Set<BbsOpDomain> whitelist)
     {
         if (player == null)
         {
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
         buf.writeInt(level);
         buf.writeBoolean(whitelist != null);
@@ -62,21 +62,21 @@ public final class CollabPermissionNetwork
 
             for (BbsOpDomain domain : whitelist)
             {
-                buf.writeString(domain.id);
+                buf.writeUtf(domain.id);
             }
         }
 
         ServerPlayNetworking.send(player, ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(CLIENT_BBSOP_SYNC)));
     }
 
-    private static void handleSetBbsOp(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    private static void handleSetBbsOp(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
         if (buf.readableBytes() < 20)
         {
             return;
         }
 
-        UUID targetId = buf.readUuid();
+        UUID targetId = buf.readUUID();
         int level = Math.max(BbsOpStore.LEVEL_VIEW_ONLY, Math.min(BbsOpStore.LEVEL_ADMIN, buf.readInt()));
 
         server.execute(() ->
@@ -90,10 +90,10 @@ public final class CollabPermissionNetwork
         });
     }
 
-    private static void handleSetBbsOpGrant(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    private static void handleSetBbsOpGrant(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
-        UUID targetId = buf.readUuid();
-        String domainId = buf.readString(64);
+        UUID targetId = buf.readUUID();
+        String domainId = buf.readUtf(64);
         boolean allowed = buf.readBoolean();
 
         server.execute(() ->

@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.collab.commits;
 
-import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.level.ServerPlayer;
 
 /**
  * ThreadLocal bridge carrying the requesting player through {@link mchorse.bbs_mod.film.FilmManager}
@@ -10,11 +10,11 @@ import net.minecraft.server.network.ServerPlayerEntity;
  */
 public final class FilmLoadContext
 {
-    private static final ThreadLocal<ServerPlayerEntity> PLAYER = new ThreadLocal<>();
+    private static final ThreadLocal<ServerPlayer> PLAYER = new ThreadLocal<>();
     private static final ThreadLocal<Boolean> RESOLVING = ThreadLocal.withInitial(() -> Boolean.FALSE);
     private static final ThreadLocal<Boolean> SAVING = ThreadLocal.withInitial(() -> Boolean.FALSE);
 
-    public static void set(ServerPlayerEntity player)
+    public static void set(ServerPlayer player)
     {
         PLAYER.set(player);
     }
@@ -24,7 +24,7 @@ public final class FilmLoadContext
         PLAYER.remove();
     }
 
-    public static ServerPlayerEntity get()
+    public static ServerPlayer get()
     {
         return PLAYER.get();
     }

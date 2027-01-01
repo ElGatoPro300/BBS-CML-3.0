@@ -2,8 +2,8 @@ package mchorse.bbs_mod.film.capture;
 
 import mchorse.bbs_mod.actions.types.SoundActionClip;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.sound.SoundInstance;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.SoundInstance;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -82,7 +82,7 @@ final class RecordedSoundTracker
                 return false;
             }
 
-            if (MinecraftClient.getInstance().getSoundManager().isPlaying(entry.instance()))
+            if (Minecraft.getInstance().getSoundManager().isActive(entry.instance()))
             {
                 /* The volume the game gives the sound now, one sample a tick */
                 while (entry.volumes().size() < tick - entry.start())

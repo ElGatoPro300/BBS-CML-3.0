@@ -3,16 +3,16 @@ package mchorse.bbs_mod.film.pov;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.film.Films;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 /** On-demand world-playback policy; an editor or recording take never inherits an input lock. */
 public final class PovPlaybackInput
 {
     public static boolean isLocked()
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
         Films films = BBSModClient.getFilms();
-        if (client.player == null || client.currentScreen != null || films == null || films.getRecorder() != null
+        if (client.player == null || client.screen != null || films == null || films.getRecorder() != null
             || Films.getActiveEditor() != null)
         {
             return false;
@@ -24,16 +24,16 @@ public final class PovPlaybackInput
     public static boolean allowsKey(int key, int scancode)
     {
         return BBSModClient.matchesPlaybackControlKey(key, scancode)
-            || MinecraftClient.getInstance().options.togglePerspectiveKey.matchesKey(key, scancode);
+            || Minecraft.getInstance().options.keyTogglePerspective.matches(key, scancode);
     }
 
     public static void clearLiveUse()
     {
         if (isLocked())
         {
-            MinecraftClient client = MinecraftClient.getInstance();
-            client.options.attackKey.setPressed(false);
-            client.options.useKey.setPressed(false);
+            Minecraft client = Minecraft.getInstance();
+            client.options.keyAttack.setDown(false);
+            client.options.keyUse.setDown(false);
             PovItemUseScope.clearLiveUse(client.player);
         }
     }

@@ -4,7 +4,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIModelRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.WorldPreviewSession;
 
-import net.minecraft.client.option.Perspective;
+import net.minecraft.client.CameraType;
 
 /** Owns world capture and camera state only while the morph viewport is visible. */
 public class MorphPreviewSession
@@ -29,7 +29,7 @@ public class MorphPreviewSession
             return;
         }
 
-        this.session.update(visible, context, this.viewport.area, this.controller, Perspective.THIRD_PERSON_BACK);
+        this.session.update(visible, context, this.viewport.area, this.controller, CameraType.THIRD_PERSON_BACK);
     }
 
     public void close()

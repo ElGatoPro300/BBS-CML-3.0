@@ -13,7 +13,7 @@ import mchorse.bbs_mod.ui.morphing.UIMorphingPanel;
 import mchorse.bbs_mod.ui.particles.UIParticleSchemePanel;
 import mchorse.bbs_mod.ui.utility.audio.UIAudioEditorPanel;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import com.mojang.logging.LogUtils;
 
@@ -293,7 +293,7 @@ public class DiscordPresenceManager
             return;
         }
 
-        if (!MinecraftClient.getInstance().isRunning() || !this.isEnabled())
+        if (!Minecraft.getInstance().isRunning() || !this.isEnabled())
         {
             return;
         }

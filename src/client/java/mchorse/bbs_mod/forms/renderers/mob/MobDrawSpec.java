@@ -11,7 +11,7 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.pose.Pose;
 
-import net.minecraft.client.util.math.MatrixStack;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.function.Predicate;
 
@@ -19,7 +19,7 @@ import java.util.function.Predicate;
  * Snapshot of parameters needed to render or replay a mob draw pass.
  */
 public record MobDrawSpec(
-    MatrixStack stack,
+    PoseStack stack,
     int light,
     int overlay,
     IEntity target,

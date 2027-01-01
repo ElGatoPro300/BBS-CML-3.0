@@ -9,12 +9,13 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.input.GamepadSettings;
 import mchorse.bbs_mod.ui.utils.keys.KeyAction;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.util.InputUtil;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.phys.Vec3;
 
 import org.joml.Vector3d;
+
+import com.mojang.blaze3d.platform.InputConstants;
 
 import org.lwjgl.glfw.GLFW;
 
@@ -65,7 +66,7 @@ public final class FilmEditorUserActivity
     /**
      * Accumulate active time into {@code film.timeSpentActive} when the user is not AFK.
      */
-    public void updateActiveTime(MinecraftClient mc, UIContext context, Film film)
+    public void updateActiveTime(Minecraft mc, UIContext context, Film film)
     {
         if (film == null)
         {
@@ -93,10 +94,10 @@ public final class FilmEditorUserActivity
         {
             long ticks = (long) (this.timeSpentActiveAccumulator / 50);
 
-            String uuid = mc.player != null ? mc.player.getUuidAsString()
-                : mc.getSession().getUuidOrNull() == null ? "" : mc.getSession().getUuidOrNull().toString();
+            String uuid = mc.player != null ? mc.player.getStringUUID()
+                : mc.getUser().getProfileId() == null ? "" : mc.getUser().getProfileId().toString();
             film.addWork(uuid,
-                mc.getSession().getUsername(), ticks);
+                mc.getUser().getName(), ticks);
             this.timeSpentActiveAccumulator -= ticks * 50;
         }
     }
@@ -123,27 +124,27 @@ public final class FilmEditorUserActivity
     /** Whether the camera is further from the player than the world is drawn. */
     public static boolean isFarFromScene(Camera camera)
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        ClientPlayerEntity player = mc.player;
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
 
         if (player == null || camera == null)
         {
             return false;
         }
 
-        Vec3d pos = player.getPos();
+        Vec3 pos = player.position();
         Vector3d cameraPos = camera.position;
         double distance = cameraPos.distance(pos.x, pos.y, pos.z);
 
-        return distance > mc.options.getViewDistance().getValue() * 12;
+        return distance > mc.options.renderDistance().get() * 12;
     }
 
     /**
      * @return {@code true} if the non-AFK timer should accumulate the elapsed real-time delta for this frame.
      */
-    public boolean shouldAccumulateActiveTime(MinecraftClient mc, UIContext context, long nowMs)
+    public boolean shouldAccumulateActiveTime(Minecraft mc, UIContext context, long nowMs)
     {
-        if (!mc.isWindowFocused() || mc.isPaused())
+        if (!mc.isWindowActive() || mc.isPaused())
         {
             return false;
         }
@@ -156,7 +157,7 @@ public final class FilmEditorUserActivity
         return nowMs - this.lastActivityMs < AFK_IDLE_MS;
     }
 
-    private boolean detectActivity(MinecraftClient mc, UIContext context)
+    private boolean detectActivity(Minecraft mc, UIContext context)
     {
         if (context.mouseX != this.lastMouseX || context.mouseY != this.lastMouseY)
         {
@@ -175,7 +176,7 @@ public final class FilmEditorUserActivity
             return true;
         }
 
-        long handle = mc.getWindow().getHandle();
+        long handle = mc.getWindow().getWindow();
 
         for (int b = 0; b <= GLFW.GLFW_MOUSE_BUTTON_LAST; b++)
         {
@@ -192,7 +193,7 @@ public final class FilmEditorUserActivity
 
         for (int key = GLFW.GLFW_KEY_SPACE; key <= GLFW.GLFW_KEY_LAST; key++)
         {
-            if (key != GLFW.GLFW_KEY_UNKNOWN && InputUtil.isKeyPressed(handle, key))
+            if (key != GLFW.GLFW_KEY_UNKNOWN && InputConstants.isKeyDown(handle, key))
             {
                 return true;
             }

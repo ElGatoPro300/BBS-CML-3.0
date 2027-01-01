@@ -5,7 +5,7 @@ import mchorse.bbs_mod.collab.locks.AssetLockType;
 import mchorse.bbs_mod.collab.permissions.BbsOpDomain;
 import mchorse.bbs_mod.collab.permissions.BbsOpManager;
 
-import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.level.ServerPlayer;
 
 /**
  * Public read-only server facade over BBS collaborative permissions ({@code /bbs collab op})
@@ -18,22 +18,22 @@ public final class CollabApi
         return BbsOpManager.isActive();
     }
 
-    public static int getPermissionLevel(ServerPlayerEntity player)
+    public static int getPermissionLevel(ServerPlayer player)
     {
         return BbsOpManager.getLevel(player);
     }
 
-    public static boolean canEdit(ServerPlayerEntity player, BbsOpDomain domain)
+    public static boolean canEdit(ServerPlayer player, BbsOpDomain domain)
     {
         return BbsOpManager.canEdit(player, domain);
     }
 
-    public static boolean canEditAsset(ServerPlayerEntity player, AssetLockType type, String assetId)
+    public static boolean canEditAsset(ServerPlayer player, AssetLockType type, String assetId)
     {
         return AssetLockManager.canEdit(player, type, assetId);
     }
 
-    public static boolean canWriteFilm(ServerPlayerEntity player, String filmId)
+    public static boolean canWriteFilm(ServerPlayer player, String filmId)
     {
         return AssetLockManager.canWriteFilm(player, filmId);
     }

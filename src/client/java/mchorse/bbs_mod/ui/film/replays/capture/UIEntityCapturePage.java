@@ -18,8 +18,8 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -164,7 +164,7 @@ public final class UIEntityCapturePage extends UIElement
     {
         this.syncOrigin();
 
-        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+        LocalPlayer player = Minecraft.getInstance().player;
         Map<String, MobCaptureAreaScanner.TypeBucket> buckets = player == null ? new LinkedHashMap<>() : MobCaptureAreaScanner.scan(this.area(), this.setup.capturePlayers);
 
         /* An entity seen for the first time starts with the default of the settings; what the user changes after stays */
@@ -172,9 +172,9 @@ public final class UIEntityCapturePage extends UIElement
         {
             buckets.values().forEach((bucket) -> bucket.entities.forEach((entity) ->
             {
-                if (this.memory.vanillaSeen.add(entity.getUuid()) && MobCaptureRecorder.allowsVanillaPlayback(entity, this.setup.playerModelForms))
+                if (this.memory.vanillaSeen.add(entity.getUUID()) && MobCaptureRecorder.allowsVanillaPlayback(entity, this.setup.playerModelForms))
                 {
-                    this.setup.vanillaPlaybackEntities.add(entity.getUuid());
+                    this.setup.vanillaPlaybackEntities.add(entity.getUUID());
                 }
             }));
         }
@@ -197,7 +197,7 @@ public final class UIEntityCapturePage extends UIElement
     /** With the player as the origin, the origin is where the player is now. */
     private void syncOrigin()
     {
-        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+        LocalPlayer player = Minecraft.getInstance().player;
 
         if (this.setup.usePlayerOrigin && player != null)
         {

@@ -3,7 +3,7 @@ package mchorse.bbs_mod.client.rendering.soft;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.ProjectionType;
+import com.mojang.blaze3d.ProjectionType;
 
 /**
  * What the adapter keeps of one soft draw: the matrices, fog and light directions of the moment

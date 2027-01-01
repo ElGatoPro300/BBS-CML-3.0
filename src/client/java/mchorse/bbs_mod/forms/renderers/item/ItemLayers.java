@@ -3,13 +3,13 @@ package mchorse.bbs_mod.forms.renderers.item;
 import mchorse.bbs_mod.mixin.client.ItemLayerRenderStateAccessor;
 import mchorse.bbs_mod.mixin.client.ItemRenderStateAccessor;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.item.ItemRenderState;
-import net.minecraft.client.render.model.BakedModel;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.ModelTransformationMode;
-import net.minecraft.world.World;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,17 +33,17 @@ public final class ItemLayers
     private ItemLayers()
     {}
 
-    public static List<Layer> of(ItemStack item, World world, LivingEntity holder, ModelTransformationMode mode, boolean left)
+    public static List<Layer> of(ItemStack item, Level world, LivingEntity holder, ItemDisplayContext mode, boolean left)
     {
-        ItemRenderState state = new ItemRenderState();
+        ItemStackRenderState state = new ItemStackRenderState();
 
-        MinecraftClient.getInstance().getItemModelManager().update(state, item, mode, left, world, holder, 0);
+        Minecraft.getInstance().getItemModelResolver().updateForTopItem(state, item, mode, left, world, holder, 0);
 
         return of(state);
     }
 
     /** The layers as they are now: the game uses the same state again for other items. */
-    public static List<Layer> of(ItemRenderState state)
+    public static List<Layer> of(ItemStackRenderState state)
     {
         ItemRenderStateAccessor layers = (ItemRenderStateAccessor) (Object) state;
         List<Layer> out = new ArrayList<>(layers.bbs$layerCount());

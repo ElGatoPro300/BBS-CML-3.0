@@ -1,16 +1,16 @@
 package mchorse.bbs_mod.graphics.window;
 
-import net.minecraft.client.render.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 public enum MeshMode
 {
-    LINES(VertexFormat.DrawMode.LINES),
-    TRIANGLES(VertexFormat.DrawMode.TRIANGLES),
-    QUADS(VertexFormat.DrawMode.QUADS);
+    LINES(VertexFormat.Mode.LINES),
+    TRIANGLES(VertexFormat.Mode.TRIANGLES),
+    QUADS(VertexFormat.Mode.QUADS);
 
-    public final VertexFormat.DrawMode drawMode;
+    public final VertexFormat.Mode drawMode;
 
-    MeshMode(VertexFormat.DrawMode drawMode)
+    MeshMode(VertexFormat.Mode drawMode)
     {
         this.drawMode = drawMode;
     }

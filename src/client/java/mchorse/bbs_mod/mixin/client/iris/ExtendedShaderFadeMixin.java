@@ -18,7 +18,7 @@ public class ExtendedShaderFadeMixin
 {
     @ModifyArg(
         /* The name of the game while it is developed, and the one it has when it is played */
-        method = {"bind", "method_34586"},
+        method = {"apply", "method_34586"},
         at = @At(value = "INVOKE", target = "Lnet/irisshaders/iris/uniforms/CapturedRenderingState;setCurrentAlphaTest(F)V"),
         remap = false,
         require = 0

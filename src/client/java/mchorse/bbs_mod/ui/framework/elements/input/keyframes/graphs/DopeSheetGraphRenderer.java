@@ -20,17 +20,17 @@ import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
-import net.minecraft.client.gl.ShaderProgramKeys;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
+import net.minecraft.client.renderer.CoreShaders;
 
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -100,7 +100,7 @@ final class DopeSheetGraphRenderer
         this.owner.updateScrollSize();
 
         Area area = this.owner.getKeyframes().graphArea;
-        Matrix4f matrix = context.batcher.getContext().getMatrices().peek().getPositionMatrix();
+        Matrix4f matrix = context.batcher.getContext().pose().last().pose();
 
         context.batcher.clip(area, context);
         this.renderElements(context, matrix, area, elements, 0, this.owner.getDopeSheetY());
@@ -308,7 +308,7 @@ final class DopeSheetGraphRenderer
         boolean hover = area.isInside(context) && context.mouseY >= y && context.mouseY < y + trackHeight;
         int th = (int) trackHeight;
 
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
 
         int rowIdx = Math.abs((y - this.owner.getDopeSheetY()) / Math.max(1, th));
         int laneBg = (rowIdx % 2 == 0) ? 0x05ffffff : 0x00000000;
@@ -327,13 +327,13 @@ final class DopeSheetGraphRenderer
 
         context.batcher.fillRect(builder, matrix, area.x, y + th - 1, area.w, 1, dividerColor, dividerColor, dividerColor, dividerColor);
 
-        BuiltBuffer built = builder.endNullable();
+        MeshData built = builder.build();
 
         if (built != null)
         {
             RenderSystem.enableBlend();
-            RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
-            BufferRenderer.drawWithGlobalProgram(built);
+            RenderSystem.setShader(CoreShaders.POSITION_COLOR);
+            BufferUploader.drawWithShader(built);
         }
 
         if (group.emptyHint != null && group.children.isEmpty())
@@ -368,7 +368,7 @@ final class DopeSheetGraphRenderer
         int th = (int) trackHeight;
         int trackWidth = BBSSettings.editorTrackWidth.get();
 
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
 
         int rowIdx = Math.abs((y - this.owner.getDopeSheetY()) / Math.max(1, th));
         int laneBg = (rowIdx % 2 == 0) ? 0x05ffffff : 0x00000000;
@@ -518,13 +518,13 @@ final class DopeSheetGraphRenderer
             shapeResult.renderKeyframeBackground(context, builder, matrix, mx, my, inner, mc);
         }
 
-        BuiltBuffer built = builder.endNullable();
+        MeshData built = builder.build();
 
         if (built != null)
         {
             RenderSystem.enableBlend();
-            RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
-            BufferRenderer.drawWithGlobalProgram(built);
+            RenderSystem.setShader(CoreShaders.POSITION_COLOR);
+            BufferUploader.drawWithShader(built);
         }
     }
 }

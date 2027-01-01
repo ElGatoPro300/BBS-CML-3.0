@@ -3,7 +3,7 @@ package mchorse.bbs_mod.client;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.utils.VideoRecorder;
 
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 
 /**
  * The real clock for the effects that move with it (the Glint that is not deterministic, the rainbows of the outlines with the
@@ -39,6 +39,6 @@ public final class RenderClock
             return videoMs(recorder.getCounter(), BBSRendering.getVideoFrameRate());
         }
 
-        return Util.getMeasuringTimeMs();
+        return Util.getMillis();
     }
 }

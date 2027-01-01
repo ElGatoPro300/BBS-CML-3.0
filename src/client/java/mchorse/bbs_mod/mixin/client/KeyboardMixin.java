@@ -5,7 +5,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.pov.PovPlaybackInput;
 import mchorse.bbs_mod.graphics.window.AltGrControl;
 
-import net.minecraft.client.Keyboard;
+import net.minecraft.client.KeyboardHandler;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -14,10 +14,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import org.lwjgl.glfw.GLFW;
 
-@Mixin(Keyboard.class)
+@Mixin(KeyboardHandler.class)
 public class KeyboardMixin
 {
-    @Inject(method = "onKey", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "keyPress", at = @At("HEAD"), cancellable = true)
     public void onOnKey(long window, int key, int scancode, int action, int modifiers, CallbackInfo info)
     {
         BBSRendering.lastAction = action;
@@ -34,7 +34,7 @@ public class KeyboardMixin
         }
     }
 
-    @Inject(method = "onChar", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "charTyped", at = @At("HEAD"), cancellable = true)
     private void bbs$blockPlaybackText(long window, int codePoint, int modifiers, CallbackInfo info)
     {
         if (PovPlaybackInput.isLocked())
@@ -43,7 +43,7 @@ public class KeyboardMixin
         }
     }
 
-    @Inject(method = "onKey", at = @At("TAIL"))
+    @Inject(method = "keyPress", at = @At("TAIL"))
     public void onOnEndKey(long window, int key, int scancode, int action, int modifiers, CallbackInfo info)
     {
         BBSModClient.onEndKey(window, key, scancode, action, modifiers, info);

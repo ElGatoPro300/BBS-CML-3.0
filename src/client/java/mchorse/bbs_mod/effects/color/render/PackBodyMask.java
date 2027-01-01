@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.effects.color.render;
 
-import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.renderer.CompiledShaderProgram;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
@@ -31,12 +31,12 @@ public final class PackBodyMask implements AutoCloseable
     private final int previousSampler;
 
     /** @return whether the program reads the silhouette of the body */
-    public static boolean supports(ShaderProgram shader)
+    public static boolean supports(CompiledShaderProgram shader)
     {
-        return shader != null && GL20.glGetUniformLocation(shader.getGlRef(), "bbsUseMask") >= 0 && GL20.glGetUniformLocation(shader.getGlRef(), "bbsBodyMask") >= 0;
+        return shader != null && GL20.glGetUniformLocation(shader.getProgramId(), "bbsUseMask") >= 0 && GL20.glGetUniformLocation(shader.getProgramId(), "bbsBodyMask") >= 0;
     }
 
-    public PackBodyMask(ShaderProgram shader, int texture)
+    public PackBodyMask(CompiledShaderProgram shader, int texture)
     {
         this(shader, texture, 0);
     }
@@ -45,7 +45,7 @@ public final class PackBodyMask implements AutoCloseable
      * @param below how many units under the last one the mask goes: the glint program of a pack has the mask by alpha ({@code GlintAlphaMask}) in the last one, so the silhouette goes in the one
      *              before
      */
-    public PackBodyMask(ShaderProgram shader, int texture, int below)
+    public PackBodyMask(CompiledShaderProgram shader, int texture, int below)
     {
         this(shader, texture, below, 1, 0F);
     }
@@ -54,9 +54,9 @@ public final class PackBodyMask implements AutoCloseable
      * @param mode    1 for the silhouette, 2 for the depth of the body (the texture is then the one of the depth)
      * @param opacity how much of what is over the body is drawn
      */
-    public PackBodyMask(ShaderProgram shader, int texture, int below, int mode, float opacity)
+    public PackBodyMask(CompiledShaderProgram shader, int texture, int below, int mode, float opacity)
     {
-        this.program = shader.getGlRef();
+        this.program = shader.getProgramId();
         this.useLocation = GL20.glGetUniformLocation(this.program, "bbsUseMask");
         this.samplerLocation = GL20.glGetUniformLocation(this.program, "bbsBodyMask");
         this.opacityLocation = GL20.glGetUniformLocation(this.program, "bbsMaskedOpacity");

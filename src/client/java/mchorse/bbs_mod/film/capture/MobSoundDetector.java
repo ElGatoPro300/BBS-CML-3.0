@@ -3,13 +3,13 @@ package mchorse.bbs_mod.film.capture;
 import mchorse.bbs_mod.actions.ClientSoundBridge;
 import mchorse.bbs_mod.mixin.client.EntityTrackingSoundInstanceAccessor;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.sound.EntityTrackingSoundInstance;
-import net.minecraft.client.sound.Sound;
-import net.minecraft.client.sound.SoundInstance;
-import net.minecraft.client.sound.SoundInstanceListener;
-import net.minecraft.client.sound.WeightedSoundSet;
-import net.minecraft.util.math.random.Random;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.EntityBoundSoundInstance;
+import net.minecraft.client.resources.sounds.Sound;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.sounds.SoundEventListener;
+import net.minecraft.client.sounds.WeighedSoundEvents;
+import net.minecraft.util.RandomSource;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,7 +23,7 @@ import java.util.List;
  * makes the same sound event pick that variant again is searched, so the clip made from it
  * always plays the same variant.</p>
  */
-final class MobSoundDetector implements SoundInstanceListener
+final class MobSoundDetector implements SoundEventListener
 {
     /** How many seeds are tried to find the one that gives back the variant that was heard. */
     private static final int SEED_SEARCH = 4096;
@@ -39,7 +39,7 @@ final class MobSoundDetector implements SoundInstanceListener
     {
         if (!this.listening)
         {
-            MinecraftClient.getInstance().getSoundManager().registerListener(this);
+            Minecraft.getInstance().getSoundManager().addListener(this);
             this.listening = true;
         }
     }
@@ -48,7 +48,7 @@ final class MobSoundDetector implements SoundInstanceListener
     {
         if (this.listening)
         {
-            MinecraftClient.getInstance().getSoundManager().unregisterListener(this);
+            Minecraft.getInstance().getSoundManager().removeListener(this);
             this.listening = false;
         }
 
@@ -71,10 +71,10 @@ final class MobSoundDetector implements SoundInstanceListener
     }
 
     @Override
-    public void onSoundPlayed(SoundInstance sound, WeightedSoundSet set, float range)
+    public void onPlaySound(SoundInstance sound, WeighedSoundEvents set, float range)
     {
-        String id = sound.getId().toString();
-        String category = sound.getCategory().name();
+        String id = sound.getLocation().toString();
+        String category = sound.getSource().name();
 
         /* What a clip of the film plays is not something an entity did */
         if (ClientSoundBridge.isPlaying())
@@ -83,18 +83,18 @@ final class MobSoundDetector implements SoundInstanceListener
         }
 
         /* Interface sounds and loops (a minecart) are not what an entity says */
-        if (sound.isRelative() || sound.isRepeatable() || !MobSoundFilter.shouldRecord(id) || !MobSoundFilter.isEntityCategory(category))
+        if (sound.isRelative() || sound.isLooping() || !MobSoundFilter.shouldRecord(id) || !MobSoundFilter.isEntityCategory(category))
         {
             return;
         }
 
-        int followed = sound instanceof EntityTrackingSoundInstance tracking ? ((EntityTrackingSoundInstanceAccessor) tracking).bbs$getEntity().getId() : -1;
+        int followed = sound instanceof EntityBoundSoundInstance tracking ? ((EntityTrackingSoundInstanceAccessor) tracking).bbs$getEntity().getId() : -1;
 
         this.heard.add(new Heard(id, category, sound.getX(), sound.getY(), sound.getZ(), sound.getVolume(), sound.getPitch(), findSeed(set, sound.getSound()), followed, sound));
     }
 
     /** The first seed that makes the sound set pick the variant that was heard; 0 when none does. */
-    private static long findSeed(WeightedSoundSet set, Sound variant)
+    private static long findSeed(WeighedSoundEvents set, Sound variant)
     {
         if (variant == null)
         {
@@ -103,7 +103,7 @@ final class MobSoundDetector implements SoundInstanceListener
 
         for (long seed = 0L; seed < SEED_SEARCH; seed++)
         {
-            if (set.getSound(Random.create(seed)) == variant)
+            if (set.getSound(RandomSource.create(seed)) == variant)
             {
                 return seed;
             }

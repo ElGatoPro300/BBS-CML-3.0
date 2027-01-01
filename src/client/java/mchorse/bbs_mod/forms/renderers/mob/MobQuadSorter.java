@@ -1,12 +1,11 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
-import net.minecraft.client.render.VertexConsumer;
-
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -162,7 +161,7 @@ public final class MobQuadSorter implements AutoCloseable
         }
 
         @Override
-        public VertexConsumer vertex(float x, float y, float z)
+        public VertexConsumer addVertex(float x, float y, float z)
         {
             this.count += 1;
 
@@ -182,7 +181,7 @@ public final class MobQuadSorter implements AutoCloseable
         }
 
         @Override
-        public VertexConsumer color(int red, int green, int blue, int alpha)
+        public VertexConsumer setColor(int red, int green, int blue, int alpha)
         {
             int i = this.count * INTS;
 
@@ -195,7 +194,7 @@ public final class MobQuadSorter implements AutoCloseable
         }
 
         @Override
-        public VertexConsumer texture(float u, float v)
+        public VertexConsumer setUv(float u, float v)
         {
             this.floats[this.count * FLOATS + 3] = u;
             this.floats[this.count * FLOATS + 4] = v;
@@ -204,7 +203,7 @@ public final class MobQuadSorter implements AutoCloseable
         }
 
         @Override
-        public VertexConsumer overlay(int u, int v)
+        public VertexConsumer setUv1(int u, int v)
         {
             this.ints[this.count * INTS + 4] = u;
             this.ints[this.count * INTS + 5] = v;
@@ -213,7 +212,7 @@ public final class MobQuadSorter implements AutoCloseable
         }
 
         @Override
-        public VertexConsumer light(int u, int v)
+        public VertexConsumer setUv2(int u, int v)
         {
             this.ints[this.count * INTS + 6] = u;
             this.ints[this.count * INTS + 7] = v;
@@ -222,7 +221,7 @@ public final class MobQuadSorter implements AutoCloseable
         }
 
         @Override
-        public VertexConsumer normal(float x, float y, float z)
+        public VertexConsumer setNormal(float x, float y, float z)
         {
             int f = this.count * FLOATS;
 
@@ -292,12 +291,12 @@ public final class MobQuadSorter implements AutoCloseable
             int f = vertex * FLOATS;
             int i = vertex * INTS;
 
-            target.vertex(this.floats[f], this.floats[f + 1], this.floats[f + 2]);
-            target.color(this.ints[i], this.ints[i + 1], this.ints[i + 2], this.ints[i + 3]);
-            target.texture(this.floats[f + 3], this.floats[f + 4]);
-            target.overlay(this.ints[i + 4], this.ints[i + 5]);
-            target.light(this.ints[i + 6], this.ints[i + 7]);
-            target.normal(this.floats[f + 5], this.floats[f + 6], this.floats[f + 7]);
+            target.addVertex(this.floats[f], this.floats[f + 1], this.floats[f + 2]);
+            target.setColor(this.ints[i], this.ints[i + 1], this.ints[i + 2], this.ints[i + 3]);
+            target.setUv(this.floats[f + 3], this.floats[f + 4]);
+            target.setUv1(this.ints[i + 4], this.ints[i + 5]);
+            target.setUv2(this.ints[i + 6], this.ints[i + 7]);
+            target.setNormal(this.floats[f + 5], this.floats[f + 6], this.floats[f + 7]);
         }
     }
 }

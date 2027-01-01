@@ -24,11 +24,11 @@ import mchorse.bbs_mod.ui.windows.DetachedPanelMenu;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.gl.Framebuffer;
-
 import org.joml.Vector2i;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
+
+import com.mojang.blaze3d.pipeline.RenderTarget;
 
 import java.util.function.Consumer;
 
@@ -505,13 +505,13 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
 
     private void renderImage(UIContext context)
     {
-        Framebuffer image = this.view.getLastImage();
+        RenderTarget image = this.view.getLastImage();
 
         if (image != null)
         {
-            float scale = Math.min((float) this.viewport.w / image.textureWidth, (float) this.viewport.h / image.textureHeight);
-            int w = (int) (image.textureWidth * scale);
-            int h = (int) (image.textureHeight * scale);
+            float scale = Math.min((float) this.viewport.w / image.width, (float) this.viewport.h / image.height);
+            int w = (int) (image.width * scale);
+            int h = (int) (image.height * scale);
 
             WindowUiRenderer.image(context, image,
                 this.viewport.mx() - w / 2, this.viewport.my() - h / 2, w, h);

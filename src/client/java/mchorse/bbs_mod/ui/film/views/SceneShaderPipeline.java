@@ -2,7 +2,7 @@ package mchorse.bbs_mod.ui.film.views;
 
 import mchorse.bbs_mod.mixin.client.iris.IrisPipelineManagerAccessor;
 
-import net.minecraft.block.Block;
+import net.minecraft.world.level.block.Block;
 
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.pipeline.PipelineManager;

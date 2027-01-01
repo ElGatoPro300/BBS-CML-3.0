@@ -11,7 +11,7 @@ import mchorse.bbs_mod.utils.manager.BaseManager;
 import mchorse.bbs_mod.utils.manager.DeferredWriter;
 import mchorse.bbs_mod.utils.manager.storage.CompressedDataStorage;
 
-import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.level.ServerPlayer;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -45,11 +45,11 @@ public class FilmManager extends BaseManager<Film>
     @Override
     public boolean save(String id, MapType data)
     {
-        ServerPlayerEntity branchPlayer = FilmLoadContext.get();
+        ServerPlayer branchPlayer = FilmLoadContext.get();
 
         if (branchPlayer != null)
         {
-            String branch = CollabFilmBranchBridge.branchOf(id, branchPlayer.getUuid());
+            String branch = CollabFilmBranchBridge.branchOf(id, branchPlayer.getUUID());
 
             if (!CollabFilmBranchBridge.isDefaultBranch(id, branch) && FilmLoadContext.beginBranchSave())
             {
@@ -175,11 +175,11 @@ public class FilmManager extends BaseManager<Film>
     @Override
     public Film load(String id)
     {
-        ServerPlayerEntity branchPlayer = FilmLoadContext.get();
+        ServerPlayer branchPlayer = FilmLoadContext.get();
 
         if (branchPlayer != null)
         {
-            String branch = CollabFilmBranchBridge.branchOf(id, branchPlayer.getUuid());
+            String branch = CollabFilmBranchBridge.branchOf(id, branchPlayer.getUUID());
 
             if (!CollabFilmBranchBridge.isDefaultBranch(id, branch) && FilmLoadContext.beginBranchLoad())
             {

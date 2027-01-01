@@ -3,7 +3,7 @@ package mchorse.bbs_mod.collab.sync;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.collab.utils.AssetPaths;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import java.io.File;
 import java.io.IOException;
@@ -82,7 +82,7 @@ final class CollabAssetDownloadWriter
     private CollabAssetDownloadWriter()
     {}
 
-    static void enqueueSlice(MinecraftClient client, String relPath, boolean isPush, int seq, int totalSlices, long totalSize, String expectedSha1, long serverMtime, byte[] slice)
+    static void enqueueSlice(Minecraft client, String relPath, boolean isPush, int seq, int totalSlices, long totalSize, String expectedSha1, long serverMtime, byte[] slice)
     {
         touch(relPath);
         AssetSyncTracker.active(relPath, isPush ? AssetSyncTracker.Dir.PUSH : AssetSyncTracker.Dir.DOWNLOAD);
@@ -143,7 +143,7 @@ final class CollabAssetDownloadWriter
         closeAllSinks();
     }
 
-    private static void writeSlice(MinecraftClient client, String relPath, boolean isPush, int seq, int totalSlices, long totalSize, String expectedSha1, long serverMtime, byte[] slice)
+    private static void writeSlice(Minecraft client, String relPath, boolean isPush, int seq, int totalSlices, long totalSize, String expectedSha1, long serverMtime, byte[] slice)
     {
         File assetsFolder = BBSMod.getAssetsFolder();
 
@@ -220,7 +220,7 @@ final class CollabAssetDownloadWriter
         }
     }
 
-    private static void commitDownload(MinecraftClient client, Path part, Path dest, String relPath, boolean isPush, long totalSize, String expectedSha1, long serverMtime) throws IOException
+    private static void commitDownload(Minecraft client, Path part, Path dest, String relPath, boolean isPush, long totalSize, String expectedSha1, long serverMtime) throws IOException
     {
         if (Files.size(part) != totalSize)
         {
@@ -321,7 +321,7 @@ final class CollabAssetDownloadWriter
 
         if (!retry.isEmpty())
         {
-            CollabAssetSyncClient.requestChunksOnMain(MinecraftClient.getInstance(), retry);
+            CollabAssetSyncClient.requestChunksOnMain(Minecraft.getInstance(), retry);
         }
     }
 

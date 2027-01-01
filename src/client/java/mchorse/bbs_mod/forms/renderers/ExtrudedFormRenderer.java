@@ -34,14 +34,14 @@ import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.CompiledShaderProgram;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 
@@ -68,9 +68,9 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
     @Override
     public void renderInUI(UIContext context, int x1, int y1, int x2, int y2)
     {
-        MatrixStack stack = context.batcher.getContext().getMatrices();
+        PoseStack stack = context.batcher.getContext().pose();
 
-        stack.push();
+        stack.pushPose();
 
         Matrix4f uiMatrix = ModelFormRenderer.getUIMatrix(context, x1, y1, x2, y2);
 
@@ -81,8 +81,8 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         stack.scale(this.form.uiScale.get(), this.form.uiScale.get(), this.form.uiScale.get());
 
         /* Shading fix */
-        stack.peek().getNormalMatrix().getScale(Vectors.EMPTY_3F);
-        stack.peek().getNormalMatrix().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
+        stack.last().normal().getScale(Vectors.EMPTY_3F);
+        stack.last().normal().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
 
         /* The matrix of the card mirrors Y, which turns the winding of the faces: with the culling the game leaves on in 1.21.4 only the back ones showed */
         boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
@@ -94,7 +94,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         {
             this.renderModel(BBSShaders::getModel,
                 stack,
-                OverlayTexture.DEFAULT_UV, LightmapTextureManager.MAX_LIGHT_COORDINATE, Colors.WHITE,
+                OverlayTexture.NO_OVERLAY, LightTexture.FULL_BRIGHT, Colors.WHITE,
                 context.getTransition(), true, false, () -> MatrixStackUtils.billboard(stack)
             );
         }
@@ -108,7 +108,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             }
         }
 
-        stack.pop();
+        stack.popPose();
     }
 
     @Override
@@ -141,7 +141,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
     protected void render3D(FormRenderingContext context)
     {
         boolean shading = this.form.shading.get();
-        Supplier<ShaderProgram> shader = this.getShader(context, VaoPass.getProgram(context, shading), VaoPass.getPicker(shading));
+        Supplier<CompiledShaderProgram> shader = this.getShader(context, VaoPass.getProgram(context, shading), VaoPass.getPicker(shading));
 
         this.renderModel(shader, context.stack, context.overlay, context.light, context.color, context.getTransition(), context.ui, context.stencilMap != null, context::faceCamera);
     }
@@ -156,7 +156,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
     }
 
     /** @param face turns the stack to the camera */
-    private void renderModel(Supplier<ShaderProgram> shader, MatrixStack matrices, int overlay, int light, int overlayColor, float transition, boolean ui, boolean picking, Runnable face)
+    private void renderModel(Supplier<CompiledShaderProgram> shader, PoseStack matrices, int overlay, int light, int overlayColor, float transition, boolean ui, boolean picking, Runnable face)
     {
         Link texture = this.form.texture.get();
         ModelVAO data = BBSModClient.getTextures().getExtruder().get(texture);
@@ -196,7 +196,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             BBSModClient.getTextures().bindTexture(texture);
 
             /* The stack is copied so a soft draw, replayed later, does not see what the caller does to it. */
-            MatrixStack drawStack = SoftFlatDraw.copyOf(matrices);
+            PoseStack drawStack = SoftFlatDraw.copyOf(matrices);
 
             /* The Outline (Geometry): the silhouette of the image (not each step of the pixels), as the one of a billboard, in the middle plane of the extrusion */
             Texture image = BBSModClient.getTextures().getTexture(texture);
@@ -206,7 +206,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
 
             float[] uvXY = {0F, 0F, 1F, 0F, 0F, 1F, 1F, 1F};
             GeometryStream stream = FormUtilsClient.getProvider().getStream();
-            BoneDeform deform = stream == null ? null : stream.within(drawStack.peek().getPositionMatrix());
+            BoneDeform deform = stream == null ? null : stream.within(drawStack.last().pose());
             VaoPass vao = new VaoPass(() -> shown(data, deform), drawStack, overlay, this.form.pbrNormalIntensity.get(), this.form.pbrSpecularIntensity.get());
             FlatMesh surface = FlatMesh.ofForm(drawStack, quadXY, uvXY, null);
 

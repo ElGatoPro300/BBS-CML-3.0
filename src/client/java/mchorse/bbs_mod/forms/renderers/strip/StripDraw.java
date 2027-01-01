@@ -3,22 +3,22 @@ package mchorse.bbs_mod.forms.renderers.strip;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
 
@@ -26,7 +26,7 @@ import org.lwjgl.opengl.GL11;
 public final class StripDraw
 {
     /** What a strip without a picture takes of one: the programs of the entities need it. */
-    private static final Identifier WHITE = Identifier.ofVanilla("textures/misc/white.png");
+    private static final ResourceLocation WHITE = ResourceLocation.withDefaultNamespace("textures/misc/white.png");
     /** A side shorter than this (squared) has no direction: the strip is seen from its end. */
     private static final float NO_SIDE = 1.0E-12F;
 
@@ -36,7 +36,7 @@ public final class StripDraw
     /** @return the texture of a strip without a picture */
     public static int white()
     {
-        return MinecraftClient.getInstance().getTextureManager().getTexture(WHITE).getGlId();
+        return Minecraft.getInstance().getTextureManager().getTexture(WHITE).getId();
     }
 
     /** The color of a vertex with its opacity, and the color of the draw it is a part of; all of them ARGB. */
@@ -75,12 +75,12 @@ public final class StripDraw
     /** Runs a draw with the state the programs of the entities need, and puts back the one there was: a strip is drawn in the middle of other draws. */
     public static void asEntity(Runnable draw)
     {
-        GameRenderer renderer = MinecraftClient.getInstance().gameRenderer;
+        GameRenderer renderer = Minecraft.getInstance().gameRenderer;
         boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
         boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
-        renderer.getLightmapTextureManager().enable();
-        renderer.getOverlayTexture().setupOverlayColor();
+        renderer.lightTexture().turnOnLightLayer();
+        renderer.overlayTexture().setupOverlayColor();
         RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
         RenderSystem.enableDepthTest();
         RenderSystem.enableBlend();
@@ -89,8 +89,8 @@ public final class StripDraw
 
         draw.run();
 
-        renderer.getOverlayTexture().teardownOverlayColor();
-        renderer.getLightmapTextureManager().disable();
+        renderer.overlayTexture().teardownOverlayColor();
+        renderer.lightTexture().turnOffLightLayer();
 
         if (cull)
         {
@@ -111,7 +111,7 @@ public final class StripDraw
      */
     public static void emit(RenderStrip strip, VertexFormat format, Matrix4f matrix, Color shade, int light, boolean smooth)
     {
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, format);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, format);
         Matrix4f place = matrix == null ? new Matrix4f() : matrix;
 
         for (int i = 2; i < strip.size(); i++)
@@ -126,29 +126,29 @@ public final class StripDraw
             }
         }
 
-        BuiltBuffer built = builder.endNullable();
+        MeshData built = builder.build();
 
         if (built != null)
         {
-            BufferRenderer.drawWithGlobalProgram(built);
+            BufferUploader.drawWithShader(built);
         }
     }
 
     private static void vertex(VertexConsumer builder, VertexFormat format, Matrix4f matrix, RenderStrip strip, int i, int color, int light)
     {
-        VertexConsumer vertex = builder.vertex(matrix, strip.x(i), strip.y(i), strip.z(i));
+        VertexConsumer vertex = builder.addVertex(matrix, strip.x(i), strip.y(i), strip.z(i));
 
-        if (format == VertexFormats.POSITION_TEXTURE_LIGHT_COLOR)
+        if (format == DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR)
         {
-            vertex.texture(strip.u(i), strip.v(i)).light(light).color(color);
+            vertex.setUv(strip.u(i), strip.v(i)).setLight(light).setColor(color);
         }
-        else if (format == VertexFormats.POSITION_TEXTURE_COLOR)
+        else if (format == DefaultVertexFormat.POSITION_TEX_COLOR)
         {
-            vertex.texture(strip.u(i), strip.v(i)).color(color);
+            vertex.setUv(strip.u(i), strip.v(i)).setColor(color);
         }
         else
         {
-            vertex.color(color).texture(strip.u(i), strip.v(i)).overlay(OverlayTexture.DEFAULT_UV).light(light).normal(0F, 1F, 0F);
+            vertex.setColor(color).setUv(strip.u(i), strip.v(i)).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0F, 1F, 0F);
         }
     }
 

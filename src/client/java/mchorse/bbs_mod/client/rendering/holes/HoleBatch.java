@@ -6,13 +6,13 @@ import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryQuads;
 import mchorse.bbs_mod.modifiers.geometry.mesh.HoleAmounts;
 import mchorse.bbs_mod.modifiers.geometry.mesh.HolePicture;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexFormat;
+import net.minecraft.client.renderer.CompiledShaderProgram;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
@@ -34,9 +34,9 @@ public final class HoleBatch
     private static final long TRY_AGAIN = 5_000_000_000L;
 
     /** What waits to be drawn, by its layer. */
-    private static final Map<RenderLayer, HoleBatch> WAITING = new IdentityHashMap<>();
+    private static final Map<RenderType, HoleBatch> WAITING = new IdentityHashMap<>();
     /** What was found of each layer, for each kind of pass ({@link #pass}). */
-    private static final Map<RenderLayer, Support[]> SUPPORTS = new WeakHashMap<>();
+    private static final Map<RenderType, Support[]> SUPPORTS = new WeakHashMap<>();
     private static final int PASSES = 4;
     /** No bits of a group. */
     private static final int NONE = -1;
@@ -100,14 +100,14 @@ public final class HoleBatch
         return (BBSRendering.isIrisShadersEnabled() ? 1 : 0) + (BBSRendering.isIrisShadowPass() ? 2 : 0);
     }
 
-    private static void keep(RenderLayer layer, Lane lane, long until)
+    private static void keep(RenderType layer, Lane lane, long until)
     {
         SUPPORTS.computeIfAbsent(layer, (key) -> new Support[PASSES])[pass()] = new Support(lane, until);
     }
 
-    private static Lane look(RenderLayer layer)
+    private static Lane look(RenderType layer)
     {
-        String slot = HoleSources.slotOf(layer.getVertexFormat());
+        String slot = HoleSources.slotOf(layer.format());
 
         if (slot == null)
         {
@@ -118,7 +118,7 @@ public final class HoleBatch
         int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
         int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
 
-        layer.startDrawing();
+        layer.setupRenderState();
 
         try
         {
@@ -126,13 +126,13 @@ public final class HoleBatch
         }
         finally
         {
-            layer.endDrawing();
+            layer.clearRenderState();
             GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
             GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
         }
     }
 
-    public static Lane laneOf(RenderLayer layer)
+    public static Lane laneOf(RenderType layer)
     {
         Support[] known = SUPPORTS.get(layer);
         Support support = known == null ? null : known[pass()];
@@ -150,13 +150,13 @@ public final class HoleBatch
     }
 
     /** @return the one of the buffer of a layer until it is drawn */
-    public static HoleBatch of(RenderLayer layer)
+    public static HoleBatch of(RenderType layer)
     {
         return WAITING.computeIfAbsent(layer, (key) -> new HoleBatch());
     }
 
     /** @return the holes the next draw of a layer has, when they are of something that has a picture of its own, or {@code null} */
-    public static Holes ownOf(RenderLayer layer)
+    public static Holes ownOf(RenderType layer)
     {
         HoleBatch batch = WAITING.get(layer);
 
@@ -164,13 +164,13 @@ public final class HoleBatch
     }
 
     /** What was going to be drawn with a layer is not there any more. */
-    public static void forget(RenderLayer layer)
+    public static void forget(RenderType layer)
     {
         WAITING.remove(layer);
     }
 
     /** Gives the next draw of a layer the holes of something that has a picture of its own. */
-    public static void hold(RenderLayer layer, Holes holes)
+    public static void hold(RenderType layer, Holes holes)
     {
         of(layer).own = holes;
     }
@@ -181,10 +181,10 @@ public final class HoleBatch
      * @param format  the one of the vertices
      * @param another whether the program is not the one of the layer, but one that was put in its place
      */
-    public static void begin(RenderLayer layer, VertexFormat format, boolean another)
+    public static void begin(RenderType layer, VertexFormat format, boolean another)
     {
         HoleBatch batch = WAITING.isEmpty() ? null : WAITING.remove(layer);
-        ShaderProgram program = RenderSystem.getShader();
+        CompiledShaderProgram program = RenderSystem.getShader();
 
         end();
 
@@ -210,11 +210,11 @@ public final class HoleBatch
         }
 
         drawing = batch.own == null ? batch.holes() : batch.own;
-        drawing.begin(program, OverlayTexture.DEFAULT_UV);
+        drawing.begin(program, OverlayTexture.NO_OVERLAY);
     }
 
     /** @return the holes of what is about to be drawn with a layer, for who draws it with another program before, or {@code null}. They stay for the layer */
-    public static Holes holesOf(RenderLayer layer)
+    public static Holes holesOf(RenderType layer)
     {
         HoleBatch batch = WAITING.get(layer);
 
@@ -232,7 +232,7 @@ public final class HoleBatch
     }
 
     /** Draws what was written with it, for one that is not of a layer. */
-    public void during(ShaderProgram program, Runnable draw)
+    public void during(CompiledShaderProgram program, Runnable draw)
     {
         Holes holes = this.groups.isEmpty() ? null : this.holes();
 
@@ -243,7 +243,7 @@ public final class HoleBatch
             return;
         }
 
-        holes.begin(program, OverlayTexture.DEFAULT_UV);
+        holes.begin(program, OverlayTexture.NO_OVERLAY);
 
         try
         {

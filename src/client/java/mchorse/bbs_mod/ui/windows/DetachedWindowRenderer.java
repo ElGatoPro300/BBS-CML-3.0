@@ -4,9 +4,9 @@ import mchorse.bbs_mod.graphics.RenderBackend;
 import mchorse.bbs_mod.graphics.window.WindowUiRenderer;
 import mchorse.bbs_mod.utils.window.WindowViewport;
 
-import net.minecraft.client.gl.SimpleFramebuffer;
-
 import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.pipeline.TextureTarget;
 
 /**
  * Render BBS on the main context; only framebuffer presentation uses the window's context.
@@ -15,7 +15,7 @@ public final class DetachedWindowRenderer implements AutoCloseable
 {
     private final DetachedWindow window;
     private final DetachedWindowPresenter presenter;
-    private SimpleFramebuffer framebuffer;
+    private TextureTarget framebuffer;
     private long nextFrame;
     private long frames;
 
@@ -25,7 +25,7 @@ public final class DetachedWindowRenderer implements AutoCloseable
         this.presenter = new DetachedWindowPresenter(window.getSurface());
     }
 
-    public SimpleFramebuffer getFramebuffer()
+    public TextureTarget getFramebuffer()
     {
         return this.framebuffer;
     }
@@ -52,7 +52,7 @@ public final class DetachedWindowRenderer implements AutoCloseable
             {
                 this.framebuffer = RenderBackend.framebuffer(viewport.pixelWidth(), viewport.pixelHeight());
             }
-            else if (this.framebuffer.textureWidth != viewport.pixelWidth() || this.framebuffer.textureHeight != viewport.pixelHeight())
+            else if (this.framebuffer.width != viewport.pixelWidth() || this.framebuffer.height != viewport.pixelHeight())
             {
                 RenderBackend.resize(this.framebuffer, viewport.pixelWidth(), viewport.pixelHeight());
             }
@@ -70,7 +70,7 @@ public final class DetachedWindowRenderer implements AutoCloseable
             RenderBackend.setShaderColor(1F, 1F, 1F, 1F);
 
             WindowUiRenderer.render(this.window.getMenu(), viewport, this.framebuffer);
-            this.presenter.publish(this.framebuffer.fbo, viewport.pixelWidth(), viewport.pixelHeight());
+            this.presenter.publish(this.framebuffer.frameBufferId, viewport.pixelWidth(), viewport.pixelHeight());
         }
 
         this.nextFrame = now + 1000000000L / 60L;
@@ -85,7 +85,7 @@ public final class DetachedWindowRenderer implements AutoCloseable
             this.presenter.close();
             if (this.framebuffer != null)
             {
-                this.framebuffer.delete();
+                this.framebuffer.destroyBuffers();
                 this.framebuffer = null;
             }
         }

@@ -7,13 +7,13 @@ import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.rendering.soft.SoftFaceMode;
 import mchorse.bbs_mod.rendering.soft.SoftFacePolicy;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Minecraft;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.ProjectionType;
+import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
@@ -99,17 +99,17 @@ record SoftReplay(SoftTextureState textures, SoftFaceMode faces, boolean flipWin
      * @param soft whether the faces follow the soft policy (back faces first when the setting asks for it);
      *             otherwise the draw keeps the culling of the model, as the live path does
      */
-    static SoftReplay of(ModelInstance model, MatrixStack stack, boolean soft)
+    static SoftReplay of(ModelInstance model, PoseStack stack, boolean soft)
     {
         return of(model, stack, soft, false);
     }
 
     /** @param cameraInside whether the camera is inside the piece drawn: a one-sided draw then shows its faces from within */
-    static SoftReplay of(ModelInstance model, MatrixStack stack, boolean soft, boolean cameraInside)
+    static SoftReplay of(ModelInstance model, PoseStack stack, boolean soft, boolean cameraInside)
     {
         boolean backfaces = BBSSettings.softTransparencyBackfaces == null || BBSSettings.softTransparencyBackfaces.get();
         SoftFaceMode faces = soft ? SoftFacePolicy.decide(BBSRendering.isIrisShadersEnabled(), backfaces, model.culling, cameraInside) : null;
-        boolean flip = SoftFaceReplay.flipsWinding(RenderSystem.getModelViewMatrix(), stack.peek().getPositionMatrix());
+        boolean flip = SoftFaceReplay.flipsWinding(RenderSystem.getModelViewMatrix(), stack.last().pose());
 
         return new SoftReplay(SoftTextureState.capture(), faces, flip, model.culling, true, false, false);
     }
@@ -250,7 +250,7 @@ record SoftReplay(SoftTextureState textures, SoftFaceMode faces, boolean flipWin
     {
         this.textures.apply();
 
-        MinecraftClient.getInstance().gameRenderer.getLightmapTextureManager().enable();
-        MinecraftClient.getInstance().gameRenderer.getOverlayTexture().setupOverlayColor();
+        Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightLayer();
+        Minecraft.getInstance().gameRenderer.overlayTexture().setupOverlayColor();
     }
 }

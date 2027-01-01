@@ -15,15 +15,15 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.CompiledShaderProgram;
+import net.minecraft.client.renderer.LightTexture;
 
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.MeshData;
 
 import org.lwjgl.opengl.GL11;
 
@@ -60,7 +60,7 @@ final class OutlineMobLayersDraw
         }
 
         int bound = RenderSystem.getShaderTexture(0);
-        int white = MinecraftClient.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getGlId();
+        int white = Minecraft.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getId();
         boolean culling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
         RenderSystem.enableCull();
@@ -73,7 +73,7 @@ final class OutlineMobLayersDraw
 
                 RenderSystem.setShaderTexture(0, group.getKey() > 0 ? group.getKey() : white);
 
-                try (BuiltBuffer buffer = OutlineMobMesh.maskBuffer(mesh))
+                try (MeshData buffer = OutlineMobMesh.maskBuffer(mesh))
                 {
                     if (buffer != null)
                     {
@@ -161,7 +161,7 @@ final class OutlineMobLayersDraw
             }
 
             ColorPassPlan steps = OutlineMobEffects.stepsOf(scope.plan, scope.mobBounds, cuboid.bone);
-            ShaderProgram flatProgram = OutlineAfterComposite.usesPackProgram() ? OutlineGeometryPaint.packProgram(OutlineGeometryPaint.isOpaque(mine, alpha)) : BBSShaders.getOutlineGeometry();
+            CompiledShaderProgram flatProgram = OutlineAfterComposite.usesPackProgram() ? OutlineGeometryPaint.packProgram(OutlineGeometryPaint.isOpaque(mine, alpha)) : BBSShaders.getOutlineGeometry();
 
             try (OutlineMobEffects.Scope effects = OutlineMobEffects.open(flatProgram, steps, scope.mobBounds, scope.root))
             {
@@ -170,7 +170,7 @@ final class OutlineMobLayersDraw
         }
     }
 
-    static void drawLayer(OutlineMobShells.Scope scope, ShaderProgram program, float grow, float[] color, OutlineGeometryLayer layer)
+    static void drawLayer(OutlineMobShells.Scope scope, CompiledShaderProgram program, float grow, float[] color, OutlineGeometryLayer layer)
     {
         Map<OutlineMobShells.Scope.Batch, List<OutlineMobCuboid>> groups = new LinkedHashMap<>();
         List<OutlineMobCuboid> mine = scope.cuboidsOf(layer);
@@ -257,7 +257,7 @@ final class OutlineMobLayersDraw
                 FlatMesh surface = cuboid.surface(face);
                 OutlineFlatPass.Prepared prepared = OutlineFlatPass.prepare(null, true, false, true, null, surface, image, true, grow, 1, false, null);
 
-                try (BuiltBuffer buffer = OutlineFlatPass.buffer(scope.root, cuboid.flatMatrix(face), surface.sheet(), prepared.mesh(), null, new float[] {1F, 1F, 1F, 1F}, 0, true))
+                try (MeshData buffer = OutlineFlatPass.buffer(scope.root, cuboid.flatMatrix(face), surface.sheet(), prepared.mesh(), null, new float[] {1F, 1F, 1F, 1F}, 0, true))
                 {
                     if (buffer != null)
                     {
@@ -398,7 +398,7 @@ final class OutlineMobLayersDraw
         });
     }
 
-    private static void drawGroup(OutlineMobShells.Scope scope, ShaderProgram program, boolean pack, float grow, float[] color, OutlineGeometryLayer layer, List<OutlineMobCuboid> cuboids, int image, int white, Map<OutlineMobCuboid, boolean[]> keep, float alpha)
+    private static void drawGroup(OutlineMobShells.Scope scope, CompiledShaderProgram program, boolean pack, float grow, float[] color, OutlineGeometryLayer layer, List<OutlineMobCuboid> cuboids, int image, int white, Map<OutlineMobCuboid, boolean[]> keep, float alpha)
     {
         OutlineGeometryStyle style = layer.style();
 
@@ -443,7 +443,7 @@ final class OutlineMobLayersDraw
         boolean twoPass = pack && textured && (mode == OutlineTextureMode.ADD || mode == OutlineTextureMode.SCREEN || mode == OutlineTextureMode.MIX || (mode == OutlineTextureMode.MULTIPLY && gradient));
         boolean luminous = style.luminous();
         OutlineMobShells.Scope.Mesh mesh = scope.build(cuboids, grow, keep, gradient, luminous);
-        int light = luminous ? LightmapTextureManager.MAX_LIGHT_COORDINATE : scope.light;
+        int light = luminous ? LightTexture.FULL_BRIGHT : scope.light;
 
         byte[] colors = null;
         float[] gradientUv = null;

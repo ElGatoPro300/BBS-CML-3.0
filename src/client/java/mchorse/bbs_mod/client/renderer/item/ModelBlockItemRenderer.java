@@ -16,19 +16,19 @@ import mchorse.bbs_mod.ui.model_blocks.ItemEditorGizmo;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.model.LoadedEntityModels;
-import net.minecraft.client.render.item.model.special.SpecialModelRenderer;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.NbtComponent;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.ModelTransformationMode;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.geom.EntityModelSet;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.special.SpecialModelRenderer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.Level;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.serialization.MapCodec;
 
 import java.util.HashMap;
@@ -71,7 +71,7 @@ public class ModelBlockItemRenderer implements SpecialModelRenderer<ModelBlockIt
     }
 
     @Override
-    public Item getData(ItemStack stack)
+    public Item extractArgument(ItemStack stack)
     {
         long freeze = ItemTimeShift.frozenKey();
 
@@ -79,7 +79,7 @@ public class ModelBlockItemRenderer implements SpecialModelRenderer<ModelBlockIt
     }
 
     @Override
-    public void render(Item item, ModelTransformationMode mode, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, int overlay, boolean glint)
+    public void render(Item item, ItemDisplayContext mode, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay, boolean glint)
     {
         if (item != null)
         {
@@ -98,12 +98,12 @@ public class ModelBlockItemRenderer implements SpecialModelRenderer<ModelBlockIt
 
                 Transform transform = properties.getTransform(mode);
 
-                matrices.push();
+                matrices.pushPose();
                 matrices.translate(0.5F, 0F, 0.5F);
                 ItemEditorGizmo.capture(item.stack, mode, transform, matrices);
                 MatrixStackUtils.applyTransform(matrices, transform);
 
-                float partial = freeze == ItemTimeShift.NOT_FROZEN ? MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(false) : 0F;
+                float partial = freeze == ItemTimeShift.NOT_FROZEN ? Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false) : 0F;
                 int age = item.formEntity.getAge();
                 float delay = freeze == ItemTimeShift.NOT_FROZEN ? ItemTimeShift.delay() : 0F;
 
@@ -124,7 +124,7 @@ public class ModelBlockItemRenderer implements SpecialModelRenderer<ModelBlockIt
                     RenderSystem.enableDepthTest();
                     FormRenderingContext context = new FormRenderingContext()
                         .set(FormRenderType.fromModelMode(mode), item.formEntity, matrices, light, overlay, partial)
-                        .camera(MinecraftClient.getInstance().gameRenderer.getCamera());
+                        .camera(Minecraft.getInstance().gameRenderer.getMainCamera());
 
                     /* Held by a form: the item takes its colour and opacity (a copy of a Trail fades it too) */
                     if (HeldItemTint.isActive())
@@ -139,7 +139,7 @@ public class ModelBlockItemRenderer implements SpecialModelRenderer<ModelBlockIt
                     item.formEntity.setAge(age);
                 }
 
-                matrices.pop();
+                matrices.popPose();
             }
         }
     }
@@ -187,7 +187,7 @@ public class ModelBlockItemRenderer implements SpecialModelRenderer<ModelBlockIt
         {
             Item candidate = entry.getValue();
 
-            if (candidate.liveFrame >= this.frame - 2 && ItemStack.areEqual(entry.getKey(), stack) && (source == null || candidate.liveFrame > source.liveFrame))
+            if (candidate.liveFrame >= this.frame - 2 && ItemStack.matches(entry.getKey(), stack) && (source == null || candidate.liveFrame > source.liveFrame))
             {
                 source = candidate;
             }
@@ -214,21 +214,21 @@ public class ModelBlockItemRenderer implements SpecialModelRenderer<ModelBlockIt
 
     private Item create(ItemStack stack)
     {
-        ModelBlockEntity entity = new ModelBlockEntity(BlockPos.ORIGIN, BBSMod.MODEL_BLOCK.getDefaultState());
+        ModelBlockEntity entity = new ModelBlockEntity(BlockPos.ZERO, BBSMod.MODEL_BLOCK.defaultBlockState());
         Item item = new Item(entity, stack);
 
-        NbtComponent nbtComponent = stack.get(DataComponentTypes.BLOCK_ENTITY_DATA);
+        CustomData nbtComponent = stack.get(DataComponents.BLOCK_ENTITY_DATA);
 
         if (nbtComponent == null)
         {
             return item;
         }
 
-        World world = MinecraftClient.getInstance().world;
+        Level world = Minecraft.getInstance().level;
 
         if (world != null)
         {
-            entity.readNbt(nbtComponent.getNbt(), world.getRegistryManager());
+            entity.loadAdditional(nbtComponent.getUnsafe(), world.registryAccess());
         }
 
         /* The equipment is copied to the form entity now, not at the next tick: the first frame already wears it. */
@@ -239,16 +239,16 @@ public class ModelBlockItemRenderer implements SpecialModelRenderer<ModelBlockIt
 
     public record Unbaked() implements SpecialModelRenderer.Unbaked
     {
-        public static final MapCodec<Unbaked> CODEC = MapCodec.unit(new Unbaked());
+        public static final MapCodec<ModelBlockItemRenderer.Unbaked> CODEC = MapCodec.unit(new ModelBlockItemRenderer.Unbaked());
 
         @Override
-        public SpecialModelRenderer<?> bake(LoadedEntityModels models)
+        public SpecialModelRenderer<?> bake(EntityModelSet models)
         {
             return BBSModClient.getModelBlockItemRenderer();
         }
 
         @Override
-        public MapCodec<Unbaked> getCodec()
+        public MapCodec<ModelBlockItemRenderer.Unbaked> type()
         {
             return CODEC;
         }
@@ -269,7 +269,7 @@ public class ModelBlockItemRenderer implements SpecialModelRenderer<ModelBlockIt
         {
             this.entity = entity;
             this.stack = stack;
-            this.formEntity = new StubEntity(MinecraftClient.getInstance().world);
+            this.formEntity = new StubEntity(Minecraft.getInstance().level);
         }
     }
 }

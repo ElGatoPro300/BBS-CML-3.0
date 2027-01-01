@@ -5,7 +5,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.structure.BakedStructure;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 
-import net.minecraft.client.util.math.MatrixStack;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 /**
  * The Outline (Geometry) of the blocks of a structure form. The structure is already one static mesh ({@link BakedStructure}: the faces on its surface, the faces between two blocks are not
@@ -28,7 +28,7 @@ public final class OutlineStructureHull
      * @param writeDepth whether the hull writes depth (a draw replayed from a queue leaves it to the queue)
      * @param picking    whether the draw is a picking pass: nothing is drawn
      */
-    public void draw(Form form, BakedStructure baked, ColorBounds bounds, MatrixStack stack, float opacity, float formOpacity, int light, boolean writeDepth, boolean picking)
+    public void draw(Form form, BakedStructure baked, ColorBounds bounds, PoseStack stack, float opacity, float formOpacity, int light, boolean writeDepth, boolean picking)
     {
         if (baked == null || opacity <= 0F || OutlineImmediateLayers.layersOf(form, picking).isEmpty())
         {
@@ -44,7 +44,7 @@ public final class OutlineStructureHull
     }
 
     /** The hull of the structure drawn flat into the silhouette of a group of forms that is being made. */
-    public void drawIntoMask(Form form, BakedStructure baked, MatrixStack stack)
+    public void drawIntoMask(Form form, BakedStructure baked, PoseStack stack)
     {
         if (baked == null || OutlineImmediateLayers.layersOf(form, false).isEmpty())
         {
@@ -60,7 +60,7 @@ public final class OutlineStructureHull
     }
 
     /** The hull of the structure in the silhouette of the Visual outlines, when the form submits its draw (see {@link OutlineRecordedHulls#capture}). */
-    public void capture(Form form, BakedStructure baked, MatrixStack stack)
+    public void capture(Form form, BakedStructure baked, PoseStack stack)
     {
         if (baked == null || OutlineImmediateLayers.layersOf(form, false).isEmpty())
         {

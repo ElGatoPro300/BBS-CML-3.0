@@ -6,10 +6,11 @@ import mchorse.bbs_mod.ui.framework.elements.utils.UIModelRenderer;
 import mchorse.bbs_mod.ui.windows.DetachedPanelMenu;
 import mchorse.bbs_mod.utils.window.WindowViewport;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 /**
  * Native GUI submission for a shared detached menu.
@@ -19,10 +20,10 @@ public final class WindowUiRenderer
     private WindowUiRenderer()
     {}
 
-    public static void render(DetachedPanelMenu menu, WindowViewport viewport, Framebuffer target)
+    public static void render(DetachedPanelMenu menu, WindowViewport viewport, RenderTarget target)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
-        DrawContext graphics = new DrawContext(client, client.getBufferBuilders().getEntityVertexConsumers());
+        Minecraft client = Minecraft.getInstance();
+        GuiGraphics graphics = new GuiGraphics(client, client.renderBuffers().bufferSource());
         UIRenderingContext context = new UIRenderingContext(graphics);
 
         menu.context.setup(context);
@@ -30,24 +31,24 @@ public final class WindowUiRenderer
         menu.prepareFrame();
         menu.renderMenu(context, menu.context.mouseX, menu.context.mouseY);
         context.executeRunnables();
-        graphics.draw();
+        graphics.flush();
     }
 
-    public static MatrixStack thumbnailStack(UIContext context)
+    public static PoseStack thumbnailStack(UIContext context)
     {
-        return context.batcher.getContext().getMatrices();
+        return context.batcher.getContext().pose();
     }
 
-    public static MatrixStack modelStack(UIModelRenderer renderer, UIContext context)
+    public static PoseStack modelStack(UIModelRenderer renderer, UIContext context)
     {
-        return context.batcher.getContext().getMatrices();
+        return context.batcher.getContext().pose();
     }
 
     public static void shifted(UIContext context, Runnable render)
     {
-        MatrixStack stack = context.batcher.getContext().getMatrices();
+        PoseStack stack = context.batcher.getContext().pose();
 
-        stack.push();
+        stack.pushPose();
 
         try
         {
@@ -56,20 +57,20 @@ public final class WindowUiRenderer
         }
         finally
         {
-            stack.pop();
+            stack.popPose();
         }
     }
 
-    public static void image(UIContext context, Framebuffer image, int x, int y, int w, int h)
+    public static void image(UIContext context, RenderTarget image, int x, int y, int w, int h)
     {
-        context.batcher.texturedBox(image.getColorAttachment(), -1, x, y, w, h,
-            0, image.textureHeight, image.textureWidth, 0, image.textureWidth, image.textureHeight);
+        context.batcher.texturedBox(image.getColorTextureId(), -1, x, y, w, h,
+            0, image.height, image.width, 0, image.width, image.height);
     }
 
     public static void initialize(DetachedPanelMenu menu)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
-        menu.context.setup(new UIRenderingContext(new DrawContext(client, client.getBufferBuilders().getEntityVertexConsumers())));
+        menu.context.setup(new UIRenderingContext(new GuiGraphics(client, client.renderBuffers().bufferSource())));
     }
 }

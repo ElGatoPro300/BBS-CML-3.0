@@ -23,11 +23,11 @@ import mchorse.bbs_mod.ui.model_blocks.UIModelBlockEditorMenu;
 import mchorse.bbs_mod.ui.structurepicker.UIStructurePickerMenu;
 import mchorse.bbs_mod.utils.CollectionUtils;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Hand;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
 
 import org.lwjgl.glfw.GLFW;
 
@@ -46,9 +46,9 @@ final class ClientKeyActions
             return;
         }
 
-        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+        LocalPlayer player = Minecraft.getInstance().player;
 
-        if (player == null || MinecraftClient.getInstance().currentScreen != null)
+        if (player == null || Minecraft.getInstance().screen != null)
         {
             return;
         }
@@ -66,8 +66,8 @@ final class ClientKeyActions
         }
 
         /* Animation state trigger for items */
-        ModelProperties main = BBSModClient.getItemStackProperties(player.getStackInHand(Hand.MAIN_HAND));
-        ModelProperties offhand = BBSModClient.getItemStackProperties(player.getStackInHand(Hand.OFF_HAND));
+        ModelProperties main = BBSModClient.getItemStackProperties(player.getItemInHand(InteractionHand.MAIN_HAND));
+        ModelProperties offhand = BBSModClient.getItemStackProperties(player.getItemInHand(InteractionHand.OFF_HAND));
 
         if (main != null && main.getForm() != null && main.getForm().findState(key, (form, state) ->
         {
@@ -112,11 +112,11 @@ final class ClientKeyActions
         }
     }
 
-    static void openModelBlockEditor(MinecraftClient mc, ModelBlockItemRenderer modelBlockItemRenderer, GunItemRenderer gunItemRenderer)
+    static void openModelBlockEditor(Minecraft mc, ModelBlockItemRenderer modelBlockItemRenderer, GunItemRenderer gunItemRenderer)
     {
-        ItemStack stack = mc.player.getEquippedStack(EquipmentSlot.MAINHAND);
+        ItemStack stack = mc.player.getItemBySlot(EquipmentSlot.MAINHAND);
 
-        if (stack.isOf(BBSMod.STRUCTURE_PICKER_ITEM))
+        if (stack.is(BBSMod.STRUCTURE_PICKER_ITEM))
         {
             UIStructurePickerMenu.open();
 

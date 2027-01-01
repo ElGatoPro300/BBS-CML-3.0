@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.film.capture;
 
-import net.minecraft.entity.Entity;
+import net.minecraft.world.entity.Entity;
 
 /**
  * Where the particle being made comes from, for the routes the capture has to tell apart: the swirls of a potion, which an entity makes

@@ -2,15 +2,15 @@ package mchorse.bbs_mod.entity;
 
 import mchorse.bbs_mod.actions.ItemTransfer;
 
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.entity.projectile.PersistentProjectileEntity;
-import net.minecraft.inventory.SimpleInventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -18,11 +18,11 @@ import java.util.Map;
 /** Collected inventory and initial equipment ownership are separate from replay display stacks. */
 public final class ActorInventory
 {
-    private final SimpleInventory collected = new SimpleInventory(36);
+    private final SimpleContainer collected = new SimpleContainer(36);
     private final Map<EquipmentSlot, ItemStack> equipment = new EnumMap<>(EquipmentSlot.class);
     private boolean seeded;
 
-    public SimpleInventory getCollected()
+    public SimpleContainer getCollected()
     {
         return this.collected;
     }
@@ -38,7 +38,7 @@ public final class ActorInventory
 
         for (EquipmentSlot slot : EquipmentSlot.values())
         {
-            this.equipment.put(slot, actor.getEquippedStack(slot).copy());
+            this.equipment.put(slot, actor.getItemBySlot(slot).copy());
         }
     }
 
@@ -46,10 +46,10 @@ public final class ActorInventory
     {
         if (index < 36)
         {
-            ItemStack owned = this.collected.getStack(index);
-            if (force || ItemStack.areEqual(owned, before))
+            ItemStack owned = this.collected.getItem(index);
+            if (force || ItemStack.matches(owned, before))
             {
-                this.collected.setStack(index, after.copy());
+                this.collected.setItem(index, after.copy());
             }
         }
         else
@@ -62,7 +62,7 @@ public final class ActorInventory
                 case 39 -> EquipmentSlot.HEAD;
                 default -> EquipmentSlot.OFFHAND;
             };
-            if (force || ItemStack.areEqual(this.equipment.getOrDefault(slot, ItemStack.EMPTY), before))
+            if (force || ItemStack.matches(this.equipment.getOrDefault(slot, ItemStack.EMPTY), before))
             {
                 this.equipment.put(slot, after.copy());
             }
@@ -76,12 +76,12 @@ public final class ActorInventory
 
     public void pickup(ActorEntity actor)
     {
-        if (!(actor.getWorld() instanceof ServerWorld world) || !actor.isAlive() || !actor.hasReplayInteractions())
+        if (!(actor.level() instanceof ServerLevel world) || !actor.isAlive() || !actor.hasReplayInteractions())
         {
             return;
         }
 
-        for (ItemEntity item : world.getEntitiesByClass(ItemEntity.class, actor.getBoundingBox().expand(1D, 0.5D, 1D), entity -> !entity.isRemoved() && !entity.cannotPickup()))
+        for (ItemEntity item : world.getEntitiesOfClass(ItemEntity.class, actor.getBoundingBox().inflate(1D, 0.5D, 1D), entity -> !entity.isRemoved() && !entity.hasPickUpDelay()))
         {
             this.pickup(actor, item, Integer.MAX_VALUE);
         }
@@ -94,32 +94,32 @@ public final class ActorInventory
      * The shooter does not matter: a recorded shot comes from a stand-in player, and the
      * creative-only permission it may carry is for players, not for replay actors.
      */
-    private void pickupProjectiles(ActorEntity actor, ServerWorld world)
+    private void pickupProjectiles(ActorEntity actor, ServerLevel world)
     {
-        for (PersistentProjectileEntity arrow : world.getEntitiesByClass(PersistentProjectileEntity.class, actor.getBoundingBox().expand(1D, 0.5D, 1D),
-            entity -> !entity.isRemoved() && entity.pickupType != PersistentProjectileEntity.PickupPermission.DISALLOWED && isStuck(entity)))
+        for (AbstractArrow arrow : world.getEntitiesOfClass(AbstractArrow.class, actor.getBoundingBox().inflate(1D, 0.5D, 1D),
+            entity -> !entity.isRemoved() && entity.pickup != AbstractArrow.Pickup.DISALLOWED && isStuck(entity)))
         {
-            ItemStack stack = arrow.getItemStack().copy();
+            ItemStack stack = arrow.getPickupItemStackOrigin().copy();
             int count = stack.getCount();
-            ItemStack rest = this.collected.addStack(stack);
+            ItemStack rest = this.collected.addItem(stack);
 
             if (rest.getCount() < count)
             {
-                actor.sendPickup(arrow, 1);
-                world.playSound(null, actor.getX(), actor.getY(), actor.getZ(), SoundEvents.ENTITY_ITEM_PICKUP, SoundCategory.PLAYERS, 0.2F, 1F);
+                actor.take(arrow, 1);
+                world.playSound(null, actor.getX(), actor.getY(), actor.getZ(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.2F, 1F);
                 arrow.discard();
             }
         }
     }
 
     /** Same condition as the player pickup: stuck in a block and done shaking, read from the saved data */
-    private static boolean isStuck(PersistentProjectileEntity arrow)
+    private static boolean isStuck(AbstractArrow arrow)
     {
-        NbtCompound data = new NbtCompound();
+        CompoundTag data = new CompoundTag();
 
-        arrow.writeCustomDataToNbt(data);
+        arrow.addAdditionalSaveData(data);
 
-        return arrow.isNoClip() || (data.getBoolean("inGround") && data.getByte("shake") <= 0);
+        return arrow.isNoPhysics() || (data.getBoolean("inGround") && data.getByte("shake") <= 0);
     }
 
     public int pickup(ActorEntity actor, ItemEntity item, int amount)
@@ -136,13 +136,13 @@ public final class ActorInventory
             this.consume(original.copyWithCount(count));
         }
 
-        if (!result.isEmpty() && !ItemStack.areItemsAndComponentsEqual(original, result))
+        if (!result.isEmpty() && !ItemStack.isSameItemSameComponents(original, result))
         {
-            ItemStack overflow = this.collected.addStack(result.copy());
+            ItemStack overflow = this.collected.addItem(result.copy());
 
-            if (!overflow.isEmpty() && actor.getWorld() instanceof ServerWorld world)
+            if (!overflow.isEmpty() && actor.level() instanceof ServerLevel world)
             {
-                actor.dropStack(world, overflow);
+                actor.spawnAtLocation(world, overflow);
             }
         }
     }
@@ -152,9 +152,9 @@ public final class ActorInventory
     {
         int remaining = requested.getCount();
 
-        for (int i = 0; i < this.collected.size() && remaining > 0; i++)
+        for (int i = 0; i < this.collected.getContainerSize() && remaining > 0; i++)
         {
-            ItemStack stack = this.collected.getStack(i);
+            ItemStack stack = this.collected.getItem(i);
             remaining -= this.consume(stack, requested, remaining);
         }
 
@@ -166,32 +166,32 @@ public final class ActorInventory
 
     private int consume(ItemStack stack, ItemStack requested, int amount)
     {
-        if (amount <= 0 || !ItemStack.areItemsAndComponentsEqual(stack, requested))
+        if (amount <= 0 || !ItemStack.isSameItemSameComponents(stack, requested))
         {
             return 0;
         }
 
         int consumed = Math.min(stack.getCount(), amount);
 
-        stack.decrement(consumed);
+        stack.shrink(consumed);
 
         return consumed;
     }
 
     public void drop(ActorEntity actor, boolean includeEquipment)
     {
-        if (!(actor.getWorld() instanceof ServerWorld world))
+        if (!(actor.level() instanceof ServerLevel world))
         {
             return;
         }
 
-        for (int i = 0; i < this.collected.size(); i++)
+        for (int i = 0; i < this.collected.getContainerSize(); i++)
         {
-            ItemStack stack = this.collected.removeStack(i);
+            ItemStack stack = this.collected.removeItemNoUpdate(i);
 
             if (!stack.isEmpty())
             {
-                actor.dropStack(world, stack);
+                actor.spawnAtLocation(world, stack);
             }
         }
 
@@ -201,7 +201,7 @@ public final class ActorInventory
             {
                 if (!stack.isEmpty())
                 {
-                    actor.dropStack(world, stack.copy());
+                    actor.spawnAtLocation(world, stack.copy());
                 }
             }
 

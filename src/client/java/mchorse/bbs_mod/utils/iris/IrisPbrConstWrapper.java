@@ -3,7 +3,7 @@ package mchorse.bbs_mod.utils.iris;
 import mchorse.bbs_mod.modifiers.pbr.PbrValues;
 import mchorse.bbs_mod.resources.Link;
 
-import net.minecraft.client.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.AbstractTexture;
 
 /**
  * Tracked stand-in for a synthetic PBR albedo variant (see {@code TextureManager#getVariant}):
@@ -26,7 +26,7 @@ public class IrisPbrConstWrapper extends AbstractTexture
     }
 
     @Override
-    public int getGlId()
+    public int getId()
     {
         return this.glId;
     }

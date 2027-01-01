@@ -2,11 +2,11 @@ package mchorse.bbs_mod.ui.windows;
 
 import mchorse.bbs_mod.graphics.RenderBackend;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.BufferRenderer;
+import net.minecraft.client.renderer.CompiledShaderProgram;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferUploader;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -26,7 +26,7 @@ final class WindowRenderState implements AutoCloseable
     private final int[] scissor = new int[4];
     private final float[] clearColor = new float[4];
     private final RenderBackend.ProjectionState projection = new RenderBackend.ProjectionState();
-    private final ShaderProgram shader = RenderSystem.getShader();
+    private final CompiledShaderProgram shader = RenderSystem.getShader();
     private final float[] shaderColor = RenderSystem.getShaderColor().clone();
     private final int program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
     private final RenderBackend.ProgramState programState = new RenderBackend.ProgramState();
@@ -93,7 +93,7 @@ final class WindowRenderState implements AutoCloseable
         GL30.glBindVertexArray(this.vertexArray);
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.arrayBuffer);
         /* Raw VAO restoration invalidates Minecraft's cached vertex-buffer binding. */
-        BufferRenderer.resetCurrentVertexBuffer();
+        BufferUploader.invalidate();
         GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.drawFramebuffer);
         GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.readFramebuffer);
         RenderSystem.viewport(this.viewport[0], this.viewport[1], this.viewport[2], this.viewport[3]);

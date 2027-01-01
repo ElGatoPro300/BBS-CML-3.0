@@ -12,7 +12,7 @@ import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import java.util.List;
 import java.util.Objects;
@@ -23,7 +23,7 @@ import java.util.function.Consumer;
  * Drives the film editor from an addon (a script, an importer, a bridge to an external program) as its user would.
  *
  * <p>Everything here belongs to the client thread, and throws {@link IllegalStateException} on another one: from a
- * thread of your own go through {@code MinecraftClient#submit}. Never wait for a returned future on the client thread;
+ * thread of your own go through {@code Minecraft#submit}. Never wait for a returned future on the client thread;
  * its result comes on that same thread.</p>
  *
  * <p>What cannot be done throws a {@link FilmEditorException}, or completes the future with it, and leaves the film as
@@ -230,7 +230,7 @@ public final class FilmEditorApi
 
     static void requireThread()
     {
-        if (!MinecraftClient.getInstance().isOnThread())
+        if (!Minecraft.getInstance().isSameThread())
         {
             throw new IllegalStateException("The film editor belongs to the client thread");
         }

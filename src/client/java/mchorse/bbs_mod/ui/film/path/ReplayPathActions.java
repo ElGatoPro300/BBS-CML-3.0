@@ -19,7 +19,7 @@ import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
@@ -124,7 +124,7 @@ public final class ReplayPathActions
 
         for (int tick = first; tick <= Math.max(first, Math.ceil(to)); tick++)
         {
-            FilmAnchorSampler source = new FilmAnchorSampler(film, tick, MinecraftClient.getInstance().world, owner);
+            FilmAnchorSampler source = new FilmAnchorSampler(film, tick, Minecraft.getInstance().level, owner);
             Matrix4f still = new Matrix4f().rotateY(MathUtils.toRad((float) -replay.keyframes.bodyYaw.interpolate(tick)));
             Object anchor = anchors == null || anchors.isEmpty() ? form.anchor.getOriginalValue() : anchors.interpolate(tick);
             Object along = progress == null || progress.isEmpty() ? form.pathProgress.getOriginalValue() : progress.interpolate(tick);

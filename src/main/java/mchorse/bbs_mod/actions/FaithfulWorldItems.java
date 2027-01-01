@@ -6,12 +6,12 @@ import mchorse.bbs_mod.film.replays.runtime.RecordedFrameIndex;
 import mchorse.bbs_mod.network.ServerNetwork;
 import mchorse.bbs_mod.utils.clips.Clip;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.entity.SpawnReason;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.server.world.ServerWorld;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.item.ItemEntity;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -22,10 +22,10 @@ import java.util.UUID;
 final class FaithfulWorldItems
 {
     private final Map<String, ItemEntity> items = new HashMap<>();
-    private final Map<String, NbtCompound> originals = new HashMap<>();
+    private final Map<String, CompoundTag> originals = new HashMap<>();
     private final Map<String, WorldItemActionClip> applied = new HashMap<>();
     private final Map<String, Integer> ages = new HashMap<>();
-    private ServerWorld world;
+    private ServerLevel world;
     private Replay source;
     private long revision = -1L;
     private final RecordedFrameIndex<WorldItemActionClip> index = new RecordedFrameIndex<>();
@@ -62,7 +62,7 @@ final class FaithfulWorldItems
 
     void sample(SuperFakePlayer player, Replay replay, int tick)
     {
-        this.world = player.getServerWorld();
+        this.world = player.serverLevel();
         if (!replay.faithfulItems.get())
         {
             this.clear();
@@ -107,7 +107,7 @@ final class FaithfulWorldItems
                 if (original instanceof ItemEntity existing && !((RecordedWorldItem) existing).bbs$isRecorded())
                 {
                     item = existing;
-                    NbtCompound saved = item.writeNbt(new NbtCompound());
+                    CompoundTag saved = item.saveWithoutId(new CompoundTag());
                     saved.putString("id", "minecraft:item");
                     this.originals.put(id, saved);
                     ((RecordedWorldItem) item).bbs$setRestoreData(saved);
@@ -119,7 +119,7 @@ final class FaithfulWorldItems
                 else
                 {
                     item = new ItemEntity(this.world, frame.posX.get(), frame.posY.get(), frame.posZ.get(), frame.itemStack.get().copy());
-                    this.world.spawnEntity(item);
+                    this.world.addFreshEntity(item);
                 }
                 this.items.put(id, item);
                 ServerNetwork.sendFilmEntity(this.world, item.getId());
@@ -127,12 +127,12 @@ final class FaithfulWorldItems
             }
             if (item != null)
             {
-                NbtCompound data = frame.data();
+                CompoundTag data = frame.data();
                 this.ages.put(id, (int) data.getShort("Age"));
                 ((RecordedWorldItem) item).bbs$setRecordedAge(data.getShort("Age") + Math.max(0, tick - frame.tick.get()));
-                data.putUuid("UUID", item.getUuid());
-                item.readNbt(data);
-                item.setStack(frame.itemStack.get().copy());
+                data.putUUID("UUID", item.getUUID());
+                item.load(data);
+                item.setItem(frame.itemStack.get().copy());
                 double x = frame.posX.get();
                 double y = frame.posY.get();
                 double z = frame.posZ.get();
@@ -142,8 +142,8 @@ final class FaithfulWorldItems
                     y += replay.keyframes.y.interpolate(tick);
                     z += replay.keyframes.z.interpolate(tick);
                 }
-                item.setPosition(x, y, z);
-                item.setVelocity(frame.velocityX.get(), frame.velocityY.get(), frame.velocityZ.get());
+                item.setPos(x, y, z);
+                item.setDeltaMovement(frame.velocityX.get(), frame.velocityY.get(), frame.velocityZ.get());
                 /* On the tick of a clip the item stays where the clip put it, as a recording with one clip per tick always did */
                 ((RecordedWorldItem) item).bbs$setSimulating(false);
                 item.setInvisible(frame.removed.get());
@@ -156,7 +156,7 @@ final class FaithfulWorldItems
     private void restore(String id)
     {
         ItemEntity item = this.items.remove(id);
-        NbtCompound saved = this.originals.remove(id);
+        CompoundTag saved = this.originals.remove(id);
         this.applied.remove(id);
         this.ages.remove(id);
         if (item != null)
@@ -165,19 +165,19 @@ final class FaithfulWorldItems
             ((RecordedWorldItem) item).bbs$setRestoreData(null);
             if (saved != null && !item.isRemoved())
             {
-                item.readNbt(saved);
+                item.load(saved);
             }
             else
             {
                 item.discard();
             }
         }
-        if (saved != null && (item == null || item.isRemoved()) && this.world.getEntity(saved.getUuid("UUID")) == null)
+        if (saved != null && (item == null || item.isRemoved()) && this.world.getEntity(saved.getUUID("UUID")) == null)
         {
-            Entity entity = EntityType.loadEntityWithPassengers(saved, this.world, SpawnReason.LOAD, value -> value);
+            Entity entity = EntityType.loadEntityRecursive(saved, this.world, EntitySpawnReason.LOAD, value -> value);
             if (entity != null)
             {
-                this.world.spawnEntity(entity);
+                this.world.addFreshEntity(entity);
             }
         }
     }

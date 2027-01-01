@@ -20,6 +20,7 @@ import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.controller.FilmEditorController;
 import mchorse.bbs_mod.ui.film.controller.UIFilmController;
+import mchorse.bbs_mod.ui.film.pov.PovHandEditScene.Target;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor.ReplayCategory;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditorUtils;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
@@ -38,16 +39,16 @@ import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.phys.Vec3;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.ProjectionType;
+import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 
@@ -164,9 +165,9 @@ public final class FilmPovHandEditor
         this.primary = null;
     }
 
-    public Matrix4f captureBase(MatrixStack matrices)
+    public Matrix4f captureBase(PoseStack matrices)
     {
-        return new Matrix4f(RenderSystem.getModelViewMatrix()).mul(matrices.peek().getPositionMatrix());
+        return new Matrix4f(RenderSystem.getModelViewMatrix()).mul(matrices.last().pose());
     }
 
     public void captureArm(PovPlaybackFrame frame, boolean right, Matrix4f base, int light, PovVanillaArmMesh vanilla, Form morph)
@@ -175,7 +176,7 @@ public final class FilmPovHandEditor
         {
             Camera camera = new Camera();
             this.panel.copyViewportCamera(camera);
-            Vec3d position = MinecraftClient.getInstance().gameRenderer.getCamera().getPos();
+            Vec3 position = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
             camera.position.set(position.x, position.y, position.z);
             camera.projection.set(RenderSystem.getProjectionMatrix());
             this.primary = new PovHandEditScene(frame, this.panel.getCursor(), camera);
@@ -258,7 +259,7 @@ public final class FilmPovHandEditor
         Matrix4f placement = scene.placement(camera, target, space.placesOnOwnFrame());
         if (placement != null)
         {
-            MatrixStack matrices = new MatrixStack();
+            PoseStack matrices = new PoseStack();
             MatrixStackUtils.multiply(matrices, MatrixStackUtils.stripScale(placement));
             Camera view = this.editCamera(scene, camera);
             Gizmo.INSTANCE.reorientForSpace(matrices, space, view.view, new Matrix3f());

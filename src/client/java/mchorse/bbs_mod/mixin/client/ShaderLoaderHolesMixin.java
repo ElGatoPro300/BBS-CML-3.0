@@ -2,11 +2,10 @@ package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.client.rendering.holes.HoleSources;
 
-import net.minecraft.client.gl.CompiledShader;
-import net.minecraft.client.gl.Defines;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.gl.ShaderProgramKey;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.renderer.CompiledShaderProgram;
+import net.minecraft.client.renderer.ShaderDefines;
+import net.minecraft.client.renderer.ShaderProgram;
+import net.minecraft.resources.ResourceLocation;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -16,18 +15,20 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
+import com.mojang.blaze3d.shaders.CompiledShader;
+
 import org.slf4j.LoggerFactory;
 
 /** Loads the programs that draw forms with the holes of a dissolve in them. */
-@Mixin(targets = "net.minecraft.client.gl.ShaderLoader$Cache")
+@Mixin(targets = "net.minecraft.client.renderer.ShaderManager$CompilationCache")
 public class ShaderLoaderHolesMixin
 {
     /** The attribute that gives the place of the holes in the program that is being loaded, or {@code null} for one without them. */
     @Unique
     private String bbs$slot;
 
-    @WrapMethod(method = "loadProgram")
-    private ShaderProgram bbs$loadWithHoles(ShaderProgramKey key, Operation<ShaderProgram> original)
+    @WrapMethod(method = "compileProgram")
+    private CompiledShaderProgram bbs$loadWithHoles(ShaderProgram key, Operation<CompiledShaderProgram> original)
     {
         String slot = HoleSources.slotOf(key);
 
@@ -58,16 +59,16 @@ public class ShaderLoaderHolesMixin
     }
 
     /** Several programs share one source, and not all of them have the holes in the same attribute: each kind is compiled and kept apart. */
-    @WrapOperation(method = "loadProgram", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gl/Defines;withMerged(Lnet/minecraft/client/gl/Defines;)Lnet/minecraft/client/gl/Defines;"))
-    private Defines bbs$keepApart(Defines defines, Defines others, Operation<Defines> original)
+    @WrapOperation(method = "compileProgram", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/ShaderDefines;withOverrides(Lnet/minecraft/client/renderer/ShaderDefines;)Lnet/minecraft/client/renderer/ShaderDefines;"))
+    private ShaderDefines bbs$keepApart(ShaderDefines defines, ShaderDefines others, Operation<ShaderDefines> original)
     {
-        Defines merged = original.call(defines, others);
+        ShaderDefines merged = original.call(defines, others);
 
-        return this.bbs$slot == null ? merged : merged.withMerged(HoleSources.mark(this.bbs$slot));
+        return this.bbs$slot == null ? merged : merged.withOverrides(HoleSources.mark(this.bbs$slot));
     }
 
-    @WrapOperation(method = "compileShader", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gl/CompiledShader;compile(Lnet/minecraft/util/Identifier;Lnet/minecraft/client/gl/CompiledShader$Type;Ljava/lang/String;)Lnet/minecraft/client/gl/CompiledShader;"))
-    private CompiledShader bbs$compileWithHoles(Identifier id, CompiledShader.Type type, String source, Operation<CompiledShader> original)
+    @WrapOperation(method = "compileShader", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/shaders/CompiledShader;compile(Lnet/minecraft/resources/ResourceLocation;Lcom/mojang/blaze3d/shaders/CompiledShader$Type;Ljava/lang/String;)Lcom/mojang/blaze3d/shaders/CompiledShader;"))
+    private CompiledShader bbs$compileWithHoles(ResourceLocation id, CompiledShader.Type type, String source, Operation<CompiledShader> original)
     {
         return original.call(id, type, this.bbs$slot == null ? source : HoleSources.patch(source, type, this.bbs$slot));
     }

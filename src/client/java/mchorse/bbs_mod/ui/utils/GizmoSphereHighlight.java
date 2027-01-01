@@ -10,17 +10,17 @@ import mchorse.bbs_mod.ui.windows.DetachedPanelMenu;
 import mchorse.bbs_mod.utils.ProjectedSphere;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.GlUniform;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.CompiledShaderProgram;
 
 import org.joml.Matrix4f;
 import org.joml.Vector2f;
 import org.joml.Vector4f;
 
 import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 /**
  * Projects the gizmo trackball sphere to screen space and renders its frosted overlay
@@ -112,10 +112,10 @@ final class GizmoSphereHighlight
             return;
         }
 
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         int fbWidth = context.menu instanceof DetachedPanelMenu detached
             ? detached.getWindow().getViewport().pixelWidth()
-            : mc.getWindow().getFramebufferWidth();
+            : mc.getWindow().getWidth();
         float pixelScale = fbWidth / (float) Math.max(1, context.menu.width);
         int pw = Math.max(1, Math.min(512, Math.round(rw * pixelScale)));
         int ph = Math.max(1, Math.min(512, Math.round(rh * pixelScale)));
@@ -180,28 +180,28 @@ final class GizmoSphereHighlight
             this.maskValid = true;
         }
 
-        ShaderProgram previewProgram = BBSShaders.getPickerPreviewProgram();
-        GlUniform target = previewProgram.getUniform("Target");
+        CompiledShaderProgram previewProgram = BBSShaders.getPickerPreviewProgram();
+        Uniform target = previewProgram.getUniform("Target");
 
         if (target != null)
         {
             target.set(Gizmo.STENCIL_TRACKBALL);
         }
 
-        GlUniform highlight = previewProgram.getUniform("HighlightColor");
+        Uniform highlight = previewProgram.getUniform("HighlightColor");
 
         if (highlight != null)
         {
             int color = BBSSettings.stencilHighlightColor.get();
 
-            highlight.set(Colors.getR(color), Colors.getG(color), Colors.getB(color), Colors.getA(color));
+            highlight.setMat2x2(Colors.getR(color), Colors.getG(color), Colors.getB(color), Colors.getA(color));
         }
 
         RenderSystem.enableBlend();
         context.batcher.texturedBox(BBSShaders::getPickerPreviewProgram, texture.id, Colors.WHITE, rectX, rectY, rw, rh, 0, ph, pw, 0, texture.width, texture.height);
     }
 
-    void drawFrostedTrackball(MatrixStack stack, float opacity, float lastSphereLocalRadius, boolean lit, GizmoRings rings)
+    void drawFrostedTrackball(PoseStack stack, float opacity, float lastSphereLocalRadius, boolean lit, GizmoRings rings)
     {
         float baseRing = 0.22F * BBSSettings.axesScale.get();
 
@@ -217,7 +217,7 @@ final class GizmoSphereHighlight
         RenderSystem.defaultBlendFunc();
         RenderSystem.depthMask(false);
         rings.drawSphere(
-            stack.peek().getPositionMatrix(),
+            stack.last().pose(),
             RenderSystem.getProjectionMatrix(),
             shade, shade, shade, alpha * opacity,
             lastSphereLocalRadius / baseRing

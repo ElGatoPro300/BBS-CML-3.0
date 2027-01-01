@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.modifiers;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 /**
  * The clock the modifiers of a live form (a player wearing a form, an entity with a form) run on, in ticks with the partial tick. The
@@ -33,8 +33,8 @@ public final class LiveModifierClock
             return live;
         }
 
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
-        return client.player != null ? client.player.age + client.getRenderTickCounter().getTickDelta(false) : 0F;
+        return client.player != null ? client.player.tickCount + client.getDeltaTracker().getGameTimeDeltaPartialTick(false) : 0F;
     }
 }

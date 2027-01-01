@@ -3,7 +3,7 @@ package mchorse.bbs_mod.forms.renderers.utils;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
-import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.renderer.LightTexture;
 
 /** Packing of the fixed light level of a form into Minecraft light map coordinates. */
 public final class FormLightingRender
@@ -23,10 +23,10 @@ public final class FormLightingRender
         {
             int whole = Math.round(clamped);
 
-            return LightmapTextureManager.pack(whole, whole);
+            return LightTexture.pack(whole, whole);
         }
 
-        int coordinate = Math.round(Lerps.lerp(0F, (float) LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, clamped / 15F));
+        int coordinate = Math.round(Lerps.lerp(0F, (float) LightTexture.FULL_BLOCK, clamped / 15F));
 
         return coordinate | coordinate << 16;
     }

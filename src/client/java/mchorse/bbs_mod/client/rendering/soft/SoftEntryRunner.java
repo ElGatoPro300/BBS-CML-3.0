@@ -3,13 +3,13 @@ package mchorse.bbs_mod.client.rendering.soft;
 import mchorse.bbs_mod.api.client.events.SoftTransparencyEvents;
 import mchorse.bbs_mod.rendering.soft.SoftDrawSpec;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.ProjectionType;
+import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
@@ -107,13 +107,13 @@ public class SoftEntryRunner
         RenderSystem.depthMask(depthMask);
         fog.apply();
 
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
         /* A callback may leave the lightmap or overlay off, which darkens the next entry. */
         if (mc.gameRenderer != null)
         {
-            mc.gameRenderer.getLightmapTextureManager().enable();
-            mc.gameRenderer.getOverlayTexture().setupOverlayColor();
+            mc.gameRenderer.lightTexture().turnOnLightLayer();
+            mc.gameRenderer.overlayTexture().setupOverlayColor();
         }
 
         RenderSystem.setProjectionMatrix(projection, projectionType);

@@ -13,10 +13,9 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.CompiledShaderProgram;
+import net.minecraft.client.renderer.LightTexture;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -24,6 +23,7 @@ import org.joml.Vector3f;
 import org.joml.Vector4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 
@@ -81,7 +81,7 @@ final class OutlineFlatWalls
      * @param grow   the width, in the units of the rectangle
      * @param color  the color of the layer
      */
-    static void draw(ShaderProgram program, boolean pack, Matrix4f matrix, Matrix4f normals, FlatMesh surface, OutlineFlatImage image, int light, OutlineGeometryStyle style, float opacity, float grow, float[] color)
+    static void draw(CompiledShaderProgram program, boolean pack, Matrix4f matrix, Matrix4f normals, FlatMesh surface, OutlineFlatImage image, int light, OutlineGeometryStyle style, float opacity, float grow, float[] color)
     {
         /* The outline is in the plane of the image, so it is only the ring around it: nothing of it under the image, where it would fight with it for the depth */
         boolean hollow = true;
@@ -192,7 +192,7 @@ final class OutlineFlatWalls
      * The sheet and the walls of a layer for a glow or a redraw, in the color of a pass at full light and pulled a little toward the viewer: they share the plane of the layer, which they
      * would fight with otherwise.
      */
-    static void redraw(ShaderProgram program, Matrix4f matrix, FlatMesh surface, OutlineFlatImage image, float opacity, float grow, float[] color)
+    static void redraw(CompiledShaderProgram program, Matrix4f matrix, FlatMesh surface, OutlineFlatImage image, float opacity, float grow, float[] color)
     {
         OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, surface, grow, true);
         Matrix4f toForm = new Matrix4f(matrix).invert();
@@ -205,8 +205,8 @@ final class OutlineFlatWalls
 
         try
         {
-            OutlineMobWalls.drawSheet(program, behind.matrix(), toForm, behind.sheet(), shape.rects(), SHEET, color, LightmapTextureManager.MAX_LIGHT_COORDINATE, true, false, null);
-            OutlineMobWalls.draw(program, matrix, toForm, surface.sheet(), shape.segments(), surface.growZ(grow) / 2F, color, LightmapTextureManager.MAX_LIGHT_COORDINATE, true, false, null);
+            OutlineMobWalls.drawSheet(program, behind.matrix(), toForm, behind.sheet(), shape.rects(), SHEET, color, LightTexture.FULL_BRIGHT, true, false, null);
+            OutlineMobWalls.draw(program, matrix, toForm, surface.sheet(), shape.segments(), surface.growZ(grow) / 2F, color, LightTexture.FULL_BRIGHT, true, false, null);
         }
         finally
         {
@@ -220,11 +220,11 @@ final class OutlineFlatWalls
      * The glint over the layers: their meshes again with the program the glint hands out (its own, or the one of the game under a pack), the coverage of the slot 1 being white for the
      * exact shape (which is all of it) and the silhouette of the shell for the others. It tests less or equal, pulled toward the viewer, as the one of a label.
      */
-    static void glint(GlintTable table, List<OutlineGeometryLayer> layers, MatrixStack drawStack, FlatMesh whole, OutlineFlatImage image, boolean still, float opacity, int light, FlatGlintSpace space)
+    static void glint(GlintTable table, List<OutlineGeometryLayer> layers, PoseStack drawStack, FlatMesh whole, OutlineFlatImage image, boolean still, float opacity, int light, FlatGlintSpace space)
     {
-        Matrix4f matrix = new Matrix4f(drawStack.peek().getPositionMatrix());
+        Matrix4f matrix = new Matrix4f(drawStack.last().pose());
         /* A form that faces the camera measures the pattern in the space it had before: the program is given that space and the normals that go with it */
-        Matrix3f toStack = space != null ? space.fromPosition() : normalsToStack(matrix, drawStack.peek().getNormalMatrix());
+        Matrix3f toStack = space != null ? space.fromPosition() : normalsToStack(matrix, drawStack.last().normal());
         Matrix4f toForm = space != null ? space.toForm() : new Matrix4f(matrix).invert();
         Runnable draw = () -> GlintModelPass.withDerivedNormals(() -> GlintModelPass.supportingFormUv(() -> GlintModelPass.mirroringFormUv(() -> GlintModelPass.render(table, opacity, GlintFamily.ENTITY, null, drawStack, 0, light, (selected, tint, illumination) ->
             glintLayers(selected.get(), layers, matrix, toForm, toStack, whole, image, still, tint.r, tint.g, tint.b, illumination, opacity)))));
@@ -286,7 +286,7 @@ final class OutlineFlatWalls
         }
     }
 
-    private static void glintLayers(ShaderProgram program, List<OutlineGeometryLayer> layers, Matrix4f matrix, Matrix4f toForm, Matrix3f toStack, FlatMesh whole, OutlineFlatImage image, boolean still, float r, float g, float b, int light, float opacity)
+    private static void glintLayers(CompiledShaderProgram program, List<OutlineGeometryLayer> layers, Matrix4f matrix, Matrix4f toForm, Matrix3f toStack, FlatMesh whole, OutlineFlatImage image, boolean still, float r, float g, float b, int light, float opacity)
     {
         if (program == null || layers.isEmpty())
         {
@@ -296,7 +296,7 @@ final class OutlineFlatWalls
         FlatMesh surface = whole.outlined();
 
         OutlineGlState saved = OutlineGlState.capture();
-        int white = MinecraftClient.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getGlId();
+        int white = Minecraft.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getId();
 
         RenderSystem.disableCull();
         RenderSystem.enableDepthTest();

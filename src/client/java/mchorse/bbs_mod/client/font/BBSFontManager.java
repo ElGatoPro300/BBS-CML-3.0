@@ -8,17 +8,17 @@ import mchorse.bbs_mod.text.render.GlyphEffects;
 import mchorse.bbs_mod.text.render.GlyphSidesCache;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.Font;
-import net.minecraft.client.font.FontFilterType;
-import net.minecraft.client.font.FontManager;
-import net.minecraft.client.font.FontStorage;
-import net.minecraft.client.font.FreeTypeUtil;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.font.TrueTypeFont;
-import net.minecraft.text.Style;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.font.FontManager;
+import net.minecraft.client.gui.font.FontOption;
+import net.minecraft.client.gui.font.FontSet;
+import net.minecraft.client.gui.font.providers.FreeTypeUtil;
+import net.minecraft.network.chat.Style;
+import net.minecraft.resources.ResourceLocation;
 
+import com.mojang.blaze3d.font.GlyphProvider;
+import com.mojang.blaze3d.font.TrueTypeGlyphProvider;
 import com.mojang.blaze3d.platform.TextureUtil;
 
 import org.lwjgl.PointerBuffer;
@@ -57,10 +57,10 @@ public class BBSFontManager
 
     private final Map<String, CachedFont> externalFonts = new HashMap<>();
     private final Set<String> missingExternalFonts = new HashSet<>();
-    private final Map<Identifier, TextRenderer> builtinFonts = new HashMap<>();
+    private final Map<ResourceLocation, Font> builtinFonts = new HashMap<>();
     private final GlyphEffects effects = new GlyphEffects();
     private final GlyphSidesCache sides = new GlyphSidesCache();
-    private FontStorage gameFont;
+    private FontSet gameFont;
 
     /** The strokes and the shadows of the letters. */
     public GlyphEffects getEffects()
@@ -71,7 +71,7 @@ public class BBSFontManager
     /** The sides of the letters with thickness. */
     public GlyphSidesCache getSides()
     {
-        FontStorage storage = this.getFontStorage("");
+        FontSet storage = this.getFontStorage("");
 
         /* The game makes its fonts again when the resource packs change, and the letters go to other places */
         if (storage != this.gameFont)
@@ -129,9 +129,9 @@ public class BBSFontManager
 
         List<String> builtin = new ArrayList<>();
 
-        for (Identifier id : this.getBuiltinStorages().keySet())
+        for (ResourceLocation id : this.getBuiltinStorages().keySet())
         {
-            if (Style.DEFAULT_FONT_ID.equals(id) || FontManager.MISSING_STORAGE_ID.equals(id))
+            if (Style.DEFAULT_FONT.equals(id) || FontManager.MISSING_FONT.equals(id))
             {
                 continue;
             }
@@ -149,7 +149,7 @@ public class BBSFontManager
         return result;
     }
 
-    public TextRenderer getTextRenderer(String fontId)
+    public Font getTextRenderer(String fontId)
     {
         return this.getTextRenderer(fontId, 1F);
     }
@@ -157,9 +157,9 @@ public class BBSFontManager
     /**
      * @param scale size of the glyphs of an external font, as a multiple of the default one; built-in fonts keep theirs
      */
-    public TextRenderer getTextRenderer(String fontId, float scale)
+    public Font getTextRenderer(String fontId, float scale)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
         if (client == null)
         {
@@ -168,19 +168,19 @@ public class BBSFontManager
 
         if (fontId == null)
         {
-            return client.textRenderer;
+            return client.font;
         }
 
         String trimmed = fontId.trim();
 
         if (trimmed.isEmpty())
         {
-            return client.textRenderer;
+            return client.font;
         }
 
         if (trimmed.contains(":"))
         {
-            TextRenderer builtin = this.getBuiltinTextRenderer(trimmed);
+            Font builtin = this.getBuiltinTextRenderer(trimmed);
 
             if (builtin != null)
             {
@@ -188,17 +188,17 @@ public class BBSFontManager
             }
         }
 
-        TextRenderer external = this.getExternalTextRenderer(trimmed, scale);
+        Font external = this.getExternalTextRenderer(trimmed, scale);
 
-        return external != null ? external : client.textRenderer;
+        return external != null ? external : client.font;
     }
 
     /** Where the glyphs of a font are, or {@code null} before the game has its fonts. */
-    public FontStorage getFontStorage(String fontId)
+    public FontSet getFontStorage(String fontId)
     {
-        TextRenderer renderer = this.getTextRenderer(fontId);
+        Font renderer = this.getTextRenderer(fontId);
 
-        return renderer == null ? null : ((TextRendererInvoker) renderer).bbs$getFontStorage(Style.DEFAULT_FONT_ID);
+        return renderer == null ? null : ((TextRendererInvoker) renderer).bbs$getFontStorage(Style.DEFAULT_FONT);
     }
 
     /** The space between two letters of an external font, in pixels of the font at its own size; the fonts of the game have none. */
@@ -265,11 +265,11 @@ public class BBSFontManager
         this.builtinFonts.clear();
     }
 
-    private TextRenderer getBuiltinTextRenderer(String fontId)
+    private Font getBuiltinTextRenderer(String fontId)
     {
-        Identifier id = Identifier.tryParse(fontId);
+        ResourceLocation id = ResourceLocation.tryParse(fontId);
 
-        if (id == null || Style.DEFAULT_FONT_ID.equals(id))
+        if (id == null || Style.DEFAULT_FONT.equals(id))
         {
             return null;
         }
@@ -279,10 +279,10 @@ public class BBSFontManager
             return null;
         }
 
-        return this.builtinFonts.computeIfAbsent(id, (targetId) -> new TextRenderer((ignored) -> this.resolveBuiltinStorage(targetId), false));
+        return this.builtinFonts.computeIfAbsent(id, (targetId) -> new Font((ignored) -> this.resolveBuiltinStorage(targetId), false));
     }
 
-    private TextRenderer getExternalTextRenderer(String fontName, float scale)
+    private Font getExternalTextRenderer(String fontName, float scale)
     {
         float size = Math.max(0.25F, Math.min(4F, scale));
         /* One renderer per size: the glyphs are rasterized at it */
@@ -324,9 +324,9 @@ public class BBSFontManager
 
         try
         {
-            Identifier storageId = Identifier.of(BBSMod.MOD_ID, "custom_font/" + this.sanitizeIdentifierPath(key));
-            FontStorage storage = this.createTrueTypeStorage(file, storageId, TTF_SIZE * size);
-            TextRenderer renderer = new TextRenderer((ignored) -> storage, false);
+            ResourceLocation storageId = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "custom_font/" + this.sanitizeIdentifierPath(key));
+            FontSet storage = this.createTrueTypeStorage(file, storageId, TTF_SIZE * size);
+            Font renderer = new Font((ignored) -> storage, false);
 
             this.externalFonts.put(key, new CachedFont(file, storage, renderer, file.lastModified(), now));
             this.missingExternalFonts.remove(key);
@@ -398,25 +398,25 @@ public class BBSFontManager
 
     /* Version-specific Minecraft font adapter hooks (isolated for easy porting) */
 
-    private FontStorage createTrueTypeStorage(File file, Identifier storageId, float size) throws IOException
+    private FontSet createTrueTypeStorage(File file, ResourceLocation storageId, float size) throws IOException
     {
         ByteBuffer buffer = null;
         FT_Face face = null;
-        TrueTypeFont trueTypeFont = null;
+        TrueTypeGlyphProvider trueTypeFont = null;
 
         try (InputStream stream = new FileInputStream(file))
         {
             buffer = TextureUtil.readResource(stream);
             buffer.flip();
 
-            synchronized (FreeTypeUtil.LOCK)
+            synchronized (FreeTypeUtil.LIBRARY_LOCK)
             {
                 try (MemoryStack stack = MemoryStack.stackPush())
                 {
                     PointerBuffer pointer = stack.mallocPointer(1);
 
-                    FreeTypeUtil.checkFatalError(
-                        FreeType.FT_New_Memory_Face(FreeTypeUtil.initialize(), buffer, 0L, pointer),
+                    FreeTypeUtil.assertError(
+                        FreeType.FT_New_Memory_Face(FreeTypeUtil.getLibrary(), buffer, 0L, pointer),
                         "Initializing font face"
                     );
                     face = FT_Face.create(pointer.get());
@@ -429,20 +429,20 @@ public class BBSFontManager
                     throw new IOException("Font is not in TrueType or OpenType format, was " + format);
                 }
 
-                FreeTypeUtil.checkFatalError(
+                FreeTypeUtil.assertError(
                     FreeType.FT_Select_Charmap(face, FreeType.FT_ENCODING_UNICODE),
                     "Find unicode charmap"
                 );
 
-                trueTypeFont = new TrueTypeFont(buffer, face, size, TTF_OVERSAMPLE, 0F, 0F, "");
+                trueTypeFont = new TrueTypeGlyphProvider(buffer, face, size, TTF_OVERSAMPLE, 0F, 0F, "");
                 /* Ownership of buffer and face is now transferred to TrueTypeFont. */
                 buffer = null;
                 face = null;
             }
 
-            FontStorage storage = new FontStorage(MinecraftClient.getInstance().getTextureManager(), storageId);
+            FontSet storage = new FontSet(Minecraft.getInstance().getTextureManager(), storageId);
 
-            storage.setFonts(List.of(new Font.FontFilterPair(trueTypeFont, FontFilterType.FilterMap.NO_FILTER)), Set.of());
+            storage.reload(List.of(new GlyphProvider.Conditional(trueTypeFont, FontOption.Filter.ALWAYS_PASS)), Set.of());
 
             return storage;
         }
@@ -454,7 +454,7 @@ public class BBSFontManager
             }
             else
             {
-                synchronized (FreeTypeUtil.LOCK)
+                synchronized (FreeTypeUtil.LIBRARY_LOCK)
                 {
                     if (face != null)
                     {
@@ -474,9 +474,9 @@ public class BBSFontManager
         }
     }
 
-    private Map<Identifier, FontStorage> getBuiltinStorages()
+    private Map<ResourceLocation, FontSet> getBuiltinStorages()
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
         if (client == null)
         {
@@ -493,17 +493,17 @@ public class BBSFontManager
         return ((FontManagerAccessor) manager).bbs$getFontStorages();
     }
 
-    private FontStorage resolveBuiltinStorage(Identifier targetId)
+    private FontSet resolveBuiltinStorage(ResourceLocation targetId)
     {
-        Map<Identifier, FontStorage> storages = this.getBuiltinStorages();
-        FontStorage storage = storages.get(targetId);
+        Map<ResourceLocation, FontSet> storages = this.getBuiltinStorages();
+        FontSet storage = storages.get(targetId);
 
         if (storage != null)
         {
             return storage;
         }
 
-        FontStorage fallback = storages.get(Style.DEFAULT_FONT_ID);
+        FontSet fallback = storages.get(Style.DEFAULT_FONT);
 
         return fallback != null ? fallback : storages.values().iterator().next();
     }
@@ -511,13 +511,13 @@ public class BBSFontManager
     private static final class CachedFont
     {
         private final File file;
-        private final FontStorage storage;
-        private final TextRenderer renderer;
+        private final FontSet storage;
+        private final Font renderer;
         private final long lastModified;
         private long lastCheckedMs;
         private FontKerning kerning;
 
-        private CachedFont(File file, FontStorage storage, TextRenderer renderer, long lastModified, long lastCheckedMs)
+        private CachedFont(File file, FontSet storage, Font renderer, long lastModified, long lastCheckedMs)
         {
             this.file = file;
             this.storage = storage;

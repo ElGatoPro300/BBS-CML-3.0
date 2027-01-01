@@ -3,14 +3,14 @@ package mchorse.bbs_mod.film.pov;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.replays.pov.actions.PovScreenEffectClip;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 /** Draw-time lookup shared by overlay, fog, projection and shader adapters. */
 public final class PovScreenEffects
 {
     public static PovPlaybackFrame current()
     {
-        return BBSRendering.isIrisShadowPass() ? null : PovPlaybackFrame.current(MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(false));
+        return BBSRendering.isIrisShadowPass() ? null : PovPlaybackFrame.current(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
     }
 
     public static float strength(PovPlaybackFrame frame, String type)

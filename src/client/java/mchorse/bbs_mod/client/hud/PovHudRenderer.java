@@ -7,9 +7,10 @@ import mchorse.bbs_mod.film.replays.pov.PovHudTracks;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.resources.ResourceLocation;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -17,7 +18,7 @@ import java.util.Map;
 /** Reuses the native HUD snapshot, painter and offscreen surface pipeline. */
 public final class PovHudRenderer
 {
-    public static void render(MatrixStack stack, Batcher2D batcher, PovPlaybackFrame frame)
+    public static void render(PoseStack stack, Batcher2D batcher, PovPlaybackFrame frame)
     {
         if (frame == null)
         {
@@ -43,7 +44,7 @@ public final class PovHudRenderer
         {
             hud.crosshairSurface.evaluate(tick, 1F);
             HudSurfaceRenderer.render(stack, batcher, Link.bbs("pov_crosshair_surface"), hud.crosshairSurface,
-                context -> context.drawGuiTexture(RenderLayer::getGuiTextured, Identifier.ofVanilla("hud/crosshair"), 0, 0, 15, 15));
+                context -> context.blitSprite(RenderType::guiTextured, ResourceLocation.withDefaultNamespace("hud/crosshair"), 0, 0, 15, 15));
         }
         if (frame.hud())
         {
@@ -51,7 +52,7 @@ public final class PovHudRenderer
         }
     }
 
-    private static void renderHotbar(MatrixStack stack, Batcher2D batcher, PovPlaybackFrame frame)
+    private static void renderHotbar(PoseStack stack, Batcher2D batcher, PovPlaybackFrame frame)
     {
         PovHudTracks hud = frame.replay().pov.hud;
         float tick = frame.tick();

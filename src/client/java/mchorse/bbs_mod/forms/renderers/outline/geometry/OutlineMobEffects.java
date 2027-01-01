@@ -9,12 +9,12 @@ import mchorse.bbs_mod.effects.color.render.MobColorLimbs;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.CompiledShaderProgram;
 
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
@@ -48,16 +48,16 @@ final class OutlineMobEffects
      * @param root the stack of the form, where the bounds of the masks are measured
      * @return the scope, or {@code null} when there is nothing to put (no effect, or a program that cannot take them)
      */
-    static Scope open(ShaderProgram program, ColorPassPlan steps, ColorBounds bounds, MatrixStack root)
+    static Scope open(CompiledShaderProgram program, ColorPassPlan steps, ColorBounds bounds, PoseStack root)
     {
-        if (program == null || steps.isEmpty() || !ColorMaskUniformScope.supports(program.getGlRef()) || !ColorLayerUniformScope.supports(program.getGlRef()))
+        if (program == null || steps.isEmpty() || !ColorMaskUniformScope.supports(program.getProgramId()) || !ColorLayerUniformScope.supports(program.getProgramId()))
         {
             return null;
         }
 
-        Matrix4f rootView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(root.peek().getPositionMatrix());
+        Matrix4f rootView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(root.last().pose());
 
-        return new Scope(new ColorMaskUniformScope(program.getGlRef(), ColorEffects.DEFAULT, rootView, SurfaceColor.DISABLED, 0), new ColorLayerUniformScope(program.getGlRef(), steps, bounds, rootView, ColorWorldView::current), program.getGlRef());
+        return new Scope(new ColorMaskUniformScope(program.getProgramId(), ColorEffects.DEFAULT, rootView, SurfaceColor.DISABLED, 0), new ColorLayerUniformScope(program.getProgramId(), steps, bounds, rootView, ColorWorldView::current), program.getProgramId());
     }
 
     /** Sets {@code bbsFxLate} of a program of a pack (the effects run on the whole color, after the color of the vertices) and puts it back; a program of ours has no such uniform. */

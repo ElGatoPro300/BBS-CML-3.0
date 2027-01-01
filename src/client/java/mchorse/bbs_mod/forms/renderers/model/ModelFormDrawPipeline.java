@@ -42,12 +42,12 @@ import mchorse.bbs_mod.utils.joml.Vectors;
 import mchorse.bbs_mod.utils.pose.BoneTextures;
 import mchorse.bbs_mod.utils.pose.Pose;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.CompiledShaderProgram;
+import net.minecraft.client.renderer.GameRenderer;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 
@@ -81,7 +81,7 @@ public final class ModelFormDrawPipeline
         this.equipmentPass = new ModelFormEquipmentPass(form, bones, this.geometry, animator, this.softDraw);
     }
 
-    public void renderModel(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, int light, int overlay, Color color, boolean ui, StencilMap stencilMap, float transition)
+    public void renderModel(IEntity target, Supplier<CompiledShaderProgram> program, PoseStack stack, ModelInstance model, int light, int overlay, Color color, boolean ui, StencilMap stencilMap, float transition)
     {
         this.renderModel(target, program, stack, model, light, overlay, color, color.a, null, ui, stencilMap, transition, (bone) -> true);
     }
@@ -91,7 +91,7 @@ public final class ModelFormDrawPipeline
      * @param poseAlphas  the opacity the pose gave each limb before the limb alphas that reach the body were written into it, or {@code null}
      * @param equipment   the bones whose armor and items are drawn, or {@code null} for none
      */
-    public void renderModel(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, int light, int overlay, Color color, float formOpacity, Map<String, Float> poseAlphas, boolean ui, StencilMap stencilMap, float transition, Predicate<String> equipment)
+    public void renderModel(IEntity target, Supplier<CompiledShaderProgram> program, PoseStack stack, ModelInstance model, int light, int overlay, Color color, float formOpacity, Map<String, Float> poseAlphas, boolean ui, StencilMap stencilMap, float transition, Predicate<String> equipment)
     {
         boolean previousCulling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
@@ -107,7 +107,7 @@ public final class ModelFormDrawPipeline
             }
 
             /* The gradients a body part gets from the modifier of its owner are laid along the height of the owner (see OutlineGradientAnchor) */
-            OutlineGradientAnchor anchor = stencilMap != null ? null : OutlineGroupShells.anchorFor(this.form, () -> ModelColorBounds.of(model.model), stack.peek().getPositionMatrix());
+            OutlineGradientAnchor anchor = stencilMap != null ? null : OutlineGroupShells.anchorFor(this.form, () -> ModelColorBounds.of(model.model), stack.last().pose());
 
             OutlineGradientAnchor.with(anchor, () -> this.renderGeometry(target, program, stack, model, light, overlay, color, formOpacity, poseAlphas, ui, stencilMap, transition, equipment));
         }
@@ -125,7 +125,7 @@ public final class ModelFormDrawPipeline
     }
 
     /** What the hands hold, seen from the eyes, once the arms are drawn. */
-    public void renderFirstPersonItems(IEntity target, MatrixStack stack, ModelInstance model, Color color, int light, float transition)
+    public void renderFirstPersonItems(IEntity target, PoseStack stack, ModelInstance model, Color color, int light, float transition)
     {
         this.equipmentPass.renderFirstPerson(target, stack, model, color, light, transition);
     }
@@ -170,24 +170,24 @@ public final class ModelFormDrawPipeline
         model.captureMatrices(this.bones);
     }
 
-    private void renderGeometry(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, int light, int overlay, Color color, float formOpacity, Map<String, Float> poseAlphas, boolean ui, StencilMap stencilMap, float transition, Predicate<String> equipment)
+    private void renderGeometry(IEntity target, Supplier<CompiledShaderProgram> program, PoseStack stack, ModelInstance model, int light, int overlay, Color color, float formOpacity, Map<String, Float> poseAlphas, boolean ui, StencilMap stencilMap, float transition, Predicate<String> equipment)
     {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
-        GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
+        GameRenderer gameRenderer = Minecraft.getInstance().gameRenderer;
 
-        gameRenderer.getLightmapTextureManager().enable();
-        gameRenderer.getOverlayTexture().setupOverlayColor();
+        gameRenderer.lightTexture().turnOnLightLayer();
+        gameRenderer.overlayTexture().setupOverlayColor();
 
-        MatrixStack newStack = new MatrixStack();
+        PoseStack newStack = new PoseStack();
 
-        MatrixStackUtils.multiply(newStack, stack.peek().getPositionMatrix());
-        newStack.peek().getNormalMatrix().set(stack.peek().getNormalMatrix());
+        MatrixStackUtils.multiply(newStack, stack.last().pose());
+        newStack.last().normal().set(stack.last().normal());
 
         if (ui)
         {
-            newStack.peek().getNormalMatrix().getScale(Vectors.EMPTY_3F);
-            newStack.peek().getNormalMatrix().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
+            newStack.last().normal().getScale(Vectors.EMPTY_3F);
+            newStack.last().normal().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
         }
 
         Map<String, Link> textures = BoneTextures.resolve(model.model, this.pose.get(), model.materialOwners);
@@ -315,8 +315,8 @@ public final class ModelFormDrawPipeline
 
     private void endGeometry(GameRenderer gameRenderer, ModelInstance model)
     {
-        gameRenderer.getLightmapTextureManager().disable();
-        gameRenderer.getOverlayTexture().teardownOverlayColor();
+        gameRenderer.lightTexture().turnOffLightLayer();
+        gameRenderer.overlayTexture().teardownOverlayColor();
         RenderSystem.disableBlend();
 
         this.captureMatrices(model);

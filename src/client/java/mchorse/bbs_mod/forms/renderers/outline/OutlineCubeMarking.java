@@ -8,8 +8,9 @@ import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.modifiers.outlinepercube.ModelCubeMarks;
 import mchorse.bbs_mod.modifiers.outlinepercube.OutlineCubeLines;
 
-import net.minecraft.client.gl.GlUniform;
-import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.renderer.CompiledShaderProgram;
+
+import com.mojang.blaze3d.shaders.Uniform;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -26,7 +27,7 @@ public final class OutlineCubeMarking
     /** The marks of each model, made once for each of the four ways to tell its cubes apart (see {@link #marksOf}): the cubes of a loaded model do not change. */
     private static final Map<Model, ModelCubeMarks[]> MODELS = new WeakHashMap<>();
 
-    private static GlUniform uniform;
+    private static Uniform uniform;
     private static IntUnaryOperator reserve;
     private static OutlineCubeLines lines = OutlineCubeLines.NONE;
     /** The number each model (or armature) that is drawn in this capture begins at, so two of them never share a mark. */
@@ -53,7 +54,7 @@ public final class OutlineCubeMarking
      * @param marks reserves as many marks as it is given in the view, and says the number they begin after
      * @param cubes the lines between the cubes
      */
-    static void during(ShaderProgram mask, IntUnaryOperator marks, OutlineCubeLines cubes, Runnable draw)
+    static void during(CompiledShaderProgram mask, IntUnaryOperator marks, OutlineCubeLines cubes, Runnable draw)
     {
         uniform = mask.getUniform("OutlineCube");
         reserve = marks;

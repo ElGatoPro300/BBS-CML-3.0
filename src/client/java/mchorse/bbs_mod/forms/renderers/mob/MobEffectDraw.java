@@ -39,20 +39,20 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.CompiledShaderProgram;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.math.Axis;
 
 import org.lwjgl.opengl.GL11;
 
@@ -294,9 +294,9 @@ public final class MobEffectDraw
     }
 
     /** What is seen on a cube of the mob, with the texture of the form where it takes the place of the one of its layer. */
-    private int colorOf(MobDrawSpec draw, RenderLayer layer, ModelPart.Cuboid cuboid, int tint)
+    private int colorOf(MobDrawSpec draw, RenderType layer, ModelPart.Cube cuboid, int tint)
     {
-        Identifier texture = layer == null ? null : GlintLayers.textureOf(layer).orElse(null);
+        ResourceLocation texture = layer == null ? null : GlintLayers.textureOf(layer).orElse(null);
         Link own = texture == null ? null : new Link(texture.getNamespace(), texture.getPath());
         Link shown = draw.texture() != null && (draw.only() == null || draw.only().equals(own)) ? draw.texture() : own;
         int color = shown == null ? -1 : AverageColors.tinted(AverageColors.cuboid(shown, cuboid, tint), this.host.form().color.get().getRGBColor());
@@ -324,7 +324,7 @@ public final class MobEffectDraw
         FormRenderingContext picking = draw.picking();
         boolean sorted = BBSSettings.mobFaceSorting == null || BBSSettings.mobFaceSorting.get();
         boolean[] depthOnly = {false};
-        ShaderProgram[] effect = new ShaderProgram[1];
+        CompiledShaderProgram[] effect = new CompiledShaderProgram[1];
 
         MobPbrIntensity intensity = new MobPbrIntensity(this.host.form());
 
@@ -340,7 +340,7 @@ public final class MobEffectDraw
             GlintLayers.fadedBy(translucent ? draw.tint().a : 1F, () ->
             {
                 this.withEntityState(draw, () -> this.executeBodyAndGlint(draw, consumers, picking, translucent, sorted, bound, depthOnly, effect));
-                consumers.draw();
+                consumers.endBatch();
             });
         }
         finally
@@ -371,7 +371,7 @@ public final class MobEffectDraw
         RenderSystem.enableDepthTest();
     }
 
-    private void setupLayerHijack(MobDrawSpec draw, FormRenderingContext picking, boolean translucent, boolean[] bound, boolean[] depthOnly, ShaderProgram[] effect, MobPbrIntensity intensity)
+    private void setupLayerHijack(MobDrawSpec draw, FormRenderingContext picking, boolean translucent, boolean[] bound, boolean[] depthOnly, CompiledShaderProgram[] effect, MobPbrIntensity intensity)
     {
         if (picking != null)
         {
@@ -424,7 +424,7 @@ public final class MobEffectDraw
             else if (!translucent && FramebufferEmission.filling() && FramebufferEmission.claimTexture(RenderSystem.getShaderTexture(0)))
             {
                 /* A framebuffer form being filled, and the texture of the mob has PBR: the program of the model, which writes the attachments (see FramebufferEmission) */
-                ShaderProgram model = BBSShaders.getModel();
+                CompiledShaderProgram model = BBSShaders.getModel();
 
                 RenderSystem.setShader(BBSShaders.getModel());
                 FramebufferEmission.prepareMeshProgram(model);
@@ -462,7 +462,7 @@ public final class MobEffectDraw
         });
     }
 
-    private void executeBodyAndGlint(MobDrawSpec draw, CustomVertexConsumerProvider consumers, FormRenderingContext picking, boolean translucent, boolean sorted, boolean[] bound, boolean[] depthOnly, ShaderProgram[] effect)
+    private void executeBodyAndGlint(MobDrawSpec draw, CustomVertexConsumerProvider consumers, FormRenderingContext picking, boolean translucent, boolean sorted, boolean[] bound, boolean[] depthOnly, CompiledShaderProgram[] effect)
     {
         if (translucent && picking == null && sorted)
         {
@@ -483,7 +483,7 @@ public final class MobEffectDraw
         {
             depthOnly[0] = true;
             this.renderEntity(draw, consumers, draw.light());
-            consumers.draw();
+            consumers.endBatch();
 
             depthOnly[0] = false;
             RenderSystem.colorMask(true, true, true, true);
@@ -516,7 +516,7 @@ public final class MobEffectDraw
 
     private void withEntityState(MobDrawSpec draw, Runnable body)
     {
-        Matrix4f root = draw.stack().peek().getPositionMatrix();
+        Matrix4f root = draw.stack().last().pose();
 
         MobShape.during(draw.shape(), root, () -> MobBevel.during(draw.bevel(), root, () -> this.withEntityState(draw, null, body)));
     }
@@ -526,20 +526,20 @@ public final class MobEffectDraw
     {
         if (draw.capture() != null)
         {
-            draw.stack().push();
+            draw.stack().pushPose();
 
             try
             {
                 if (draw.dragon())
                 {
-                    draw.stack().multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
+                    draw.stack().mulPose(Axis.YP.rotation(MathUtils.PI));
                 }
 
                 body.run();
             }
             finally
             {
-                draw.stack().pop();
+                draw.stack().popPose();
             }
 
             return;
@@ -551,7 +551,7 @@ public final class MobEffectDraw
         Runnable restoreState = null;
         Runnable restoreClock = null;
 
-        draw.stack().push();
+        draw.stack().pushPose();
 
         try
         {
@@ -579,12 +579,12 @@ public final class MobEffectDraw
             /* A copy replays the clock its state was baked with; a live mob takes the one of its replay now */
             if (mob != null && draw.baked() == null && draw.target() != null)
             {
-                restoreClock = MobAnimationClock.enter(mob, draw.target(), mob.age - draw.target().getAge(), draw.delta());
+                restoreClock = MobAnimationClock.enter(mob, draw.target(), mob.tickCount - draw.target().getAge(), draw.delta());
             }
 
             if (draw.dragon())
             {
-                draw.stack().multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
+                draw.stack().mulPose(Axis.YP.rotation(MathUtils.PI));
             }
 
             if (mob != null)
@@ -630,7 +630,7 @@ public final class MobEffectDraw
         }
         finally
         {
-            draw.stack().pop();
+            draw.stack().popPose();
 
             if (restoreClock != null)
             {
@@ -657,7 +657,7 @@ public final class MobEffectDraw
     }
 
     /** Has the renderer of the game draw the mob, with the points of its faces where the geometry modifiers leave them. */
-    private void dispatch(MobDrawSpec draw, VertexConsumerProvider consumers, int light)
+    private void dispatch(MobDrawSpec draw, MultiBufferSource consumers, int light)
     {
         boolean live = consumers instanceof CustomVertexConsumerProvider && !MobQuadSorter.isActive();
 
@@ -671,7 +671,7 @@ public final class MobEffectDraw
         return !this.bbsProgram && draw.colors().isEmpty() && (draw.capture() != null || ModelOutlineRenderer.get().namedLimbs().isEmpty());
     }
 
-    private void renderEffects(MobDrawSpec draw, CustomVertexConsumerProvider consumers, boolean[] bound, ShaderProgram[] program, boolean sorted)
+    private void renderEffects(MobDrawSpec draw, CustomVertexConsumerProvider consumers, boolean[] bound, CompiledShaderProgram[] program, boolean sorted)
     {
         if (draw.capture() != null)
         {
@@ -695,7 +695,7 @@ public final class MobEffectDraw
         });
     }
 
-    private void renderEffectPasses(MobDrawSpec draw, ColorPassPlan plan, CustomVertexConsumerProvider consumers, boolean[] bound, ShaderProgram[] program, boolean sorted)
+    private void renderEffectPasses(MobDrawSpec draw, ColorPassPlan plan, CustomVertexConsumerProvider consumers, boolean[] bound, CompiledShaderProgram[] program, boolean sorted)
     {
         if (this.bbsProgram && plan.isEmpty())
         {
@@ -717,9 +717,9 @@ public final class MobEffectDraw
             (selected, shade, illumination) -> this.drawShaded(draw, consumers, bound, program, sorted, selected, shade, illumination));
     }
 
-    private void drawBbsProgram(MobDrawSpec draw, CustomVertexConsumerProvider consumers, boolean[] bound, ShaderProgram[] program, boolean sorted)
+    private void drawBbsProgram(MobDrawSpec draw, CustomVertexConsumerProvider consumers, boolean[] bound, CompiledShaderProgram[] program, boolean sorted)
     {
-        ShaderProgram model = BBSShaders.getModel();
+        CompiledShaderProgram model = BBSShaders.getModel();
 
         if (model.getUniform("NormalMat") != null)
         {
@@ -729,7 +729,7 @@ public final class MobEffectDraw
         this.drawShaded(draw, consumers, bound, program, sorted, () -> model, draw.tint() == null ? Color.white() : draw.tint(), draw.light());
     }
 
-    private void renderPackPass(MobDrawSpec draw, ColorPassPlan plan, CustomVertexConsumerProvider consumers, boolean[] bound, ShaderProgram[] program, boolean sorted)
+    private void renderPackPass(MobDrawSpec draw, ColorPassPlan plan, CustomVertexConsumerProvider consumers, boolean[] bound, CompiledShaderProgram[] program, boolean sorted)
     {
         Color base = draw.tint() == null ? Color.white() : draw.tint();
 
@@ -788,7 +788,7 @@ public final class MobEffectDraw
     {
         try (RenderPassState state = new RenderPassState())
         {
-            this.drawPackPass(draw, consumers, bound, sorted, pass, color, LightmapTextureManager.MAX_LIGHT_COORDINATE);
+            this.drawPackPass(draw, consumers, bound, sorted, pass, color, LightTexture.FULL_BRIGHT);
         }
     }
 
@@ -805,7 +805,7 @@ public final class MobEffectDraw
             }
 
             this.renderEntityMaybeSorted(draw, consumers, light, sorted);
-            consumers.draw();
+            consumers.endBatch();
         }
         finally
         {
@@ -818,7 +818,7 @@ public final class MobEffectDraw
         }
     }
 
-    private void drawShaded(MobDrawSpec draw, CustomVertexConsumerProvider consumers, boolean[] bound, ShaderProgram[] program, boolean sorted, Supplier<ShaderProgram> selected, Color shade, int illumination)
+    private void drawShaded(MobDrawSpec draw, CustomVertexConsumerProvider consumers, boolean[] bound, CompiledShaderProgram[] program, boolean sorted, Supplier<CompiledShaderProgram> selected, Color shade, int illumination)
     {
         program[0] = VanillaFormColorPass.shaderOf(selected);
         bound[0] = false;
@@ -835,7 +835,7 @@ public final class MobEffectDraw
         try
         {
             this.renderEntityMaybeSorted(draw, consumers, illumination, sorted);
-            consumers.draw();
+            consumers.endBatch();
         }
         finally
         {
@@ -866,15 +866,15 @@ public final class MobEffectDraw
 
     private void drawGlint(MobDrawSpec draw, CustomVertexConsumerProvider consumers, boolean[] bound)
     {
-        consumers.draw();
+        consumers.endBatch();
 
         if (this.drawOwnGlint(draw, consumers, bound))
         {
             return;
         }
 
-        Matrix4f toForm = new Matrix4f(draw.stack().peek().getPositionMatrix());
-        Matrix3f normalToForm = new Matrix3f(draw.stack().peek().getNormalMatrix());
+        Matrix4f toForm = new Matrix4f(draw.stack().last().pose());
+        Matrix3f normalToForm = new Matrix3f(draw.stack().last().normal());
         boolean invertible = Math.abs(toForm.determinant()) > 1.0E-8F && Math.abs(normalToForm.determinant()) > 1.0E-8F;
 
         if (invertible)
@@ -902,7 +902,7 @@ public final class MobEffectDraw
                     GlintAlphaMask.withFormMatrix(shader ? toForm : null, () ->
                     {
                         this.renderEntity(draw, consumers, draw.light());
-                        consumers.draw();
+                        consumers.endBatch();
                     });
                 }
                 finally
@@ -918,7 +918,7 @@ public final class MobEffectDraw
 
     private boolean drawOwnGlint(MobDrawSpec draw, CustomVertexConsumerProvider consumers, boolean[] bound)
     {
-        Consumer<RenderLayer> base = CustomVertexConsumerProvider.getHijack();
+        Consumer<RenderType> base = CustomVertexConsumerProvider.getHijack();
         float opacity = draw.tint() == null ? 1F : draw.tint().a;
 
         try
@@ -940,7 +940,7 @@ public final class MobEffectDraw
                 try
                 {
                     this.renderEntity(draw, consumers, draw.light());
-                    consumers.draw();
+                    consumers.endBatch();
                 }
                 finally
                 {

@@ -8,7 +8,7 @@ import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 
-import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.renderer.CompiledShaderProgram;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -73,14 +73,14 @@ final class GlowCompositePass implements AutoCloseable
                 RenderSystem.colorMask(true, true, true, true);
                 GL11.glDisable(GL11.GL_STENCIL_TEST);
                 this.visible.buffer.apply();
-                ShaderProgram visibility = BBSShaders.getGlowVisibility();
+                CompiledShaderProgram visibility = BBSShaders.getGlowVisibility();
                 RenderSystem.setShaderTexture(0, view.targets.buffer.getMainTexture().id);
                 RenderSystem.setShaderTexture(1, view.targets.buffer.textures.get(1).id);
                 RenderSystem.setShaderTexture(2, this.sceneDepth.id);
                 visibility.getUniform("SceneSampleRadius").set(jittered ? 1 : 0);
                 FullscreenPass.draw(visibility);
                 this.horizontal.buffer.apply();
-                ShaderProgram blur = BBSShaders.getGlowBlur();
+                CompiledShaderProgram blur = BBSShaders.getGlowBlur();
                 RenderSystem.setShaderTexture(0, this.visible.buffer.getMainTexture().id);
                 blur.getUniform("Direction").set(radius / width, 0F);
                 FullscreenPass.draw(blur);
@@ -91,7 +91,7 @@ final class GlowCompositePass implements AutoCloseable
                 /* The program writes the light in rgb and 0 in alpha, to be added; the blend of its json is not applied by the
                  * game, and the default one would multiply the light by that alpha and add nothing. */
                 RenderSystem.blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
-                ShaderProgram composite = BBSShaders.getGlowComposite();
+                CompiledShaderProgram composite = BBSShaders.getGlowComposite();
                 RenderSystem.setShaderTexture(0, this.horizontal.buffer.getMainTexture().id);
                 composite.getUniform("Direction").set(0F, radius / height);
                 composite.getUniform("Fade").set(fade(radius));

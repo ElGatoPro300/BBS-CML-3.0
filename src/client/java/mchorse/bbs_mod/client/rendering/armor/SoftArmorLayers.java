@@ -3,14 +3,15 @@ package mchorse.bbs_mod.client.rendering.armor;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderPhase;
-import net.minecraft.client.render.TexturedRenderLayers;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.render.item.ItemRenderer;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.renderer.RenderStateShard;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.TriState;
+
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -25,36 +26,36 @@ import java.util.Map;
  */
 public final class SoftArmorLayers
 {
-    private static final Map<Identifier, RenderLayer> BASE_NO_DEPTH = new HashMap<>();
-    private static RenderLayer trimNoDepth;
-    private static final Map<Identifier, RenderLayer> GLINT = new HashMap<>();
-    private static RenderLayer irisGlint;
+    private static final Map<ResourceLocation, RenderType> BASE_NO_DEPTH = new HashMap<>();
+    private static RenderType trimNoDepth;
+    private static final Map<ResourceLocation, RenderType> GLINT = new HashMap<>();
+    private static RenderType irisGlint;
 
     private SoftArmorLayers()
     {}
 
     /** The armor surface; the faces it keeps are picked by culling, the far ones through reversed winding. */
-    public static RenderLayer base(Identifier texture, boolean depthWrite)
+    public static RenderType base(ResourceLocation texture, boolean depthWrite)
     {
         if (depthWrite)
         {
-            return RenderLayer.getItemEntityTranslucentCull(texture);
+            return RenderType.itemEntityTranslucentCull(texture);
         }
 
-        return BASE_NO_DEPTH.computeIfAbsent(texture, (id) -> translucent("bbs_soft_armor", RenderPhase.ITEM_ENTITY_TRANSLUCENT_CULL_PROGRAM, id, RenderPhase.ENABLE_CULLING));
+        return BASE_NO_DEPTH.computeIfAbsent(texture, (id) -> translucent("bbs_soft_armor", RenderStateShard.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL_SHADER, id, RenderStateShard.CULL));
     }
 
     /** The trim shells, which pick the faces they keep by culling. */
-    public static RenderLayer trim(boolean depthWrite)
+    public static RenderType trim(boolean depthWrite)
     {
         if (depthWrite)
         {
-            return RenderLayer.getItemEntityTranslucentCull(TexturedRenderLayers.ARMOR_TRIMS_ATLAS_TEXTURE);
+            return RenderType.itemEntityTranslucentCull(Sheets.ARMOR_TRIMS_SHEET);
         }
 
         if (trimNoDepth == null)
         {
-            trimNoDepth = translucent("bbs_soft_armor_trim", RenderPhase.ITEM_ENTITY_TRANSLUCENT_CULL_PROGRAM, TexturedRenderLayers.ARMOR_TRIMS_ATLAS_TEXTURE, RenderPhase.ENABLE_CULLING);
+            trimNoDepth = translucent("bbs_soft_armor_trim", RenderStateShard.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL_SHADER, Sheets.ARMOR_TRIMS_SHEET, RenderStateShard.CULL);
         }
 
         return trimNoDepth;
@@ -65,7 +66,7 @@ public final class SoftArmorLayers
      * that from a depth test equal to what the armor wrote, which a soft armor (no depth write) cannot offer, so the
      * program of BBS samples the armor texture as a mask. It draws additively and tests depth less-or-equal.
      */
-    public static RenderLayer glint(Identifier armorTexture)
+    public static RenderType glint(ResourceLocation armorTexture)
     {
         /* With a shader pack the pack draws the vanilla armor glint program, which the BBS program cannot replace. */
         if (BBSRendering.isIrisShadersEnabled())
@@ -75,17 +76,17 @@ public final class SoftArmorLayers
 
         return GLINT.computeIfAbsent(armorTexture, (id) ->
         {
-            RenderLayer.MultiPhaseParameters parameters = RenderLayer.MultiPhaseParameters.builder()
-                .program(new RenderPhase.ShaderProgram(BBSShaders.SOFT_ARMOR_GLINT_KEY))
-                .texture(RenderPhase.Textures.create().add(ItemRenderer.ENTITY_ENCHANTMENT_GLINT, true, false).add(id, false, false).build())
-                .writeMaskState(RenderPhase.COLOR_MASK)
-                .cull(RenderPhase.DISABLE_CULLING)
-                .depthTest(RenderPhase.LEQUAL_DEPTH_TEST)
-                .transparency(RenderPhase.GLINT_TRANSPARENCY)
-                .texturing(RenderPhase.ENTITY_GLINT_TEXTURING)
-                .build(false);
+            RenderType.CompositeState parameters = RenderType.CompositeState.builder()
+                .setShaderState(new RenderStateShard.ShaderStateShard(BBSShaders.SOFT_ARMOR_GLINT_KEY))
+                .setTextureState(RenderStateShard.MultiTextureStateShard.builder().add(ItemRenderer.ENCHANTED_GLINT_ENTITY, true, false).add(id, false, false).build())
+                .setWriteMaskState(RenderStateShard.COLOR_WRITE)
+                .setCullState(RenderStateShard.NO_CULL)
+                .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
+                .setTransparencyState(RenderStateShard.GLINT_TRANSPARENCY)
+                .setTexturingState(RenderStateShard.ENTITY_GLINT_TEXTURING)
+                .createCompositeState(false);
 
-            return RenderLayer.of("bbs_soft_armor_glint", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, VertexFormat.DrawMode.QUADS, 1536, parameters);
+            return RenderType.create("bbs_soft_armor_glint", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, parameters);
         });
     }
 
@@ -93,40 +94,40 @@ public final class SoftArmorLayers
      * The armor glint for a shader pack: the vanilla glint program (which the pack replaces by its own) with depth
      * less-or-equal, since a soft armor writes no depth for the vanilla test (equal) to match. It covers the whole cube.
      */
-    public static RenderLayer irisGlint()
+    public static RenderType irisGlint()
     {
         if (irisGlint == null)
         {
-            RenderLayer.MultiPhaseParameters parameters = RenderLayer.MultiPhaseParameters.builder()
-                .program(RenderPhase.ARMOR_ENTITY_GLINT_PROGRAM)
-                .texture(new RenderPhase.Texture(ItemRenderer.ENTITY_ENCHANTMENT_GLINT, TriState.TRUE, false))
-                .writeMaskState(RenderPhase.COLOR_MASK)
-                .cull(RenderPhase.ENABLE_CULLING)
-                .depthTest(RenderPhase.LEQUAL_DEPTH_TEST)
-                .transparency(RenderPhase.GLINT_TRANSPARENCY)
-                .texturing(RenderPhase.ENTITY_GLINT_TEXTURING)
-                .layering(RenderPhase.VIEW_OFFSET_Z_LAYERING)
-                .build(false);
+            RenderType.CompositeState parameters = RenderType.CompositeState.builder()
+                .setShaderState(RenderStateShard.RENDERTYPE_ARMOR_ENTITY_GLINT_SHADER)
+                .setTextureState(new RenderStateShard.TextureStateShard(ItemRenderer.ENCHANTED_GLINT_ENTITY, TriState.TRUE, false))
+                .setWriteMaskState(RenderStateShard.COLOR_WRITE)
+                .setCullState(RenderStateShard.CULL)
+                .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
+                .setTransparencyState(RenderStateShard.GLINT_TRANSPARENCY)
+                .setTexturingState(RenderStateShard.ENTITY_GLINT_TEXTURING)
+                .setLayeringState(RenderStateShard.VIEW_OFFSET_Z_LAYERING)
+                .createCompositeState(false);
 
-            irisGlint = RenderLayer.of("bbs_soft_armor_iris_glint", VertexFormats.POSITION_TEXTURE, VertexFormat.DrawMode.QUADS, 1536, parameters);
+            irisGlint = RenderType.create("bbs_soft_armor_iris_glint", DefaultVertexFormat.POSITION_TEX, VertexFormat.Mode.QUADS, 1536, parameters);
         }
 
         return irisGlint;
     }
 
     /** The vanilla translucent entity layer with the depth write turned off. */
-    private static RenderLayer translucent(String name, RenderPhase.ShaderProgram program, Identifier texture, RenderPhase.Cull cull)
+    private static RenderType translucent(String name, RenderStateShard.ShaderStateShard program, ResourceLocation texture, RenderStateShard.CullStateShard cull)
     {
-        RenderLayer.MultiPhaseParameters parameters = RenderLayer.MultiPhaseParameters.builder()
-            .program(program)
-            .texture(new RenderPhase.Texture(texture, TriState.FALSE, false))
-            .transparency(RenderPhase.TRANSLUCENT_TRANSPARENCY)
-            .cull(cull)
-            .lightmap(RenderPhase.ENABLE_LIGHTMAP)
-            .overlay(RenderPhase.ENABLE_OVERLAY_COLOR)
-            .writeMaskState(RenderPhase.COLOR_MASK)
-            .build(true);
+        RenderType.CompositeState parameters = RenderType.CompositeState.builder()
+            .setShaderState(program)
+            .setTextureState(new RenderStateShard.TextureStateShard(texture, TriState.FALSE, false))
+            .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
+            .setCullState(cull)
+            .setLightmapState(RenderStateShard.LIGHTMAP)
+            .setOverlayState(RenderStateShard.OVERLAY)
+            .setWriteMaskState(RenderStateShard.COLOR_WRITE)
+            .createCompositeState(true);
 
-        return RenderLayer.of(name, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, VertexFormat.DrawMode.QUADS, 1536, true, true, parameters);
+        return RenderType.create(name, DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, true, true, parameters);
     }
 }

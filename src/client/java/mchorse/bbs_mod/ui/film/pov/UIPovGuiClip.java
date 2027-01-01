@@ -12,8 +12,8 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.undo.IUndo;
 
-import net.minecraft.registry.Registries;
-import net.minecraft.util.Identifier;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -77,7 +77,7 @@ public final class UIPovGuiClip extends UIPovVisualClip<PovGuiClip>
             this.getContext().replaceContextMenu(menu ->
             {
                 List<String> types = new ArrayList<>(List.of("minecraft:inventory", "minecraft:creative_inventory", "minecraft:book", "minecraft:book_edit", "minecraft:horse", "minecraft:game_mode"));
-                for (Identifier id : Registries.SCREEN_HANDLER.getIds())
+                for (ResourceLocation id : BuiltInRegistries.MENU.keySet())
                 {
                     if (id.getNamespace().equals("minecraft"))
                     {

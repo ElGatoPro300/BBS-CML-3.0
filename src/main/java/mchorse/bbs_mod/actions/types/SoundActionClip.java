@@ -18,13 +18,13 @@ import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.Identifier;
-import net.minecraft.world.World;
+import net.minecraft.core.Holder;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -215,10 +215,10 @@ public final class SoundActionClip extends ActionClip
     @Override
     protected void applyClientSpan(IEntity entity, Film film, Replay replay, int tick, boolean playing)
     {
-        World world = entity.getWorld();
-        Identifier id = Identifier.tryParse(this.sound.get());
+        Level world = entity.getWorld();
+        ResourceLocation id = ResourceLocation.tryParse(this.sound.get());
 
-        if (world == null || !world.isClient() || id == null || replay.actor.get() || replay.fp.get())
+        if (world == null || !world.isClientSide() || id == null || replay.actor.get() || replay.fp.get())
         {
             return;
         }
@@ -319,9 +319,9 @@ public final class SoundActionClip extends ActionClip
         {
             /* The clip cuts the sound at its end when it is asked to (a loop always is); otherwise the sound ends with its file */
             int length = this.duration.get();
-            boolean cut = this.loop.get() || this.fit.get() || this.follow.get() || id.equals(SoundEvents.ENTITY_MINECART_RIDING.id());
+            boolean cut = this.loop.get() || this.fit.get() || this.follow.get() || id.equals(SoundEvents.MINECART_RIDING.location());
 
-            next.handle = ClientSoundBridge.follow(world, id, SoundCategory.valueOf(this.category.get()), entity, this.follow.get(), this.loop.get(), this.originX(point), this.originY(point), this.originZ(point),
+            next.handle = ClientSoundBridge.follow(world, id, SoundSource.valueOf(this.category.get()), entity, this.follow.get(), this.loop.get(), this.originX(point), this.originY(point), this.originZ(point),
                 this.volume.get(), this.volumeCurve(relative), this.pitch.get(), this.seed.get(), cut ? Math.max(1, length - relative) : 0, relative + this.offset.get(),
                 () -> System.nanoTime() - next.seen < KEEP_NANOS);
         }
@@ -345,11 +345,11 @@ public final class SoundActionClip extends ActionClip
             return;
         }
 
-        World world = entity.getWorld();
-        Identifier id = Identifier.tryParse(this.sound.get());
+        Level world = entity.getWorld();
+        ResourceLocation id = ResourceLocation.tryParse(this.sound.get());
 
         /* Actors are played by the server, which plays the sound for everybody */
-        if (world == null || !world.isClient() || id == null || replay.actor.get() || replay.fp.get())
+        if (world == null || !world.isClientSide() || id == null || replay.actor.get() || replay.fp.get())
         {
             return;
         }
@@ -366,7 +366,7 @@ public final class SoundActionClip extends ActionClip
             Point point = this.position.get();
 
             /* The rolling of a cart recorded before the options existed has a length and neither of them: it is cut at its length too, or it sounds to the end of its file */
-            boolean legacy = id.equals(SoundEvents.ENTITY_MINECART_RIDING.id());
+            boolean legacy = id.equals(SoundEvents.MINECART_RIDING.location());
             int length = this.duration.get();
             boolean fitted = this.fit.get() && (length > 1 || !BBSSettings.recordingSoundOneTickWhole.get());
             /* A loop never ends by itself, so the clip always cuts it, even a clip of one tick */
@@ -380,11 +380,11 @@ public final class SoundActionClip extends ActionClip
 
             if (lifetime > 0 || this.follow.get() || curve != null || this.loop.get() || phase > 0)
             {
-                ClientSoundBridge.follow(world, id, SoundCategory.valueOf(this.category.get()), entity, this.follow.get(), this.loop.get(), this.originX(point), this.originY(point), this.originZ(point), this.volume.get(), curve, this.pitch.get(), this.seed.get(), lifetime, phase, null);
+                ClientSoundBridge.follow(world, id, SoundSource.valueOf(this.category.get()), entity, this.follow.get(), this.loop.get(), this.originX(point), this.originY(point), this.originZ(point), this.volume.get(), curve, this.pitch.get(), this.seed.get(), lifetime, phase, null);
             }
             else
             {
-                ClientSoundBridge.play(world, id, SoundCategory.valueOf(this.category.get()), point.x, point.y, point.z, this.volume.get(), this.pitch.get(), this.seed.get());
+                ClientSoundBridge.play(world, id, SoundSource.valueOf(this.category.get()), point.x, point.y, point.z, this.volume.get(), this.pitch.get(), this.seed.get());
             }
         }
         catch (IllegalArgumentException exception)
@@ -428,9 +428,9 @@ public final class SoundActionClip extends ActionClip
     }
 
     /** Whether the same sound of the same replay was played in this tick or the one before, by another entity of the film. */
-    private boolean heardJustNow(World world, Replay replay, Identifier id)
+    private boolean heardJustNow(Level world, Replay replay, ResourceLocation id)
     {
-        long time = world.getTime();
+        long time = world.getGameTime();
         String key = replay.getId() + "|" + this.tick.get() + "|" + id + "|" + this.seed.get();
         Long last = RECENT.put(key, time);
 
@@ -464,18 +464,18 @@ public final class SoundActionClip extends ActionClip
             return;
         }
 
-        Identifier id = Identifier.tryParse(this.sound.get());
+        ResourceLocation id = ResourceLocation.tryParse(this.sound.get());
 
         if (id == null)
         {
             return;
         }
 
-        SoundCategory category;
+        SoundSource category;
 
         try
         {
-            category = SoundCategory.valueOf(this.category.get());
+            category = SoundSource.valueOf(this.category.get());
         }
         catch (IllegalArgumentException exception)
         {
@@ -487,7 +487,7 @@ public final class SoundActionClip extends ActionClip
         double y = this.follow.get() ? actor.getY() + this.followOffset.get().y : point.y;
         double z = this.follow.get() ? actor.getZ() + this.followOffset.get().z : point.z;
 
-        player.getServerWorld().playSound(null, x, y, z, RegistryEntry.of(SoundEvent.of(id)), category, this.volume.get(), this.pitch.get(), this.seed.get());
+        player.serverLevel().playSeededSound(null, x, y, z, Holder.direct(SoundEvent.createVariableRangeEvent(id)), category, this.volume.get(), this.pitch.get(), this.seed.get());
     }
 
     @Override

@@ -8,10 +8,10 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.ModelTransformationMode;
-import net.minecraft.registry.RegistryWrapper;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -236,19 +236,19 @@ public class ModelProperties implements IMapSerializable
         this.hardness = Math.max(0F, Math.min(50F, hardness));
     }
 
-    public Form getForm(ModelTransformationMode mode)
+    public Form getForm(ItemDisplayContext mode)
     {
         Form form = this.form;
 
-        if (mode == ModelTransformationMode.GUI && this.formInventory != null)
+        if (mode == ItemDisplayContext.GUI && this.formInventory != null)
         {
             form = this.formInventory;
         }
-        else if ((mode == ModelTransformationMode.THIRD_PERSON_LEFT_HAND || mode == ModelTransformationMode.THIRD_PERSON_RIGHT_HAND) && this.formThirdPerson != null)
+        else if ((mode == ItemDisplayContext.THIRD_PERSON_LEFT_HAND || mode == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND) && this.formThirdPerson != null)
         {
             form = this.formThirdPerson;
         }
-        else if ((mode == ModelTransformationMode.FIRST_PERSON_LEFT_HAND || mode == ModelTransformationMode.FIRST_PERSON_RIGHT_HAND) && this.formFirstPerson != null)
+        else if ((mode == ItemDisplayContext.FIRST_PERSON_LEFT_HAND || mode == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND) && this.formFirstPerson != null)
         {
             form = this.formFirstPerson;
         }
@@ -256,19 +256,19 @@ public class ModelProperties implements IMapSerializable
         return form;
     }
 
-    public Transform getTransform(ModelTransformationMode mode)
+    public Transform getTransform(ItemDisplayContext mode)
     {
         Transform transform = this.transformThirdPerson;
 
-        if (mode == ModelTransformationMode.GUI)
+        if (mode == ItemDisplayContext.GUI)
         {
             transform = this.transformInventory;
         }
-        else if (mode == ModelTransformationMode.FIRST_PERSON_LEFT_HAND || mode == ModelTransformationMode.FIRST_PERSON_RIGHT_HAND)
+        else if (mode == ItemDisplayContext.FIRST_PERSON_LEFT_HAND || mode == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND)
         {
             transform = this.transformFirstPerson;
         }
-        else if (mode == ModelTransformationMode.GROUND)
+        else if (mode == ItemDisplayContext.GROUND)
         {
             transform = this.transform;
         }
@@ -283,7 +283,7 @@ public class ModelProperties implements IMapSerializable
     }
 
     /** @param registries where the stacks decode their registry-backed components; {@code null} uses the ones of the thread */
-    public void fromData(MapType data, RegistryWrapper.WrapperLookup registries)
+    public void fromData(MapType data, HolderLookup.Provider registries)
     {
         this.form = this.processForm(FormUtils.fromData(data.getMap("form")));
         this.formThirdPerson = this.processForm(FormUtils.fromData(data.getMap("formThirdPerson")));
@@ -317,7 +317,7 @@ public class ModelProperties implements IMapSerializable
         this.toData(data, null);
     }
 
-    public MapType toData(RegistryWrapper.WrapperLookup registries)
+    public MapType toData(HolderLookup.Provider registries)
     {
         MapType map = new MapType();
 
@@ -327,7 +327,7 @@ public class ModelProperties implements IMapSerializable
     }
 
     /** @param registries where the stacks encode their registry-backed components; {@code null} uses the ones of the thread */
-    public void toData(MapType data, RegistryWrapper.WrapperLookup registries)
+    public void toData(MapType data, HolderLookup.Provider registries)
     {
         data.put("form", FormUtils.toData(this.form));
         data.put("formThirdPerson", FormUtils.toData(this.formThirdPerson));

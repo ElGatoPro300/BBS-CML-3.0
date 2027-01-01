@@ -41,16 +41,17 @@ import mchorse.bbs_mod.modifiers.trail.TrailLimbTravel;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.Pair;
 
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.LightType;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.LightLayer;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -390,11 +391,11 @@ public final class CopyFilmRenderer
         double x = entity.getX() + moveX;
         double y = entity.getY() + moveY;
         double z = entity.getZ() + moveZ;
-        BlockPos pos = BlockPos.ofFloored(x, y + 0.5D, z);
-        int sky = entity.getWorld().getLightLevel(LightType.SKY, pos);
-        int torch = entity.getWorld().getLightLevel(LightType.BLOCK, pos);
-        int light = LightmapTextureManager.pack(torch, sky);
-        int overlay = OverlayTexture.packUv(OverlayTexture.getU(0F), OverlayTexture.getV(entity.getHurtTimer() > 0));
+        BlockPos pos = BlockPos.containing(x, y + 0.5D, z);
+        int sky = entity.getWorld().getBrightness(LightLayer.SKY, pos);
+        int torch = entity.getWorld().getBrightness(LightLayer.BLOCK, pos);
+        int light = LightTexture.pack(torch, sky);
+        int overlay = OverlayTexture.pack(OverlayTexture.u(0F), OverlayTexture.v(entity.getHurtTimer() > 0));
         Matrix4f target = BaseFilmController.getMatrixForRenderWithRotation(
             entity, cx - moveX, cy - moveY, cz - moveZ, 0F
         );
@@ -417,20 +418,20 @@ public final class CopyFilmRenderer
                 target = anchored.a;
             }
         }
-        MatrixStack stack = context.stack;
+        PoseStack stack = context.stack;
         CopyLimbFilter limbs = CopyLimbFilter.apply(shown);
 
-        stack.push();
+        stack.pushPose();
 
         if (relative)
         {
-            stack.peek().getPositionMatrix().rotate(context.camera.getRotation());
-            stack.peek().getNormalMatrix().rotate(context.camera.getRotation());
+            stack.last().pose().rotate(context.camera.rotation());
+            stack.last().normal().rotate(context.camera.rotation());
         }
 
         MatrixStackUtils.multiply(stack, target);
 
-        Matrix4f actor = new Matrix4f(stack.peek().getPositionMatrix());
+        Matrix4f actor = new Matrix4f(stack.last().pose());
 
         CopyRenderer.place(stack, source, state);
 
@@ -465,18 +466,18 @@ public final class CopyFilmRenderer
             limbs.restore();
         }
 
-        stack.pop();
+        stack.popPose();
 
         /* The round shadow is of the whole form: under a copy of a limb it would be one more on the one the form has */
         if (!relative && state.shadow() && shown == pass.shown() && (context.shadowRadius > 0F || context.shadowRadiusZ > 0F))
         {
-            stack.push();
+            stack.pushPose();
             stack.translate(x + context.shadowOffsetX - cx, y - cy, z + context.shadowOffsetZ - cz);
             ModelBlockEntityRenderer.renderShadow(
                 context.consumers, stack, context.transition, x + context.shadowOffsetX, y, z + context.shadowOffsetZ, 0F, context.shadowOffsetY, 0F,
                 context.shadowRadius, context.shadowRadiusZ, (float) state.alpha() * context.shadowOpacity
             );
-            stack.pop();
+            stack.popPose();
         }
     }
 

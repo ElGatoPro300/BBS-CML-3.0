@@ -13,7 +13,7 @@ import mchorse.bbs_mod.network.ClientNetwork;
 
 import net.fabricmc.loader.api.FabricLoader;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import java.io.File;
 import java.io.IOException;
@@ -94,9 +94,9 @@ public final class CollabAssetSyncClient
 
     public static void onServerReady()
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
-        if (client == null || client.isIntegratedServerRunning())
+        if (client == null || client.hasSingleplayerServer())
         {
             connected = false;
 
@@ -191,12 +191,12 @@ public final class CollabAssetSyncClient
         CollabAssetClientNetwork.sendSyncPref(receive);
     }
 
-    public static void handleServerLimits(MinecraftClient client, int maxMb)
+    public static void handleServerLimits(Minecraft client, int maxMb)
     {
         serverAssetMaxMb = maxMb;
     }
 
-    public static void handleAssetsChanged(MinecraftClient client)
+    public static void handleAssetsChanged(Minecraft client)
     {
         if (isConnected())
         {
@@ -204,7 +204,7 @@ public final class CollabAssetSyncClient
         }
     }
 
-    public static void handleManifest(MinecraftClient client, MapType payload, boolean unchanged, long version)
+    public static void handleManifest(Minecraft client, MapType payload, boolean unchanged, long version)
     {
         final int mode = resyncMode;
 
@@ -216,7 +216,7 @@ public final class CollabAssetSyncClient
         worker.start();
     }
 
-    public static void handleAssetHint(MinecraftClient client, MapType hintPayload)
+    public static void handleAssetHint(Minecraft client, MapType hintPayload)
     {
         if (BBSSettings.assetSyncDownload != null && !BBSSettings.assetSyncDownload.get())
         {
@@ -234,7 +234,7 @@ public final class CollabAssetSyncClient
         worker.start();
     }
 
-    public static void handleAssetFileSlice(MinecraftClient client, String relPath, boolean isPush, int seq, int totalSlices, long totalSize, String expectedSha1, long serverMtime, byte[] slice)
+    public static void handleAssetFileSlice(Minecraft client, String relPath, boolean isPush, int seq, int totalSlices, long totalSize, String expectedSha1, long serverMtime, byte[] slice)
     {
         if (AssetPaths.isSafeRelative(relPath) && !AssetPaths.isTransferTemp(relPath))
         {
@@ -242,7 +242,7 @@ public final class CollabAssetSyncClient
         }
     }
 
-    public static void handleModelDeleted(MinecraftClient client, String modelId)
+    public static void handleModelDeleted(Minecraft client, String modelId)
     {
         client.execute(() -> deleteLocalModelFolder(modelId));
     }
@@ -293,7 +293,7 @@ public final class CollabAssetSyncClient
         }
 
         LOCAL_ONLY_MODELS.remove(modelId);
-        scheduleAssetReload(MinecraftClient.getInstance());
+        scheduleAssetReload(Minecraft.getInstance());
 
         return ok;
     }
@@ -306,7 +306,7 @@ public final class CollabAssetSyncClient
         }
     }
 
-    static void requestChunksOnMain(MinecraftClient client, List<String> paths)
+    static void requestChunksOnMain(Minecraft client, List<String> paths)
     {
         if (client == null || paths == null || paths.isEmpty())
         {
@@ -322,7 +322,7 @@ public final class CollabAssetSyncClient
         });
     }
 
-    static void scheduleAssetReload(MinecraftClient client)
+    static void scheduleAssetReload(Minecraft client)
     {
         if (client == null || !RELOAD_QUEUED.compareAndSet(false, true))
         {
@@ -339,7 +339,7 @@ public final class CollabAssetSyncClient
         });
     }
 
-    private static void processManifestDiff(MinecraftClient client, MapType payload, boolean unchanged, long version, int mode)
+    private static void processManifestDiff(Minecraft client, MapType payload, boolean unchanged, long version, int mode)
     {
         Map<String, String> serverSha1 = new HashMap<>();
         Map<String, Long> serverSizes = new HashMap<>();
@@ -426,7 +426,7 @@ public final class CollabAssetSyncClient
         CollabAssetUploadClient.scheduleAssetInventory();
     }
 
-    private static void processHintDiff(MinecraftClient client, MapType hintPayload)
+    private static void processHintDiff(Minecraft client, MapType hintPayload)
     {
         File assetsFolder = BBSMod.getAssetsFolder();
 

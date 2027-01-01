@@ -4,8 +4,8 @@ import mchorse.bbs_mod.camera.clips.misc.SkyCurves;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.phys.Vec3;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -14,16 +14,16 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** The colors that a film gives to the sky and the clouds. */
-@Mixin(ClientWorld.class)
+@Mixin(ClientLevel.class)
 public class SkyColorsMixin
 {
     @Inject(method = "getSkyColor", at = @At("HEAD"), cancellable = true)
-    private void bbs$getSkyColor(Vec3d camera, float delta, CallbackInfoReturnable<Integer> info)
+    private void bbs$getSkyColor(Vec3 camera, float delta, CallbackInfoReturnable<Integer> info)
     {
         bbs$replace(SkyCurves.SKY_COLOR, info);
     }
 
-    @Inject(method = "getCloudsColor", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "getCloudColor", at = @At("HEAD"), cancellable = true)
     private void bbs$getCloudsColor(float delta, CallbackInfoReturnable<Integer> info)
     {
         bbs$replace(SkyCurves.CLOUDS_COLOR, info);

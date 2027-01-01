@@ -82,7 +82,7 @@ public final class ModifierTrackPickVisuals
             contentW = Math.max(contentW, font.getWidth(line));
         }
 
-        int lineHeight = font.getRenderer().fontHeight;
+        int lineHeight = font.getRenderer().lineHeight;
         int textBlockH = lines.size() <= 1 ? lineHeight : lines.size() * lineHeight;
         int cardW = contentW + HINT_PAD_X * 2;
         int cardH = textBlockH + HINT_PAD_Y * 2 - HINT_BOTTOM_TRIM;

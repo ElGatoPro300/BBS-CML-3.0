@@ -4,8 +4,8 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.gl.ShaderProgramKeys;
+import net.minecraft.client.renderer.CompiledShaderProgram;
+import net.minecraft.client.renderer.CoreShaders;
 
 import org.joml.Matrix4f;
 
@@ -44,17 +44,17 @@ public final class GlintAlphaMask implements AutoCloseable
     private final GlintAlphaMask outer;
 
     /** @return whether the program takes the mask (the setting is on and the patch reached the program) */
-    public static boolean supports(ShaderProgram shader)
+    public static boolean supports(CompiledShaderProgram shader)
     {
-        return (BBSSettings.glintAlphaMaskWithPack == null || BBSSettings.glintAlphaMaskWithPack.get()) && shader != null && GL20.glGetUniformLocation(shader.getGlRef(), "bbsMaskOn") >= 0 && GL20.glGetUniformLocation(shader.getGlRef(), "bbsMask") >= 0;
+        return (BBSSettings.glintAlphaMaskWithPack == null || BBSSettings.glintAlphaMaskWithPack.get()) && shader != null && GL20.glGetUniformLocation(shader.getProgramId(), "bbsMaskOn") >= 0 && GL20.glGetUniformLocation(shader.getProgramId(), "bbsMask") >= 0;
     }
 
     /** @return the program of the pack that draws the glint of a family (the one of Iris with a pack) */
-    public static ShaderProgram programOf(GlintFamily family)
+    public static CompiledShaderProgram programOf(GlintFamily family)
     {
         return BBSShaders.program(family == GlintFamily.ITEM
-            ? ShaderProgramKeys.RENDERTYPE_GLINT
-            : ShaderProgramKeys.RENDERTYPE_ARMOR_ENTITY_GLINT);
+            ? CoreShaders.RENDERTYPE_GLINT
+            : CoreShaders.RENDERTYPE_ARMOR_ENTITY_GLINT);
     }
 
     /**
@@ -140,7 +140,7 @@ public final class GlintAlphaMask implements AutoCloseable
         }
     }
 
-    public GlintAlphaMask(ShaderProgram shader, int texture)
+    public GlintAlphaMask(CompiledShaderProgram shader, int texture)
     {
         this(shader, texture, null);
     }
@@ -149,10 +149,10 @@ public final class GlintAlphaMask implements AutoCloseable
      * @param texture the GL id of the texture of the model, whose alpha is the mask
      * @param toForm  the matrix to the space of the form for the Form mapping made by the program, or {@code null} for the UV of the model
      */
-    public GlintAlphaMask(ShaderProgram shader, int texture, Matrix4f toForm)
+    public GlintAlphaMask(CompiledShaderProgram shader, int texture, Matrix4f toForm)
     {
         this.active = texture > 0 && supports(shader);
-        this.program = this.active ? shader.getGlRef() : 0;
+        this.program = this.active ? shader.getProgramId() : 0;
         this.texture = texture;
         this.form = this.active && toForm != null && GL20.glGetUniformLocation(this.program, "bbsFormOn") >= 0;
         /* The highest unit the fragment stage has: the packs use the lowest ones for their own samplers */

@@ -357,7 +357,7 @@ public class FilmEditorController extends BaseFilmController
         if (this.controller.getPovMode() == UIFilmController.CAMERA_MODE_FIRST_PERSON && current
             && !this.controller.isControlling() && !BBSRendering.isIrisShadowPass())
         {
-            PovPlaybackFrame pov = PovPlaybackFrame.current(context.tickCounter().getTickDelta(false));
+            PovPlaybackFrame pov = PovPlaybackFrame.current(context.tickCounter().getGameTimeDeltaPartialTick(false));
 
             if (pov == null ? replay.pov.ropes.get() : pov.ropes())
             {
@@ -406,7 +406,7 @@ public class FilmEditorController extends BaseFilmController
 
                     replay.keyframes.apply(ticks, entity);
                     FilmModifierPlayback.applyEntityChannels(entity, replay, ticks);
-                    float tick = ticks + this.getTransition(entity, context.tickCounter().getTickDelta(false));
+                    float tick = ticks + this.getTransition(entity, context.tickCounter().getGameTimeDeltaPartialTick(false));
                     Form form = entity.getForm();
                     replay.properties.applyProperties(form, tick);
 
@@ -484,7 +484,7 @@ public class FilmEditorController extends BaseFilmController
         }
 
         return super.getFilmControllerContext(context, replay, entity)
-            .transition(this.getTransition(entity, context.tickCounter().getTickDelta(false)))
+            .transition(this.getTransition(entity, context.tickCounter().getGameTimeDeltaPartialTick(false)))
             .bone(aBone, local)
             .replayGizmo(this.isCurrent(entity) && this.controller.isReplayGizmoActive())
             .space(bone == null ? TransformSpace.LOCAL : bone.b)

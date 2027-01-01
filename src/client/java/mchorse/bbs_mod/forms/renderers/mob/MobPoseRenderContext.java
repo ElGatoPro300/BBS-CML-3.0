@@ -11,12 +11,13 @@ import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.model.ModelTransform;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -131,12 +132,12 @@ public final class MobPoseRenderContext
         {
             ModelPart part = entry.getKey();
             Transform original = entry.getValue();
-            part.pivotX = original.translate.x;
-            part.pivotY = original.translate.y;
-            part.pivotZ = original.translate.z;
-            part.pitch = original.rotate.x;
-            part.yaw = original.rotate.y;
-            part.roll = original.rotate.z;
+            part.x = original.translate.x;
+            part.y = original.translate.y;
+            part.z = original.translate.z;
+            part.xRot = original.rotate.x;
+            part.yRot = original.rotate.y;
+            part.zRot = original.rotate.z;
             part.xScale = original.scale.x;
             part.yScale = original.scale.y;
             part.zScale = original.scale.z;
@@ -294,8 +295,8 @@ public final class MobPoseRenderContext
         {
             ModelPart part = entry.getValue();
             Transform original = new Transform();
-            original.translate.set(part.pivotX, part.pivotY, part.pivotZ);
-            original.rotate.set(part.pitch, part.yaw, part.roll);
+            original.translate.set(part.x, part.y, part.z);
+            original.rotate.set(part.xRot, part.yRot, part.zRot);
             original.scale.set(part.xScale, part.yScale, part.zScale);
             this.originals.put(part, original);
             this.visibility.put(part, part.visible);
@@ -318,16 +319,16 @@ public final class MobPoseRenderContext
             }
 
             this.transforms.put(part, transform);
-            ModelTransform rest = part.getDefaultTransform();
+            PartPose rest = part.getInitialPose();
             float weight = 1F - transform.fix;
             Vector3f rotation = poseRotation(transform);
-            part.pivotX = rest.pivotX() + (part.pivotX - rest.pivotX()) * weight + transform.translate.x;
-            part.pivotY = rest.pivotY() + (part.pivotY - rest.pivotY()) * weight + transform.translate.y;
-            part.pivotZ = rest.pivotZ() + (part.pivotZ - rest.pivotZ()) * weight + transform.translate.z;
+            part.x = rest.x() + (part.x - rest.x()) * weight + transform.translate.x;
+            part.y = rest.y() + (part.y - rest.y()) * weight + transform.translate.y;
+            part.z = rest.z() + (part.z - rest.z()) * weight + transform.translate.z;
             /* The model of a mob has its Y axis down and the entity renderer turns it half a turn around Z: X and Y of the pose change their sign there */
-            part.pitch = rest.pitch() + (part.pitch - rest.pitch()) * weight - rotation.x;
-            part.yaw = rest.yaw() + (part.yaw - rest.yaw()) * weight - rotation.y;
-            part.roll = rest.roll() + (part.roll - rest.roll()) * weight + rotation.z;
+            part.xRot = rest.xRot() + (part.xRot - rest.xRot()) * weight - rotation.x;
+            part.yRot = rest.yRot() + (part.yRot - rest.yRot()) * weight - rotation.y;
+            part.zRot = rest.zRot() + (part.zRot - rest.zRot()) * weight + rotation.z;
             part.xScale *= transform.scale.x;
             part.yScale *= transform.scale.y;
             part.zScale *= transform.scale.z;
@@ -409,12 +410,12 @@ public final class MobPoseRenderContext
 
     private static void restore(ModelPart part, Transform original)
     {
-        part.pivotX = original.translate.x;
-        part.pivotY = original.translate.y;
-        part.pivotZ = original.translate.z;
-        part.pitch = original.rotate.x;
-        part.yaw = original.rotate.y;
-        part.roll = original.rotate.z;
+        part.x = original.translate.x;
+        part.y = original.translate.y;
+        part.z = original.translate.z;
+        part.xRot = original.rotate.x;
+        part.yRot = original.rotate.y;
+        part.zRot = original.rotate.z;
         part.xScale = original.scale.x;
         part.yScale = original.scale.y;
         part.zScale = original.scale.z;
@@ -466,7 +467,7 @@ public final class MobPoseRenderContext
         }
     }
 
-    public static void beforeRotate(ModelPart part, MatrixStack stack)
+    public static void beforeRotate(ModelPart part, PoseStack stack)
     {
         MobPoseRenderContext context = CURRENT.get().peek();
 
@@ -484,12 +485,12 @@ public final class MobPoseRenderContext
 
         PoseTransform transform = context.transforms.get(part);
         Vector3f pivot = transform == null ? new Vector3f() : transform.pivot;
-        context.origins.put(part, new Matrix4f(stack.peek().getPositionMatrix())
-            .translate((part.pivotX + pivot.x) / 16F, (part.pivotY + pivot.y) / 16F, (part.pivotZ + pivot.z) / 16F));
+        context.origins.put(part, new Matrix4f(stack.last().pose())
+            .translate((part.x + pivot.x) / 16F, (part.y + pivot.y) / 16F, (part.z + pivot.z) / 16F));
         stack.translate(pivot.x / 16F, pivot.y / 16F, pivot.z / 16F);
     }
 
-    public static void afterRotate(ModelPart part, MatrixStack stack)
+    public static void afterRotate(ModelPart part, PoseStack stack)
     {
         MobPoseRenderContext context = CURRENT.get().peek();
 
@@ -507,14 +508,14 @@ public final class MobPoseRenderContext
 
             if (context.measure != null)
             {
-                context.measure.bone(context.held, new Matrix4f(stack.peek().getPositionMatrix()), context.origins.get(part));
+                context.measure.bone(context.held, new Matrix4f(stack.last().pose()), context.origins.get(part));
             }
         }
 
         if (context.matrices != null && context.names.containsKey(part))
         {
             context.matrices.put(StringUtils.combinePaths(context.prefix, context.names.get(part)),
-                new Matrix4f(stack.peek().getPositionMatrix()), context.origins.get(part), new Vector3f(-part.pitch, -part.yaw, part.roll));
+                new Matrix4f(stack.last().pose()), context.origins.get(part), new Vector3f(-part.xRot, -part.yRot, part.zRot));
         }
 
         stack.translate(-pivot.x / 16F, -pivot.y / 16F, -pivot.z / 16F);

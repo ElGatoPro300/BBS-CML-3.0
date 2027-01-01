@@ -3,9 +3,9 @@ package mchorse.bbs_mod.api.compat;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.ItemStack;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.Objects;
 import java.util.Optional;
@@ -30,11 +30,11 @@ public class VanillaAccess
 
     public static ItemStack activeItem(IEntity entity)
     {
-        return living(entity).map(living -> living.getActiveItem().copy()).orElse(ItemStack.EMPTY);
+        return living(entity).map(living -> living.getUseItem().copy()).orElse(ItemStack.EMPTY);
     }
 
     public static int itemUseTicks(IEntity entity)
     {
-        return living(entity).map(LivingEntity::getItemUseTime).orElse(0);
+        return living(entity).map(LivingEntity::getTicksUsingItem).orElse(0);
     }
 }

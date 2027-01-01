@@ -20,16 +20,16 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.gl.ShaderProgramKeys;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.CompiledShaderProgram;
+import net.minecraft.client.renderer.CoreShaders;
+import net.minecraft.client.renderer.LightTexture;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 
@@ -145,12 +145,12 @@ public final class OutlineTextGeometry
      * @param root    the stack of the form, where the masks are measured
      * @param index   the place of the layer among {@code count} (0 the outermost, which is the farthest back)
      */
-    public static void draw(OutlineTextGrid grid, OutlineGeometryLayer layer, int index, int count, Matrix4f matrix, FlatMesh whole, Matrix4f toForm, ColorBounds box, ColorPassPlan steps, MatrixStack root, float opacity, int light)
+    public static void draw(OutlineTextGrid grid, OutlineGeometryLayer layer, int index, int count, Matrix4f matrix, FlatMesh whole, Matrix4f toForm, ColorBounds box, ColorPassPlan steps, PoseStack root, float opacity, int light)
     {
         BBSModClient.getSoftTransparency().getFade().during(opacity * layer.style().lowestAlpha(), () -> drawFaded(grid, layer, index, count, matrix, whole, toForm, box, steps, root, opacity, light));
     }
 
-    private static void drawFaded(OutlineTextGrid grid, OutlineGeometryLayer layer, int index, int count, Matrix4f matrix, FlatMesh whole, Matrix4f toForm, ColorBounds box, ColorPassPlan steps, MatrixStack root, float opacity, int light)
+    private static void drawFaded(OutlineTextGrid grid, OutlineGeometryLayer layer, int index, int count, Matrix4f matrix, FlatMesh whole, Matrix4f toForm, ColorBounds box, ColorPassPlan steps, PoseStack root, float opacity, int light)
     {
         FlatMesh surface = whole.outlined();
         OutlineGeometryStyle style = layer.style();
@@ -272,12 +272,12 @@ public final class OutlineTextGeometry
      * redraw of a glow, the flat color of a paint) with the program of the effect, which holds its masks (in the box of the text, as the text is), and the sheet and walls are drawn in it a
      * little in front of the layer, as the flat parts of a mob. With a pack the positive glow of a layer is the bloom of its draw and only the halo is made here.
      */
-    public static void redraw(OutlineTextGrid grid, Form form, ColorPassPlan plan, ColorBounds box, MatrixStack root, Matrix4f matrix, FlatMesh surface, Matrix4f toForm, float opacity)
+    public static void redraw(OutlineTextGrid grid, Form form, ColorPassPlan plan, ColorBounds box, PoseStack root, Matrix4f matrix, FlatMesh surface, Matrix4f toForm, float opacity)
     {
         List<OutlineGeometryLayer> layers = OutlineFlatPass.withFormGlow(OutlineImmediateLayers.layersOf(form, false), plan);
         boolean pack = OutlineAfterComposite.usesPackProgram();
-        boolean emitted = pack && PackEmission.supports(BBSShaders.program(ShaderProgramKeys.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL));
-        Supplier<ShaderProgram> program = pack ? BBSShaders.vanilla(ShaderProgramKeys.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL) : VanillaFormColorPass.PLAIN;
+        boolean emitted = pack && PackEmission.supports(BBSShaders.program(CoreShaders.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL));
+        Supplier<CompiledShaderProgram> program = pack ? BBSShaders.vanilla(CoreShaders.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL) : VanillaFormColorPass.PLAIN;
         boolean front = frontOf(matrix);
         float reach = 0F;
         Set<List<Object>> keys = new LinkedHashSet<>();
@@ -325,7 +325,7 @@ public final class OutlineTextGeometry
                 {
                     ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), thick, root, program, new Color().set(1F, 1F, 1F, opacity), (selected, shade, light) ->
                     {
-                        ShaderProgram shader = selected.get();
+                        CompiledShaderProgram shader = selected.get();
 
                         /* The brightness is the bloom of the layer under a pack that takes it: only the halo (the capture) is drawn here */
                         if (shader == null || emitted && intensity > 0F && !FlatQuadGlow.isCapturing())
@@ -363,7 +363,7 @@ public final class OutlineTextGeometry
 
                 ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), thick, root, program, new Color().set(1F, 1F, 1F, opacity), (selected, shade, light) ->
                 {
-                    ShaderProgram shader = selected.get();
+                    CompiledShaderProgram shader = selected.get();
 
                     if (shader == null)
                     {
@@ -402,7 +402,7 @@ public final class OutlineTextGeometry
     }
 
     /** One layer of a redraw: its sheet and walls in the color of the layer times the tint and the brightness of the pass, at full light. */
-    private static void redrawLayer(ShaderProgram program, OutlineTextGrid grid, OutlineGeometryLayer layer, int index, int count, boolean front, Matrix4f matrix, FlatMesh whole, Matrix4f toForm, float opacity, Color shade, int tint)
+    private static void redrawLayer(CompiledShaderProgram program, OutlineTextGrid grid, OutlineGeometryLayer layer, int index, int count, boolean front, Matrix4f matrix, FlatMesh whole, Matrix4f toForm, float opacity, Color shade, int tint)
     {
         FlatMesh surface = whole.outlined();
         OutlineGeometryStyle style = layer.style();
@@ -442,10 +442,10 @@ public final class OutlineTextGeometry
                 Color weighted = single ? FlatQuadGlow.scaled(shade, factor) : FlatQuadGlow.pass(shade, factor, pass);
                 float[] color = {base[0] * tr * weighted.r, base[1] * tg * weighted.g, base[2] * tb * weighted.b, base[3]};
 
-                OutlineMobWalls.drawSheet(program, placed.matrix(), toForm, placed.sheet(), shape.rects(), SLAB, color, LightmapTextureManager.MAX_LIGHT_COORDINATE, true, false, null);
+                OutlineMobWalls.drawSheet(program, placed.matrix(), toForm, placed.sheet(), shape.rects(), SLAB, color, LightTexture.FULL_BRIGHT, true, false, null);
                 if (style.walls())
                 {
-                    OutlineMobWalls.draw(program, placed.matrix(), toForm, placed.sheet(), shape.segments(), surface.growZ(layer.inflate()) / 2F, color, LightmapTextureManager.MAX_LIGHT_COORDINATE, true, false, null);
+                    OutlineMobWalls.draw(program, placed.matrix(), toForm, placed.sheet(), shape.segments(), surface.growZ(layer.inflate()) / 2F, color, LightTexture.FULL_BRIGHT, true, false, null);
                 }
             }
         }
@@ -466,7 +466,7 @@ public final class OutlineTextGeometry
      * The glint of the modifiers of the form over the sheet and the walls of the layers made from the silhouette: the same meshes as the layers (a sheet of two faces and the walls, with a UV of
      * the glint that follows the plane of the text), drawn with the program of the glint through the pass of the glint of the entities, as a flat part of a mob.
      */
-    public static void glint(GlintTable table, OutlineTextGrid grid, Form form, MatrixStack root, Matrix4f matrix, FlatMesh surface, float opacity, int light)
+    public static void glint(GlintTable table, OutlineTextGrid grid, Form form, PoseStack root, Matrix4f matrix, FlatMesh surface, float opacity, int light)
     {
         List<OutlineGeometryLayer> layers = OutlineImmediateLayers.layersOf(form, false);
         boolean front = frontOf(matrix);
@@ -476,7 +476,7 @@ public final class OutlineTextGeometry
             glintLayers(selected.get(), grid, layers, front, matrix, surface, tint.r, tint.g, tint.b, illumination, opacity)));
     }
 
-    private static void glintLayers(ShaderProgram program, OutlineTextGrid grid, List<OutlineGeometryLayer> layers, boolean front, Matrix4f matrix, FlatMesh whole, float r, float g, float b, int light, float opacity)
+    private static void glintLayers(CompiledShaderProgram program, OutlineTextGrid grid, List<OutlineGeometryLayer> layers, boolean front, Matrix4f matrix, FlatMesh whole, float r, float g, float b, int light, float opacity)
     {
         if (program == null)
         {
@@ -486,7 +486,7 @@ public final class OutlineTextGeometry
         FlatMesh surface = whole.outlined();
 
         OutlineGlState saved = OutlineGlState.capture();
-        int white = MinecraftClient.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getGlId();
+        int white = Minecraft.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getId();
 
         /* The glint of a mob tests the depth the color wrote for an equal one; another program rounds the position of a vertex differently, and the layers of the sheet are a
          * sixteenth of a pixel apart, so an exact test shows the glint at random pixels and of both layers. It tests less or equal, pulled a little toward the viewer */

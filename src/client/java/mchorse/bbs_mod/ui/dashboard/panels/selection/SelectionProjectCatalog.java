@@ -3,7 +3,7 @@ package mchorse.bbs_mod.ui.dashboard.panels.selection;
 import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.utils.repos.IRepository;
 
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 
 import java.util.Collection;
 import java.util.HashMap;
@@ -107,7 +107,7 @@ public final class SelectionProjectCatalog
 
                 if (type == ContentType.MODELS || type == ContentType.AUDIOS)
                 {
-                    Util.getIoWorkerExecutor().execute(read);
+                    Util.ioPool().execute(read);
                 }
                 else
                 {

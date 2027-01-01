@@ -11,12 +11,12 @@ import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.rendering.soft.SoftRange;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.CompiledShaderProgram;
 
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 /**
  * The replay of a soft (translucent) structure, run by the soft draw queue.
@@ -52,7 +52,7 @@ public final class StructureSoftDraw
      * @param closes    whether it goes on with what comes after all the blocks: the chests, the glint and the depth
      */
     public void draw(
-        BakedStructure baked, StructureGpuBuffer gpu, MatrixStack stack, int light, int tint, boolean noshading, Runnable blockEntities, StructureColor color, Runnable glint, StructureFilter filter,
+        BakedStructure baked, StructureGpuBuffer gpu, PoseStack stack, int light, int tint, boolean noshading, Runnable blockEntities, StructureColor color, Runnable glint, StructureFilter filter,
         SoftRange range, boolean closes
     )
     {
@@ -60,7 +60,7 @@ public final class StructureSoftDraw
         boolean plain = gpu != null && glint == null && !noshading && !color.active() && !filter.isActive();
         CustomVertexConsumerProvider provider = FormUtilsClient.getProvider();
         GeometryStream stream = provider.getStream();
-        BakedFaces.Holed holed = plain && stream != null ? baked.holed(stack.peek(), provider) : null;
+        BakedFaces.Holed holed = plain && stream != null ? baked.holed(stack.last(), provider) : null;
 
         if (holed != null && holed.buffer() != null)
         {
@@ -88,7 +88,7 @@ public final class StructureSoftDraw
     }
 
     /** The blocks with their holes apart, from the graphics card. @return whether they are there */
-    private boolean drawHoled(BakedStructure baked, BakedFaces.Holed holed, MatrixStack stack, int light, Runnable blockEntities, StructureColor color, SoftRange range, boolean closes)
+    private boolean drawHoled(BakedStructure baked, BakedFaces.Holed holed, PoseStack stack, int light, Runnable blockEntities, StructureColor color, SoftRange range, boolean closes)
     {
         StructureGpuBuffer.Sheet sheet = StructureGpuBuffer.canBeUsed() ? holed.buffer().sheetOf(baked, light) : null;
 
@@ -115,7 +115,7 @@ public final class StructureSoftDraw
      * @param holes the ones of the blocks, or {@code null}
      */
     private void drawKept(
-        StructureGpuBuffer gpu, StructureGpuBuffer.Sheet sheet, MatrixStack stack, Runnable blockEntities, Color tint, Holes holes, SoftRange range, boolean closes
+        StructureGpuBuffer gpu, StructureGpuBuffer.Sheet sheet, PoseStack stack, Runnable blockEntities, Color tint, Holes holes, SoftRange range, boolean closes
     )
     {
         try
@@ -124,7 +124,7 @@ public final class StructureSoftDraw
 
             if (range != null)
             {
-                gpu.drawSoft(sheet, stack.peek(), tint, false, range, () -> this.prepareLayer(false, false, null, holes));
+                gpu.drawSoft(sheet, stack.last(), tint, false, range, () -> this.prepareLayer(false, false, null, holes));
                 finish(holes);
             }
 
@@ -134,8 +134,8 @@ public final class StructureSoftDraw
             }
 
             blockEntities.run();
-            FormUtilsClient.getProvider().draw();
-            gpu.drawSoft(sheet, stack.peek(), tint, true, SoftRange.ALL, () ->
+            FormUtilsClient.getProvider().endBatch();
+            gpu.drawSoft(sheet, stack.last(), tint, true, SoftRange.ALL, () ->
             {
                 this.prepareLayer(true, false, null, holes);
                 RenderSystem.colorMask(false, false, false, false);
@@ -147,7 +147,7 @@ public final class StructureSoftDraw
         }
     }
 
-    private void drawColor(BakedStructure baked, MatrixStack stack, int light, boolean noshading, StructureColor color, StructureFilter filter, SoftRange range, Matrix4f view)
+    private void drawColor(BakedStructure baked, PoseStack stack, int light, boolean noshading, StructureColor color, StructureFilter filter, SoftRange range, Matrix4f view)
     {
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
@@ -160,18 +160,18 @@ public final class StructureSoftDraw
                 this.prepareLayer(false, noshading, null, null);
                 hook.accept(layer);
             });
-            baked.renderSoft(stack.peek(), consumers, illumination, shade.getARGBColor(), view, false, filter, range);
-            consumers.draw();
+            baked.renderSoft(stack.last(), consumers, illumination, shade.getARGBColor(), view, false, filter, range);
+            consumers.endBatch();
         }, (effect, shade, illumination) ->
         {
             CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(false, noshading, effect, null));
-            baked.renderSoft(stack.peek(), consumers, illumination, shade.getARGBColor(), view, false, filter, range);
-            consumers.draw();
+            baked.renderSoft(stack.last(), consumers, illumination, shade.getARGBColor(), view, false, filter, range);
+            consumers.endBatch();
         });
     }
 
     private void drawWritten(
-        BakedStructure baked, MatrixStack stack, int light, int tint, boolean noshading, Runnable blockEntities, StructureColor color, Runnable glint, StructureFilter filter, SoftRange range,
+        BakedStructure baked, PoseStack stack, int light, int tint, boolean noshading, Runnable blockEntities, StructureColor color, Runnable glint, StructureFilter filter, SoftRange range,
         boolean closes
     )
     {
@@ -193,15 +193,15 @@ public final class StructureSoftDraw
             }
 
             blockEntities.run();
-            consumers.draw();
+            consumers.endBatch();
 
             /* The depth the glint tests against: the blocks without the texels a leaf leaves transparent, so the faces that are seen through them (the leaves inside) get their glint */
             if (glint != null)
             {
                 CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(true, noshading, null, null));
                 RenderSystem.colorMask(false, false, false, false);
-                baked.renderSoft(stack.peek(), consumers, light, tint, view, true, filter, SoftRange.ALL);
-                consumers.draw();
+                baked.renderSoft(stack.last(), consumers, light, tint, view, true, filter, SoftRange.ALL);
+                consumers.endBatch();
                 RenderSystem.colorMask(true, true, true, true);
                 CustomVertexConsumerProvider.clearRunnables();
                 glint.run();
@@ -209,8 +209,8 @@ public final class StructureSoftDraw
 
             CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(true, noshading, null, null));
             RenderSystem.colorMask(false, false, false, false);
-            baked.renderSoft(stack.peek(), consumers, light, tint, view, true, filter, SoftRange.ALL);
-            consumers.draw();
+            baked.renderSoft(stack.last(), consumers, light, tint, view, true, filter, SoftRange.ALL);
+            consumers.endBatch();
         }
         finally
         {
@@ -221,7 +221,7 @@ public final class StructureSoftDraw
     }
 
     /** @param holes the ones of what is drawn from the graphics card, or {@code null}: the layers that are written have their own */
-    private void prepareLayer(boolean depthWrite, boolean noshading, ShaderProgram effect, Holes holes)
+    private void prepareLayer(boolean depthWrite, boolean noshading, CompiledShaderProgram effect, Holes holes)
     {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();

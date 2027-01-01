@@ -6,18 +6,18 @@ import mchorse.bbs_mod.ui.structurepicker.UIStructurePickerMenu;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.ShaderProgramKeys;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.CoreShaders;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
 
@@ -44,7 +44,7 @@ public class StructurePickerRenderer
 
     public void render(WorldRenderContext context)
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         boolean menuOpen = UIStructurePickerMenu.isOpened();
 
         if ((!StructurePickerInput.isHolding(mc) && !menuOpen) || context.matrixStack() == null)
@@ -52,14 +52,14 @@ public class StructurePickerRenderer
             return;
         }
 
-        Vec3d camera = mc.gameRenderer.getCamera().getPos();
+        Vec3 camera = mc.gameRenderer.getMainCamera().getPosition();
 
         if (this.session.getRegions().isEmpty() && !this.session.hasInProgress() && this.input.getTarget() == null)
         {
             return;
         }
 
-        MatrixStack stack = context.matrixStack();
+        PoseStack stack = context.matrixStack();
 
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
@@ -67,9 +67,9 @@ public class StructurePickerRenderer
         RenderSystem.enableDepthTest();
         RenderSystem.depthMask(false);
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
-        RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
+        RenderSystem.setShader(CoreShaders.POSITION_COLOR);
 
-        stack.push();
+        stack.pushPose();
         stack.translate(-camera.x, -camera.y, -camera.z);
 
         this.renderRegions(stack);
@@ -80,7 +80,7 @@ public class StructurePickerRenderer
             this.renderInProgress(stack);
         }
 
-        stack.pop();
+        stack.popPose();
 
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
         RenderSystem.depthMask(true);
@@ -89,7 +89,7 @@ public class StructurePickerRenderer
         RenderSystem.disableBlend();
     }
 
-    private void renderRegions(MatrixStack stack)
+    private void renderRegions(PoseStack stack)
     {
         List<StructurePickerRegion> regions = this.session.getRegions();
 
@@ -113,7 +113,7 @@ public class StructurePickerRenderer
         }
     }
 
-    private void renderActivePointMarkers(MatrixStack stack)
+    private void renderActivePointMarkers(PoseStack stack)
     {
         int index = this.session.getScalableIndex();
 
@@ -130,7 +130,7 @@ public class StructurePickerRenderer
         this.renderPointOutline(stack, p2, 1F, 0.45F, 0.15F);
     }
 
-    private void renderPointOutline(MatrixStack stack, BlockPos pos, float r, float g, float b)
+    private void renderPointOutline(PoseStack stack, BlockPos pos, float r, float g, float b)
     {
         Draw.renderBox(
             stack,
@@ -144,19 +144,19 @@ public class StructurePickerRenderer
         );
     }
 
-    private void renderRegion(MatrixStack stack, StructurePickerRegion region, float r, float g, float b)
+    private void renderRegion(PoseStack stack, StructurePickerRegion region, float r, float g, float b)
     {
         this.renderRegion(stack, region, r, g, b, FILL_ALPHA);
     }
 
-    private void renderRegion(MatrixStack stack, StructurePickerRegion region, float r, float g, float b, float fillAlpha)
+    private void renderRegion(PoseStack stack, StructurePickerRegion region, float r, float g, float b, float fillAlpha)
     {
         BlockPos min = region.getMin();
         BlockPos max = region.getMax();
 
         if (!region.isBox() && region.getVolume() <= MAX_LOOSE_BLOCKS)
         {
-            BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+            BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
             for (BlockPos pos : region.getBlocks())
             {
@@ -164,7 +164,7 @@ public class StructurePickerRenderer
                     (float) (pos.getX() + 1D + EXPAND), (float) (pos.getY() + 1D + EXPAND), (float) (pos.getZ() + 1D + EXPAND), r, g, b, fillAlpha);
             }
 
-            BufferRenderer.drawWithGlobalProgram(builder.end());
+            BufferUploader.drawWithShader(builder.buildOrThrow());
         }
         else if (region.isBox())
         {
@@ -175,17 +175,17 @@ public class StructurePickerRenderer
             max.getX() - min.getX() + 1D + EXPAND * 2D, max.getY() - min.getY() + 1D + EXPAND * 2D, max.getZ() - min.getZ() + 1D + EXPAND * 2D, r, g, b, EDGE_ALPHA);
     }
 
-    private void fill(MatrixStack stack, BlockPos min, BlockPos max, float r, float g, float b, float fillAlpha)
+    private void fill(PoseStack stack, BlockPos min, BlockPos max, float r, float g, float b, float fillAlpha)
     {
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         Draw.fillBox(builder, stack, (float) (min.getX() - EXPAND), (float) (min.getY() - EXPAND), (float) (min.getZ() - EXPAND),
             (float) (max.getX() + 1D + EXPAND), (float) (max.getY() + 1D + EXPAND), (float) (max.getZ() + 1D + EXPAND), r, g, b, fillAlpha);
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        BufferUploader.drawWithShader(builder.buildOrThrow());
     }
 
     /** The target block or subtract box follows the crosshair; with subtract on it is red. */
-    private void renderInProgress(MatrixStack stack)
+    private void renderInProgress(PoseStack stack)
     {
         float r = this.session.isSubtract() ? 1F : 0.3F;
         float g = this.session.isSubtract() ? 0.25F : 1F;

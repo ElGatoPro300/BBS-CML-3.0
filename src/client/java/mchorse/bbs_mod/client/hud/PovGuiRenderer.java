@@ -15,15 +15,15 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.mixin.client.PovScreenHandlerAccessor;
 import mchorse.bbs_mod.morphing.Morph;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.ingame.ScreenHandlerProvider;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.screen.Property;
-import net.minecraft.screen.ScreenHandler;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.DataSlot;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,13 +33,13 @@ import java.util.Objects;
 public final class PovGuiRenderer
 {
     private PovGuiClip source;
-    private ClientWorld world;
+    private ClientLevel world;
     private PovGuiPlayer player;
     private Screen screen;
     private String type;
     private String metadata;
     private PovText heading;
-    private NbtCompound details;
+    private CompoundTag details;
     private PovGuiBooks.State book;
     private List<String> encodedItems;
     private String encodedCarried;
@@ -51,34 +51,34 @@ public final class PovGuiRenderer
         return this.player;
     }
 
-    public void draw(DrawContext context, PovGuiClip clip, float tick)
+    public void draw(GuiGraphics context, PovGuiClip clip, float tick)
     {
         this.draw(context, clip, tick, null, tick);
     }
 
-    public void draw(DrawContext context, PovGuiClip clip, float tick, Form form, float actorTick)
+    public void draw(GuiGraphics context, PovGuiClip clip, float tick, Form form, float actorTick)
     {
         this.draw(context, clip, tick, form, actorTick, null, actorTick);
     }
 
-    public void draw(DrawContext context, PovGuiClip clip, float tick, Form form, float actorTick, PovHudTracks style, float styleTick)
+    public void draw(GuiGraphics context, PovGuiClip clip, float tick, Form form, float actorTick, PovHudTracks style, float styleTick)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client.player == null || client.world == null)
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null || client.level == null)
         {
             return;
         }
         String metadata = clip.metadata.interpolate(tick, "");
         PovText heading = clip.heading.interpolate(tick, PovText.empty());
         PovGuiBooks.State book = clip.book.state(tick);
-        boolean worldChanged = this.world != client.world;
+        boolean worldChanged = this.world != client.level;
         boolean rebuild = this.source != clip || worldChanged || this.screen == null || !Objects.equals(this.book, book)
             || !Objects.equals(this.type, clip.type.get()) || !Objects.equals(this.metadata, metadata) || !Objects.equals(this.heading, heading)
             || this.screen.width != clip.canvasWidth.get() || this.screen.height != clip.canvasHeight.get();
         if (rebuild)
         {
             this.source = clip;
-            this.world = client.world;
+            this.world = client.level;
             this.type = clip.type.get();
             this.metadata = metadata;
             this.details = PovGuiMetadata.decode(metadata);
@@ -88,8 +88,8 @@ public final class PovGuiRenderer
             this.player = new PovGuiPlayer(client);
         }
         this.player.experienceLevel = clip.level.interpolate(tick, 0);
-        this.player.age = (int) Math.floor(actorTick);
-        this.player.setClientPermissionLevel(clip.operator.interpolate(tick, false) ? 2 : 0);
+        this.player.tickCount = (int) Math.floor(actorTick);
+        this.player.setPermissionLevel(clip.operator.interpolate(tick, false) ? 2 : 0);
         Morph morph = Morph.getMorph(this.player);
         if (morph != null)
         {
@@ -134,17 +134,17 @@ public final class PovGuiRenderer
             {
                 PovPointerRenderer.draw(context, style, styleTick, mouseX, mouseY);
             }
-            context.draw();
+            context.flush();
         }
     }
 
     private boolean updateInventory(PovGuiClip clip, float tick, boolean rebuild, boolean worldChanged, boolean creative)
     {
-        if (!(this.screen instanceof ScreenHandlerProvider<?> provider))
+        if (!(this.screen instanceof MenuAccess<?> provider))
         {
             return false;
         }
-        ScreenHandler handler = provider.getScreenHandler();
+        AbstractContainerMenu handler = provider.getMenu();
         List<String> encoded = new ArrayList<>();
         for (int i = 0; i < handler.slots.size(); i++)
         {
@@ -171,15 +171,15 @@ public final class PovGuiRenderer
             {
                 stacks.add(item.copy());
             }
-            handler.updateSlotStacks(0, stacks, this.carried.copy());
+            handler.initializeContents(0, stacks, this.carried.copy());
         }
-        List<Property> properties = ((PovScreenHandlerAccessor) handler).bbs$getPovProperties();
+        List<DataSlot> properties = ((PovScreenHandlerAccessor) handler).bbs$getPovProperties();
         for (int i = 0; i < Math.min(properties.size(), clip.properties.getList().size()); i++)
         {
             int value = clip.property(i).value.interpolate(tick, 0);
             if (properties.get(i).get() != value)
             {
-                handler.setProperty(i, value);
+                handler.setData(i, value);
             }
         }
         return applied;

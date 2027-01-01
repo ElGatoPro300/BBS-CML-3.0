@@ -20,10 +20,10 @@ import mchorse.bbs_mod.modifiers.runtime.ModifierTimeline;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleHost;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.util.math.MatrixStack;
-
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -129,7 +129,7 @@ public final class CopyRenderer
      * position of the copy and before {@link #applyLocalTransform}, with the
      * result side armed (see {@code CopyAdapters#setResultSide}).
      */
-    public static void applyGroupPose(MatrixStack stack, Form form)
+    public static void applyGroupPose(PoseStack stack, Form form)
     {
         FormUtilsClient.applyGroupPose(form, stack);
     }
@@ -163,7 +163,7 @@ public final class CopyRenderer
     }
 
     /** Places the copy of an actor in the stack, once it is where the actor was. The one of a body part is placed later ({@link #placeBodyPart}). */
-    public static void place(MatrixStack stack, CopySource source, InstanceDrawState state)
+    public static void place(PoseStack stack, CopySource source, InstanceDrawState state)
     {
         if (source.isRoot())
         {
@@ -189,7 +189,7 @@ public final class CopyRenderer
      * Rotation, scale and pivot of a copy, applied after its position: the
      * form turns and grows around the pivot (a point of the form, in blocks).
      */
-    public static void applyLocalTransform(MatrixStack stack, InstanceDrawState state)
+    public static void applyLocalTransform(PoseStack stack, InstanceDrawState state)
     {
         if (!state.hasLocalTransform())
         {
@@ -205,7 +205,7 @@ public final class CopyRenderer
 
         if (state.rotateX() != 0D || state.rotateY() != 0D || state.rotateZ() != 0D)
         {
-            stack.multiply(new Quaternionf().rotationXYZ(
+            stack.mulPose(new Quaternionf().rotationXYZ(
                 (float) Math.toRadians(state.rotateX()), (float) Math.toRadians(state.rotateY()), (float) Math.toRadians(state.rotateZ())
             ));
         }
@@ -220,10 +220,10 @@ public final class CopyRenderer
      * @param actor where the stack was for the actor at the moment of the copy
      * @param stack where it is for the form of the copy
      */
-    public static MotionScene.Copy motionOf(CopyInstance instance, Matrix4f actor, MatrixStack stack)
+    public static MotionScene.Copy motionOf(CopyInstance instance, Matrix4f actor, PoseStack stack)
     {
         return new MotionScene.Copy(
-            new Matrix4f(actor).invert().mul(stack.peek().getPositionMatrix()),
+            new Matrix4f(actor).invert().mul(stack.last().pose()),
             instance.frozen() && instance.livePose() && !instance.getAnchor().followsPosition()
         );
     }

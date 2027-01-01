@@ -19,14 +19,7 @@ import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
-import net.minecraft.client.gl.ShaderProgramKeys;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.CoreShaders;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
@@ -35,6 +28,13 @@ import org.joml.Vector4f;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -97,7 +97,7 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
             return;
         }
 
-        MatrixStack stack = context.stack;
+        PoseStack stack = context.stack;
         Matrix4f camInverse = new Matrix4f(InverseView.get());
         Camera camera = context.camera;
         double baseX = camera.position.x;
@@ -143,7 +143,7 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
 
     private static void drawRibbon(Ribbon ribbon, Matrix4f m, Link texture, boolean additive)
     {
-        BuiltBuffer built = ribbon.build(m);
+        MeshData built = ribbon.build(m);
 
         if (built == null)
         {
@@ -156,7 +156,7 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
 
         if (additive)
         {
-            RenderSystem.blendFunc(GlStateManager.SrcFactor.SRC_ALPHA, GlStateManager.DstFactor.ONE);
+            RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
             RenderSystem.depthMask(false);
         }
         else
@@ -166,7 +166,7 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
 
         try
         {
-            BufferRenderer.drawWithGlobalProgram(built);
+            BufferUploader.drawWithShader(built);
         }
         finally
         {
@@ -180,7 +180,7 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
         }
     }
 
-    private void renderPreviewAxis(MatrixStack stack)
+    private void renderPreviewAxis(PoseStack stack)
     {
         float scale = BBSSettings.axesScale.get();
         float axisSize = 1F;
@@ -188,15 +188,15 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
         float outlineSize = 1.01F;
         float outlineOffset = 0.02F * scale;
 
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         Draw.fillBox(builder, stack, -outlineOffset, -outlineSize, -outlineOffset, outlineOffset, outlineSize, outlineOffset, 0F, 0F, 0F);
         Draw.fillBox(builder, stack, -axisOffset, -axisSize, -axisOffset, axisOffset, axisSize, axisOffset, 0F, 1F, 0F);
 
-        RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
+        RenderSystem.setShader(CoreShaders.POSITION_COLOR);
         RenderSystem.disableDepthTest();
 
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        BufferUploader.drawWithShader(builder.buildOrThrow());
 
         RenderSystem.enableDepthTest();
     }
@@ -421,16 +421,16 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
         int c2
     )
     {
-        builder.vertex(m, x1, y1, z1).texture(u1, 0F).color(c1);
-        builder.vertex(m, x2, y2, z2).texture(u1, 1F).color(c1);
-        builder.vertex(m, x3, y3, z3).texture(u2, 1F).color(c2);
-        builder.vertex(m, x4, y4, z4).texture(u2, 0F).color(c2);
+        builder.addVertex(m, x1, y1, z1).setUv(u1, 0F).setColor(c1);
+        builder.addVertex(m, x2, y2, z2).setUv(u1, 1F).setColor(c1);
+        builder.addVertex(m, x3, y3, z3).setUv(u2, 1F).setColor(c2);
+        builder.addVertex(m, x4, y4, z4).setUv(u2, 0F).setColor(c2);
 
         /* Other side */
-        builder.vertex(m, x4, y4, z4).texture(u2, 0F).color(c2);
-        builder.vertex(m, x3, y3, z3).texture(u2, 1F).color(c2);
-        builder.vertex(m, x2, y2, z2).texture(u1, 1F).color(c1);
-        builder.vertex(m, x1, y1, z1).texture(u1, 0F).color(c1);
+        builder.addVertex(m, x4, y4, z4).setUv(u2, 0F).setColor(c2);
+        builder.addVertex(m, x3, y3, z3).setUv(u2, 1F).setColor(c2);
+        builder.addVertex(m, x2, y2, z2).setUv(u1, 1F).setColor(c1);
+        builder.addVertex(m, x1, y1, z1).setUv(u1, 0F).setColor(c1);
     }
 
     @Override
@@ -442,9 +442,9 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
     /** The vertices of a ribbon, kept until it is drawn (at once, or when the soft queue is flushed). */
     private record Ribbon(int count, float[] tx, float[] ty, float[] tz, float[] bx, float[] by, float[] bz, float[] us, int[] colors, boolean[] stops)
     {
-        public BuiltBuffer build(Matrix4f m)
+        public MeshData build(Matrix4f m)
         {
-            BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE_COLOR);
+            BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
 
             for (int i = 1; i < this.count; i++)
             {
@@ -460,7 +460,7 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
                 );
             }
 
-            return builder.endNullable();
+            return builder.build();
         }
     }
 

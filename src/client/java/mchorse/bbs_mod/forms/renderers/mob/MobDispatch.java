@@ -2,12 +2,13 @@ package mchorse.bbs_mod.forms.renderers.mob;
 
 import mchorse.bbs_mod.mixin.client.EntityRendererDispatcherInvoker;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.EntityRenderDispatcher;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.vehicle.AbstractMinecartEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.vehicle.AbstractMinecart;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 /** Draws the entity a mob form is made of with the renderer of the game, in the space of the form. */
 public final class MobDispatch
@@ -23,12 +24,12 @@ public final class MobDispatch
      * the world, so the shadow is placed between the origin of the world and the mob, and flickers. The film draws the
      * shadow of its replays itself.
      */
-    public static void draw(Entity entity, float tickDelta, MatrixStack stack, VertexConsumerProvider consumers, int light)
+    public static void draw(Entity entity, float tickDelta, PoseStack stack, MultiBufferSource consumers, int light)
     {
-        EntityRenderDispatcher dispatcher = MinecraftClient.getInstance().getEntityRenderDispatcher();
+        EntityRenderDispatcher dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
         boolean shadows = ((EntityRendererDispatcherInvoker) dispatcher).bbs$getRenderShadows();
-        boolean cart = entity instanceof AbstractMinecartEntity;
-        double[] kept = cart ? new double[] {entity.getX(), entity.getY(), entity.getZ(), entity.lastRenderX, entity.lastRenderY, entity.lastRenderZ} : null;
+        boolean cart = entity instanceof AbstractMinecart;
+        double[] kept = cart ? new double[] {entity.getX(), entity.getY(), entity.getZ(), entity.xOld, entity.yOld, entity.zOld} : null;
 
         /*
          * The renderer of a minecart turns it along the rail it finds under the entity, at the place it lerps from the last frame to this
@@ -37,13 +38,13 @@ public final class MobDispatch
          */
         if (cart)
         {
-            entity.setPos(kept[0], VOID_Y, kept[2]);
-            entity.lastRenderX = kept[0];
-            entity.lastRenderY = VOID_Y;
-            entity.lastRenderZ = kept[2];
+            entity.setPosRaw(kept[0], VOID_Y, kept[2]);
+            entity.xOld = kept[0];
+            entity.yOld = VOID_Y;
+            entity.zOld = kept[2];
         }
 
-        dispatcher.setRenderShadows(false);
+        dispatcher.setRenderShadow(false);
 
         try
         {
@@ -51,14 +52,14 @@ public final class MobDispatch
         }
         finally
         {
-            dispatcher.setRenderShadows(shadows);
+            dispatcher.setRenderShadow(shadows);
 
             if (cart)
             {
-                entity.setPos(kept[0], kept[1], kept[2]);
-                entity.lastRenderX = kept[3];
-                entity.lastRenderY = kept[4];
-                entity.lastRenderZ = kept[5];
+                entity.setPosRaw(kept[0], kept[1], kept[2]);
+                entity.xOld = kept[3];
+                entity.yOld = kept[4];
+                entity.zOld = kept[5];
             }
         }
     }

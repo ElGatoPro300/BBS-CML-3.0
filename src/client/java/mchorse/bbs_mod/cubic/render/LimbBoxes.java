@@ -7,9 +7,9 @@ import mchorse.bbs_mod.cubic.data.model.ModelQuad;
 import mchorse.bbs_mod.cubic.data.model.ModelVertex;
 import mchorse.bbs_mod.utils.AABB;
 
-import net.minecraft.client.util.math.MatrixStack;
-
 import org.joml.Vector3f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -45,7 +45,7 @@ public final class LimbBoxes
 
         for (ModelCube cube : group.cubes)
         {
-            MatrixStack stack = turned(cube.pivot, cube.rotate);
+            PoseStack stack = turned(cube.pivot, cube.rotate);
 
             for (ModelQuad quad : cube.quads)
             {
@@ -58,7 +58,7 @@ public final class LimbBoxes
 
         for (ModelMesh mesh : group.meshes)
         {
-            MatrixStack stack = turned(mesh.origin, mesh.rotate);
+            PoseStack stack = turned(mesh.origin, mesh.rotate);
 
             for (Vector3f vertex : mesh.baseData.vertices)
             {
@@ -69,9 +69,9 @@ public final class LimbBoxes
         return min.x > max.x ? null : AABB.fromTwoPoints(min.x, min.y, min.z, max.x, max.y, max.z);
     }
 
-    private static MatrixStack turned(Vector3f pivot, Vector3f rotate)
+    private static PoseStack turned(Vector3f pivot, Vector3f rotate)
     {
-        MatrixStack stack = new MatrixStack();
+        PoseStack stack = new PoseStack();
 
         CubicCubeRenderer.moveToPivot(stack, pivot);
         CubicCubeRenderer.rotate(stack, rotate);
@@ -80,9 +80,9 @@ public final class LimbBoxes
         return stack;
     }
 
-    private static void grow(MatrixStack stack, Vector3f vertex, Vector3f min, Vector3f max)
+    private static void grow(PoseStack stack, Vector3f vertex, Vector3f min, Vector3f max)
     {
-        Vector3f point = stack.peek().getPositionMatrix().transformPosition(vertex, new Vector3f());
+        Vector3f point = stack.last().pose().transformPosition(vertex, new Vector3f());
 
         min.min(point);
         max.max(point);

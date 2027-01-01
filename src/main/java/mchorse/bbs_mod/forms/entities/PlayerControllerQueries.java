@@ -10,23 +10,23 @@ import mchorse.bbs_mod.cubic.animation.controller.ControllerView;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.ItemCooldownManager;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ArmorItem;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.CrossbowItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.tag.FluidTags;
-import net.minecraft.registry.tag.TagKey;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.ItemCooldowns;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
 
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -153,7 +153,7 @@ public final class PlayerControllerQueries implements BiFunction<String, List<Ob
         context.set("v.short_arm_offset_left", 0D);
         context.set("v.short_arm_offset_right", 0D);
         context.set("v.map_face_icon", 0D);
-        context.set("v.gliding_speed_value", Math.pow(this.entity.getVelocity().lengthSquared() / 0.2D, 3D));
+        context.set("v.gliding_speed_value", Math.pow(this.entity.getVelocity().lengthSqr() / 0.2D, 3D));
     }
 
     /** Runs what the held items say about the way they are held. */
@@ -223,7 +223,7 @@ public final class PlayerControllerQueries implements BiFunction<String, List<Ob
             case "head_y_rotation" -> this.headYaw;
             case "head_yaw", "target_y_rotation" -> Lerps.normalizeYaw(this.bodyYaw, this.headYaw) - this.bodyYaw;
             case "yaw_speed" -> (Lerps.normalizeYaw(entity.getPrevBodyYaw(), entity.getBodyYaw()) - entity.getPrevBodyYaw()) * 20D;
-            case "ride_body_y_rotation" -> nativeEntity != null && nativeEntity.getVehicle() != null ? (double) nativeEntity.getVehicle().getYaw() : (double) entity.getBodyYaw();
+            case "ride_body_y_rotation" -> nativeEntity != null && nativeEntity.getVehicle() != null ? (double) nativeEntity.getVehicle().getYRot() : (double) entity.getBodyYaw();
             case "position" -> component(entity.getX(), entity.getY(), entity.getZ(), arguments);
             case "position_x" -> entity.getX();
             case "position_y" -> entity.getY();
@@ -244,17 +244,17 @@ public final class PlayerControllerQueries implements BiFunction<String, List<Ob
             case "has_armor_slot" -> bool(!this.armorItem(arguments).isEmpty());
             case "equipment_count" -> (double) Arrays.stream(EquipmentSlot.values()).filter(slot -> !entity.getEquipmentStack(slot).isEmpty()).count();
             case "armor_texture_slot" -> this.armorType(arguments);
-            case "is_riding_any_entity_of_type" -> bool(nativeEntity != null && nativeEntity.getVehicle() != null && arguments.contains(Registries.ENTITY_TYPE.getId(nativeEntity.getVehicle().getType()).toString()));
+            case "is_riding_any_entity_of_type" -> bool(nativeEntity != null && nativeEntity.getVehicle() != null && arguments.contains(BuiltInRegistries.ENTITY_TYPE.getKey(nativeEntity.getVehicle().getType()).toString()));
             case "is_owner_identifier_any" -> bool(arguments.contains("minecraft:player"));
             case "is_name_any" -> bool(nativeEntity != null && arguments.contains(nativeEntity.getName().getString()));
             case "graphics_mode_is_any" -> bool(arguments.contains("fancy") || arguments.contains("simple"));
             case "is_pack_setting_selected" -> bool(arguments.size() > 1 && this.settings.getString(text(arguments, 0)).equals(text(arguments, 1)));
             case "is_pack_setting_enabled" -> this.settings.getBool(text(arguments, 0), true) ? 1D : 0D;
             case "relative_block_has_any_tag", "relative_block_has_all_tags" -> this.blockTags(arguments, name.endsWith("all_tags"));
-            case "entity_biome_has_any_identifier" -> bool(entity.getWorld() != null && entity.getWorld().getBiome(BlockPos.ofFloored(entity.getX(), entity.getY(), entity.getZ())).getKey().map(key -> arguments.contains(key.getValue().toString())).orElse(false));
+            case "entity_biome_has_any_identifier" -> bool(entity.getWorld() != null && entity.getWorld().getBiome(BlockPos.containing(entity.getX(), entity.getY(), entity.getZ())).unwrapKey().map(key -> arguments.contains(key.location().toString())).orElse(false));
             case "entity_biome_has_any_tags" -> 0D;
             case "bone_origin", "bone_orientation_trs" -> this.bone(text(arguments, 0), name.endsWith("trs"));
-            case "time_of_day" -> entity.getWorld() == null ? 0D : (entity.getWorld().getTimeOfDay() % 24000L) / 24000D;
+            case "time_of_day" -> entity.getWorld() == null ? 0D : (entity.getWorld().getDayTime() % 24000L) / 24000D;
             case "distance_from_camera", "rotation_to_camera" -> 0D;
             case "cooldown_time" -> this.itemCooldown(arguments);
             case "cooldown_time_remaining" -> this.itemCooldownRemaining(arguments);
@@ -292,8 +292,8 @@ public final class PlayerControllerQueries implements BiFunction<String, List<Ob
         ItemStack main = this.entity.getEquipmentStack(EquipmentSlot.MAINHAND);
         if (main.isEmpty()) return 0D;
         /* Legacy main-hand queries use ticks; item_in_use_duration uses seconds. */
-        if (main.getItem() instanceof CrossbowItem) return this.living == null ? 25D : CrossbowItem.getPullTime(main, this.living);
-        return this.living == null ? 32D : Math.max(1D, main.getMaxUseTime(this.living));
+        if (main.getItem() instanceof CrossbowItem) return this.living == null ? 25D : CrossbowItem.getChargeDuration(main, this.living);
+        return this.living == null ? 32D : Math.max(1D, main.getUseDuration(this.living));
     }
 
     /** Seconds the held item always takes to be ready again, as Bedrock's cooldown component. */
@@ -310,20 +310,20 @@ public final class PlayerControllerQueries implements BiFunction<String, List<Ob
 
     private double itemCooldownRemaining(List<Object> arguments)
     {
-        if (!(this.nativeEntity instanceof PlayerEntity player)) return 0D;
+        if (!(this.nativeEntity instanceof Player player)) return 0D;
         ItemStack item = this.item(arguments);
-        ItemCooldownManager cooldowns = player.getItemCooldownManager();
-        float now = cooldowns.getCooldownProgress(item, 0F);
+        ItemCooldowns cooldowns = player.getCooldowns();
+        float now = cooldowns.getCooldownPercent(item, 0F);
         if (now <= 0F) return 0D;
         /* The game only tells the fraction left; how much a tick takes from it gives the time. */
-        float next = cooldowns.getCooldownProgress(item, 1F);
-        float tick = next > 0F ? now - next : cooldowns.getCooldownProgress(item, -1F) - now;
+        float next = cooldowns.getCooldownPercent(item, 1F);
+        float tick = next > 0F ? now - next : cooldowns.getCooldownPercent(item, -1F) - now;
         return tick <= 0F ? 0.05D : now / tick / 20D;
     }
 
     private String itemName(ItemStack item)
     {
-        return item.isEmpty() ? "" : Registries.ITEM.getId(item.getItem()).toString();
+        return item.isEmpty() ? "" : BuiltInRegistries.ITEM.getKey(item.getItem()).toString();
     }
 
     private double itemNameAny(List<Object> arguments)
@@ -340,18 +340,18 @@ public final class PlayerControllerQueries implements BiFunction<String, List<Ob
     {
         ItemStack item = this.item(arguments);
         if (item.isEmpty()) return 0D;
-        String path = Registries.ITEM.getId(item.getItem()).getPath();
+        String path = BuiltInRegistries.ITEM.getKey(item.getItem()).getPath();
         for (int i = 1; i < arguments.size(); i++)
         {
             String tag = text(arguments, i);
-            Identifier id = Identifier.tryParse(tag);
-            if (id != null && item.isIn(TagKey.of(RegistryKeys.ITEM, id))) return 1D;
+            ResourceLocation id = ResourceLocation.tryParse(tag);
+            if (id != null && item.is(TagKey.create(Registries.ITEM, id))) return 1D;
             String kind = tag.substring(tag.indexOf(':') + 1).replaceFirst("^is_", "");
             if (path.equals(kind) || path.endsWith("_" + kind)) return 1D;
-            if (kind.equals("food") && item.contains(DataComponentTypes.FOOD)) return 1D;
+            if (kind.equals("food") && item.has(DataComponents.FOOD)) return 1D;
             if (kind.equals("armor") && item.getItem() instanceof ArmorItem) return 1D;
             if (kind.equals("music_disc") && path.startsWith("music_disc_")) return 1D;
-            if (kind.endsWith("_tier") && path.startsWith(kind.substring(0, kind.length() - 4)) && item.isDamageable()) return 1D;
+            if (kind.endsWith("_tier") && path.startsWith(kind.substring(0, kind.length() - 4)) && item.isDamageableItem()) return 1D;
             if (kind.equals("tool") && (path.endsWith("axe") || path.endsWith("shovel") || path.endsWith("hoe"))) return 1D;
         }
         return 0D;
@@ -375,16 +375,16 @@ public final class PlayerControllerQueries implements BiFunction<String, List<Ob
     private double blockTags(List<Object> arguments, boolean all)
     {
         if (this.entity.getWorld() == null || arguments.size() < 4) return 0D;
-        BlockPos pos = BlockPos.ofFloored(this.entity.getX() + ControllerContext.number(arguments.get(0)),
+        BlockPos pos = BlockPos.containing(this.entity.getX() + ControllerContext.number(arguments.get(0)),
             this.entity.getY() + ControllerContext.number(arguments.get(1)), this.entity.getZ() + ControllerContext.number(arguments.get(2)));
         BlockState state = this.entity.getWorld().getBlockState(pos);
         boolean result = all;
         for (int i = 3; i < arguments.size(); i++)
         {
             String tag = text(arguments, i);
-            Identifier id = Identifier.tryParse(tag);
-            boolean matches = tag.equals("water") ? state.getFluidState().isIn(FluidTags.WATER)
-                : id != null && (state.isIn(TagKey.of(RegistryKeys.BLOCK, id)) || Registries.BLOCK.getId(state.getBlock()).getPath().equals(tag));
+            ResourceLocation id = ResourceLocation.tryParse(tag);
+            boolean matches = tag.equals("water") ? state.getFluidState().is(FluidTags.WATER)
+                : id != null && (state.is(TagKey.create(Registries.BLOCK, id)) || BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath().equals(tag));
             result = all ? result && matches : result || matches;
         }
         return bool(result);

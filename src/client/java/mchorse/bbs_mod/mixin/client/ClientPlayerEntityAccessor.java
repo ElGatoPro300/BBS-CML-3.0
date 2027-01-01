@@ -1,26 +1,26 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.util.Hand;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.InteractionHand;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(ClientPlayerEntity.class)
+@Mixin(LocalPlayer.class)
 public interface ClientPlayerEntityAccessor
 {
-    @Accessor("inSneakingPose")
+    @Accessor("crouching")
     public void bbs$setIsSneakingPose(boolean sneaking);
 
-    @Accessor("usingItem")
+    @Accessor("startedUsingItem")
     boolean bbs$isPovUsingItem();
 
-    @Accessor("usingItem")
+    @Accessor("startedUsingItem")
     void bbs$setPovUsingItem(boolean using);
 
-    @Accessor("activeHand")
-    Hand bbs$getPovActiveHand();
+    @Accessor("usingItemHand")
+    InteractionHand bbs$getPovActiveHand();
 
-    @Accessor("activeHand")
-    void bbs$setPovActiveHand(Hand hand);
+    @Accessor("usingItemHand")
+    void bbs$setPovActiveHand(InteractionHand hand);
 }

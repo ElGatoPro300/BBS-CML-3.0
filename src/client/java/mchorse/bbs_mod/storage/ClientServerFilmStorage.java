@@ -7,9 +7,9 @@ import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.utils.repos.FolderManagerRepository;
 import mchorse.bbs_mod.utils.repos.IRepository;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.client.network.ServerInfo;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.ServerData;
 
 import java.io.File;
 import java.net.SocketAddress;
@@ -25,37 +25,37 @@ public final class ClientServerFilmStorage
 
     public static boolean isLocalServerMode()
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
-        if (client == null || client.getNetworkHandler() == null)
+        if (client == null || client.getConnection() == null)
         {
             return false;
         }
 
-        return !client.isIntegratedServerRunning() && !ClientNetwork.isIsBBSModOnServer();
+        return !client.hasSingleplayerServer() && !ClientNetwork.isIsBBSModOnServer();
     }
 
     public static String getCurrentServerKey()
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
         if (client == null)
         {
             return ServerStorageKey.DEFAULT_KEY;
         }
 
-        ServerInfo entry = client.getCurrentServerEntry();
+        ServerData entry = client.getCurrentServer();
 
         if (entry != null)
         {
-            return ServerStorageKey.fromAddress(entry.address, entry.name);
+            return ServerStorageKey.fromAddress(entry.ip, entry.name);
         }
 
-        ClientPlayNetworkHandler handler = client.getNetworkHandler();
+        ClientPacketListener handler = client.getConnection();
 
         if (handler != null && handler.getConnection() != null)
         {
-            SocketAddress remote = handler.getConnection().getAddress();
+            SocketAddress remote = handler.getConnection().getRemoteAddress();
 
             if (remote != null)
             {
@@ -68,17 +68,17 @@ public final class ClientServerFilmStorage
 
     public static String getDisplayServerLabel()
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
         if (client != null)
         {
-            ServerInfo entry = client.getCurrentServerEntry();
+            ServerData entry = client.getCurrentServer();
 
             if (entry != null)
             {
-                if (entry.address != null && !entry.address.trim().isEmpty())
+                if (entry.ip != null && !entry.ip.trim().isEmpty())
                 {
-                    return entry.address.trim();
+                    return entry.ip.trim();
                 }
 
                 if (entry.name != null && !entry.name.trim().isEmpty())

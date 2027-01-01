@@ -6,18 +6,16 @@ import mchorse.bbs_mod.film.capture.CapturedEntityHider;
 import mchorse.bbs_mod.forms.renderers.mob.MobMotionSync;
 import mchorse.bbs_mod.ui.film.views.MatteWorld;
 
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.client.render.Frustum;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.EntityRenderDispatcher;
-import net.minecraft.client.render.entity.EntityRenderer;
-import net.minecraft.client.render.entity.LivingEntityRenderer;
-import net.minecraft.client.render.entity.state.EntityRenderState;
-import net.minecraft.client.render.entity.state.LivingEntityRenderState;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -31,11 +29,14 @@ import com.llamalad7.mixinextras.sugar.Local;
 
 import org.joml.Quaternionf;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+
 @Mixin(EntityRenderDispatcher.class)
 public class EntityRenderDispatcherMixin
 {
     /** The entities of the world that a film plays with replays are not seen twice. */
-    @Inject(method = "shouldRender(Lnet/minecraft/entity/Entity;Lnet/minecraft/client/render/Frustum;DDD)Z", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "shouldRender(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/culling/Frustum;DDD)Z", at = @At("HEAD"), cancellable = true)
     private void bbs$hideCapturedEntity(Entity entity, Frustum frustum, double x, double y, double z, CallbackInfoReturnable<Boolean> info)
     {
         MatteWorld world = MatteWorld.current();
@@ -48,7 +49,7 @@ public class EntityRenderDispatcherMixin
 
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void bbs$hideRemovedRecordedItem(Entity entity, double x, double y, double z,
-        float tickDelta, MatrixStack matrices, VertexConsumerProvider consumers, int light, CallbackInfo info)
+        float tickDelta, PoseStack matrices, MultiBufferSource consumers, int light, CallbackInfo info)
     {
         if (entity instanceof RecordedWorldItem recorded && recorded.bbs$isRecorded() && entity.isInvisible())
         {
@@ -57,20 +58,20 @@ public class EntityRenderDispatcherMixin
     }
 
     @WrapOperation(
-        method = "render(Lnet/minecraft/entity/Entity;DDDFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;ILnet/minecraft/client/render/entity/EntityRenderer;)V",
+        method = "render(Lnet/minecraft/world/entity/Entity;DDDFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/renderer/entity/EntityRenderer;)V",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/render/entity/EntityRenderer;render(Lnet/minecraft/client/render/entity/state/EntityRenderState;Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V"
+            target = "Lnet/minecraft/client/renderer/entity/EntityRenderer;render(Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V"
         )
     )
     private <E extends Entity, S extends EntityRenderState> void wrapRender(
         EntityRenderer<E, S> renderer, S state,
-        MatrixStack matrices, VertexConsumerProvider vcp, int light,
+        PoseStack matrices, MultiBufferSource vcp, int light,
         Operation<Void> original,
         @Local(argsOnly = true) E entity,
         @Local(argsOnly = true, ordinal = 0) float tickDelta
     ) {
-        if (entity instanceof AbstractClientPlayerEntity player)
+        if (entity instanceof AbstractClientPlayer player)
         {
             if (MorphRenderer.renderPlayer(player, 0F, tickDelta, matrices, vcp, light))
             {
@@ -86,9 +87,9 @@ public class EntityRenderDispatcherMixin
                 whiteOverlayProgress = invoker.bbs$getAnimationCounter(livingState);
             }
 
-            int o = LivingEntityRenderer.getOverlay(livingState, whiteOverlayProgress);
+            int o = LivingEntityRenderer.getOverlayCoords(livingState, whiteOverlayProgress);
 
-            if (MorphRenderer.renderLivingEntity(livingEntity, livingState.yawDegrees, tickDelta, matrices, vcp, light, o))
+            if (MorphRenderer.renderLivingEntity(livingEntity, livingState.yRot, tickDelta, matrices, vcp, light, o))
             {
                 return;
             }
@@ -103,13 +104,13 @@ public class EntityRenderDispatcherMixin
      * that turn is taken back for the boxes and given to the line of sight, which is read from the yaw of the entity.
      */
     @WrapOperation(
-        method = "render(Lnet/minecraft/entity/Entity;DDDFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;ILnet/minecraft/client/render/entity/EntityRenderer;)V",
+        method = "render(Lnet/minecraft/world/entity/Entity;DDDFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/renderer/entity/EntityRenderer;)V",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/render/entity/EntityRenderDispatcher;renderHitbox(Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumer;Lnet/minecraft/entity/Entity;FFFF)V"
+            target = "Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;renderHitbox(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;Lnet/minecraft/world/entity/Entity;FFFF)V"
         )
     )
-    private static void bbs$keepHitboxAxes(MatrixStack matrices, VertexConsumer vertices, Entity entity, float tickDelta, float red, float green, float blue, Operation<Void> original)
+    private static void bbs$keepHitboxAxes(PoseStack matrices, VertexConsumer vertices, Entity entity, float tickDelta, float red, float green, float blue, Operation<Void> original)
     {
         /* The box of the entity of the world is the real one, the mob of its form would only add a second one */
         if (MobMotionSync.standsForWorldEntity(entity))
@@ -117,7 +118,7 @@ public class EntityRenderDispatcherMixin
             return;
         }
 
-        Quaternionf turn = matrices.peek().getPositionMatrix().getNormalizedRotation(new Quaternionf());
+        Quaternionf turn = matrices.last().pose().getNormalizedRotation(new Quaternionf());
         float angle = (float) Math.atan2(2D * (turn.w * turn.y + turn.x * turn.z), 1D - 2D * (turn.y * turn.y + turn.z * turn.z));
 
         if (Math.abs(angle) < 1.0E-4F && MobMotionSync.lookYaw(entity, tickDelta) == null)
@@ -128,27 +129,27 @@ public class EntityRenderDispatcherMixin
         }
 
         float degrees = (float) Math.toDegrees(angle);
-        float yaw = entity.getYaw();
-        float prevYaw = entity.prevYaw;
+        float yaw = entity.getYRot();
+        float prevYaw = entity.yRotO;
         float[] recorded = MobMotionSync.lookYaw(entity, tickDelta);
         LivingEntity living = entity instanceof LivingEntity l ? l : null;
-        float head = living == null ? 0F : living.getHeadYaw();
-        float prevHead = living == null ? 0F : living.prevHeadYaw;
+        float head = living == null ? 0F : living.getYHeadRot();
+        float prevHead = living == null ? 0F : living.yHeadRotO;
 
-        matrices.push();
-        matrices.multiply(new Quaternionf().rotationY(-angle));
+        matrices.pushPose();
+        matrices.mulPose(new Quaternionf().rotationY(-angle));
 
         /* The line of sight is what was recorded, as in a real entity (a living one looks along its head); without it, the turn of the form */
         float lookYaw = recorded != null ? recorded[0] : yaw - degrees;
         float lookHead = recorded != null ? recorded[1] : head - degrees;
 
-        entity.setYaw(lookYaw);
-        entity.prevYaw = lookYaw;
+        entity.setYRot(lookYaw);
+        entity.yRotO = lookYaw;
 
         if (living != null)
         {
-            living.setHeadYaw(lookHead);
-            living.prevHeadYaw = lookHead;
+            living.setYHeadRot(lookHead);
+            living.yHeadRotO = lookHead;
         }
 
         try
@@ -157,16 +158,16 @@ public class EntityRenderDispatcherMixin
         }
         finally
         {
-            entity.setYaw(yaw);
-            entity.prevYaw = prevYaw;
+            entity.setYRot(yaw);
+            entity.yRotO = prevYaw;
 
             if (living != null)
             {
-                living.setHeadYaw(head);
-                living.prevHeadYaw = prevHead;
+                living.setYHeadRot(head);
+                living.yHeadRotO = prevHead;
             }
 
-            matrices.pop();
+            matrices.popPose();
         }
     }
 }

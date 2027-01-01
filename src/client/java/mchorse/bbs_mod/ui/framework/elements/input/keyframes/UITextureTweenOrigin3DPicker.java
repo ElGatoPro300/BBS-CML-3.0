@@ -22,20 +22,20 @@ import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenStyle;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.ShaderProgramKeys;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.CoreShaders;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
-import com.mojang.blaze3d.systems.ProjectionType;
+import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
 
@@ -429,17 +429,17 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
 
     private void applyViewport(UIContext context)
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        Matrix4f guiMatrix = context.batcher.getContext().getMatrices().peek().getPositionMatrix();
+        Minecraft mc = Minecraft.getInstance();
+        Matrix4f guiMatrix = context.batcher.getContext().pose().last().pose();
         float screenX = this.area.x + guiMatrix.m30();
         float screenY = this.area.y + guiMatrix.m31();
 
-        double rx = mc.getWindow().getWidth() / (double) Math.max(1, context.menu.width);
-        double ry = mc.getWindow().getHeight() / (double) Math.max(1, context.menu.height);
+        double rx = mc.getWindow().getScreenWidth() / (double) Math.max(1, context.menu.width);
+        double ry = mc.getWindow().getScreenHeight() / (double) Math.max(1, context.menu.height);
         float scale = BBSModClient.getOriginalFramebufferScale();
 
         int vx = (int) Math.round(screenX * rx * scale);
-        int vy = (int) Math.round((mc.getWindow().getHeight() - (screenY + this.area.h) * ry) * scale);
+        int vy = (int) Math.round((mc.getWindow().getScreenHeight() - (screenY + this.area.h) * ry) * scale);
         int vw = Math.max(1, (int) Math.round(this.area.w * rx * scale));
         int vh = Math.max(1, (int) Math.round(this.area.h * ry * scale));
 
@@ -456,8 +456,8 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
         int steps = 6;
         float step = (half * 2F) / steps;
 
-        RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.DEBUG_LINES, VertexFormats.POSITION_COLOR);
+        RenderSystem.setShader(CoreShaders.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);
 
         for (int i = 0; i <= steps; i++)
         {
@@ -469,19 +469,19 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
             float zb = center ? 0.85F : 0.25F;
             float za = center ? 0.65F : 0.35F;
 
-            builder.vertex(view, cx + offset, y, cz - half).color(zr, zg, zb, za);
-            builder.vertex(view, cx + offset, y, cz + half).color(zr, zg, zb, za);
+            builder.addVertex(view, cx + offset, y, cz - half).setColor(zr, zg, zb, za);
+            builder.addVertex(view, cx + offset, y, cz + half).setColor(zr, zg, zb, za);
 
             float xr = center ? 0.85F : 0.25F;
             float xg = center ? 0.32F : 0.25F;
             float xb = center ? 0.28F : 0.25F;
             float xa = center ? 0.65F : 0.35F;
 
-            builder.vertex(view, cx - half, y, cz + offset).color(xr, xg, xb, xa);
-            builder.vertex(view, cx + half, y, cz + offset).color(xr, xg, xb, xa);
+            builder.addVertex(view, cx - half, y, cz + offset).setColor(xr, xg, xb, xa);
+            builder.addVertex(view, cx + half, y, cz + offset).setColor(xr, xg, xb, xa);
         }
 
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        BufferUploader.drawWithShader(builder.buildOrThrow());
     }
 
     private void renderModelMesh(Matrix4f view, ModelBindingGeometry.ExtractedGeometry extracted)
@@ -492,35 +492,35 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
         if (texture != null && texture != BBSModClient.getTextures().getError())
         {
             BBSModClient.getTextures().bindTexture(texture);
-            RenderSystem.setShader(ShaderProgramKeys.POSITION_TEX_COLOR);
-            BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_TEXTURE_COLOR);
+            RenderSystem.setShader(CoreShaders.POSITION_TEX_COLOR);
+            BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_TEX_COLOR);
 
             for (ModelBindingGeometry.SurfaceTriangle tri : extracted.triangles())
             {
                 int shade = computeTriangleShade(tri);
 
-                builder.vertex(view, tri.x0(), tri.y0(), tri.z0()).texture(tri.u0(), tri.v0()).color(shade, shade, shade, 255);
-                builder.vertex(view, tri.x1(), tri.y1(), tri.z1()).texture(tri.u1(), tri.v1()).color(shade, shade, shade, 255);
-                builder.vertex(view, tri.x2(), tri.y2(), tri.z2()).texture(tri.u2(), tri.v2()).color(shade, shade, shade, 255);
+                builder.addVertex(view, tri.x0(), tri.y0(), tri.z0()).setUv(tri.u0(), tri.v0()).setColor(shade, shade, shade, 255);
+                builder.addVertex(view, tri.x1(), tri.y1(), tri.z1()).setUv(tri.u1(), tri.v1()).setColor(shade, shade, shade, 255);
+                builder.addVertex(view, tri.x2(), tri.y2(), tri.z2()).setUv(tri.u2(), tri.v2()).setColor(shade, shade, shade, 255);
             }
 
-            BufferRenderer.drawWithGlobalProgram(builder.end());
+            BufferUploader.drawWithShader(builder.buildOrThrow());
         }
         else
         {
-            RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
-            BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+            RenderSystem.setShader(CoreShaders.POSITION_COLOR);
+            BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
             for (ModelBindingGeometry.SurfaceTriangle tri : extracted.triangles())
             {
                 int shade = computeTriangleShade(tri);
 
-                builder.vertex(view, tri.x0(), tri.y0(), tri.z0()).color(shade, shade, shade, 255);
-                builder.vertex(view, tri.x1(), tri.y1(), tri.z1()).color(shade, shade, shade, 255);
-                builder.vertex(view, tri.x2(), tri.y2(), tri.z2()).color(shade, shade, shade, 255);
+                builder.addVertex(view, tri.x0(), tri.y0(), tri.z0()).setColor(shade, shade, shade, 255);
+                builder.addVertex(view, tri.x1(), tri.y1(), tri.z1()).setColor(shade, shade, shade, 255);
+                builder.addVertex(view, tri.x2(), tri.y2(), tri.z2()).setColor(shade, shade, shade, 255);
             }
 
-            BufferRenderer.drawWithGlobalProgram(builder.end());
+            BufferUploader.drawWithShader(builder.buildOrThrow());
         }
     }
 
@@ -545,7 +545,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
         float g = ((accentRgb >>> 8) & 0xFF) / 255F;
         float b = (accentRgb & 0xFF) / 255F;
 
-        RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
+        RenderSystem.setShader(CoreShaders.POSITION_COLOR);
 
         /* Pass 1: occluded ghost behind model geometry so the user can distinguish front vs back. */
         GL11.glDepthMask(false);
@@ -566,7 +566,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
         float maxExtent = Math.max(0.5F, Math.max(bounds.extentX(), Math.max(bounds.extentY(), bounds.extentZ())));
         float radius = Math.max(0.02F, maxExtent * 0.022F);
 
-        RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
+        RenderSystem.setShader(CoreShaders.POSITION_COLOR);
         GL11.glDepthMask(false);
         GL11.glDepthFunc(GL11.GL_LEQUAL);
         drawDiamond(view, hitPoint.x, hitPoint.y, hitPoint.z, radius, 0.45F, 0.92F, 1F, 0.78F);
@@ -816,7 +816,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
         float a
     )
     {
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         emitTri(builder, view, cx, cy + radius, cz, cx + radius, cy, cz, cx, cy, cz + radius, r, g, b, a);
         emitTri(builder, view, cx, cy + radius, cz, cx, cy, cz + radius, cx - radius, cy, cz, r, g, b, a);
@@ -828,7 +828,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
         emitTri(builder, view, cx, cy - radius, cz, cx, cy, cz - radius, cx - radius, cy, cz, r, g, b, a);
         emitTri(builder, view, cx, cy - radius, cz, cx + radius, cy, cz, cx, cy, cz - radius, r, g, b, a);
 
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        BufferUploader.drawWithShader(builder.buildOrThrow());
     }
 
     private static void drawGuideRings(
@@ -843,7 +843,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
         float a
     )
     {
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.DEBUG_LINES, VertexFormats.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);
 
         for (int i = 0; i < RING_SEGMENTS; i++)
         {
@@ -855,19 +855,19 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
             float s1 = (float) Math.sin(a1) * radius;
 
             /* XY ring */
-            builder.vertex(view, cx + c0, cy + s0, cz).color(r, g, b, a);
-            builder.vertex(view, cx + c1, cy + s1, cz).color(r, g, b, a);
+            builder.addVertex(view, cx + c0, cy + s0, cz).setColor(r, g, b, a);
+            builder.addVertex(view, cx + c1, cy + s1, cz).setColor(r, g, b, a);
 
             /* XZ ring */
-            builder.vertex(view, cx + c0, cy, cz + s0).color(r, g, b, a);
-            builder.vertex(view, cx + c1, cy, cz + s1).color(r, g, b, a);
+            builder.addVertex(view, cx + c0, cy, cz + s0).setColor(r, g, b, a);
+            builder.addVertex(view, cx + c1, cy, cz + s1).setColor(r, g, b, a);
 
             /* YZ ring */
-            builder.vertex(view, cx, cy + c0, cz + s0).color(r, g, b, a);
-            builder.vertex(view, cx, cy + c1, cz + s1).color(r, g, b, a);
+            builder.addVertex(view, cx, cy + c0, cz + s0).setColor(r, g, b, a);
+            builder.addVertex(view, cx, cy + c1, cz + s1).setColor(r, g, b, a);
         }
 
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        BufferUploader.drawWithShader(builder.buildOrThrow());
     }
 
     private static void emitTri(
@@ -879,9 +879,9 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
         float r, float g, float b, float a
     )
     {
-        builder.vertex(view, x0, y0, z0).color(r, g, b, a);
-        builder.vertex(view, x1, y1, z1).color(r, g, b, a);
-        builder.vertex(view, x2, y2, z2).color(r, g, b, a);
+        builder.addVertex(view, x0, y0, z0).setColor(r, g, b, a);
+        builder.addVertex(view, x1, y1, z1).setColor(r, g, b, a);
+        builder.addVertex(view, x2, y2, z2).setColor(r, g, b, a);
     }
 
     private static float intersectRayTriangle(Vector3f origin, Vector3f dir, ModelBindingGeometry.SurfaceTriangle tri)

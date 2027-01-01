@@ -5,12 +5,12 @@ import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.GuiGraphics;
 
 /** Applies authored component transforms inside the existing offscreen HUD pass. */
 public final class PovHudTransforms
 {
-    public static void component(DrawContext context, PovHudTracks hud, String component, float tick, Runnable draw)
+    public static void component(GuiGraphics context, PovHudTracks hud, String component, float tick, Runnable draw)
     {
         KeyframeChannel<Transform> channel = switch (component)
         {
@@ -23,14 +23,14 @@ public final class PovHudTransforms
         draw(context, channel.interpolate(tick), draw);
     }
 
-    public static void draw(DrawContext context, Transform transform, Runnable draw)
+    public static void draw(GuiGraphics context, Transform transform, Runnable draw)
     {
-        context.getMatrices().push();
+        context.pose().pushPose();
         try
         {
             if (transform != null)
             {
-                MatrixStackUtils.applyTransform(context.getMatrices(), transform);
+                MatrixStackUtils.applyTransform(context.pose(), transform);
             }
             draw.run();
         }
@@ -39,11 +39,11 @@ public final class PovHudTransforms
             /* Flush while the transform is still active; item and text consumers may be deferred. */
             try
             {
-                context.draw();
+                context.flush();
             }
             finally
             {
-                context.getMatrices().pop();
+                context.pose().popPose();
             }
         }
     }

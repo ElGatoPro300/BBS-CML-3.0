@@ -27,12 +27,12 @@ import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.resources.FilteredLink;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.GlUniform;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.gl.ShaderProgramKey;
-import net.minecraft.client.gl.ShaderProgramKeys;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.CompiledShaderProgram;
+import net.minecraft.client.renderer.CoreShaders;
+import net.minecraft.client.renderer.ShaderProgram;
 
+import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 /**
@@ -297,18 +297,18 @@ public class UIMultiLinkEditor extends UICanvasEditor
                 Area area = this.calculate(-this.w / 2 + child.shiftX, -this.h / 2 + child.shiftY, -this.w / 2 + child.shiftX + ww, -this.h / 2 + child.shiftY + hh);
                 boolean needsMultLinkShader = child.pixelate > 1 || child.erase;
 
-                ShaderProgramKey shader = ShaderProgramKeys.POSITION_TEX_COLOR;
+                ShaderProgram shader = CoreShaders.POSITION_TEX_COLOR;
 
                 if (needsMultLinkShader)
                 {
                     shader = BBSShaders.MULTILINK_KEY;
 
-                    ShaderProgram program = MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(shader);
-                    GlUniform size = program.getUniform("Size");
-                    GlUniform filters = program.getUniform("Filters");
+                    CompiledShaderProgram program = Minecraft.getInstance().getShaderManager().getProgram(shader);
+                    Uniform size = program.getUniform("Size");
+                    Uniform filters = program.getUniform("Filters");
 
                     if (size != null) size.set((float) ow, (float) oh);
-                    if (filters != null) filters.set((float) child.pixelate, child.erase ? 1F : 0F, 0F, 0F);
+                    if (filters != null) filters.setMat2x2((float) child.pixelate, child.erase ? 1F : 0F, 0F, 0F);
                 }
 
                 RenderSystem.setShaderTexture(3, context.render.getTextures().getTexture(Icons.ATLAS).id);

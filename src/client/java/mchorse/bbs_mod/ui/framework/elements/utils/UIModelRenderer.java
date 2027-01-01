@@ -15,15 +15,8 @@ import mchorse.bbs_mod.utils.Factor;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.ShaderProgramKeys;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.DiffuseLighting;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.CoreShaders;
 
 import org.joml.Intersectiond;
 import org.joml.Matrix3d;
@@ -32,8 +25,15 @@ import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.ProjectionType;
+import com.mojang.blaze3d.ProjectionType;
+import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
 
@@ -251,9 +251,9 @@ public abstract class UIModelRenderer extends UIElement
             depth.prepare();
             this.setupPosition();
             this.setupViewport(context);
-            MatrixStack stack = context.render.batcher.getContext().getMatrices();
+            PoseStack stack = context.render.batcher.getContext().pose();
             MatrixStackUtils.cacheMatrices();
-            stack.push();
+            stack.pushPose();
             try
             {
                 RenderSystem.setProjectionMatrix(this.camera.projection, ProjectionType.ORTHOGRAPHIC);
@@ -263,7 +263,7 @@ public abstract class UIModelRenderer extends UIElement
                 MatrixStackUtils.multiply(stack, this.transform);
                 Matrix3f lightingNormals = new Matrix3f();
                 this.transform.normal(lightingNormals);
-                stack.peek().getNormalMatrix().set(lightingNormals);
+                stack.last().normal().set(lightingNormals);
                 BBSRendering.setupMatchingWorldDiffuseLighting();
                 if (this.grid)
                 {
@@ -273,8 +273,8 @@ public abstract class UIModelRenderer extends UIElement
             }
             finally
             {
-                DiffuseLighting.disableGuiDepthLighting();
-                stack.pop();
+                Lighting.setupForFlatItems();
+                stack.popPose();
                 MatrixStackUtils.restoreMatrices();
             }
         }
@@ -354,14 +354,14 @@ public abstract class UIModelRenderer extends UIElement
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
         GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
 
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
-        double rx = mc.getWindow().getWidth() / (double) Math.max(1, context.menu.width);
-        double ry = mc.getWindow().getHeight() / (double) Math.max(1, context.menu.height);
+        double rx = mc.getWindow().getScreenWidth() / (double) Math.max(1, context.menu.width);
+        double ry = mc.getWindow().getScreenHeight() / (double) Math.max(1, context.menu.height);
         float size = BBSModClient.getOriginalFramebufferScale();
 
         int vx = (int) Math.round(this.area.x * rx * size);
-        int vy = (int) Math.round((mc.getWindow().getHeight() - (this.area.y + this.area.h) * ry) * size);
+        int vy = (int) Math.round((mc.getWindow().getScreenHeight() - (this.area.y + this.area.h) * ry) * size);
         int vw = Math.max(1, (int) Math.round(this.area.w * rx * size));
         int vh = Math.max(1, (int) Math.round(this.area.h * ry * size));
 
@@ -381,22 +381,22 @@ public abstract class UIModelRenderer extends UIElement
      */
     protected void renderGrid(UIContext context)
     {
-        Matrix4f matrix4f = context.batcher.getContext().getMatrices().peek().getPositionMatrix();
+        Matrix4f matrix4f = context.batcher.getContext().pose().last().pose();
 
-        RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.DEBUG_LINES, VertexFormats.POSITION_COLOR);
+        RenderSystem.setShader(CoreShaders.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);
 
         for (int x = 0; x <= 10; x ++)
         {
             if (x == 0)
             {
-                builder.vertex(matrix4f, x - 5, 0, -5).color(0F, 0F, 1F, 1F);
-                builder.vertex(matrix4f, x - 5, 0, 5).color(0F, 0F, 1F, 1F);
+                builder.addVertex(matrix4f, x - 5, 0, -5).setColor(0F, 0F, 1F, 1F);
+                builder.addVertex(matrix4f, x - 5, 0, 5).setColor(0F, 0F, 1F, 1F);
             }
             else
             {
-                builder.vertex(matrix4f, x - 5, 0, -5).color(0.25F, 0.25F, 0.25F, 1F);
-                builder.vertex(matrix4f, x - 5, 0, 5).color(0.25F, 0.25F, 0.25F, 1F);
+                builder.addVertex(matrix4f, x - 5, 0, -5).setColor(0.25F, 0.25F, 0.25F, 1F);
+                builder.addVertex(matrix4f, x - 5, 0, 5).setColor(0.25F, 0.25F, 0.25F, 1F);
             }
         }
 
@@ -404,16 +404,16 @@ public abstract class UIModelRenderer extends UIElement
         {
             if (x == 0)
             {
-                builder.vertex(matrix4f, -5, 0, x - 5).color(1F, 0F, 0F, 1F);
-                builder.vertex(matrix4f, 5, 0, x - 5).color(1F, 0F, 0F, 1F);
+                builder.addVertex(matrix4f, -5, 0, x - 5).setColor(1F, 0F, 0F, 1F);
+                builder.addVertex(matrix4f, 5, 0, x - 5).setColor(1F, 0F, 0F, 1F);
             }
             else
             {
-                builder.vertex(matrix4f, -5, 0, x - 5).color(0.25F, 0.25F, 0.25F, 1F);
-                builder.vertex(matrix4f, 5, 0, x - 5).color(0.25F, 0.25F, 0.25F, 1F);
+                builder.addVertex(matrix4f, -5, 0, x - 5).setColor(0.25F, 0.25F, 0.25F, 1F);
+                builder.addVertex(matrix4f, 5, 0, x - 5).setColor(0.25F, 0.25F, 0.25F, 1F);
             }
         }
 
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        BufferUploader.drawWithShader(builder.buildOrThrow());
     }
 }

@@ -17,12 +17,12 @@ import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySurface;
 import mchorse.bbs_mod.utils.AABB;
 
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.util.math.MatrixStack;
-
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -63,10 +63,10 @@ final class ModelGeometrySource extends LimbGeometrySource
         CubicRenderer.processRenderModel(new ICubicRenderer()
         {
             @Override
-            public boolean renderGroup(BufferBuilder builder, MatrixStack stack, ModelGroup group, Model walked)
+            public boolean renderGroup(BufferBuilder builder, PoseStack stack, ModelGroup group, Model walked)
             {
                 ModelGeometrySource.this.drawn.computeIfAbsent(limbOf(model, group.id), (key) -> new ArrayList<>())
-                    .add(new Drawn(group, new Matrix4f(stack.peek().getPositionMatrix()), new Matrix3f(stack.peek().getNormalMatrix())));
+                    .add(new Drawn(group, new Matrix4f(stack.last().pose()), new Matrix3f(stack.last().normal())));
 
                 return false;
             }
@@ -77,7 +77,7 @@ final class ModelGeometrySource extends LimbGeometrySource
             {
                 return true;
             }
-        }, null, new MatrixStack(), cubic);
+        }, null, new PoseStack(), cubic);
     }
 
     private void addLimbs(ModelGroup group)

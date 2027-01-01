@@ -1,14 +1,14 @@
 accessWidener v2 named
 
-accessible class net/minecraft/client/gui/screen/GameModeSelectionScreen$GameModeSelection
-accessible method net/minecraft/client/gui/screen/GameModeSelectionScreen$GameModeSelection getText ()Lnet/minecraft/text/Text;
-accessible method net/minecraft/client/gui/screen/GameModeSelectionScreen$GameModeSelection renderIcon (Lnet/minecraft/client/gui/DrawContext;II)V
+accessible class net/minecraft/client/gui/screens/debug/GameModeSwitcherScreen$GameModeIcon
+accessible method net/minecraft/client/gui/screens/debug/GameModeSwitcherScreen$GameModeIcon getName ()Lnet/minecraft/network/chat/Component;
+accessible method net/minecraft/client/gui/screens/debug/GameModeSwitcherScreen$GameModeIcon drawIcon (Lnet/minecraft/client/gui/GuiGraphics;II)V
 
 accessible field com/mojang/blaze3d/systems/RenderSystem shaderLightDirections [Lorg/joml/Vector3f;
 
-accessible field com/mojang/blaze3d/platform/GlStateManager TEXTURES [Lcom/mojang/blaze3d/platform/GlStateManager$Texture2DState;
+accessible field com/mojang/blaze3d/platform/GlStateManager TEXTURES [Lcom/mojang/blaze3d/platform/GlStateManager$TextureState;
 accessible field com/mojang/blaze3d/platform/GlStateManager activeTexture I
-accessible class com/mojang/blaze3d/platform/GlStateManager$Texture2DState
+accessible class com/mojang/blaze3d/platform/GlStateManager$TextureState
 
-accessible field net/minecraft/client/MinecraftClient framebuffer Lnet/minecraft/client/gl/Framebuffer;
-mutable field net/minecraft/client/MinecraftClient framebuffer Lnet/minecraft/client/gl/Framebuffer;
+accessible field net/minecraft/client/Minecraft mainRenderTarget Lcom/mojang/blaze3d/pipeline/RenderTarget;
+mutable field net/minecraft/client/Minecraft mainRenderTarget Lcom/mojang/blaze3d/pipeline/RenderTarget;

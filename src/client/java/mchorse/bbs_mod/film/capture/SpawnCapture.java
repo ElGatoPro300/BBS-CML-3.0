@@ -4,9 +4,9 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.ui.UIKeys;
 
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.Entity;
-import net.minecraft.registry.Registries;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.Entity;
 
 /** Captures the entities that are born during a take, which the server announces, once they are inside its area. */
 final class SpawnCapture
@@ -41,15 +41,15 @@ final class SpawnCapture
      *
      * @return whether a replay was made
      */
-    boolean record(MobCaptureRecorder recorder, Film film, int tick, ClientWorld world, CaptureConditions area)
+    boolean record(MobCaptureRecorder recorder, Film film, int tick, ClientLevel world, CaptureConditions area)
     {
         boolean[] captured = {false};
 
-        this.candidates.tick((entityId) -> this.find(recorder, world.getEntityById(entityId), area), (entityId) ->
+        this.candidates.tick((entityId) -> this.find(recorder, world.getEntity(entityId), area), (entityId) ->
         {
-            Entity entity = world.getEntityById(entityId);
+            Entity entity = world.getEntity(entityId);
 
-            recorder.openTypeGroup(film, typeOf(entity), entity.getType().getName().getString());
+            recorder.openTypeGroup(film, typeOf(entity), entity.getType().getDescription().getString());
 
             if (!recorder.capture(film, tick, entity, false, null, BBSSettings.recordingVanillaMobPlaybackDefault.get()))
             {
@@ -96,6 +96,6 @@ final class SpawnCapture
 
     private static String typeOf(Entity entity)
     {
-        return Registries.ENTITY_TYPE.getId(entity.getType()).toString();
+        return BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString();
     }
 }

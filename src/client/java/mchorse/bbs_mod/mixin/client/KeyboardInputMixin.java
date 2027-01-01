@@ -10,10 +10,10 @@ import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.input.GamepadMotion;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.input.KeyboardInput;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.util.PlayerInput;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.KeyboardInput;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.player.Input;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -33,21 +33,21 @@ public class KeyboardInputMixin
     /** The stick goes as is, so the actor can walk slower than with the keys. */
     private void applyGamepad(KeyboardInput input, GamepadMotion motion)
     {
-        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+        LocalPlayer player = Minecraft.getInstance().player;
 
-        input.movementForward = motion.getForward();
-        input.movementSideways = motion.getLeft();
-        input.playerInput = new PlayerInput(
+        input.forwardImpulse = motion.getForward();
+        input.leftImpulse = motion.getLeft();
+        input.keyPresses = new Input(
             motion.getForward() > 0F,
             motion.getForward() < 0F,
             motion.getLeft() > 0F,
             motion.getLeft() < 0F,
-            input.playerInput.jump(),
-            input.playerInput.sneak(),
-            input.playerInput.sprint()
+            input.keyPresses.jump(),
+            input.keyPresses.shift(),
+            input.keyPresses.sprint()
         );
 
-        if (player != null && motion.isSprinting() && input.movementForward >= 0.8F && !input.playerInput.sneak())
+        if (player != null && motion.isSprinting() && input.forwardImpulse >= 0.8F && !input.keyPresses.shift())
         {
             player.setSprinting(true);
         }
@@ -59,9 +59,9 @@ public class KeyboardInputMixin
         KeyboardInput input = (KeyboardInput) (Object) this;
         if (PovPlaybackInput.isLocked())
         {
-            input.movementForward = 0F;
-            input.movementSideways = 0F;
-            input.playerInput = PlayerInput.DEFAULT;
+            input.forwardImpulse = 0F;
+            input.leftImpulse = 0F;
+            input.keyPresses = Input.EMPTY;
             return;
         }
         UIBaseMenu menu = UIScreen.getCurrentMenu();
@@ -80,9 +80,9 @@ public class KeyboardInputMixin
             boolean sneak = Window.isKeyPressed(GLFW.GLFW_KEY_LEFT_SHIFT);
             boolean sprint = false;
 
-            input.playerInput = new PlayerInput(forward, backward, left, right, jump, sneak, sprint);
-            input.movementForward = getMovementMultiplier(forward, backward);
-            input.movementSideways = getMovementMultiplier(left, right);
+            input.keyPresses = new Input(forward, backward, left, right, jump, sneak, sprint);
+            input.forwardImpulse = getMovementMultiplier(forward, backward);
+            input.leftImpulse = getMovementMultiplier(left, right);
 
             GamepadMotion motion = BBSModClient.getGamepad().getMotion();
 

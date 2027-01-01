@@ -13,7 +13,7 @@ import mchorse.bbs_mod.ui.dashboard.panels.tabs.DataTab;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import java.util.Collection;
 import java.util.List;
@@ -337,9 +337,9 @@ final class FilmDocuments
 
     private static <T> CompletableFuture<T> createRequest()
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
-        if (client.world == null || client.player == null)
+        if (client.level == null || client.player == null)
         {
             throw new FilmEditorException(Reason.NO_WORLD, "There is no world open");
         }

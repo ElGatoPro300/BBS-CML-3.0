@@ -26,18 +26,18 @@ import mchorse.bbs_mod.utils.sodium.SodiumUtils;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.loader.api.FabricLoader;
 
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 import net.irisshaders.iris.uniforms.custom.cached.CachedUniform;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -185,7 +185,7 @@ public class BBSRendering
     public static void startTick()
     {
         /* The client ticks while the game is paused but the world does not, so the model blocks would not be captured again: they are kept as they were (the shadows of their forms are drawn from this set) */
-        if (MinecraftClient.getInstance().isPaused())
+        if (Minecraft.getInstance().isPaused())
         {
             return;
         }
@@ -201,7 +201,7 @@ public class BBSRendering
 
         ModelBlockEntityUpdateCallback.EVENT.register((entity) ->
         {
-            if (entity.getWorld().isClient())
+            if (entity.getLevel().isClientSide())
             {
                 capturedModelBlocks.add(entity);
             }
@@ -222,7 +222,7 @@ public class BBSRendering
 
     /* Framebuffers */
 
-    public static Framebuffer getFramebuffer()
+    public static RenderTarget getFramebuffer()
     {
         return framebufferController.getFramebuffer();
     }
@@ -237,7 +237,7 @@ public class BBSRendering
         framebufferController.resizeExtraFramebuffers();
     }
 
-    public static void resizeFramebuffer(Framebuffer framebuffer)
+    public static void resizeFramebuffer(RenderTarget framebuffer)
     {
         framebufferController.resizeFramebuffer(framebuffer);
     }
@@ -301,7 +301,7 @@ public class BBSRendering
         BBSRenderingWorldPass.onRenderChunkLayer(positionMatrix, effectsRenderer);
     }
 
-    public static void renderHud(DrawContext drawContext, float tickDelta)
+    public static void renderHud(GuiGraphics drawContext, float tickDelta)
     {
         BBSRenderingWorldPass.renderHud(drawContext, tickDelta);
     }

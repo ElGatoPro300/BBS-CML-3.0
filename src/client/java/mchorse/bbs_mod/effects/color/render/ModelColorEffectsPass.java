@@ -10,7 +10,7 @@ import mchorse.bbs_mod.graphics.FramebufferPool;
 import mchorse.bbs_mod.graphics.FullscreenPass;
 import mchorse.bbs_mod.graphics.RenderPassState;
 
-import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.renderer.CompiledShaderProgram;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -77,7 +77,7 @@ public final class ModelColorEffectsPass
     private static void grade(int source, Framebuffer target, ColorTextureSampling sampling,
         ColorEffects effects, SurfaceColor surface, int mode)
     {
-        ShaderProgram shader = BBSShaders.getColorEffects();
+        CompiledShaderProgram shader = BBSShaders.getColorEffects();
 
         target.apply();
         RenderSystem.disableScissor();
@@ -94,9 +94,9 @@ public final class ModelColorEffectsPass
         RenderSystem.activeTexture(GL13.GL_TEXTURE0);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, source);
         GlStateManager._bindTexture(source);
-        shader.getUniform("Adjustments").set(effects.brightness(), effects.contrast(), effects.hue() / 360F, effects.saturation());
+        shader.getUniform("Adjustments").setMat2x2(effects.brightness(), effects.contrast(), effects.hue() / 360F, effects.saturation());
         SurfaceColor tint = mode == 0 ? effects.paint() : surface;
-        shader.getUniform("SurfaceTint").set(tint.red(), tint.green(), tint.blue(), tint.intensity());
+        shader.getUniform("SurfaceTint").setMat2x2(tint.red(), tint.green(), tint.blue(), tint.intensity());
         shader.getUniform("SurfaceMode").set(mode);
         FullscreenPass.draw(shader);
         RenderSystem.activeTexture(GL13.GL_TEXTURE0);

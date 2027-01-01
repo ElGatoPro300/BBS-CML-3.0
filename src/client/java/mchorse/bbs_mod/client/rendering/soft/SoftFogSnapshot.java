@@ -1,11 +1,11 @@
 package mchorse.bbs_mod.client.rendering.soft;
 
-import net.minecraft.client.render.Fog;
+import net.minecraft.client.renderer.FogParameters;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
 /** The immutable shader fog captured when a soft draw was submitted. */
-public record SoftFogSnapshot(Fog fog)
+public record SoftFogSnapshot(FogParameters fog)
 {
     public static SoftFogSnapshot capture()
     {

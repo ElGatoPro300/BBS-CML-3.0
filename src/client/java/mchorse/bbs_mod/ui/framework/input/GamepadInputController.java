@@ -15,7 +15,7 @@ import mchorse.bbs_mod.ui.input.WheelAccumulator;
 import mchorse.bbs_mod.ui.windows.DetachedWindow;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import org.lwjgl.glfw.GLFW;
 
@@ -258,7 +258,7 @@ public final class GamepadInputController
             return window.isFocused() ? window.getHandle() : 0L;
         }
 
-        long main = MinecraftClient.getInstance().getWindow().getHandle();
+        long main = Minecraft.getInstance().getWindow().getWindow();
 
         return BBSModClient.getWindows().inputHandle() == 0L && GLFW.glfwGetWindowAttrib(main, GLFW.GLFW_FOCUSED) == GLFW.GLFW_TRUE ? main : 0L;
     }

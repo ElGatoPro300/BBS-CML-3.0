@@ -34,15 +34,15 @@ import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.pose.Pose;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.gl.ShaderProgramKeys;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.CompiledShaderProgram;
+import net.minecraft.client.renderer.CoreShaders;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.InteractionHand;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 
 import java.util.List;
 import java.util.Map;
@@ -116,7 +116,7 @@ public final class ModelFormWorldDraw
         /** Keeps where the bones have just been drawn, for what is attached to them. */
         void collectDrawnMatrices(FormRenderingContext context, MatrixCache matrices);
 
-        Supplier<ShaderProgram> resolveWorldShader(FormRenderingContext context, Supplier<ShaderProgram> mainShader);
+        Supplier<CompiledShaderProgram> resolveWorldShader(FormRenderingContext context, Supplier<CompiledShaderProgram> mainShader);
     }
 
     private final Host host;
@@ -273,7 +273,7 @@ public final class ModelFormWorldDraw
         if (animator != null && model != null)
         {
             this.pose(context, model, animator);
-            context.stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
+            context.stack.mulPose(Axis.YP.rotation(MathUtils.PI));
             this.host.getDrawPipeline().captureMatrices(model);
         }
     }
@@ -317,7 +317,7 @@ public final class ModelFormWorldDraw
                 poseAlphas = ColorLimbAlpha.apply(model, bodyPlan);
             }
 
-            context.stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
+            context.stack.mulPose(Axis.YP.rotation(MathUtils.PI));
             this.host.renderPartsFirst(context);
 
             if (context.isPicking())
@@ -329,41 +329,41 @@ public final class ModelFormWorldDraw
                 FormPbrBinder.bindTexture(texture, MaterialModifierPlans.tableOf(form), System.identityHashCode(form), "", null);
             }
 
-            Supplier<ShaderProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
-                ? BBSShaders.vanilla(ShaderProgramKeys.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL)
+            Supplier<CompiledShaderProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
+                ? BBSShaders.vanilla(CoreShaders.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL)
                 : BBSShaders::getModel;
-            Supplier<ShaderProgram> shader = this.host.resolveWorldShader(context, mainShader);
+            Supplier<CompiledShaderProgram> shader = this.host.resolveWorldShader(context, mainShader);
 
             this.host.getDrawPipeline().renderModel(context.entity, shader, context.stack, model, context.light, context.overlay, color, formOpacity, poseAlphas, context.ui, context.stencilMap, context.getTransition(), equipmentOf(context, form, model));
         }
     }
 
-    public boolean renderArm(MatrixStack matrices, int light, AbstractClientPlayerEntity player, Hand hand)
+    public boolean renderArm(PoseStack matrices, int light, AbstractClientPlayer player, InteractionHand hand)
     {
         return this.renderArm(new FormRenderingContext().set(FormRenderType.ITEM_FP, this.host.getPreviewEntity(),
-            matrices, light, OverlayTexture.DEFAULT_UV, 0F), hand);
+            matrices, light, OverlayTexture.NO_OVERLAY, 0F), hand);
     }
 
-    public ArmorSlot prepareArm(MatrixStack matrices, Hand hand)
+    public ArmorSlot prepareArm(PoseStack matrices, InteractionHand hand)
     {
         this.host.ensureAnimator(0F);
         ModelInstance model = this.host.getModel();
-        ArmorSlot slot = model == null ? null : hand == Hand.MAIN_HAND ? model.fpMain : model.fpOffhand;
+        ArmorSlot slot = model == null ? null : hand == InteractionHand.MAIN_HAND ? model.fpMain : model.fpOffhand;
         if (this.host.getAnimator() == null || slot == null) return null;
         model.model.resetPose();
         model.model.applyPose(this.host.getPose());
-        matrices.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
+        matrices.mulPose(Axis.YP.rotation(MathUtils.PI));
         MatrixStackUtils.applyTransform(matrices, slot.transform);
         return slot;
     }
 
-    public boolean renderArm(FormRenderingContext context, Hand hand)
+    public boolean renderArm(FormRenderingContext context, InteractionHand hand)
     {
         this.host.ensureAnimator(context.getTransition());
         ModelInstance model = this.host.getModel();
         if (this.host.getAnimator() != null && model != null)
         {
-            ArmorSlot slot = hand == Hand.MAIN_HAND ? model.fpMain : model.fpOffhand;
+            ArmorSlot slot = hand == InteractionHand.MAIN_HAND ? model.fpMain : model.fpOffhand;
 
             if (slot == null)
             {
@@ -375,7 +375,7 @@ public final class ModelFormWorldDraw
             Link texture = link == null ? model.texture : link;
             Color color = form.color.get().copy();
 
-            context.stack.push();
+            context.stack.pushPose();
             /* The arm of the first person has no smear: it would go through the camera */
             this.host.getDrawPipeline().getGeometry().clear();
 
@@ -393,9 +393,9 @@ public final class ModelFormWorldDraw
                     {
                         FormPbrBinder.bindTexture(texture, MaterialModifierPlans.tableOf(form), System.identityHashCode(form), "", slot.group);
                     }
-                    Supplier<ShaderProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
-                        ? BBSShaders.vanilla(ShaderProgramKeys.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL) : BBSShaders::getModel;
-                    Supplier<ShaderProgram> shader = this.host.resolveWorldShader(context, mainShader);
+                    Supplier<CompiledShaderProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
+                        ? BBSShaders.vanilla(CoreShaders.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL) : BBSShaders::getModel;
+                    Supplier<CompiledShaderProgram> shader = this.host.resolveWorldShader(context, mainShader);
                     RenderSystem.enableDepthTest();
                     RenderSystem.enableBlend();
                     this.host.getDrawPipeline().renderModel(context.entity, shader, context.stack, model, context.light,
@@ -406,7 +406,7 @@ public final class ModelFormWorldDraw
             }
             finally
             {
-                context.stack.pop();
+                context.stack.popPose();
             }
 
             return true;

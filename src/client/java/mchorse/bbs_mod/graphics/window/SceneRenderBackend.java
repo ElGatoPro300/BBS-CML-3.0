@@ -6,19 +6,19 @@ import mchorse.bbs_mod.utils.sodium.SodiumUtils;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientWorldEvents;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.render.BackgroundRenderer;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.util.ObjectAllocator;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.FogRenderer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector4f;
 
+import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 /** Minecraft world and camera rendering adapters. */
@@ -26,7 +26,7 @@ public final class SceneRenderBackend
 {
     public static float delta()
     {
-        return MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(false);
+        return Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
     }
 
     public static float delta(SceneContext context)
@@ -36,13 +36,13 @@ public final class SceneRenderBackend
 
     public static void frustum(Camera camera, Matrix4f view, Matrix4f projection)
     {
-        MinecraftClient.getInstance().worldRenderer.setupFrustum(camera.getPos(), view, projection);
+        Minecraft.getInstance().levelRenderer.prepareCullFrustum(camera.getPosition(), view, projection);
     }
 
     public static void fog(Camera camera, float delta)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
-        Vector4f color = BackgroundRenderer.getFogColor(camera, delta, client.world, client.options.getViewDistance().getValue(), 0F);
+        Minecraft client = Minecraft.getInstance();
+        Vector4f color = FogRenderer.computeFogColor(camera, delta, client.level, client.options.renderDistance().get(), 0F);
 
         RenderSystem.clearColor(color.x, color.y, color.z, 0F);
     }
@@ -50,20 +50,20 @@ public final class SceneRenderBackend
     public static void renderWorld(Camera camera, Matrix4f view, Matrix4f projection)
     {
         fog(camera, delta());
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
-        client.worldRenderer.render(ObjectAllocator.TRIVIAL, client.getRenderTickCounter(), false, camera,
+        client.levelRenderer.renderLevel(GraphicsResourceAllocator.UNPOOLED, client.getDeltaTracker(), false, camera,
             client.gameRenderer, view, projection);
     }
 
     /** Draws the world where things look the same from anywhere, so nothing can be left out by where the camera is. */
     public static void renderParallelWorld(Camera camera, Matrix4f view, Matrix4f projection)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
-        boolean culling = client.chunkCullingEnabled;
+        Minecraft client = Minecraft.getInstance();
+        boolean culling = client.smartCull;
         boolean faces = BBSRendering.isSodiumLoaded() && SodiumUtils.setBlockFaceCulling(false);
 
-        client.chunkCullingEnabled = false;
+        client.smartCull = false;
 
         try
         {
@@ -71,7 +71,7 @@ public final class SceneRenderBackend
         }
         finally
         {
-            client.chunkCullingEnabled = culling;
+            client.smartCull = culling;
 
             if (faces)
             {
@@ -106,25 +106,25 @@ public final class SceneRenderBackend
         });
     }
 
-    public static Vec3d cameraPosition(Camera camera)
+    public static Vec3 cameraPosition(Camera camera)
     {
-        return camera.getPos();
+        return camera.getPosition();
     }
 
-    public static Vec3d previousPosition(Entity entity)
+    public static Vec3 previousPosition(Entity entity)
     {
-        return new Vec3d(entity.prevX, entity.prevY, entity.prevZ);
+        return new Vec3(entity.xo, entity.yo, entity.zo);
     }
 
     public static Screen currentScreen()
     {
-        return MinecraftClient.getInstance().currentScreen;
+        return Minecraft.getInstance().screen;
     }
 
     public static Matrix4f cameraView(Camera camera, float roll)
     {
         return new Matrix4f().rotateZ((float) Math.toRadians(roll))
-            .rotate(camera.getRotation().conjugate(new Quaternionf()));
+            .rotate(camera.rotation().conjugate(new Quaternionf()));
     }
 
     private SceneRenderBackend()

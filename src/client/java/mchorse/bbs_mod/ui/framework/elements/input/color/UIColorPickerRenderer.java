@@ -9,16 +9,16 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.gl.ShaderProgramKeys;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
+import net.minecraft.client.renderer.CoreShaders;
 
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 /**
  * Low-level 2D/GL rendering adapter for {@link UIColorPicker}.
@@ -54,20 +54,20 @@ public final class UIColorPickerRenderer
 
     public static void renderAlphaPreviewQuad(Batcher2D batcher, int x1, int y1, int x2, int y2, Color color)
     {
-        Matrix4f matrix4f = batcher.getContext().getMatrices().peek().getPositionMatrix();
+        Matrix4f matrix4f = batcher.getContext().pose().last().pose();
 
-        RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
+        RenderSystem.setShader(CoreShaders.POSITION_COLOR);
         RenderSystem.enableBlend();
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
-        builder.vertex(matrix4f, x1, y1, 0F).color(color.r, color.g, color.b, 1F);
-        builder.vertex(matrix4f, x1, y2, 0F).color(color.r, color.g, color.b, 1F);
-        builder.vertex(matrix4f, x2, y1, 0F).color(color.r, color.g, color.b, 1F);
-        builder.vertex(matrix4f, x2, y1, 0F).color(color.r, color.g, color.b, color.a);
-        builder.vertex(matrix4f, x1, y2, 0F).color(color.r, color.g, color.b, color.a);
-        builder.vertex(matrix4f, x2, y2, 0F).color(color.r, color.g, color.b, color.a);
+        builder.addVertex(matrix4f, x1, y1, 0F).setColor(color.r, color.g, color.b, 1F);
+        builder.addVertex(matrix4f, x1, y2, 0F).setColor(color.r, color.g, color.b, 1F);
+        builder.addVertex(matrix4f, x2, y1, 0F).setColor(color.r, color.g, color.b, 1F);
+        builder.addVertex(matrix4f, x2, y1, 0F).setColor(color.r, color.g, color.b, color.a);
+        builder.addVertex(matrix4f, x1, y2, 0F).setColor(color.r, color.g, color.b, color.a);
+        builder.addVertex(matrix4f, x2, y2, 0F).setColor(color.r, color.g, color.b, color.a);
 
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        BufferUploader.drawWithShader(builder.buildOrThrow());
     }
 
     public static void renderRect(Batcher2D batcher, Color color, boolean editAlpha, int x1, int y1, int x2, int y2)

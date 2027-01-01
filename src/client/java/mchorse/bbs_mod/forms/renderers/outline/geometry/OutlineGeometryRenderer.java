@@ -33,19 +33,19 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.AABB;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.gl.ShaderProgramKeys;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.CompiledShaderProgram;
+import net.minecraft.client.renderer.CoreShaders;
+import net.minecraft.client.renderer.LightTexture;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 
 import org.lwjgl.opengl.GL11;
 
@@ -94,7 +94,7 @@ public final class OutlineGeometryRenderer
      */
     public static boolean packEmission()
     {
-        return VanillaFormColorPass.usesPack() && PackEmission.supports(BBSShaders.program(ShaderProgramKeys.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL));
+        return VanillaFormColorPass.usesPack() && PackEmission.supports(BBSShaders.program(CoreShaders.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL));
     }
 
     /** The boost of a layer: its luminous base and the intensity of its glow, when it is positive. */
@@ -126,7 +126,7 @@ public final class OutlineGeometryRenderer
      * @param light   the light coordinates the form is drawn with, which an outline that is lit takes
      * @param texture the texture of the form, whose transparency the shells follow when the style asks for it; may be {@code null}
      */
-    public static void drawColor(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, float opacity, int light, Link texture)
+    public static void drawColor(ModelInstance instance, PoseStack stack, OutlineGeometryTable table, float opacity, int light, Link texture)
     {
         drawColor(instance, stack, table, opacity, light, texture, null, 0);
     }
@@ -135,7 +135,7 @@ public final class OutlineGeometryRenderer
      * The same limited to the layers the predicate accepts ({@code null} for all), and hidden where a mask of the silhouette of the body is
      * set ({@code mask} is the texture, 0 for none; only the own program reads it).
      */
-    public static void drawColor(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, float opacity, int light, Link texture, Predicate<OutlineGeometryStyle> only, int mask)
+    public static void drawColor(ModelInstance instance, PoseStack stack, OutlineGeometryTable table, float opacity, int light, Link texture, Predicate<OutlineGeometryStyle> only, int mask)
     {
         if (table == null || table.isEmpty() || !supports(instance))
         {
@@ -182,13 +182,13 @@ public final class OutlineGeometryRenderer
     }
 
     /** Writes the depth of every layer of each group where the body is not in front of it, and no color. */
-    public static void drawDepth(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, Link texture)
+    public static void drawDepth(ModelInstance instance, PoseStack stack, OutlineGeometryTable table, Link texture)
     {
         drawDepth(instance, stack, table, texture, 0);
     }
 
     /** The same hidden where a mask of the silhouette of the body is set ({@code mask} is the texture, 0 for none; only the own program reads it): only what stands outside of the body writes depth. */
-    public static void drawDepth(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, Link texture, int mask)
+    public static void drawDepth(ModelInstance instance, PoseStack stack, OutlineGeometryTable table, Link texture, int mask)
     {
         if (table == null || table.isEmpty() || !supports(instance))
         {
@@ -206,7 +206,7 @@ public final class OutlineGeometryRenderer
 
         try
         {
-            draw(instance, stack, table, 1F, LightmapTextureManager.MAX_LIGHT_COORDINATE, false, texture, null, mask);
+            draw(instance, stack, table, 1F, LightTexture.FULL_BRIGHT, false, texture, null, mask);
         }
         finally
         {
@@ -227,7 +227,7 @@ public final class OutlineGeometryRenderer
      * @param light   the light coordinates the effect draws with
      * @param redraw  what the effect asks of the shell: see {@link Redraw}
      */
-    public static void redraw(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, Supplier<ShaderProgram> program, Color tint, int light, Link texture, Redraw redraw)
+    public static void redraw(ModelInstance instance, PoseStack stack, OutlineGeometryTable table, Supplier<CompiledShaderProgram> program, Color tint, int light, Link texture, Redraw redraw)
     {
         redraw(instance, stack, table, program, tint, light, texture, redraw, null);
     }
@@ -237,13 +237,13 @@ public final class OutlineGeometryRenderer
      * the mod (a halo target, filtered by the depth of the scene, blurred and added after the shader pack), with only the layers that
      * ask for it, each in its own color. Not the emission of the body: the outline is as bright as its own options say.
      */
-    public static void glow(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, float opacity, Link texture, Supplier<ShaderProgram> program)
+    public static void glow(ModelInstance instance, PoseStack stack, OutlineGeometryTable table, float opacity, Link texture, Supplier<CompiledShaderProgram> program)
     {
         glow(instance, stack, table, opacity, texture, program, 0);
     }
 
     /** @param mask the silhouette of a translucent body, which hides the faces of the outline (and of its halo) where it is set; 0 for none */
-    public static void glow(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, float opacity, Link texture, Supplier<ShaderProgram> program, int mask)
+    public static void glow(ModelInstance instance, PoseStack stack, OutlineGeometryTable table, float opacity, Link texture, Supplier<CompiledShaderProgram> program, int mask)
     {
         if (table == null || table.isEmpty() || !supports(instance))
         {
@@ -331,10 +331,10 @@ public final class OutlineGeometryRenderer
     private record PendingGroup(ModelGroup group, Matrix4f position, Matrix3f normal, float size)
     {
         /** Puts the stack where a shell of the group is drawn: around it as the geometry modifiers leave it, and as thick as without them. */
-        private void place(MatrixStack stack, ModelInstance instance, float inflate)
+        private void place(PoseStack stack, ModelInstance instance, float inflate)
         {
-            stack.peek().getPositionMatrix().set(this.position);
-            stack.peek().getNormalMatrix().set(this.normal);
+            stack.last().pose().set(this.position);
+            stack.last().normal().set(this.normal);
 
             AABB box = this.group.shape == null ? null : instance.getLimbBox(this.group);
 
@@ -368,7 +368,7 @@ public final class OutlineGeometryRenderer
     }
 
     /** Walks the model with the renderer: the groups of a cubic model, or the mesh of a BOBJ one, turned half a turn as its body is. */
-    private static void walk(ShellRenderer renderer, ModelInstance instance, MatrixStack stack)
+    private static void walk(ShellRenderer renderer, ModelInstance instance, PoseStack stack)
     {
         if (instance.model instanceof Model cubic)
         {
@@ -400,8 +400,8 @@ public final class OutlineGeometryRenderer
         }
         else if (instance.model instanceof BOBJModel bobj)
         {
-            stack.push();
-            stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180F));
+            stack.pushPose();
+            stack.mulPose(Axis.YP.rotationDegrees(180F));
 
             try
             {
@@ -409,26 +409,26 @@ public final class OutlineGeometryRenderer
             }
             finally
             {
-                stack.pop();
+                stack.popPose();
             }
         }
     }
 
     /** The same limited to the layers the predicate accepts ({@code null} for all). */
-    public static void redraw(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, Supplier<ShaderProgram> program, Color tint, int light, Link texture, Redraw redraw, Predicate<OutlineGeometryStyle> only)
+    public static void redraw(ModelInstance instance, PoseStack stack, OutlineGeometryTable table, Supplier<CompiledShaderProgram> program, Color tint, int light, Link texture, Redraw redraw, Predicate<OutlineGeometryStyle> only)
     {
         redraw(instance, stack, table, program, tint, light, texture, redraw, only, 0);
     }
 
     /** @param mask the texture of the silhouette of the body that hides the faces of the outline where it is set (0 for none); only a program that reads it uses it (see {@link OutlineCut}) */
-    public static void redraw(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, Supplier<ShaderProgram> program, Color tint, int light, Link texture, Redraw redraw, Predicate<OutlineGeometryStyle> only, int mask)
+    public static void redraw(ModelInstance instance, PoseStack stack, OutlineGeometryTable table, Supplier<CompiledShaderProgram> program, Color tint, int light, Link texture, Redraw redraw, Predicate<OutlineGeometryStyle> only, int mask)
     {
         if (table == null || table.isEmpty() || !supports(instance))
         {
             return;
         }
 
-        ShaderProgram shader = program.get();
+        CompiledShaderProgram shader = program.get();
 
         if (shader == null)
         {
@@ -464,7 +464,7 @@ public final class OutlineGeometryRenderer
 
         if (late)
         {
-            OutlineMobEffects.late(shader.getGlRef(), 1);
+            OutlineMobEffects.late(shader.getProgramId(), 1);
         }
 
         try
@@ -483,7 +483,7 @@ public final class OutlineGeometryRenderer
                  * in the mask of a shader pack) must not cut it again: the ring that goes past the texels would lose its glint */
                 int slot = RenderSystem.getShaderTexture(1);
 
-                RenderSystem.setShaderTexture(1, MinecraftClient.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getGlId());
+                RenderSystem.setShaderTexture(1, Minecraft.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getId());
 
                 try
                 {
@@ -503,7 +503,7 @@ public final class OutlineGeometryRenderer
         {
             if (late)
             {
-                OutlineMobEffects.late(shader.getGlRef(), 0);
+                OutlineMobEffects.late(shader.getProgramId(), 0);
             }
 
             GL11.glCullFace(cullFace);
@@ -512,7 +512,7 @@ public final class OutlineGeometryRenderer
         }
     }
 
-    private static void draw(ModelInstance instance, MatrixStack stack, OutlineGeometryTable table, float opacity, int light, boolean color, Link texture, Predicate<OutlineGeometryStyle> only, int mask)
+    private static void draw(ModelInstance instance, PoseStack stack, OutlineGeometryTable table, float opacity, int light, boolean color, Link texture, Predicate<OutlineGeometryStyle> only, int mask)
     {
         Model model = instance.model instanceof Model cubic ? cubic : null;
 
@@ -520,7 +520,7 @@ public final class OutlineGeometryRenderer
          * with a white texture for its color; the own program would draw outside of it, and nothing would show */
         boolean pack = usesPackProgram();
         boolean opaque = !color || OutlineGeometryPaint.isOpaque(table, opacity, only);
-        ShaderProgram program = pack ? OutlineGeometryPaint.packProgram(opaque) : BBSShaders.getOutlineGeometry();
+        CompiledShaderProgram program = pack ? OutlineGeometryPaint.packProgram(opaque) : BBSShaders.getOutlineGeometry();
 
         if (program == null)
         {
@@ -546,7 +546,7 @@ public final class OutlineGeometryRenderer
      */
     private static final class ShellRenderer implements ICubicRenderer
     {
-        private final ShaderProgram program;
+        private final CompiledShaderProgram program;
         /** Whether the program is the vanilla one of a shader pack: no uniforms of its own, so the color is the one of the vertices. */
         private final boolean pack;
         private final ModelInstance instance;
@@ -573,10 +573,10 @@ public final class OutlineGeometryRenderer
         private final OutlineLayerPaint painter;
         /** Paints the layers on the hulls of the meshes (the OBJ parts), one per image they are cut by: a hull is not cut to the texels by its geometry (see {@link OutlineMeshShellDraw}). */
         private final Map<Link, OutlineLayerPaint> meshPainters = new HashMap<>();
-        private final ShaderProgram paintProgram;
+        private final CompiledShaderProgram paintProgram;
         private final int paintLight;
 
-        private ShellRenderer(ShaderProgram program, boolean pack, ModelInstance instance, Model model, OutlineGeometryTable table, float opacity, int light, boolean color, MatrixStack stack, Link texture, Color tint, Redraw redraw, Predicate<OutlineGeometryStyle> only, int mask)
+        private ShellRenderer(CompiledShaderProgram program, boolean pack, ModelInstance instance, Model model, OutlineGeometryTable table, float opacity, int light, boolean color, PoseStack stack, Link texture, Color tint, Redraw redraw, Predicate<OutlineGeometryStyle> only, int mask)
         {
             this.mask = mask;
             this.only = only;
@@ -585,7 +585,7 @@ public final class OutlineGeometryRenderer
             this.light = light;
             this.pack = pack;
             this.texture = texture;
-            this.base = new Matrix4f(stack.peek().getPositionMatrix());
+            this.base = new Matrix4f(stack.last().pose());
             this.program = program;
             this.instance = instance;
             this.model = model;
@@ -610,7 +610,7 @@ public final class OutlineGeometryRenderer
          * them, so the last one drawn is on top; a shell of a bigger group (the hat around a head) is further from the viewer than the one inside it, and must not be painted over it.
          */
         @Override
-        public boolean renderGroup(BufferBuilder builder, MatrixStack stack, ModelGroup group, Model model)
+        public boolean renderGroup(BufferBuilder builder, PoseStack stack, ModelGroup group, Model model)
         {
             /* The meshes of a group (the OBJ parts, each material a group of its own) have a hull of their own */
             OutlineMeshHull hull = this.instance == null ? null : this.instance.getMeshHull(group);
@@ -620,7 +620,7 @@ public final class OutlineGeometryRenderer
                 return false;
             }
 
-            Matrix4f position = new Matrix4f(stack.peek().getPositionMatrix());
+            Matrix4f position = new Matrix4f(stack.last().pose());
             float volume = Math.max(volumeOf(group), hull == null ? 0F : hull.volume());
 
             if (group.shape != null)
@@ -628,7 +628,7 @@ public final class OutlineGeometryRenderer
                 volume *= Math.abs(group.shape.position().determinant());
             }
 
-            this.pending.add(new PendingGroup(group, position, new Matrix3f(stack.peek().getNormalMatrix()), (float) Math.abs(position.determinant()) * volume));
+            this.pending.add(new PendingGroup(group, position, new Matrix3f(stack.last().normal()), (float) Math.abs(position.determinant()) * volume));
 
             return false;
         }
@@ -644,7 +644,7 @@ public final class OutlineGeometryRenderer
             this.pending.sort((a, b) -> Float.compare(b.size(), a.size()));
 
             /* One stack, given the matrices of each group in turn: nothing of the groups is copied but those two matrices */
-            MatrixStack drawing = new MatrixStack();
+            PoseStack drawing = new PoseStack();
 
             for (PendingGroup pending : this.pending)
             {
@@ -679,7 +679,7 @@ public final class OutlineGeometryRenderer
             return box == null ? bent : DeformedVaos.of(bent, this.instance.limbOf(group.id), deform, new ShellSpace(box, inflate / 16F));
         }
 
-        private void drawGroup(MatrixStack stack, PendingGroup pending)
+        private void drawGroup(PoseStack stack, PendingGroup pending)
         {
             ModelGroup group = pending.group();
             /* A group of a material of an OBJ part takes the layers of the bone it came from */
@@ -776,7 +776,7 @@ public final class OutlineGeometryRenderer
          * Draws the hull of a BOBJ mesh: every layer, outermost first, for the bones that the layer reaches (the Form scope reaches all
          * of them), each at its distance.
          */
-        private void renderBobj(MatrixStack stack, BOBJModel bobj)
+        private void renderBobj(PoseStack stack, BOBJModel bobj)
         {
             OutlineBobjHull hull = this.instance.getBobjHull(bobj);
             OutlineHullImages images = OutlineHullImages.current();
@@ -815,7 +815,7 @@ public final class OutlineGeometryRenderer
          * The walls of the flat bones of a shell: each set of walls follows the silhouette of the texture on one side of its bone, so only the sets whose side the viewer is on are drawn (a
          * piece of the VAO each, with the plane of its face), with whatever program the draw has (the color of the outline, or the glint over it).
          */
-        private void drawWalls(ShaderProgram program, ModelVAO walls, MatrixStack stack, OutlineGradientPaint.Vertices painted, boolean byUv, float[] faces, float r, float g, float b, float a, int light, int overlay)
+        private void drawWalls(CompiledShaderProgram program, ModelVAO walls, PoseStack stack, OutlineGradientPaint.Vertices painted, boolean byUv, float[] faces, float r, float g, float b, float a, int light, int overlay)
         {
             if (walls == null || walls.getPlanes() == null || walls.getPositions() == null || walls.getPieceCount() == 0)
             {
@@ -823,7 +823,7 @@ public final class OutlineGeometryRenderer
             }
 
             float[] planes = walls.getPlanes();
-            Matrix4f view = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(stack.peek().getPositionMatrix());
+            Matrix4f view = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(stack.last().pose());
             Vector3f camera = new Vector3f();
 
             if (Math.abs(view.determinant()) > 1.0E-12F)

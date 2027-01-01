@@ -4,7 +4,7 @@ import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.util.math.MatrixStack;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 /**
  * What a structure draw needs to run the colour modifiers: the plan, the bounds of the structure measured in the stack
@@ -14,7 +14,7 @@ import net.minecraft.client.util.math.MatrixStack;
  * @param plan the effects to draw; empty when there are none (the structure is drawn as before)
  * @param root a copy of the stack of the structure, or {@code null} when the plan is empty
  */
-public record StructureColor(ColorPassPlan plan, ColorBounds bounds, MatrixStack root, Color tint)
+public record StructureColor(ColorPassPlan plan, ColorBounds bounds, PoseStack root, Color tint)
 {
     /** Whether some effect has to be drawn. */
     public boolean active()

@@ -39,7 +39,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.render.DiffuseLighting;
+import com.mojang.blaze3d.platform.Lighting;
 
 import org.lwjgl.glfw.GLFW;
 
@@ -560,7 +560,7 @@ public class UIFormList extends UIElement
             this.setSelected(selected);
         }
 
-        DiffuseLighting.method_34742();
+        Lighting.setupForEntityInInventory();
 
         this.drag.update(context);
         this.categoryDrag.update(context);
@@ -585,6 +585,6 @@ public class UIFormList extends UIElement
         this.drag.render(context);
         this.categoryDrag.render(context);
 
-        DiffuseLighting.disableGuiDepthLighting();
+        Lighting.setupForFlatItems();
     }
 }

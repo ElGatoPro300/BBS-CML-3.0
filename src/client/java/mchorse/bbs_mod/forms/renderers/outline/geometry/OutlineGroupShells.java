@@ -6,7 +6,7 @@ import mchorse.bbs_mod.effects.color.render.PackBodyMask;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 
-import net.minecraft.client.gl.ShaderProgramKeys;
+import net.minecraft.client.renderer.CoreShaders;
 
 import org.joml.Matrix4f;
 
@@ -72,7 +72,7 @@ public final class OutlineGroupShells
      */
     public static boolean packReadsMask()
     {
-        return !usesPremask() || PackBodyMask.supports(BBSShaders.program(ShaderProgramKeys.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL));
+        return !usesPremask() || PackBodyMask.supports(BBSShaders.program(CoreShaders.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL));
     }
 
     public static int premask()

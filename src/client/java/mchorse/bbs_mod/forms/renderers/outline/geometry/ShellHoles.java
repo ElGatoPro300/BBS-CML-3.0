@@ -5,8 +5,8 @@ import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySheet;
 import mchorse.bbs_mod.modifiers.geometry.mesh.SheetPicture;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.OverlayTexture;
+import net.minecraft.client.renderer.CompiledShaderProgram;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 
 /**
  * What is left out of the triangles of an outline by the program that draws them.
@@ -30,7 +30,7 @@ record ShellHoles(int[] spots, Holes holes)
     }
 
     /** Runs a draw of vertices that say where they are on a sheet. */
-    static void during(GeometrySheet sheet, ShaderProgram program, Runnable draw)
+    static void during(GeometrySheet sheet, CompiledShaderProgram program, Runnable draw)
     {
         during(sheet.picture() == null ? null : new ShellHoles(null, holesOf(sheet)), program, draw);
     }
@@ -38,11 +38,11 @@ record ShellHoles(int[] spots, Holes holes)
     /** @param holes the ones of what is drawn, or {@code null} */
     static int overlayOf(ShellHoles holes, int vertex)
     {
-        return holes == null ? OverlayTexture.DEFAULT_UV : holes.spots[vertex];
+        return holes == null ? OverlayTexture.NO_OVERLAY : holes.spots[vertex];
     }
 
     /** Runs a draw of the triangles. */
-    static void during(ShellHoles holes, ShaderProgram program, Runnable draw)
+    static void during(ShellHoles holes, CompiledShaderProgram program, Runnable draw)
     {
         if (holes == null)
         {
@@ -51,7 +51,7 @@ record ShellHoles(int[] spots, Holes holes)
             return;
         }
 
-        holes.holes.begin(program, OverlayTexture.DEFAULT_UV);
+        holes.holes.begin(program, OverlayTexture.NO_OVERLAY);
 
         try
         {

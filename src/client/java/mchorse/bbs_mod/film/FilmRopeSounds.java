@@ -7,12 +7,12 @@ import mchorse.bbs_mod.modifiers.rope.FishState;
 import mchorse.bbs_mod.modifiers.rope.FishingParticles;
 import mchorse.bbs_mod.particles.emission.ParticleSeeds;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.random.Random;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 
 import org.joml.Vector3d;
 
@@ -59,7 +59,7 @@ final class FilmRopeSounds
 
     void play(Replay replay, int ticks, IEntity entity, IntObjectMap<IEntity> entities, List<Replay> replays, boolean paused)
     {
-        ClientWorld world = MinecraftClient.getInstance().world;
+        ClientLevel world = Minecraft.getInstance().level;
 
         if (paused || world == null || !replay.enabled.get() || !GroupApplication.isVisible(replay, ticks))
         {
@@ -138,28 +138,28 @@ final class FilmRopeSounds
         });
     }
 
-    private static Random random(FishingParticles particles, String line, float tick)
+    private static RandomSource random(FishingParticles particles, String line, float tick)
     {
-        return Random.create(ParticleSeeds.scramble(Objects.hash(particles.seed(), line, tick)));
+        return RandomSource.create(ParticleSeeds.scramble(Objects.hash(particles.seed(), line, tick)));
     }
 
-    private static float splashPitch(Random random)
+    private static float splashPitch(RandomSource random)
     {
         return 1F + (random.nextFloat() - random.nextFloat()) * PITCH_SPREAD;
     }
 
-    private static float rodPitch(Random random)
+    private static float rodPitch(RandomSource random)
     {
         return 0.4F / (random.nextFloat() * 0.4F + 0.8F);
     }
 
-    private static void sound(ClientWorld world, String id, Vector3d place, float volume, float pitch)
+    private static void sound(ClientLevel world, String id, Vector3d place, float volume, float pitch)
     {
-        Identifier sound = id.isEmpty() ? null : Identifier.tryParse(id);
+        ResourceLocation sound = id.isEmpty() ? null : ResourceLocation.tryParse(id);
 
         if (sound != null)
         {
-            world.playSound(place.x, place.y, place.z, SoundEvent.of(sound), SoundCategory.NEUTRAL, volume, pitch, false);
+            world.playLocalSound(place.x, place.y, place.z, SoundEvent.createVariableRangeEvent(sound), SoundSource.NEUTRAL, volume, pitch, false);
         }
     }
 }

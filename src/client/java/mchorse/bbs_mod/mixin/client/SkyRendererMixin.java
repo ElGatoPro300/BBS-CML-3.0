@@ -4,10 +4,8 @@ import mchorse.bbs_mod.camera.clips.misc.SkyCurves;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.render.SkyRendering;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SkyRenderer;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -21,8 +19,11 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+
 /** What the {@link SkyCurves} change of the sun, the moon and the stars of the game. */
-@Mixin(SkyRendering.class)
+@Mixin(SkyRenderer.class)
 public class SkyRendererMixin
 {
     @WrapOperation(method = "renderStars", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;setShaderColor(FFFF)V", ordinal = 0))
@@ -44,13 +45,13 @@ public class SkyRendererMixin
     }
 
     @Inject(method = "renderSun", at = @At("HEAD"), cancellable = true)
-    private void bbs$hideSun(float alpha, VertexConsumerProvider consumers, MatrixStack matrices, CallbackInfo info)
+    private void bbs$hideSun(float alpha, MultiBufferSource consumers, PoseStack matrices, CallbackInfo info)
     {
         bbs$hide(SkyCurves.SUN, info);
     }
 
     @Inject(method = "renderMoon", at = @At("HEAD"), cancellable = true)
-    private void bbs$hideMoon(int phase, float alpha, VertexConsumerProvider consumers, MatrixStack matrices, CallbackInfo info)
+    private void bbs$hideMoon(int phase, float alpha, MultiBufferSource consumers, PoseStack matrices, CallbackInfo info)
     {
         bbs$hide(SkyCurves.MOON, info);
     }
@@ -63,20 +64,20 @@ public class SkyRendererMixin
         return phase == null ? last : Math.floorMod((int) Math.floor(phase), 8);
     }
 
-    @WrapOperation(method = "renderSun", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/math/ColorHelper;getWhite(F)I"))
+    @WrapOperation(method = "renderSun", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/ARGB;white(F)I"))
     private int bbs$colorSun(float alpha, Operation<Integer> original)
     {
         return bbs$tint(SkyCurves.SUN_COLOR, alpha, original);
     }
 
-    @WrapOperation(method = "renderMoon", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/math/ColorHelper;getWhite(F)I"))
+    @WrapOperation(method = "renderMoon", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/ARGB;white(F)I"))
     private int bbs$colorMoon(float alpha, Operation<Integer> original)
     {
         return bbs$tint(SkyCurves.MOON_COLOR, alpha, original);
     }
 
     /** The sun is over the center of the sky and the moon under it. */
-    @WrapOperation(method = {"renderSun", "renderMoon"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/VertexConsumer;vertex(Lorg/joml/Matrix4f;FFF)Lnet/minecraft/client/render/VertexConsumer;"))
+    @WrapOperation(method = {"renderSun", "renderMoon"}, at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/VertexConsumer;addVertex(Lorg/joml/Matrix4f;FFF)Lcom/mojang/blaze3d/vertex/VertexConsumer;"))
     private VertexConsumer bbs$placeSunAndMoon(VertexConsumer consumer, Matrix4f matrix, float x, float y, float z, Operation<VertexConsumer> original)
     {
         boolean sun = y > 0F;

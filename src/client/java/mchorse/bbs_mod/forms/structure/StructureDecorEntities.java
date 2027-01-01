@@ -2,19 +2,20 @@ package mchorse.bbs_mod.forms.structure;
 
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.entity.EntityRenderDispatcher;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.SpawnReason;
-import net.minecraft.entity.decoration.ArmorStandEntity;
-import net.minecraft.entity.decoration.GlowItemFrameEntity;
-import net.minecraft.entity.decoration.ItemFrameEntity;
-import net.minecraft.entity.decoration.painting.PaintingEntity;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.decoration.GlowItemFrame;
+import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.world.entity.decoration.Painting;
+import net.minecraft.world.phys.Vec3;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -27,11 +28,11 @@ import java.util.Set;
  */
 public class StructureDecorEntities
 {
-    private record DecorInstance(Entity entity, Vec3d pos)
+    private record DecorInstance(Entity entity, Vec3 pos)
     {}
 
     private List<DecorInstance> instances;
-    private ClientWorld cachedWorld;
+    private ClientLevel cachedWorld;
     private final Set<Integer> errored = new HashSet<>();
 
     public void reset()
@@ -43,7 +44,7 @@ public class StructureDecorEntities
 
     public void render(
         StructureRenderData data,
-        MatrixStack matrices,
+        PoseStack matrices,
         CustomVertexConsumerProvider consumers,
         int light,
         float tickDelta,
@@ -60,7 +61,7 @@ public class StructureDecorEntities
             return;
         }
 
-        EntityRenderDispatcher dispatcher = MinecraftClient.getInstance().getEntityRenderDispatcher();
+        EntityRenderDispatcher dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
         int total = this.instances.size();
 
         for (int i = 0; i < total; i++)
@@ -78,7 +79,7 @@ public class StructureDecorEntities
                 continue;
             }
 
-            matrices.push();
+            matrices.pushPose();
             matrices.translate(inst.pos().x, inst.pos().y, inst.pos().z);
 
             try
@@ -91,14 +92,14 @@ public class StructureDecorEntities
             }
             finally
             {
-                matrices.pop();
+                matrices.popPose();
             }
         }
     }
 
     private boolean ensureInitialized(StructureRenderData data)
     {
-        ClientWorld world = MinecraftClient.getInstance().world;
+        ClientLevel world = Minecraft.getInstance().level;
 
         if (world == null)
         {
@@ -118,15 +119,15 @@ public class StructureDecorEntities
         {
             try
             {
-                NbtCompound nbt = entry.nbt().copy();
+                CompoundTag nbt = entry.nbt().copy();
 
                 nbt.remove("UUID");
 
-                Entity created = EntityType.getEntityFromNbt(nbt, world, SpawnReason.LOAD).orElse(null);
+                Entity created = EntityType.create(nbt, world, EntitySpawnReason.LOAD).orElse(null);
 
                 if (created != null && isDecorative(created))
                 {
-                    created.setPosition(0D, 0D, 0D);
+                    created.setPos(0D, 0D, 0D);
                     this.instances.add(new DecorInstance(created, entry.pos()));
                 }
             }
@@ -139,9 +140,9 @@ public class StructureDecorEntities
 
     private static boolean isDecorative(Entity entity)
     {
-        return entity instanceof PaintingEntity
-            || entity instanceof ItemFrameEntity
-            || entity instanceof GlowItemFrameEntity
-            || entity instanceof ArmorStandEntity;
+        return entity instanceof Painting
+            || entity instanceof ItemFrame
+            || entity instanceof GlowItemFrame
+            || entity instanceof ArmorStand;
     }
 }

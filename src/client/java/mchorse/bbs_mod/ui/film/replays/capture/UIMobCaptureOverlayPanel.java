@@ -11,7 +11,7 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.UI;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import java.util.function.Consumer;
 
@@ -49,7 +49,7 @@ public class UIMobCaptureOverlayPanel extends UIOverlayPanel
 
         UIMobCaptureOverlayPanel panel = new UIMobCaptureOverlayPanel(callback);
 
-        panel.onClose((event) -> MinecraftClient.getInstance().setScreen(null));
+        panel.onClose((event) -> Minecraft.getInstance().setScreen(null));
 
         UIScreen.open(new UIBaseMenu()
         {

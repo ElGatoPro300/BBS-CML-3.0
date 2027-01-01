@@ -3,16 +3,16 @@ package mchorse.bbs_mod.forms.structure.io;
 import mchorse.bbs_mod.forms.structure.StructurePaletteOverrides;
 import mchorse.bbs_mod.forms.structure.StructureRenderData;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.nbt.NbtHelper;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.math.Vec3i;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Vec3i;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -25,24 +25,24 @@ import java.util.Map;
  */
 public final class StructureFormatParsers
 {
-    public static StructureRenderData parseAny(String id, NbtCompound root)
+    public static StructureRenderData parseAny(String id, CompoundTag root)
     {
         if (root == null)
         {
             return null;
         }
 
-        if (root.contains("Regions", NbtElement.COMPOUND_TYPE))
+        if (root.contains("Regions", Tag.TAG_COMPOUND))
         {
             return parseLitematic(id, root);
         }
 
-        if (root.contains("Schematic", NbtElement.COMPOUND_TYPE))
+        if (root.contains("Schematic", Tag.TAG_COMPOUND))
         {
             return parseSpongeV3(id, root.getCompound("Schematic"));
         }
 
-        if (root.contains("BlockData", NbtElement.BYTE_ARRAY_TYPE) && root.contains("Palette", NbtElement.COMPOUND_TYPE))
+        if (root.contains("BlockData", Tag.TAG_BYTE_ARRAY) && root.contains("Palette", Tag.TAG_COMPOUND))
         {
             return parseSpongeV2(id, root);
         }
@@ -50,27 +50,27 @@ public final class StructureFormatParsers
         return StructureRenderData.parse(id, root);
     }
 
-    private static StructureRenderData parseSpongeV2(String id, NbtCompound root)
+    private static StructureRenderData parseSpongeV2(String id, CompoundTag root)
     {
         int width = root.getShort("Width") & 0xFFFF;
         int height = root.getShort("Height") & 0xFFFF;
         int length = root.getShort("Length") & 0xFFFF;
-        NbtCompound paletteNbt = root.getCompound("Palette");
+        CompoundTag paletteNbt = root.getCompound("Palette");
         byte[] blockData = root.getByteArray("BlockData");
-        NbtList blockEntitiesList = root.getList("BlockEntities", NbtElement.COMPOUND_TYPE);
+        ListTag blockEntitiesList = root.getList("BlockEntities", Tag.TAG_COMPOUND);
 
         return decodeSponge(id, width, height, length, paletteNbt, blockData, blockEntitiesList);
     }
 
-    private static StructureRenderData parseSpongeV3(String id, NbtCompound schematic)
+    private static StructureRenderData parseSpongeV3(String id, CompoundTag schematic)
     {
         int width = schematic.getShort("Width") & 0xFFFF;
         int height = schematic.getShort("Height") & 0xFFFF;
         int length = schematic.getShort("Length") & 0xFFFF;
-        NbtCompound blocksContainer = schematic.getCompound("Blocks");
-        NbtCompound paletteNbt = blocksContainer.getCompound("Palette");
+        CompoundTag blocksContainer = schematic.getCompound("Blocks");
+        CompoundTag paletteNbt = blocksContainer.getCompound("Palette");
         byte[] blockData = blocksContainer.getByteArray("Data");
-        NbtList blockEntitiesList = blocksContainer.getList("BlockEntities", NbtElement.COMPOUND_TYPE);
+        ListTag blockEntitiesList = blocksContainer.getList("BlockEntities", Tag.TAG_COMPOUND);
 
         return decodeSponge(id, width, height, length, paletteNbt, blockData, blockEntitiesList);
     }
@@ -80,9 +80,9 @@ public final class StructureFormatParsers
         int width,
         int height,
         int length,
-        NbtCompound paletteNbt,
+        CompoundTag paletteNbt,
         byte[] data,
-        NbtList blockEntitiesList
+        ListTag blockEntitiesList
     )
     {
         if (width <= 0 || height <= 0 || length <= 0 || data.length == 0)
@@ -92,14 +92,14 @@ public final class StructureFormatParsers
 
         int maxIndex = 0;
 
-        for (String key : paletteNbt.getKeys())
+        for (String key : paletteNbt.getAllKeys())
         {
             maxIndex = Math.max(maxIndex, paletteNbt.getInt(key));
         }
 
         BlockState[] palette = new BlockState[maxIndex + 1];
 
-        for (String key : paletteNbt.getKeys())
+        for (String key : paletteNbt.getAllKeys())
         {
             int idx = paletteNbt.getInt(key);
 
@@ -107,7 +107,7 @@ public final class StructureFormatParsers
             {
                 BlockState state = StructurePaletteOverrides.parseState(key);
 
-                palette[idx] = state == null ? Blocks.AIR.getDefaultState() : state;
+                palette[idx] = state == null ? Blocks.AIR.defaultBlockState() : state;
             }
         }
 
@@ -158,11 +158,11 @@ public final class StructureFormatParsers
             index += 1;
         }
 
-        Map<BlockPos, NbtCompound> blockEntities = new LinkedHashMap<>();
+        Map<BlockPos, CompoundTag> blockEntities = new LinkedHashMap<>();
 
         for (int i = 0; i < blockEntitiesList.size(); i++)
         {
-            NbtCompound entry = blockEntitiesList.getCompound(i);
+            CompoundTag entry = blockEntitiesList.getCompound(i);
             int[] pos = entry.getIntArray("Pos");
 
             if (pos.length < 3)
@@ -171,11 +171,11 @@ public final class StructureFormatParsers
             }
 
             BlockPos bp = new BlockPos(pos[0], pos[1], pos[2]);
-            NbtCompound tag = entry.contains("Data", NbtElement.COMPOUND_TYPE)
+            CompoundTag tag = entry.contains("Data", Tag.TAG_COMPOUND)
                 ? entry.getCompound("Data").copy()
                 : entry.copy();
 
-            if (!tag.contains("id") && entry.contains("Id", NbtElement.STRING_TYPE))
+            if (!tag.contains("id") && entry.contains("Id", Tag.TAG_STRING))
             {
                 tag.putString("id", entry.getString("Id"));
             }
@@ -186,9 +186,9 @@ public final class StructureFormatParsers
         return StructureRenderData.create(id, new Vec3i(width, height, length), blocks, blockEntities);
     }
 
-    private static StructureRenderData parseLitematic(String id, NbtCompound root)
+    private static StructureRenderData parseLitematic(String id, CompoundTag root)
     {
-        NbtCompound regions = root.getCompound("Regions");
+        CompoundTag regions = root.getCompound("Regions");
 
         if (regions.isEmpty())
         {
@@ -203,14 +203,14 @@ public final class StructureFormatParsers
         int maxZ = Integer.MIN_VALUE;
 
         Map<BlockPos, BlockState> rawBlocks = new LinkedHashMap<>();
-        Map<BlockPos, NbtCompound> rawBlockEntities = new LinkedHashMap<>();
+        Map<BlockPos, CompoundTag> rawBlockEntities = new LinkedHashMap<>();
         List<StructureRenderData.EntityEntry> rawEntities = new ArrayList<>();
 
-        for (String regionName : regions.getKeys())
+        for (String regionName : regions.getAllKeys())
         {
-            NbtCompound region = regions.getCompound(regionName);
-            NbtCompound posNbt = region.getCompound("Position");
-            NbtCompound sizeNbt = region.getCompound("Size");
+            CompoundTag region = regions.getCompound(regionName);
+            CompoundTag posNbt = region.getCompound("Position");
+            CompoundTag sizeNbt = region.getCompound("Size");
             int rx = posNbt.getInt("x");
             int ry = posNbt.getInt("y");
             int rz = posNbt.getInt("z");
@@ -225,12 +225,12 @@ public final class StructureFormatParsers
             int baseY = sy < 0 ? ry + sy + 1 : ry;
             int baseZ = sz < 0 ? rz + sz + 1 : rz;
 
-            NbtList paletteNbt = region.getList("BlockStatePalette", NbtElement.COMPOUND_TYPE);
+            ListTag paletteNbt = region.getList("BlockStatePalette", Tag.TAG_COMPOUND);
             BlockState[] palette = new BlockState[paletteNbt.size()];
 
             for (int i = 0; i < palette.length; i++)
             {
-                palette[i] = NbtHelper.toBlockState(Registries.BLOCK, paletteNbt.getCompound(i));
+                palette[i] = NbtUtils.readBlockState(BuiltInRegistries.BLOCK, paletteNbt.getCompound(i));
             }
 
             long[] states = region.getLongArray("BlockStates");
@@ -272,27 +272,27 @@ public final class StructureFormatParsers
                 rawBlocks.put(new BlockPos(wx, wy, wz), state);
             }
 
-            NbtList tileEntities = region.getList("TileEntities", NbtElement.COMPOUND_TYPE);
+            ListTag tileEntities = region.getList("TileEntities", Tag.TAG_COMPOUND);
 
             for (int i = 0; i < tileEntities.size(); i++)
             {
-                NbtCompound te = tileEntities.getCompound(i);
+                CompoundTag te = tileEntities.getCompound(i);
                 BlockPos bp = new BlockPos(baseX + te.getInt("x"), baseY + te.getInt("y"), baseZ + te.getInt("z"));
 
                 rawBlockEntities.put(bp, te.copy());
             }
 
-            NbtList entities = region.getList("Entities", NbtElement.COMPOUND_TYPE);
+            ListTag entities = region.getList("Entities", Tag.TAG_COMPOUND);
 
             for (int i = 0; i < entities.size(); i++)
             {
-                NbtCompound ent = entities.getCompound(i);
-                NbtList posList = ent.getList("Pos", NbtElement.DOUBLE_TYPE);
+                CompoundTag ent = entities.getCompound(i);
+                ListTag posList = ent.getList("Pos", Tag.TAG_DOUBLE);
 
                 if (posList.size() >= 3)
                 {
                     rawEntities.add(new StructureRenderData.EntityEntry(
-                        new Vec3d(baseX + posList.getDouble(0), baseY + posList.getDouble(1), baseZ + posList.getDouble(2)),
+                        new Vec3(baseX + posList.getDouble(0), baseY + posList.getDouble(1), baseZ + posList.getDouble(2)),
                         ent.copy()
                     ));
                 }
@@ -305,7 +305,7 @@ public final class StructureFormatParsers
         }
 
         Map<BlockPos, BlockState> normalizedBlocks = new LinkedHashMap<>(rawBlocks.size());
-        Map<BlockPos, NbtCompound> normalizedEntities = new LinkedHashMap<>(rawBlockEntities.size());
+        Map<BlockPos, CompoundTag> normalizedEntities = new LinkedHashMap<>(rawBlockEntities.size());
         List<StructureRenderData.EntityEntry> normalizedDecor = new ArrayList<>(rawEntities.size());
 
         for (Map.Entry<BlockPos, BlockState> e : rawBlocks.entrySet())
@@ -315,7 +315,7 @@ public final class StructureFormatParsers
             normalizedBlocks.put(new BlockPos(p.getX() - minX, p.getY() - minY, p.getZ() - minZ), e.getValue());
         }
 
-        for (Map.Entry<BlockPos, NbtCompound> e : rawBlockEntities.entrySet())
+        for (Map.Entry<BlockPos, CompoundTag> e : rawBlockEntities.entrySet())
         {
             BlockPos p = e.getKey();
 

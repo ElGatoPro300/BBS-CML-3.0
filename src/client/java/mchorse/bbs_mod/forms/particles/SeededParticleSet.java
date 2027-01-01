@@ -5,9 +5,9 @@ import mchorse.bbs_mod.particles.emission.ParticleEmission;
 import mchorse.bbs_mod.particles.emission.ParticleSeeds;
 import mchorse.bbs_mod.particles.emission.ParticleTimeline;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.Particle;
-import net.minecraft.particle.ParticleEffect;
+import net.minecraft.core.particles.ParticleOptions;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -86,7 +86,7 @@ public final class SeededParticleSet
     }
 
     /** Makes one particle of an emission, relative to the origin; a particle the budget refuses is counted. @return it, or {@code null} when none was made */
-    public Particle spawn(ParticleEffect effect, ParticleEmission.Spawn spawn, double x, double y, double z)
+    public Particle spawn(ParticleOptions effect, ParticleEmission.Spawn spawn, double x, double y, double z)
     {
         if (!this.budget.allows(this.particles.size()))
         {
@@ -98,7 +98,7 @@ public final class SeededParticleSet
             return null;
         }
 
-        VanillaParticleFactory factory = (VanillaParticleFactory) MinecraftClient.getInstance().particleManager;
+        VanillaParticleFactory factory = (VanillaParticleFactory) Minecraft.getInstance().particleEngine;
         Particle particle;
 
         try (VanillaParticleScope scope = VanillaParticleScope.seeded(spawn.seed()))
@@ -119,7 +119,7 @@ public final class SeededParticleSet
 
     public void clear()
     {
-        this.particles.forEach(Particle::markDead);
+        this.particles.forEach(Particle::remove);
         this.particles.clear();
         this.seeds.clear();
         this.tick = ParticleTimeline.NONE;

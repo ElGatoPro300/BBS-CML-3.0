@@ -18,11 +18,11 @@ import mchorse.bbs_mod.ui.items.UIInGameOverlay;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 
 import org.joml.Vector3d;
 
@@ -44,26 +44,26 @@ public final class BlockPickerClient
 
         UseBlockCallback.EVENT.register((player, world, hand, hit) ->
         {
-            if (!world.isClient || !player.getStackInHand(hand).isOf(BBSMod.BLOCK_PICKER_ITEM) || mode != BlockPickerMode.IMPORT_TO_FILM)
+            if (!world.isClientSide || !player.getItemInHand(hand).is(BBSMod.BLOCK_PICKER_ITEM) || mode != BlockPickerMode.IMPORT_TO_FILM)
             {
-                return ActionResult.PASS;
+                return InteractionResult.PASS;
             }
 
             importBlock(hit.getBlockPos());
 
-            return ActionResult.SUCCESS;
+            return InteractionResult.SUCCESS;
         });
 
         UseItemCallback.EVENT.register((player, world, hand) ->
         {
-            if (world.isClient && player.isSneaking() && player.getStackInHand(hand).isOf(BBSMod.BLOCK_PICKER_ITEM))
+            if (world.isClientSide && player.isShiftKeyDown() && player.getItemInHand(hand).is(BBSMod.BLOCK_PICKER_ITEM))
             {
                 UIInGameOverlay.open(new UIBlockPickerModeOverlayPanel(), 240, 96);
 
-                return ActionResult.SUCCESS;
+                return InteractionResult.SUCCESS;
             }
 
-            return ActionResult.PASS;
+            return InteractionResult.PASS;
         });
     }
 
@@ -91,7 +91,7 @@ public final class BlockPickerClient
         /* Not getDashboard(): a dashboard created here would never close and its film camera would stay on */
         UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
         UIFilmPanel panel = dashboard == null ? null : dashboard.getPanel(UIFilmPanel.class);
-        World world = MinecraftClient.getInstance().world;
+        Level world = Minecraft.getInstance().level;
 
         if (panel == null || panel.getData() == null)
         {
@@ -102,7 +102,7 @@ public final class BlockPickerClient
 
         BlockState state = world == null ? null : world.getBlockState(pos);
 
-        if (state == null || state.isAir() || state.isOf(BBSMod.MODEL_BLOCK))
+        if (state == null || state.isAir() || state.is(BBSMod.MODEL_BLOCK))
         {
             return;
         }

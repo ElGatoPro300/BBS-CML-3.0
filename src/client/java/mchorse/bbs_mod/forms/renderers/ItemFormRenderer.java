@@ -28,18 +28,18 @@ import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.ModelTransformationMode;
-import net.minecraft.world.World;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.List;
 import java.util.function.DoubleSupplier;
@@ -58,16 +58,16 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
     @Override
     public void renderInUI(UIContext context, int x1, int y1, int x2, int y2)
     {
-        World world = MinecraftClient.getInstance().world;
+        Level world = Minecraft.getInstance().level;
         ItemStack stack = this.stateAdapter.prepareStack(this.form);
         LivingEntity user = this.stateAdapter.prepareEntity(this.form, stack, world);
-        ModelTransformationMode mode = this.form.modelTransform.get();
+        ItemDisplayContext mode = this.form.modelTransform.get();
 
         VanillaMeshPass.renderUI(
             context, x1, y1, x2, y2, this.form, this.form.color.get(),
             (matrices) -> matrices.translate(0F, 0.8F, 0F),
-            (matrices, consumers) -> MinecraftClient.getInstance().getItemRenderer()
-                .renderItem(user, stack, mode, false, matrices, consumers, world, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, 0)
+            (matrices, consumers) -> Minecraft.getInstance().getItemRenderer()
+                .renderStatic(user, stack, mode, false, matrices, consumers, world, LightTexture.FULL_BLOCK, OverlayTexture.NO_OVERLAY, 0)
         );
     }
 
@@ -87,11 +87,11 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
     @Override
     protected void measureShape(String bone, Matrix4f root, List<GeometryPiece.Part> out)
     {
-        MatrixStack stack = new MatrixStack();
-        ModelTransformationMode mode = this.form.modelTransform.get();
+        PoseStack stack = new PoseStack();
+        ItemDisplayContext mode = this.form.modelTransform.get();
 
-        stack.peek().getPositionMatrix().set(root);
-        DrawnParts.item(out, bone, this.stateAdapter.prepareStack(this.form), MinecraftClient.getInstance().world, null, mode, false, stack, null);
+        stack.last().pose().set(root);
+        DrawnParts.item(out, bone, this.stateAdapter.prepareStack(this.form), Minecraft.getInstance().level, null, mode, false, stack, null);
     }
 
     @Override
@@ -105,13 +105,13 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
     {
         boolean picking = context.isPicking();
         Color tint = new Color().set(context.color);
-        World world = context.entity.getWorld();
+        Level world = context.entity.getWorld();
         ItemStack stack = this.stateAdapter.prepareStack(this.form);
         LivingEntity user = this.stateAdapter.prepareEntity(this.form, stack, world);
-        ModelTransformationMode mode = this.form.modelTransform.get();
+        ItemDisplayContext mode = this.form.modelTransform.get();
         int light = picking ? 0 : this.resolveLight(context.light);
         /* An item is never tinted by the hurt overlay of the entity carrying it */
-        int overlay = OverlayTexture.DEFAULT_UV;
+        int overlay = OverlayTexture.NO_OVERLAY;
 
         tint.mul(this.form.color.get());
 
@@ -122,11 +122,11 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
         tint.a = formPlan.alphaOfForm(tint.a);
 
         ColorPassPlan colorPlan = VanillaFormColorPass.layerEffectsOf(formPlan, VanillaFormColorPass.ITEM);
-        EdgeAmount edges = FormBevels.whole(this.form, context.stack.peek().getPositionMatrix());
+        EdgeAmount edges = FormBevels.whole(this.form, context.stack.last().pose());
         GlintTable glint = picking ? null : GlintModifierPlans.bodyTableOf(this.form);
-        MatrixStack rootStack = colorPlan.isEmpty() ? null : SoftFlatDraw.copyOf(context.stack);
+        PoseStack rootStack = colorPlan.isEmpty() ? null : SoftFlatDraw.copyOf(context.stack);
 
-        context.stack.push();
+        context.stack.pushPose();
 
         try
         {
@@ -157,7 +157,7 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
                 return;
             }
 
-            MatrixStack drawStack = SoftFlatDraw.copyOf(context.stack);
+            PoseStack drawStack = SoftFlatDraw.copyOf(context.stack);
             DoubleSupplier distance = () -> SoftFlatDraw.eyeDistanceSq(drawStack);
 
             OutlineItemHulls.capture(this.form, stack, mode, world, drawStack);
@@ -182,18 +182,18 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
         }
         finally
         {
-            context.stack.pop();
+            context.stack.popPose();
             RenderSystem.enableDepthTest();
         }
     }
 
     /** The item waits in a queue: what is stuck to it can ask where its faces are. */
-    private void foresee(LivingEntity user, ItemStack stack, ModelTransformationMode mode, boolean leftHanded, World world, MatrixStack matrices, int light, int overlay, EdgeAmount edges)
+    private void foresee(LivingEntity user, ItemStack stack, ItemDisplayContext mode, boolean leftHanded, Level world, PoseStack matrices, int light, int overlay, EdgeAmount edges)
     {
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
         consumers.foresee(() -> consumers.rounding(edges, () -> CastRod.during(CastRod.of(this.form, stack, null), () ->
-            MinecraftClient.getInstance().getItemRenderer().renderItem(user, stack, mode, leftHanded, matrices, consumers, world, light, overlay, 0))));
+            Minecraft.getInstance().getItemRenderer().renderStatic(user, stack, mode, leftHanded, matrices, consumers, world, light, overlay, 0))));
     }
 
     private int resolveLight(int contextLight)
@@ -211,17 +211,17 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
     private void drawItem(
         LivingEntity user,
         ItemStack stack,
-        ModelTransformationMode mode,
+        ItemDisplayContext mode,
         boolean leftHanded,
-        World world,
-        MatrixStack matrices,
+        Level world,
+        PoseStack matrices,
         Color tint,
         int light,
         int overlay,
         FormRenderingContext picking,
         SoftDrawMode drawMode,
         ColorPassPlan plan,
-        MatrixStack root,
+        PoseStack root,
         GlintTable glint,
         float formOpacity,
         EdgeAmount edges
@@ -230,7 +230,7 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
         boolean cast = CastRod.of(this.form, stack, null);
         VanillaMeshPass.MeshDraw mesh = (ms, provider, illumination, ov) -> provider.rounding(edges, () -> CastRod.during(cast, () ->
-            MinecraftClient.getInstance().getItemRenderer().renderItem(user, stack, mode, leftHanded, ms, provider, world, illumination, ov, 0)));
+            Minecraft.getInstance().getItemRenderer().renderStatic(user, stack, mode, leftHanded, ms, provider, world, illumination, ov, 0)));
         OutlineMobShells.Scope shells = null;
 
         try
@@ -267,7 +267,7 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
                 Runnable glintDraw = () -> GlintVanillaPass.render(glint, tint.a, GlintFamily.ITEM, drawMode.queued(), () ->
                 {
                     mesh.draw(matrices, consumers, light, overlay);
-                    consumers.draw();
+                    consumers.endBatch();
                 });
 
                 if (drawMode.queued())

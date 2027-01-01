@@ -9,7 +9,7 @@ import mchorse.bbs_mod.graphics.OffscreenTextures;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 
-import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.renderer.CompiledShaderProgram;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -220,7 +220,7 @@ public final class OutlineFlatField
             RenderSystem.setShaderTexture(0, field.done.getMainTexture().id);
             RenderSystem.setShaderTexture(1, source.id);
 
-            ShaderProgram program = BBSShaders.getOutlineRange();
+            CompiledShaderProgram program = BBSShaders.getOutlineRange();
 
             program.getUniform("Radius").set(radius);
             program.getUniform("Colored").set(colored ? 1 : 0);
@@ -274,8 +274,8 @@ public final class OutlineFlatField
     /** The seed pass and the passes of jump flooding, from the largest jump to 1 (and once more at 1, which mends the few pixels the jumps miss). */
     private static void flood(Field field, OutlineFlatImage source, int columns, int rows, int margin, float[] crop)
     {
-        ShaderProgram seed = BBSShaders.getOutlineSeed();
-        ShaderProgram flood = BBSShaders.getOutlineFlood();
+        CompiledShaderProgram seed = BBSShaders.getOutlineSeed();
+        CompiledShaderProgram flood = BBSShaders.getOutlineFlood();
 
         field.first.apply();
         RenderSystem.clearColor(-1F, -1F, 0F, 0F);
@@ -283,7 +283,7 @@ public final class OutlineFlatField
         RenderSystem.setShaderTexture(0, source.id);
         seed.getUniform("Scale").set((float) field.width / columns, (float) field.height / rows);
         seed.getUniform("Offset").set(-(float) margin / columns, -(float) margin / rows);
-        seed.getUniform("Crop").set(crop[0], crop[1], crop[2], crop[3]);
+        seed.getUniform("Crop").setMat2x2(crop[0], crop[1], crop[2], crop[3]);
         FullscreenPass.draw(seed);
 
         Framebuffer from = field.first;
@@ -303,7 +303,7 @@ public final class OutlineFlatField
     }
 
     /** @return the buffer that holds the result */
-    private static Framebuffer flood(ShaderProgram program, Framebuffer from, Framebuffer to, int jump)
+    private static Framebuffer flood(CompiledShaderProgram program, Framebuffer from, Framebuffer to, int jump)
     {
         to.apply();
         RenderSystem.clearColor(-1F, -1F, 0F, 0F);

@@ -8,19 +8,18 @@ import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.gl.ShaderProgramKeys;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.renderer.CoreShaders;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
 
@@ -29,7 +28,7 @@ import org.lwjgl.opengl.GL11;
  */
 public class GizmoPie
 {
-    public static void draw(MatrixStack stack, TransformGesture transform, DragStrategy ringGesture)
+    public static void draw(PoseStack stack, TransformGesture transform, DragStrategy ringGesture)
     {
         if (transform == null || !transform.isEditing() || transform.getOp() != TransformOp.ROTATE)
         {
@@ -49,7 +48,7 @@ public class GizmoPie
         }
     }
 
-    private static void drawAxis(MatrixStack stack, TransformGesture transform, DragStrategy ringGesture, Axis axis)
+    private static void drawAxis(PoseStack stack, TransformGesture transform, DragStrategy ringGesture, Axis axis)
     {
         if (transform.drag() == null)
         {
@@ -107,15 +106,15 @@ public class GizmoPie
         float startDeg = MathUtils.toDeg((float) Math.atan2(pz, px));
         float sweepDeg = transform.getAccumulatedRotateDeg() * sweepDir;
 
-        stack.push();
+        stack.pushPose();
 
         if (axis == Axis.X)
         {
-            stack.multiply(RotationAxis.POSITIVE_Z.rotation(MathUtils.PI / 2F));
+            stack.mulPose(com.mojang.math.Axis.ZP.rotation(MathUtils.PI / 2F));
         }
         else if (axis == Axis.Z)
         {
-            stack.multiply(RotationAxis.POSITIVE_X.rotation(MathUtils.PI / 2F));
+            stack.mulPose(com.mojang.math.Axis.XP.rotation(MathUtils.PI / 2F));
         }
 
         int color = axis == Axis.X ? Colors.RED : (axis == Axis.Y ? Colors.GREEN : Colors.BLUE);
@@ -124,15 +123,15 @@ public class GizmoPie
         float b = Colors.getB(color);
         float a = 0.25F;
 
-        Matrix4f mat = stack.peek().getPositionMatrix();
+        Matrix4f mat = stack.last().pose();
 
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
-        RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
+        RenderSystem.setShader(CoreShaders.POSITION_COLOR);
         RenderSystem.depthFunc(GL11.GL_ALWAYS);
         RenderSystem.disableCull();
 
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         int segments = Math.max(12, (int) (Math.abs(sweepDeg) / 360F * 64F));
         float step = sweepDeg / segments;
@@ -147,24 +146,24 @@ public class GizmoPie
             float x2 = (float) Math.cos(a2) * radius;
             float z2 = (float) Math.sin(a2) * radius;
 
-            builder.vertex(mat, 0, 0, 0).color(r, g, b, a);
+            builder.addVertex(mat, 0, 0, 0).setColor(r, g, b, a);
 
             if (sweepDeg > 0)
             {
-                builder.vertex(mat, x1, 0, z1).color(r, g, b, a);
-                builder.vertex(mat, x2, 0, z2).color(r, g, b, a);
+                builder.addVertex(mat, x1, 0, z1).setColor(r, g, b, a);
+                builder.addVertex(mat, x2, 0, z2).setColor(r, g, b, a);
             }
             else
             {
-                builder.vertex(mat, x2, 0, z2).color(r, g, b, a);
-                builder.vertex(mat, x1, 0, z1).color(r, g, b, a);
+                builder.addVertex(mat, x2, 0, z2).setColor(r, g, b, a);
+                builder.addVertex(mat, x1, 0, z1).setColor(r, g, b, a);
             }
         }
 
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        BufferUploader.drawWithShader(builder.buildOrThrow());
 
         float lineThickness = 0.005F * scale;
-        builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+        builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         float endDeg = startDeg + sweepDeg;
 
@@ -175,29 +174,29 @@ public class GizmoPie
 
         Vector3f p1 = new Vector3f(-sz, 0, sx).normalize().mul(lineThickness);
 
-        builder.vertex(mat, p1.x, 0, p1.z).color(r, g, b, 1F);
-        builder.vertex(mat, -p1.x, 0, -p1.z).color(r, g, b, 1F);
-        builder.vertex(mat, sx - p1.x, 0, sz - p1.z).color(r, g, b, 1F);
+        builder.addVertex(mat, p1.x, 0, p1.z).setColor(r, g, b, 1F);
+        builder.addVertex(mat, -p1.x, 0, -p1.z).setColor(r, g, b, 1F);
+        builder.addVertex(mat, sx - p1.x, 0, sz - p1.z).setColor(r, g, b, 1F);
 
-        builder.vertex(mat, p1.x, 0, p1.z).color(r, g, b, 1F);
-        builder.vertex(mat, sx - p1.x, 0, sz - p1.z).color(r, g, b, 1F);
-        builder.vertex(mat, sx + p1.x, 0, sz + p1.z).color(r, g, b, 1F);
+        builder.addVertex(mat, p1.x, 0, p1.z).setColor(r, g, b, 1F);
+        builder.addVertex(mat, sx - p1.x, 0, sz - p1.z).setColor(r, g, b, 1F);
+        builder.addVertex(mat, sx + p1.x, 0, sz + p1.z).setColor(r, g, b, 1F);
 
         Vector3f p2 = new Vector3f(-ez, 0, ex).normalize().mul(lineThickness);
-        builder.vertex(mat, p2.x, 0, p2.z).color(r, g, b, 1F);
-        builder.vertex(mat, -p2.x, 0, -p2.z).color(r, g, b, 1F);
-        builder.vertex(mat, ex - p2.x, 0, ez - p2.z).color(r, g, b, 1F);
+        builder.addVertex(mat, p2.x, 0, p2.z).setColor(r, g, b, 1F);
+        builder.addVertex(mat, -p2.x, 0, -p2.z).setColor(r, g, b, 1F);
+        builder.addVertex(mat, ex - p2.x, 0, ez - p2.z).setColor(r, g, b, 1F);
 
-        builder.vertex(mat, p2.x, 0, p2.z).color(r, g, b, 1F);
-        builder.vertex(mat, ex - p2.x, 0, ez - p2.z).color(r, g, b, 1F);
-        builder.vertex(mat, ex + p2.x, 0, ez + p2.z).color(r, g, b, 1F);
+        builder.addVertex(mat, p2.x, 0, p2.z).setColor(r, g, b, 1F);
+        builder.addVertex(mat, ex - p2.x, 0, ez - p2.z).setColor(r, g, b, 1F);
+        builder.addVertex(mat, ex + p2.x, 0, ez + p2.z).setColor(r, g, b, 1F);
 
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        BufferUploader.drawWithShader(builder.buildOrThrow());
 
         RenderSystem.enableCull();
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
         RenderSystem.disableBlend();
 
-        stack.pop();
+        stack.popPose();
     }
 }

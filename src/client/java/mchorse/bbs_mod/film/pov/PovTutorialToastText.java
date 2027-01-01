@@ -1,10 +1,10 @@
 package mchorse.bbs_mod.film.pov;
 
-import net.minecraft.text.Text;
+import net.minecraft.network.chat.Component;
 
 public interface PovTutorialToastText
 {
-    Text bbs$povTitle();
+    Component bbs$povTitle();
 
-    Text bbs$povDescription();
+    Component bbs$povDescription();
 }

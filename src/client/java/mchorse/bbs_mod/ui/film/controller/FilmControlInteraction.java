@@ -1,17 +1,17 @@
 package mchorse.bbs_mod.ui.film.controller;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.network.ClientPlayerInteractionManager;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.projectile.ProjectileUtil;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.EntityHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.MultiPlayerGameMode;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 import org.lwjgl.glfw.GLFW;
 
@@ -36,9 +36,9 @@ public class FilmControlInteraction
 
     public void press(int button)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
-        if (client.player == null || client.interactionManager == null)
+        if (client.player == null || client.gameMode == null)
         {
             return;
         }
@@ -55,20 +55,20 @@ public class FilmControlInteraction
 
     public void release(int button)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
-        if (client.player == null || client.interactionManager == null)
+        if (client.player == null || client.gameMode == null)
         {
             return;
         }
 
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT)
         {
-            client.interactionManager.cancelBlockBreaking();
+            client.gameMode.stopDestroyBlock();
         }
         else if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT && client.player.isUsingItem())
         {
-            client.interactionManager.stopUsingItem(client.player);
+            client.gameMode.releaseUsingItem(client.player);
         }
     }
 
@@ -77,9 +77,9 @@ public class FilmControlInteraction
      */
     public void updateBlockBreaking(boolean leftPressed)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
-        if (!leftPressed || client.player == null || client.interactionManager == null)
+        if (!leftPressed || client.player == null || client.gameMode == null)
         {
             return;
         }
@@ -88,68 +88,68 @@ public class FilmControlInteraction
 
         if (hit.getType() != HitResult.Type.BLOCK)
         {
-            client.interactionManager.cancelBlockBreaking();
+            client.gameMode.stopDestroyBlock();
 
             return;
         }
 
         BlockHitResult blockHit = (BlockHitResult) hit;
-        HitResult previous = client.crosshairTarget;
+        HitResult previous = client.hitResult;
 
         /* Mods hook these calls and read the crosshair target of the game as the block that is being hit (see attack) */
-        client.crosshairTarget = blockHit;
+        client.hitResult = blockHit;
 
         try
         {
-            client.interactionManager.updateBlockBreakingProgress(blockHit.getBlockPos(), blockHit.getSide());
+            client.gameMode.continueDestroyBlock(blockHit.getBlockPos(), blockHit.getDirection());
         }
         finally
         {
-            client.crosshairTarget = previous;
+            client.hitResult = previous;
         }
     }
 
-    private void attack(MinecraftClient client)
+    private void attack(Minecraft client)
     {
-        ClientPlayerEntity player = client.player;
-        ClientPlayerInteractionManager interactions = client.interactionManager;
+        LocalPlayer player = client.player;
+        MultiPlayerGameMode interactions = client.gameMode;
         HitResult hit = this.raycast(player, true);
-        HitResult previous = client.crosshairTarget;
+        HitResult previous = client.hitResult;
 
         /* The ray of the film is not the crosshair of the game, and mods that hook these calls (Axiom casts the crosshair target of the game to a block hit) read the crosshair: it is set to the hit of the
          * film while the call runs, or a block attack with the crosshair on an entity throws a ClassCastException */
-        client.crosshairTarget = hit;
+        client.hitResult = hit;
 
         try
         {
             if (hit.getType() == HitResult.Type.ENTITY)
             {
-                interactions.attackEntity(player, ((EntityHitResult) hit).getEntity());
+                interactions.attack(player, ((EntityHitResult) hit).getEntity());
             }
             else if (hit.getType() == HitResult.Type.BLOCK)
             {
                 BlockHitResult blockHit = (BlockHitResult) hit;
 
-                interactions.attackBlock(blockHit.getBlockPos(), blockHit.getSide());
+                interactions.startDestroyBlock(blockHit.getBlockPos(), blockHit.getDirection());
             }
         }
         finally
         {
-            client.crosshairTarget = previous;
+            client.hitResult = previous;
         }
 
-        player.swingHand(Hand.MAIN_HAND);
+        player.swing(InteractionHand.MAIN_HAND);
     }
 
-    private void use(MinecraftClient client)
+    private void use(Minecraft client)
     {
-        ClientPlayerEntity player = client.player;
-        ClientPlayerInteractionManager interactions = client.interactionManager;
+        LocalPlayer player = client.player;
+        MultiPlayerGameMode interactions = client.gameMode;
         HitResult hit = this.raycast(player, false);
-        HitResult previous = client.crosshairTarget;
+        HitResult previous = client.hitResult;
 
         /* Same as in attack: the crosshair target of the game is the hit of the film while the interaction runs */
-        client.crosshairTarget = hit;
+        client.hitResult = hit;
 
         try
         {
@@ -157,35 +157,35 @@ public class FilmControlInteraction
         }
         finally
         {
-            client.crosshairTarget = previous;
+            client.hitResult = previous;
         }
     }
 
-    private void interact(ClientPlayerEntity player, ClientPlayerInteractionManager interactions, HitResult hit)
+    private void interact(LocalPlayer player, MultiPlayerGameMode interactions, HitResult hit)
     {
-        for (Hand hand : Hand.values())
+        for (InteractionHand hand : InteractionHand.values())
         {
             if (hit.getType() == HitResult.Type.ENTITY)
             {
                 EntityHitResult entityHit = (EntityHitResult) hit;
-                ActionResult atLocation = interactions.interactEntityAtLocation(player, entityHit.getEntity(), entityHit, hand);
+                InteractionResult atLocation = interactions.interactAt(player, entityHit.getEntity(), entityHit, hand);
 
                 if (this.finishUse(player, hand, atLocation))
                 {
                     return;
                 }
 
-                if (this.finishUse(player, hand, interactions.interactEntity(player, entityHit.getEntity(), hand)))
+                if (this.finishUse(player, hand, interactions.interact(player, entityHit.getEntity(), hand)))
                 {
                     return;
                 }
             }
-            else if (hit.getType() == HitResult.Type.BLOCK && this.finishUse(player, hand, interactions.interactBlock(player, hand, (BlockHitResult) hit)))
+            else if (hit.getType() == HitResult.Type.BLOCK && this.finishUse(player, hand, interactions.useItemOn(player, hand, (BlockHitResult) hit)))
             {
                 return;
             }
 
-            if (this.finishUse(player, hand, interactions.interactItem(player, hand)))
+            if (this.finishUse(player, hand, interactions.useItem(player, hand)))
             {
                 return;
             }
@@ -195,16 +195,16 @@ public class FilmControlInteraction
     /**
      * Vanilla {@code interact*} may not swing the hand, so mirror {@code shouldSwingHand}
      */
-    private boolean finishUse(ClientPlayerEntity player, Hand hand, ActionResult result)
+    private boolean finishUse(LocalPlayer player, InteractionHand hand, InteractionResult result)
     {
-        if (!result.isAccepted())
+        if (!result.consumesAction())
         {
             return false;
         }
 
-        if (result instanceof ActionResult.Success success && success.swingSource() == ActionResult.SwingSource.CLIENT)
+        if (result instanceof InteractionResult.Success success && success.swingSource() == InteractionResult.SwingSource.CLIENT)
         {
-            player.swingHand(hand);
+            player.swing(hand);
         }
 
         return true;
@@ -214,34 +214,34 @@ public class FilmControlInteraction
      * Ray from the live player's eyes along their look, skipping the ignored entities
      * (the replay's own actor body, which would otherwise eat the hit)
      */
-    private HitResult raycast(ClientPlayerEntity player, boolean forAttack)
+    private HitResult raycast(LocalPlayer player, boolean forAttack)
     {
-        double entityRange = player.getEntityInteractionRange();
-        double blockRange = player.getBlockInteractionRange();
+        double entityRange = player.entityInteractionRange();
+        double blockRange = player.blockInteractionRange();
         double maxRange = Math.max(entityRange, blockRange);
-        Vec3d origin = player.getCameraPosVec(1F);
-        Vec3d rotation = player.getRotationVec(1F);
-        Vec3d end = origin.add(rotation.x * maxRange, rotation.y * maxRange, rotation.z * maxRange);
-        HitResult blockHit = player.raycast(maxRange, 1F, false);
-        double blockDistSq = blockHit.getType() != HitResult.Type.MISS ? blockHit.getPos().squaredDistanceTo(origin) : maxRange * maxRange;
-        Box box = player.getBoundingBox().stretch(rotation.multiply(maxRange)).expand(1D, 1D, 1D);
-        EntityHitResult entityHit = ProjectileUtil.raycast(player, origin, end, box, entity -> !entity.isSpectator() && entity.canHit() && !this.ignored.test(entity), blockDistSq);
+        Vec3 origin = player.getEyePosition(1F);
+        Vec3 rotation = player.getViewVector(1F);
+        Vec3 end = origin.add(rotation.x * maxRange, rotation.y * maxRange, rotation.z * maxRange);
+        HitResult blockHit = player.pick(maxRange, 1F, false);
+        double blockDistSq = blockHit.getType() != HitResult.Type.MISS ? blockHit.getLocation().distanceToSqr(origin) : maxRange * maxRange;
+        AABB box = player.getBoundingBox().expandTowards(rotation.scale(maxRange)).inflate(1D, 1D, 1D);
+        EntityHitResult entityHit = ProjectileUtil.getEntityHitResult(player, origin, end, box, entity -> !entity.isSpectator() && entity.isPickable() && !this.ignored.test(entity), blockDistSq);
 
         if (entityHit != null)
         {
             double allowed = forAttack ? entityRange : Math.max(entityRange, blockRange);
 
-            if (entityHit.getPos().distanceTo(origin) <= allowed + 1.0E-4D)
+            if (entityHit.getLocation().distanceTo(origin) <= allowed + 1.0E-4D)
             {
                 return entityHit;
             }
         }
 
-        if (blockHit.getType() == HitResult.Type.BLOCK && blockHit.getPos().distanceTo(origin) <= blockRange + 1.0E-4D)
+        if (blockHit.getType() == HitResult.Type.BLOCK && blockHit.getLocation().distanceTo(origin) <= blockRange + 1.0E-4D)
         {
             return blockHit;
         }
 
-        return BlockHitResult.createMissed(end, player.getHorizontalFacing(), player.getBlockPos());
+        return BlockHitResult.miss(end, player.getDirection(), player.blockPosition());
     }
 }

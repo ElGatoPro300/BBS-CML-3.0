@@ -8,26 +8,19 @@ import mchorse.bbs_mod.client.renderer.SkyPictureRenderer;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.option.CloudRenderMode;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.DefaultFramebufferSet;
-import net.minecraft.client.render.Fog;
-import net.minecraft.client.render.FrameGraphBuilder;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderPass;
-import net.minecraft.client.render.RenderTickCounter;
-import net.minecraft.client.render.WorldRenderer;
-import net.minecraft.client.util.Handle;
-import net.minecraft.client.util.ObjectAllocator;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.RotationAxis;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.BlockRenderView;
+import net.minecraft.client.Camera;
+import net.minecraft.client.CloudStatus;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.FogParameters;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LevelTargetBundle;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -42,11 +35,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.framegraph.FrameGraphBuilder;
+import com.mojang.blaze3d.framegraph.FramePass;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
+import com.mojang.blaze3d.resource.ResourceHandle;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 
 import org.lwjgl.opengl.GL11;
 
-@Mixin(WorldRenderer.class)
+@Mixin(LevelRenderer.class)
 public class WorldRendererMixin
 {
     /** How many blocks the clouds move in a tick, and after how many they are at the same place. */
@@ -55,8 +55,8 @@ public class WorldRendererMixin
     @Unique
     private static final double BBS$CLOUDS_PERIOD = 3072D;
 
-    @Inject(method = "render", at = @At("HEAD"))
-    private void bbs$beginDynamicLights(ObjectAllocator allocator, RenderTickCounter tickCounter, boolean renderBlockOutline, Camera camera, GameRenderer gameRenderer, Matrix4f positionMatrix, Matrix4f projectionMatrix, CallbackInfo ci)
+    @Inject(method = "renderLevel", at = @At("HEAD"))
+    private void bbs$beginDynamicLights(GraphicsResourceAllocator allocator, DeltaTracker tickCounter, boolean renderBlockOutline, Camera camera, GameRenderer gameRenderer, Matrix4f positionMatrix, Matrix4f projectionMatrix, CallbackInfo ci)
     {
         if (!SecondarySceneRenderer.get().isRendering() && !BBSRendering.isIrisShadowPass())
         {
@@ -64,17 +64,17 @@ public class WorldRendererMixin
         }
     }
 
-    @Inject(method = "render", at = @At("TAIL"))
-    private void bbs$endDynamicLights(ObjectAllocator allocator, RenderTickCounter tickCounter, boolean renderBlockOutline, Camera camera, GameRenderer gameRenderer, Matrix4f positionMatrix, Matrix4f projectionMatrix, CallbackInfo ci)
+    @Inject(method = "renderLevel", at = @At("TAIL"))
+    private void bbs$endDynamicLights(GraphicsResourceAllocator allocator, DeltaTracker tickCounter, boolean renderBlockOutline, Camera camera, GameRenderer gameRenderer, Matrix4f positionMatrix, Matrix4f projectionMatrix, CallbackInfo ci)
     {
         if (!SecondarySceneRenderer.get().isRendering() && !BBSRendering.isIrisShadowPass())
         {
-            BBSDynamicLights.endFrame(MinecraftClient.getInstance(), tickCounter.getTickDelta(false));
+            BBSDynamicLights.endFrame(Minecraft.getInstance(), tickCounter.getGameTimeDeltaPartialTick(false));
         }
     }
 
-    @Inject(method = "getLightmapCoordinates(Lnet/minecraft/world/BlockRenderView;Lnet/minecraft/block/BlockState;Lnet/minecraft/util/math/BlockPos;)I", at = @At("RETURN"), cancellable = true)
-    private static void bbs$applyDynamicBlockLight(BlockRenderView world, BlockState state, BlockPos pos, CallbackInfoReturnable<Integer> cir)
+    @Inject(method = "getLightColor(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)I", at = @At("RETURN"), cancellable = true)
+    private static void bbs$applyDynamicBlockLight(BlockAndTintGetter world, BlockState state, BlockPos pos, CallbackInfoReturnable<Integer> cir)
     {
         int original = cir.getReturnValue();
         int updated = BBSDynamicLights.applyToPackedLightmap(original, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D);
@@ -85,7 +85,7 @@ public class WorldRendererMixin
         }
     }
 
-    @Inject(method = "render", at = @At(value = "INVOKE",
+    @Inject(method = "renderLevel", at = @At(value = "INVOKE",
         target = "Lcom/mojang/blaze3d/systems/RenderSystem;getModelViewStack()Lorg/joml/Matrix4fStack;"))
     private void bbs$restoreEntityViewport(CallbackInfo ci)
     {
@@ -94,11 +94,11 @@ public class WorldRendererMixin
         if (renderer.isRendering() && !BBSRendering.isIrisShadersEnabled())
         {
             /* Outline and fabulous buffers use the primary window dimensions. */
-            renderer.getActiveTarget().beginWrite(true);
+            renderer.getActiveTarget().bindWrite(true);
         }
     }
 
-    @Inject(method = "canDrawEntityOutlines", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "shouldShowEntityOutlines", at = @At("HEAD"), cancellable = true)
     private void bbs$skipPrimaryOutlines(CallbackInfoReturnable<Boolean> cir)
     {
         if (SecondarySceneRenderer.get().isRendering())
@@ -108,42 +108,42 @@ public class WorldRendererMixin
     }
 
     @ModifyVariable(method = "method_62215", at = @At("STORE"), ordinal = 0)
-    private MatrixStack bbs$rotateSkyView(MatrixStack matrices)
+    private PoseStack bbs$rotateSkyView(PoseStack matrices)
     {
         float degrees = BBSRendering.getSunPathRotationDegrees();
 
         if (degrees != 0F)
         {
-            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(degrees));
+            matrices.mulPose(Axis.YP.rotationDegrees(degrees));
         }
 
         return matrices;
     }
 
     @Shadow
-    public Framebuffer entityOutlineFramebuffer;
+    public RenderTarget entityOutlineTarget;
 
     @Shadow
     @Final
-    private DefaultFramebufferSet framebufferSet;
+    private LevelTargetBundle targets;
 
-    @Inject(method = "render", at = @At("HEAD"))
+    @Inject(method = "renderLevel", at = @At("HEAD"))
     private void bbs$resizePersistentOutlineTarget(CallbackInfo info)
     {
         /* Frame graph getters are empty between frames. Clearing this persistent target also sets the entity viewport. */
-        BBSRendering.resizeFramebuffer(this.entityOutlineFramebuffer);
+        BBSRendering.resizeFramebuffer(this.entityOutlineTarget);
     }
 
-    @Inject(method = "renderSky(Lnet/minecraft/client/render/FrameGraphBuilder;Lnet/minecraft/client/render/Camera;FLnet/minecraft/client/render/Fog;)V", at = @At("HEAD"), cancellable = true)
-    public void onRenderSky(FrameGraphBuilder frameGraphBuilder, Camera camera, float tickDelta, Fog fog, CallbackInfo info)
+    @Inject(method = "addSkyPass(Lcom/mojang/blaze3d/framegraph/FrameGraphBuilder;Lnet/minecraft/client/Camera;FLnet/minecraft/client/renderer/FogParameters;)V", at = @At("HEAD"), cancellable = true)
+    public void onRenderSky(FrameGraphBuilder frameGraphBuilder, Camera camera, float tickDelta, FogParameters fog, CallbackInfo info)
     {
         if (BBSRendering.isChromaSkyEnabled())
         {
             Color color = ChromaSkyRenderer.getActiveColor();
-            RenderPass pass = frameGraphBuilder.createPass("bbs_chroma_sky");
+            FramePass pass = frameGraphBuilder.addPass("bbs_chroma_sky");
 
-            this.framebufferSet.mainFramebuffer = pass.transfer(this.framebufferSet.mainFramebuffer);
-            pass.setRenderer(() ->
+            this.targets.main = pass.readsAndWrites(this.targets.main);
+            pass.executes(() ->
             {
                 RenderSystem.clearColor(color.r, color.g, color.b, 1F);
                 RenderSystem.clear(GL11.GL_COLOR_BUFFER_BIT);
@@ -159,27 +159,27 @@ public class WorldRendererMixin
         else if (!BBSRendering.isIrisShadersEnabled() && SkyPictureRenderer.isShown())
         {
             /* Shader packs draw their own sky */
-            RenderPass pass = frameGraphBuilder.createPass("bbs_sky_picture");
+            FramePass pass = frameGraphBuilder.addPass("bbs_sky_picture");
 
-            this.framebufferSet.mainFramebuffer = pass.transfer(this.framebufferSet.mainFramebuffer);
-            pass.setRenderer(() -> SkyPictureRenderer.render(new Matrix4f(RenderSystem.getProjectionMatrix())));
+            this.targets.main = pass.readsAndWrites(this.targets.main);
+            pass.executes(() -> SkyPictureRenderer.render(new Matrix4f(RenderSystem.getProjectionMatrix())));
 
             info.cancel();
         }
     }
 
-    @Inject(method = "renderClouds(Lnet/minecraft/client/render/FrameGraphBuilder;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lnet/minecraft/client/option/CloudRenderMode;Lnet/minecraft/util/math/Vec3d;FIF)V", at = @At("HEAD"), cancellable = true)
-    private void bbs$chromaClouds(FrameGraphBuilder frameGraphBuilder, Matrix4f positionMatrix, Matrix4f projectionMatrix, CloudRenderMode renderMode, Vec3d cameraPos, float ticks, int color, float cloudHeight, CallbackInfo info)
+    @Inject(method = "addCloudsPass(Lcom/mojang/blaze3d/framegraph/FrameGraphBuilder;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lnet/minecraft/client/CloudStatus;Lnet/minecraft/world/phys/Vec3;FIF)V", at = @At("HEAD"), cancellable = true)
+    private void bbs$chromaClouds(FrameGraphBuilder frameGraphBuilder, Matrix4f positionMatrix, Matrix4f projectionMatrix, CloudStatus renderMode, Vec3 cameraPos, float ticks, int color, float cloudHeight, CallbackInfo info)
     {
         if (BBSRendering.isChromaSkyEnabled() && !BBSRendering.isChromaSkyClouds() || this.bbs$isFlatView() || this.bbs$areCloudsHidden())
         {
-            if (this.framebufferSet.cloudsFramebuffer != null)
+            if (this.targets.clouds != null)
             {
-                RenderPass pass = frameGraphBuilder.createPass("bbs_chroma_clouds");
-                Handle<Framebuffer> clouds = pass.transfer(this.framebufferSet.cloudsFramebuffer);
+                FramePass pass = frameGraphBuilder.addPass("bbs_chroma_clouds");
+                ResourceHandle<RenderTarget> clouds = pass.readsAndWrites(this.targets.clouds);
 
-                this.framebufferSet.cloudsFramebuffer = clouds;
-                pass.setRenderer(() ->
+                this.targets.clouds = clouds;
+                pass.executes(() ->
                 {
                     clouds.get().setClearColor(0F, 0F, 0F, 0F);
                     clouds.get().clear();
@@ -199,8 +199,8 @@ public class WorldRendererMixin
     }
 
     /** Sodium and Iris draw clouds of their own, from the same time. */
-    @ModifyArg(method = "render", index = 5, at = @At(value = "INVOKE",
-        target = "Lnet/minecraft/client/render/WorldRenderer;renderClouds(Lnet/minecraft/client/render/FrameGraphBuilder;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lnet/minecraft/client/option/CloudRenderMode;Lnet/minecraft/util/math/Vec3d;FIF)V"))
+    @ModifyArg(method = "renderLevel", index = 5, at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/client/renderer/LevelRenderer;addCloudsPass(Lcom/mojang/blaze3d/framegraph/FrameGraphBuilder;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lnet/minecraft/client/CloudStatus;Lnet/minecraft/world/phys/Vec3;FIF)V"))
     private float bbs$moveClouds(float ticks)
     {
         Double offset = BBSRendering.getSkyNumber(SkyCurves.CLOUDS_OFFSET);
@@ -215,12 +215,12 @@ public class WorldRendererMixin
         return SecondarySceneRenderer.get().isFlat() && !BBSRendering.isIrisShadersEnabled();
     }
 
-    @Inject(method = "renderLayer", at = @At("HEAD"), cancellable = true)
-    public void onRenderLayer(RenderLayer renderLayer, double cameraX, double cameraY, double cameraZ, Matrix4f positionMatrix, Matrix4f projectionMatrix, CallbackInfo info)
+    @Inject(method = "renderSectionLayer", at = @At("HEAD"), cancellable = true)
+    public void onRenderLayer(RenderType renderLayer, double cameraX, double cameraY, double cameraZ, Matrix4f positionMatrix, Matrix4f projectionMatrix, CallbackInfo info)
     {
         if (BBSRendering.isChromaSkyEnabled() && !BBSRendering.isChromaSkyTerrain())
         {
-            if (renderLayer == RenderLayer.getSolid())
+            if (renderLayer == RenderType.solid())
             {
                 BBSRendering.onRenderChunkLayer(positionMatrix);
             }
@@ -229,31 +229,31 @@ public class WorldRendererMixin
         }
     }
 
-    @Inject(method = "renderLayer", at = @At("TAIL"))
-    public void onRenderChunkLayer(RenderLayer layer, double x, double y, double z, Matrix4f positionMatrix, Matrix4f projectionMatrix, CallbackInfo info)
+    @Inject(method = "renderSectionLayer", at = @At("TAIL"))
+    public void onRenderChunkLayer(RenderType layer, double x, double y, double z, Matrix4f positionMatrix, Matrix4f projectionMatrix, CallbackInfo info)
     {
-        if (layer == RenderLayer.getSolid())
+        if (layer == RenderType.solid())
         {
             BBSRendering.onRenderChunkLayer(positionMatrix);
         }
     }
 
-    @Inject(method = "setupFrustum", at = @At("HEAD"))
-    private void onSetupFrustum(Vec3d pos, Matrix4f positionMatrix, Matrix4f projectionMatrix, CallbackInfo info)
+    @Inject(method = "prepareCullFrustum", at = @At("HEAD"))
+    private void onSetupFrustum(Vec3 pos, Matrix4f positionMatrix, Matrix4f projectionMatrix, CallbackInfo info)
     {
         BBSRendering.camera.set(positionMatrix);
     }
 
-    @Inject(at = @At("RETURN"), method = "loadEntityOutlinePostProcessor")
+    @Inject(at = @At("RETURN"), method = "initOutline")
     private void onLoadEntityOutlineShader(CallbackInfo info)
     {
         BBSRendering.resizeExtraFramebuffers();
     }
 
-    @Inject(at = @At("RETURN"), method = "onResized")
+    @Inject(at = @At("RETURN"), method = "resize")
     private void onResized(int width, int height, CallbackInfo info)
     {
-        if (this.entityOutlineFramebuffer == null)
+        if (this.entityOutlineTarget == null)
         {
             return;
         }

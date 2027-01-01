@@ -1,29 +1,29 @@
 package mchorse.bbs_mod.graphics;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
+import net.minecraft.client.renderer.CompiledShaderProgram;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 /** Clip-space quad shared by offscreen effects. The caller owns GL state and samplers. */
 public final class FullscreenPass
 {
-    public static void draw(ShaderProgram shader)
+    public static void draw(CompiledShaderProgram shader)
     {
         RenderSystem.setShader(shader);
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_TEXTURE);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_TEX);
 
-        builder.vertex(-1F, -1F, 0F).texture(0F, 0F);
-        builder.vertex(1F, -1F, 0F).texture(1F, 0F);
-        builder.vertex(1F, 1F, 0F).texture(1F, 1F);
-        builder.vertex(-1F, -1F, 0F).texture(0F, 0F);
-        builder.vertex(1F, 1F, 0F).texture(1F, 1F);
-        builder.vertex(-1F, 1F, 0F).texture(0F, 1F);
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        builder.addVertex(-1F, -1F, 0F).setUv(0F, 0F);
+        builder.addVertex(1F, -1F, 0F).setUv(1F, 0F);
+        builder.addVertex(1F, 1F, 0F).setUv(1F, 1F);
+        builder.addVertex(-1F, -1F, 0F).setUv(0F, 0F);
+        builder.addVertex(1F, 1F, 0F).setUv(1F, 1F);
+        builder.addVertex(-1F, 1F, 0F).setUv(0F, 1F);
+        BufferUploader.drawWithShader(builder.buildOrThrow());
     }
 
     private FullscreenPass()

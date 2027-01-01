@@ -2,8 +2,8 @@ package mchorse.bbs_mod.film.capture;
 
 import mchorse.bbs_mod.forms.entities.MCEntity;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * A minecart as the capture reads it: the turn it is drawn with on its rail instead of the one its entity holds, and the place it is drawn
@@ -15,9 +15,9 @@ final class RailVehicleEntity extends MCEntity
     private final float yaw;
     private final float pitch;
     /** The place on the rail, or {@code null} to keep the place of the entity. */
-    private final Vec3d position;
+    private final Vec3 position;
 
-    RailVehicleEntity(Entity entity, float yaw, float pitch, Vec3d position)
+    RailVehicleEntity(Entity entity, float yaw, float pitch, Vec3 position)
     {
         super(entity);
 

@@ -10,17 +10,17 @@ import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.Particle;
-import net.minecraft.client.render.WorldRenderer;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.core.BlockPos;
 
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 
-import com.mojang.blaze3d.systems.ProjectionType;
+import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 
@@ -36,7 +36,7 @@ public final class PovViewParticleRenderer
     private final Map<PovParticleClip, PovParticleRuntime> runtimes = new IdentityHashMap<>();
     private final VanillaParticlePreviewRenderer painter = new VanillaParticlePreviewRenderer();
 
-    public void render(MatrixStack matrices, Batcher2D batcher, PovPlaybackFrame frame)
+    public void render(PoseStack matrices, Batcher2D batcher, PovPlaybackFrame frame)
     {
         Set<PovParticleClip> active = Collections.newSetFromMap(new IdentityHashMap<>());
         if (frame.firstPerson() && (frame.clip() == null || frame.clip().actions.get()))
@@ -71,9 +71,9 @@ public final class PovViewParticleRenderer
         {
             return;
         }
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
         Matrix4fStack modelView = RenderSystem.getModelViewStack();
-        int light = WorldRenderer.getLightmapCoordinates(client.world, BlockPos.ofFloored(client.gameRenderer.getCamera().getPos()));
+        int light = LevelRenderer.getLightColor(client.level, BlockPos.containing(client.gameRenderer.getMainCamera().getPosition()));
         float fov = (float) Math.max(1D, Math.min(179D, BBSModClient.getCameraController().getFOV()));
         modelView.pushMatrix().identity();
         try (VanillaParticleScope scope = VanillaParticleScope.lit(light, true))

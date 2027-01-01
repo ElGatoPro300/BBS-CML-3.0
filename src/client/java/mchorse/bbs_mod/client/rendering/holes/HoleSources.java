@@ -1,10 +1,11 @@
 package mchorse.bbs_mod.client.rendering.holes;
 
-import net.minecraft.client.gl.CompiledShader;
-import net.minecraft.client.gl.Defines;
-import net.minecraft.client.gl.ShaderProgramKey;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
+import net.minecraft.client.renderer.ShaderDefines;
+import net.minecraft.client.renderer.ShaderProgram;
+
+import com.mojang.blaze3d.shaders.CompiledShader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
@@ -50,16 +51,16 @@ public final class HoleSources
      */
     public static String slotOf(VertexFormat format)
     {
-        if (format.getAttributeNames().contains(OVERLAY))
+        if (format.getElementAttributeNames().contains(OVERLAY))
         {
             return OVERLAY;
         }
 
-        return format.equals(VertexFormats.POSITION_COLOR_TEXTURE_LIGHT) ? LIGHT : null;
+        return format.equals(DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP) ? LIGHT : null;
     }
 
     /** @return the same for a program: some take it from an attribute of its own ({@link HoleSourcePatch#PLACE}). The one of the mask of an outline has the marks of the cubes in the overlay */
-    public static String slotOf(ShaderProgramKey key)
+    public static String slotOf(ShaderProgram key)
     {
         String path = key.configId().getPath();
         String program = path.substring(path.lastIndexOf('/') + 1);
@@ -68,9 +69,9 @@ public final class HoleSources
     }
 
     /** @return what tells apart the sources that were given the holes in an attribute from the same ones with others */
-    public static Defines mark(String slot)
+    public static ShaderDefines mark(String slot)
     {
-        return Defines.builder().flag("BBS_HOLES_" + slot).build();
+        return ShaderDefines.builder().define("BBS_HOLES_" + slot).build();
     }
 
     /** @param slot the one of the program that is being loaded */

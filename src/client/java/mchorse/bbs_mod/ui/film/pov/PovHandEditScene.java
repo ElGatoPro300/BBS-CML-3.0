@@ -20,11 +20,12 @@ import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -115,7 +116,7 @@ public final class PovHandEditScene
         {
             boolean right = entry.getKey();
             Arm arm = entry.getValue();
-            MatrixStack stack = this.stack(camera, arm, right, null);
+            PoseStack stack = this.stack(camera, arm, right, null);
             if (arm.vanilla != null)
             {
                 if (stencil == null)
@@ -133,7 +134,7 @@ public final class PovHandEditScene
 
             int start = stencil == null ? 0 : stencil.objectIndex;
             PovArmRenderer.render(this.frame, new FormRenderingContext().set(FormRenderType.ITEM_FP, this.frame.entity(),
-                stack, arm.light, OverlayTexture.DEFAULT_UV, 0F).stencilMap(stencil), right, arm.morph);
+                stack, arm.light, OverlayTexture.NO_OVERLAY, 0F).stencilMap(stencil), right, arm.morph);
             if (stencil != null)
             {
                 this.mapBones(camera, stencil, targets, start, right);
@@ -177,7 +178,7 @@ public final class PovHandEditScene
             return null;
         }
         boolean whole = target.matrixKey().isEmpty();
-        MatrixStack stack = this.stack(camera, arm, target.right, whole ? preview : null);
+        PoseStack stack = this.stack(camera, arm, target.right, whole ? preview : null);
         if (arm.vanilla != null)
         {
             if (!target.matrixKey().isEmpty())
@@ -185,7 +186,7 @@ public final class PovHandEditScene
                 return null;
             }
             /* The arm pivot is off-screen at rest. Place the handle on the visible forearm. */
-            return new Matrix4f(stack.peek().getPositionMatrix()).translate(0F, 0.48F, 0F);
+            return new Matrix4f(stack.last().pose()).translate(0F, 0.48F, 0F);
         }
         MatrixCache matrices = new MatrixCache();
         String root = PovArmRenderer.collectMatrices(this.frame, stack, target.right, matrices,
@@ -199,9 +200,9 @@ public final class PovHandEditScene
         return local ? entry.matrix() : entry.origin();
     }
 
-    private MatrixStack stack(Camera camera, Arm arm, boolean right, Transform preview)
+    private PoseStack stack(Camera camera, Arm arm, boolean right, Transform preview)
     {
-        MatrixStack stack = new MatrixStack();
+        PoseStack stack = new PoseStack();
         if (camera != null)
         {
             Vector3d offset = new Vector3d(this.source.position).sub(camera.position);

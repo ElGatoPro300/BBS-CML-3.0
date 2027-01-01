@@ -4,17 +4,17 @@ import mchorse.bbs_mod.forms.forms.ItemForm;
 import mchorse.bbs_mod.mixin.client.LivingEntityItemAccessor;
 import mchorse.bbs_mod.utils.MathUtils;
 
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.CustomModelDataComponent;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.decoration.ArmorStandEntity;
-import net.minecraft.item.BowItem;
-import net.minecraft.item.BrushItem;
-import net.minecraft.item.CrossbowItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.world.World;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.BrushItem;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomModelData;
+import net.minecraft.world.level.Level;
 
 import java.util.List;
 
@@ -28,8 +28,8 @@ public class ItemRenderStateAdapter
 {
     private static final int USING_ITEM_FLAG = 1;
 
-    private World cachedWorld;
-    private ArmorStandEntity user;
+    private Level cachedWorld;
+    private ArmorStand user;
 
     public ItemStack prepareStack(ItemForm form)
     {
@@ -52,22 +52,22 @@ public class ItemRenderStateAdapter
 
         if (cmd >= 0)
         {
-            copy.set(DataComponentTypes.CUSTOM_MODEL_DATA, new CustomModelDataComponent(List.of((float) cmd), List.of(), List.of(), List.of()));
+            copy.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(List.of((float) cmd), List.of(), List.of(), List.of()));
         }
 
         if (glint == ItemForm.GLINT_ON)
         {
-            copy.set(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, Boolean.TRUE);
+            copy.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, Boolean.TRUE);
         }
         else if (glint == ItemForm.GLINT_OFF)
         {
-            copy.set(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, Boolean.FALSE);
+            copy.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, Boolean.FALSE);
         }
 
         return copy;
     }
 
-    public LivingEntity prepareEntity(ItemForm form, ItemStack stack, World world)
+    public LivingEntity prepareEntity(ItemForm form, ItemStack stack, Level world)
     {
         if (world == null || stack == null || stack.isEmpty())
         {
@@ -85,11 +85,11 @@ public class ItemRenderStateAdapter
         if (this.user == null || this.cachedWorld != world)
         {
             this.cachedWorld = world;
-            this.user = new ArmorStandEntity(EntityType.ARMOR_STAND, world);
+            this.user = new ArmorStand(EntityType.ARMOR_STAND, world);
         }
 
         LivingEntityItemAccessor accessor = (LivingEntityItemAccessor) this.user;
-        int maxUse = stack.getMaxUseTime(this.user);
+        int maxUse = stack.getUseDuration(this.user);
         int remaining = this.computeRemainingTicks(stack, this.user, maxUse, progress);
 
         accessor.setActiveItemStack(stack);
@@ -110,7 +110,7 @@ public class ItemRenderStateAdapter
 
         if (item instanceof CrossbowItem)
         {
-            int pullTime = Math.max(1, CrossbowItem.getPullTime(stack, entity));
+            int pullTime = Math.max(1, CrossbowItem.getChargeDuration(stack, entity));
 
             return Math.max(0, maxUse - Math.round(progress * pullTime));
         }

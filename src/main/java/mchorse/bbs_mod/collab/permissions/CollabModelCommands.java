@@ -3,9 +3,9 @@ package mchorse.bbs_mod.collab.permissions;
 import mchorse.bbs_mod.collab.locks.AssetTombstones;
 import mchorse.bbs_mod.collab.utils.AssetPaths;
 
-import net.minecraft.server.command.CommandManager;
-import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.text.Text;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -19,32 +19,32 @@ public final class CollabModelCommands
     public static final String RESTORED_KEY = "bbs.collab.assets.restore_success";
     public static final String INVALID_KEY = "bbs.collab.assets.restore_invalid";
 
-    public static LiteralArgumentBuilder<ServerCommandSource> buildNode()
+    public static LiteralArgumentBuilder<CommandSourceStack> buildNode()
     {
-        return CommandManager.literal("assets")
+        return Commands.literal("assets")
             .requires(CollabModelCommands::canRestore)
-            .then(CommandManager.literal("restore")
-                .then(CommandManager.argument("model", StringArgumentType.greedyString())
+            .then(Commands.literal("restore")
+                .then(Commands.argument("model", StringArgumentType.greedyString())
                     .executes((context) -> restore(context.getSource(), StringArgumentType.getString(context, "model")))));
     }
 
-    public static boolean canRestore(ServerCommandSource source)
+    public static boolean canRestore(CommandSourceStack source)
     {
-        return !source.isExecutedByPlayer() || source.hasPermissionLevel(2)
+        return !source.isPlayer() || source.hasPermission(2)
             || BbsOpManager.getLevel(source.getPlayer()) >= BbsOpStore.LEVEL_ADMIN;
     }
 
-    private static int restore(ServerCommandSource source, String modelId)
+    private static int restore(CommandSourceStack source, String modelId)
     {
         if (!AssetPaths.isSafeRelative(modelId))
         {
-            source.sendError(Text.translatable(INVALID_KEY, modelId));
+            source.sendFailure(Component.translatable(INVALID_KEY, modelId));
 
             return 0;
         }
 
         AssetTombstones.unmark(modelId);
-        source.sendFeedback(() -> Text.translatable(RESTORED_KEY, modelId), true);
+        source.sendSuccess(() -> Component.translatable(RESTORED_KEY, modelId), true);
 
         return 1;
     }

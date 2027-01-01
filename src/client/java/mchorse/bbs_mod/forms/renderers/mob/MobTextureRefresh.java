@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
-import net.minecraft.entity.Entity;
+import net.minecraft.world.entity.Entity;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -40,7 +40,7 @@ public final class MobTextureRefresh
             }
 
             Object manager = getInstance.invoke(null);
-            UUID uuid = entity.getUuid();
+            UUID uuid = entity.getUUID();
 
             forget(lastSuffix.get(manager), uuid);
             forget(lastRule.get(manager), uuid);

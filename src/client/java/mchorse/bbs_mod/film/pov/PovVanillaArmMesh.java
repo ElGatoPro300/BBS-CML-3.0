@@ -1,54 +1,54 @@
 package mchorse.bbs_mod.film.pov;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.ShaderProgramKeys;
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.model.ModelTransform;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.renderer.CoreShaders;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 /** Reuses the exact vanilla mesh and the part transforms sampled by the first-person renderer. */
-public record PovVanillaArmMesh(Part arm, ModelPart sleeve, Identifier skin, boolean sleeveVisible)
+public record PovVanillaArmMesh(Part arm, ModelPart sleeve, ResourceLocation skin, boolean sleeveVisible)
 {
-    public static PovVanillaArmMesh capture(ModelPart arm, ModelPart sleeve, Identifier skin)
+    public static PovVanillaArmMesh capture(ModelPart arm, ModelPart sleeve, ResourceLocation skin)
     {
-        return new PovVanillaArmMesh(new Part(arm, arm.getTransform(), arm.visible), sleeve, skin, sleeve.visible);
+        return new PovVanillaArmMesh(new Part(arm, arm.storePose(), arm.visible), sleeve, skin, sleeve.visible);
     }
 
-    public void draw(MatrixStack stack, int light)
+    public void draw(PoseStack stack, int light)
     {
-        VertexConsumerProvider.Immediate buffers = MinecraftClient.getInstance().getBufferBuilders().getEntityVertexConsumers();
-        RenderLayer layer = RenderLayer.getEntityTranslucent(this.skin);
+        MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+        RenderType layer = RenderType.entityTranslucent(this.skin);
         this.drawArm(stack, buffers.getBuffer(layer), light, -1, this.sleeveVisible);
-        buffers.draw(layer);
+        buffers.endBatch(layer);
     }
 
-    public void drawStencil(MatrixStack stack, int id)
+    public void drawStencil(PoseStack stack, int id)
     {
         if (!this.arm.visible)
         {
             return;
         }
         int color = 0xff000000 | (id & 255) << 16 | (id & 0xff00) | (id >> 16 & 255);
-        RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
+        RenderSystem.setShader(CoreShaders.POSITION_COLOR);
         RenderSystem.disableBlend();
-        BufferBuilder buffer = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+        BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         this.drawArm(stack, buffer, 0, color, false);
-        BufferRenderer.drawWithGlobalProgram(buffer.end());
+        BufferUploader.drawWithShader(buffer.buildOrThrow());
     }
 
-    private void drawArm(MatrixStack stack, VertexConsumer buffer, int light, int color, boolean sleeveVisible)
+    private void drawArm(PoseStack stack, VertexConsumer buffer, int light, int color, boolean sleeveVisible)
     {
         /* Vanilla renders the sleeve as a child of the arm in 1.21.4. */
         boolean previous = this.sleeve.visible;
@@ -64,21 +64,21 @@ public record PovVanillaArmMesh(Part arm, ModelPart sleeve, Identifier skin, boo
         }
     }
 
-    public record Part(ModelPart part, ModelTransform transform, boolean visible)
+    public record Part(ModelPart part, PartPose transform, boolean visible)
     {
-        private void draw(MatrixStack stack, VertexConsumer buffer, int light, int color)
+        private void draw(PoseStack stack, VertexConsumer buffer, int light, int color)
         {
-            ModelTransform previous = this.part.getTransform();
+            PartPose previous = this.part.storePose();
             boolean wasVisible = this.part.visible;
             try
             {
-                this.part.setTransform(this.transform);
+                this.part.loadPose(this.transform);
                 this.part.visible = this.visible;
-                this.part.render(stack, buffer, light, OverlayTexture.DEFAULT_UV, color);
+                this.part.render(stack, buffer, light, OverlayTexture.NO_OVERLAY, color);
             }
             finally
             {
-                this.part.setTransform(previous);
+                this.part.loadPose(previous);
                 this.part.visible = wasVisible;
             }
         }

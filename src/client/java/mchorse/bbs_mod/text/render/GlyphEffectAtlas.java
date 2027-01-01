@@ -5,23 +5,23 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.text.style.GlyphMask;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.BakedGlyph;
-import net.minecraft.client.font.EmptyBakedGlyph;
-import net.minecraft.client.font.FontStorage;
-import net.minecraft.client.font.GlyphAtlasTexture;
-import net.minecraft.client.font.RenderableGlyph;
-import net.minecraft.client.font.TextRenderLayerSet;
-import net.minecraft.client.gl.ShaderProgramKeys;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderPhase;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.font.FontSet;
+import net.minecraft.client.gui.font.FontTexture;
+import net.minecraft.client.gui.font.GlyphRenderTypes;
+import net.minecraft.client.gui.font.glyphs.BakedGlyph;
+import net.minecraft.client.gui.font.glyphs.EmptyGlyph;
+import net.minecraft.client.renderer.CoreShaders;
+import net.minecraft.client.renderer.RenderStateShard;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.TriState;
 
+import com.mojang.blaze3d.font.SheetGlyphInfo;
+import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -39,15 +39,15 @@ final class GlyphEffectAtlas implements AutoCloseable
 
     long used;
 
-    private final FontStorage source;
+    private final FontSet source;
     private final float grow;
     private final float blur;
     private final String name;
     private final Map<Integer, BakedGlyph> glyphs = new HashMap<>();
-    private final List<Identifier> ids = new ArrayList<>();
-    private final List<GlyphAtlasTexture> textures = new ArrayList<>();
+    private final List<ResourceLocation> ids = new ArrayList<>();
+    private final List<FontTexture> textures = new ArrayList<>();
 
-    GlyphEffectAtlas(FontStorage source, float grow, float blur, String name)
+    GlyphEffectAtlas(FontSet source, float grow, float blur, String name)
     {
         this.source = source;
         this.grow = grow;
@@ -62,11 +62,11 @@ final class GlyphEffectAtlas implements AutoCloseable
 
     private BakedGlyph create(int codePoint)
     {
-        GlyphPixels pixels = GlyphPixels.read(this.source.getGlyph(codePoint, false));
+        GlyphPixels pixels = GlyphPixels.read(this.source.getGlyphInfo(codePoint, false));
 
         if (pixels == null)
         {
-            return EmptyBakedGlyph.INSTANCE;
+            return EmptyGlyph.INSTANCE;
         }
 
         float reach = this.grow + this.blur;
@@ -86,9 +86,9 @@ final class GlyphEffectAtlas implements AutoCloseable
 
     private BakedGlyph bake(Picture picture)
     {
-        for (GlyphAtlasTexture texture : this.textures)
+        for (FontTexture texture : this.textures)
         {
-            BakedGlyph renderer = texture.bake(picture);
+            BakedGlyph renderer = texture.add(picture);
 
             if (renderer != null)
             {
@@ -96,44 +96,44 @@ final class GlyphEffectAtlas implements AutoCloseable
             }
         }
 
-        Identifier id = Identifier.of(BBSMod.MOD_ID, "text_effect/" + this.name + "/" + this.textures.size());
-        RenderLayer layer = createLayer(id, this.blur > 0F);
-        GlyphAtlasTexture texture = new GlyphAtlasTexture(new TextRenderLayerSet(layer, layer, layer), true);
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "text_effect/" + this.name + "/" + this.textures.size());
+        RenderType layer = createLayer(id, this.blur > 0F);
+        FontTexture texture = new FontTexture(new GlyphRenderTypes(layer, layer, layer), true);
 
         this.ids.add(id);
         this.textures.add(texture);
-        MinecraftClient.getInstance().getTextureManager().registerTexture(id, texture);
+        Minecraft.getInstance().getTextureManager().register(id, texture);
 
-        BakedGlyph renderer = texture.bake(picture);
+        BakedGlyph renderer = texture.add(picture);
 
-        return renderer == null ? EmptyBakedGlyph.INSTANCE : renderer;
+        return renderer == null ? EmptyGlyph.INSTANCE : renderer;
     }
 
-    private static RenderLayer createLayer(Identifier texture, boolean soft)
+    private static RenderType createLayer(ResourceLocation texture, boolean soft)
     {
-        return RenderLayer.of("bbs_text_effect", VertexFormats.POSITION_COLOR_TEXTURE_LIGHT, VertexFormat.DrawMode.QUADS, 1536, false, true,
-            RenderLayer.MultiPhaseParameters.builder()
-                .program(new SoftProgram())
-                .texture(new RenderPhase.Texture(texture, TriState.TRUE, false))
-                .transparency(RenderPhase.TRANSLUCENT_TRANSPARENCY)
-                .lightmap(RenderPhase.ENABLE_LIGHTMAP)
+        return RenderType.create("bbs_text_effect", DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP, VertexFormat.Mode.QUADS, 1536, false, true,
+            RenderType.CompositeState.builder()
+                .setShaderState(new SoftProgram())
+                .setTextureState(new RenderStateShard.TextureStateShard(texture, TriState.TRUE, false))
+                .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
+                .setLightmapState(RenderStateShard.LIGHTMAP)
                 /* Nothing is hidden behind a soft edge */
-                .writeMaskState(soft ? RenderPhase.COLOR_MASK : RenderPhase.ALL_MASK)
-                .build(false)
+                .setWriteMaskState(soft ? RenderStateShard.COLOR_WRITE : RenderStateShard.COLOR_DEPTH_WRITE)
+                .createCompositeState(false)
         );
     }
 
     @Override
     public void close()
     {
-        this.ids.forEach(MinecraftClient.getInstance().getTextureManager()::destroyTexture);
+        this.ids.forEach(Minecraft.getInstance().getTextureManager()::release);
         this.ids.clear();
         this.textures.clear();
         this.glyphs.clear();
     }
 
     /** A shader pack only knows the program of the game, which leaves the faintest part of a soft edge out. */
-    private static final class SoftProgram extends RenderPhase.ShaderProgram
+    private static final class SoftProgram extends RenderStateShard.ShaderStateShard
     {
         private SoftProgram()
         {
@@ -141,23 +141,23 @@ final class GlyphEffectAtlas implements AutoCloseable
         }
 
         @Override
-        public void startDrawing()
+        public void setupRenderState()
         {
-            RenderSystem.setShader(VanillaFormColorPass.usesPack() ? ShaderProgramKeys.RENDERTYPE_TEXT : BBSShaders.TEXT_SOFT_KEY);
+            RenderSystem.setShader(VanillaFormColorPass.usesPack() ? CoreShaders.RENDERTYPE_TEXT : BBSShaders.TEXT_SOFT_KEY);
         }
     }
 
     /** White, with the coverage as its alpha. */
-    private record Picture(GlyphMask mask, float detail, float x, float y) implements RenderableGlyph
+    private record Picture(GlyphMask mask, float detail, float x, float y) implements SheetGlyphInfo
     {
         @Override
-        public int getWidth()
+        public int getPixelWidth()
         {
             return this.mask.width;
         }
 
         @Override
-        public int getHeight()
+        public int getPixelHeight()
         {
             return this.mask.height;
         }
@@ -169,7 +169,7 @@ final class GlyphEffectAtlas implements AutoCloseable
 
             for (int i = 0; i < this.mask.values.length; i++)
             {
-                image.setColorArgb(i % this.mask.width, i / this.mask.width, Math.round(this.mask.values[i] * 255F) << 24 | 0xFFFFFF);
+                image.setPixel(i % this.mask.width, i / this.mask.width, Math.round(this.mask.values[i] * 255F) << 24 | 0xFFFFFF);
             }
 
             /* The upload lets the image go */
@@ -177,7 +177,7 @@ final class GlyphEffectAtlas implements AutoCloseable
         }
 
         @Override
-        public boolean hasColor()
+        public boolean isColored()
         {
             return true;
         }
@@ -189,13 +189,13 @@ final class GlyphEffectAtlas implements AutoCloseable
         }
 
         @Override
-        public float getBearingX()
+        public float getBearingLeft()
         {
             return this.x;
         }
 
         @Override
-        public float getAscent()
+        public float getBearingTop()
         {
             return 7F - this.y;
         }

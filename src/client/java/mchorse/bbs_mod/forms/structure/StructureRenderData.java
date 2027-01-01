@@ -2,16 +2,16 @@ package mchorse.bbs_mod.forms.structure;
 
 import mchorse.bbs_mod.forms.forms.utils.BlockGridLayout;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.nbt.NbtHelper;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.math.Vec3i;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Vec3i;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -32,7 +32,7 @@ public class StructureRenderData
     public final Vec3i size;
 
     private final Map<BlockPos, BlockState> blocks;
-    private final Map<BlockPos, NbtCompound> blockEntities;
+    private final Map<BlockPos, CompoundTag> blockEntities;
     private final List<EntityEntry> entities;
     private final List<BlockState[]> palettes;
     private final Map<BlockPos, Integer> stateIndices;
@@ -40,14 +40,14 @@ public class StructureRenderData
     private StructureLighting lighting;
     private StructureLighting occludedLighting;
 
-    public record EntityEntry(Vec3d pos, NbtCompound nbt)
+    public record EntityEntry(Vec3 pos, CompoundTag nbt)
     {}
 
     private StructureRenderData(
         String id,
         Vec3i size,
         Map<BlockPos, BlockState> blocks,
-        Map<BlockPos, NbtCompound> blockEntities,
+        Map<BlockPos, CompoundTag> blockEntities,
         List<EntityEntry> entities,
         List<BlockState[]> palettes,
         Map<BlockPos, Integer> stateIndices
@@ -62,7 +62,7 @@ public class StructureRenderData
         this.stateIndices = stateIndices == null ? Map.of() : Collections.unmodifiableMap(stateIndices);
     }
 
-    public static StructureRenderData create(String id, Vec3i size, Map<BlockPos, BlockState> blocks, Map<BlockPos, NbtCompound> entities)
+    public static StructureRenderData create(String id, Vec3i size, Map<BlockPos, BlockState> blocks, Map<BlockPos, CompoundTag> entities)
     {
         return createWithEntities(id, size, blocks, entities, List.of());
     }
@@ -71,15 +71,15 @@ public class StructureRenderData
         String id,
         Vec3i size,
         Map<BlockPos, BlockState> blocks,
-        Map<BlockPos, NbtCompound> blockEntities,
+        Map<BlockPos, CompoundTag> blockEntities,
         List<EntityEntry> decorEntities
     )
     {
         Map<BlockPos, BlockState> blockCopy = new LinkedHashMap<>();
-        Map<BlockPos, NbtCompound> entityCopy = new LinkedHashMap<>();
+        Map<BlockPos, CompoundTag> entityCopy = new LinkedHashMap<>();
 
-        blocks.forEach((pos, state) -> blockCopy.put(pos.toImmutable(), state));
-        blockEntities.forEach((pos, nbt) -> entityCopy.put(pos.toImmutable(), nbt.copy()));
+        blocks.forEach((pos, state) -> blockCopy.put(pos.immutable(), state));
+        blockEntities.forEach((pos, nbt) -> entityCopy.put(pos.immutable(), nbt.copy()));
 
         return new StructureRenderData(
             id,
@@ -97,7 +97,7 @@ public class StructureRenderData
         return this.blocks;
     }
 
-    public Map<BlockPos, NbtCompound> getBlockEntities()
+    public Map<BlockPos, CompoundTag> getBlockEntities()
     {
         return this.blockEntities;
     }
@@ -146,7 +146,7 @@ public class StructureRenderData
     {
         BlockState state = this.blocks.get(pos);
 
-        return state == null ? Blocks.AIR.getDefaultState() : state;
+        return state == null ? Blocks.AIR.defaultBlockState() : state;
     }
 
     public boolean isEmpty()
@@ -214,7 +214,7 @@ public class StructureRenderData
         }
 
         Map<BlockPos, BlockState> blocks = new LinkedHashMap<>();
-        Map<BlockPos, NbtCompound> blockEntities = new LinkedHashMap<>();
+        Map<BlockPos, CompoundTag> blockEntities = new LinkedHashMap<>();
         List<EntityEntry> entities = new ArrayList<>();
 
         for (int y = 0; y < layout.repeatY; y++)
@@ -225,8 +225,8 @@ public class StructureRenderData
                 {
                     BlockPos offset = new BlockPos(x * this.size.getX(), y * this.size.getY(), z * this.size.getZ());
 
-                    this.blocks.forEach((pos, state) -> blocks.put(pos.add(offset), state));
-                    this.blockEntities.forEach((pos, nbt) -> blockEntities.put(pos.add(offset), nbt));
+                    this.blocks.forEach((pos, state) -> blocks.put(pos.offset(offset), state));
+                    this.blockEntities.forEach((pos, nbt) -> blockEntities.put(pos.offset(offset), nbt));
                     this.entities.forEach((entry) -> entities.add(new EntityEntry(entry.pos().add(offset.getX(), offset.getY(), offset.getZ()), entry.nbt())));
                 }
             }
@@ -246,7 +246,7 @@ public class StructureRenderData
         }
 
         Map<BlockPos, BlockState> blocks = new LinkedHashMap<>(this.blocks);
-        Map<BlockPos, NbtCompound> blockEntities = new LinkedHashMap<>(this.blockEntities);
+        Map<BlockPos, CompoundTag> blockEntities = new LinkedHashMap<>(this.blockEntities);
 
         for (StructureHidden.Cell cell : hidden)
         {
@@ -300,9 +300,9 @@ public class StructureRenderData
         return sliced;
     }
 
-    public static StructureRenderData parse(String id, NbtCompound root)
+    public static StructureRenderData parse(String id, CompoundTag root)
     {
-        NbtList sizeList = root.getList("size", NbtElement.INT_TYPE);
+        ListTag sizeList = root.getList("size", Tag.TAG_INT);
         Vec3i size = sizeList.size() >= 3
             ? new Vec3i(sizeList.getInt(0), sizeList.getInt(1), sizeList.getInt(2))
             : new Vec3i(1, 1, 1);
@@ -312,12 +312,12 @@ public class StructureRenderData
 
         Map<BlockPos, BlockState> blocks = new LinkedHashMap<>();
         Map<BlockPos, Integer> stateIndices = new LinkedHashMap<>();
-        Map<BlockPos, NbtCompound> blockEntities = new LinkedHashMap<>();
-        NbtList blocksNbt = root.getList("blocks", NbtElement.COMPOUND_TYPE);
+        Map<BlockPos, CompoundTag> blockEntities = new LinkedHashMap<>();
+        ListTag blocksNbt = root.getList("blocks", Tag.TAG_COMPOUND);
 
         for (int i = 0; i < blocksNbt.size(); i++)
         {
-            NbtCompound block = blocksNbt.getCompound(i);
+            CompoundTag block = blocksNbt.getCompound(i);
             int stateIndex = block.getInt("state");
 
             if (stateIndex < 0 || stateIndex >= primaryPalette.length)
@@ -325,7 +325,7 @@ public class StructureRenderData
                 continue;
             }
 
-            NbtList posList = block.getList("pos", NbtElement.INT_TYPE);
+            ListTag posList = block.getList("pos", Tag.TAG_INT);
 
             if (posList.size() < 3)
             {
@@ -334,7 +334,7 @@ public class StructureRenderData
 
             BlockPos pos = new BlockPos(posList.getInt(0), posList.getInt(1), posList.getInt(2));
             BlockState state = primaryPalette[stateIndex];
-            boolean jigsaw = state.isOf(Blocks.JIGSAW);
+            boolean jigsaw = state.is(Blocks.JIGSAW);
 
             if (jigsaw)
             {
@@ -352,7 +352,7 @@ public class StructureRenderData
 
             blocks.put(pos, state);
 
-            if (!jigsaw && block.contains("nbt", NbtElement.COMPOUND_TYPE))
+            if (!jigsaw && block.contains("nbt", Tag.TAG_COMPOUND))
             {
                 blockEntities.put(pos, block.getCompound("nbt"));
             }
@@ -367,35 +367,35 @@ public class StructureRenderData
     {
         return state == null
             || state.isAir()
-            || state.isOf(Blocks.STRUCTURE_VOID)
-            || state.isOf(Blocks.STRUCTURE_BLOCK)
-            || state.isOf(Blocks.JIGSAW);
+            || state.is(Blocks.STRUCTURE_VOID)
+            || state.is(Blocks.STRUCTURE_BLOCK)
+            || state.is(Blocks.JIGSAW);
     }
 
-    private static BlockState resolveJigsawState(NbtCompound block)
+    private static BlockState resolveJigsawState(CompoundTag block)
     {
-        if (!block.contains("nbt", NbtElement.COMPOUND_TYPE))
+        if (!block.contains("nbt", Tag.TAG_COMPOUND))
         {
-            return Blocks.AIR.getDefaultState();
+            return Blocks.AIR.defaultBlockState();
         }
 
         String finalState = block.getCompound("nbt").getString("final_state");
         BlockState resolved = StructurePaletteOverrides.parseState(finalState);
 
-        return resolved == null ? Blocks.AIR.getDefaultState() : resolved;
+        return resolved == null ? Blocks.AIR.defaultBlockState() : resolved;
     }
 
-    private static List<BlockState[]> parsePalettes(NbtCompound root)
+    private static List<BlockState[]> parsePalettes(CompoundTag root)
     {
         List<BlockState[]> result = new ArrayList<>();
 
-        if (root.contains("palette", NbtElement.LIST_TYPE))
+        if (root.contains("palette", Tag.TAG_LIST))
         {
-            result.add(readPalette(root.getList("palette", NbtElement.COMPOUND_TYPE)));
+            result.add(readPalette(root.getList("palette", Tag.TAG_COMPOUND)));
         }
-        else if (root.contains("palettes", NbtElement.LIST_TYPE))
+        else if (root.contains("palettes", Tag.TAG_LIST))
         {
-            NbtList palettesNbt = root.getList("palettes", NbtElement.LIST_TYPE);
+            ListTag palettesNbt = root.getList("palettes", Tag.TAG_LIST);
 
             for (int i = 0; i < palettesNbt.size(); i++)
             {
@@ -406,39 +406,39 @@ public class StructureRenderData
         return result;
     }
 
-    private static BlockState[] readPalette(NbtList paletteNbt)
+    private static BlockState[] readPalette(ListTag paletteNbt)
     {
         BlockState[] palette = new BlockState[paletteNbt.size()];
 
         for (int i = 0; i < palette.length; i++)
         {
-            palette[i] = NbtHelper.toBlockState(Registries.BLOCK, paletteNbt.getCompound(i));
+            palette[i] = NbtUtils.readBlockState(BuiltInRegistries.BLOCK, paletteNbt.getCompound(i));
         }
 
         return palette;
     }
 
-    private static List<EntityEntry> parseEntities(NbtCompound root)
+    private static List<EntityEntry> parseEntities(CompoundTag root)
     {
-        if (!root.contains("entities", NbtElement.LIST_TYPE))
+        if (!root.contains("entities", Tag.TAG_LIST))
         {
             return List.of();
         }
 
-        NbtList list = root.getList("entities", NbtElement.COMPOUND_TYPE);
+        ListTag list = root.getList("entities", Tag.TAG_COMPOUND);
         List<EntityEntry> result = new ArrayList<>(list.size());
 
         for (int i = 0; i < list.size(); i++)
         {
-            NbtCompound entry = list.getCompound(i);
-            NbtList posList = entry.getList("pos", NbtElement.DOUBLE_TYPE);
+            CompoundTag entry = list.getCompound(i);
+            ListTag posList = entry.getList("pos", Tag.TAG_DOUBLE);
 
-            if (posList.size() < 3 || !entry.contains("nbt", NbtElement.COMPOUND_TYPE))
+            if (posList.size() < 3 || !entry.contains("nbt", Tag.TAG_COMPOUND))
             {
                 continue;
             }
 
-            Vec3d pos = new Vec3d(posList.getDouble(0), posList.getDouble(1), posList.getDouble(2));
+            Vec3 pos = new Vec3(posList.getDouble(0), posList.getDouble(1), posList.getDouble(2));
 
             result.add(new EntityEntry(pos, entry.getCompound("nbt").copy()));
         }

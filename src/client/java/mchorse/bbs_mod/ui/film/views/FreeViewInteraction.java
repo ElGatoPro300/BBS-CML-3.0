@@ -117,18 +117,18 @@ public final class FreeViewInteraction implements AutoCloseable
                 return true;
             }
 
-            this.frame.matrixStack().push();
+            this.frame.matrixStack().pushPose();
 
             try
             {
-                this.frame.matrixStack().loadIdentity();
+                this.frame.matrixStack().setIdentity();
                 MatrixStackUtils.multiply(this.frame.matrixStack(), this.camera.view);
                 RenderBackend.projection(this.camera.projection, true);
                 FilmSceneAdapter.renderPicking(this.picker, this.frame, context, true);
             }
             finally
             {
-                this.frame.matrixStack().pop();
+                this.frame.matrixStack().popPose();
             }
 
             int index = this.picker.getStencil().getIndex() - StencilMap.OBJECT_OFFSET;

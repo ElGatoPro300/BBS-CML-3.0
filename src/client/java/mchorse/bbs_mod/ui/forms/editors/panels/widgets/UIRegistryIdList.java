@@ -11,15 +11,16 @@ import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.block.Block;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -53,14 +54,14 @@ final class UIRegistryIdList extends UIStringList
 
     static
     {
-        for (RegistryKey<Item> key : Registries.ITEM.getKeys())
+        for (ResourceKey<Item> key : BuiltInRegistries.ITEM.registryKeySet())
         {
-            ITEM_IDS.add(key.getValue().toString());
+            ITEM_IDS.add(key.location().toString());
         }
 
-        for (RegistryKey<Block> key : Registries.BLOCK.getKeys())
+        for (ResourceKey<Block> key : BuiltInRegistries.BLOCK.registryKeySet())
         {
-            BLOCK_IDS.add(key.getValue().toString());
+            BLOCK_IDS.add(key.location().toString());
         }
 
         ITEM_IDS.sort(String::compareToIgnoreCase);
@@ -80,9 +81,9 @@ final class UIRegistryIdList extends UIStringList
         {
             try
             {
-                Item item = Registries.ITEM.get(Identifier.of(id));
+                Item item = BuiltInRegistries.ITEM.getValue(ResourceLocation.parse(id));
 
-                return new ItemStack(item).getName().getString();
+                return new ItemStack(item).getHoverName().getString();
             }
             catch (Exception e)
             {
@@ -99,7 +100,7 @@ final class UIRegistryIdList extends UIStringList
         {
             try
             {
-                return Registries.BLOCK.get(Identifier.of(id)).getName().getString();
+                return BuiltInRegistries.BLOCK.getValue(ResourceLocation.parse(id)).getName().getString();
             }
             catch (Exception e)
             {
@@ -114,14 +115,14 @@ final class UIRegistryIdList extends UIStringList
         {
             try
             {
-                Identifier rid = Identifier.of(id);
+                ResourceLocation rid = ResourceLocation.parse(id);
 
                 if (mode == PickerMode.ITEM)
                 {
-                    return new ItemStack(Registries.ITEM.get(rid));
+                    return new ItemStack(BuiltInRegistries.ITEM.getValue(rid));
                 }
 
-                Block block = Registries.BLOCK.get(rid);
+                Block block = BuiltInRegistries.BLOCK.getValue(rid);
                 Item item = block.asItem();
 
                 return item == Items.AIR ? ItemStack.EMPTY : new ItemStack(item);
@@ -135,14 +136,14 @@ final class UIRegistryIdList extends UIStringList
 
     private static String minecraftLanguageKey()
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
         if (mc == null || mc.options == null)
         {
             return "en_us";
         }
 
-        String lang = mc.options.language;
+        String lang = mc.options.languageCode;
 
         return lang == null || lang.isEmpty() ? "en_us" : lang;
     }
@@ -202,15 +203,15 @@ final class UIRegistryIdList extends UIStringList
 
         if (!stack.isEmpty())
         {
-            MatrixStack matrices = context.batcher.getContext().getMatrices();
+            PoseStack matrices = context.batcher.getContext().pose();
             CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
-            matrices.push();
+            matrices.pushPose();
             consumers.setUI(true);
-            context.batcher.getContext().drawItem(stack, iconLeft + 1, iconTop + 1);
-            context.batcher.getContext().drawStackOverlay(context.batcher.getFont().getRenderer(), stack, iconLeft + 1, iconTop + 1);
+            context.batcher.getContext().renderItem(stack, iconLeft + 1, iconTop + 1);
+            context.batcher.getContext().renderItemDecorations(context.batcher.getFont().getRenderer(), stack, iconLeft + 1, iconTop + 1);
             consumers.setUI(false);
-            matrices.pop();
+            matrices.popPose();
         }
 
         int scrollbar = this.scroll.scrollSize > this.area.h ? 8 : 0;

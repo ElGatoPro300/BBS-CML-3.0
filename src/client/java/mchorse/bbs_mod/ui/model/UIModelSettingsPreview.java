@@ -18,17 +18,17 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIModelRenderer;
 import mchorse.bbs_mod.ui.utils.UIGizmoToolbar;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.world.InteractionHand;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -183,7 +183,7 @@ public final class UIModelSettingsPreview extends UIFormRenderer
     protected int getPreviewLight()
     {
         /* This studio needs a world for animation, but its lighting must stay independent of that world. */
-        return LightmapTextureManager.pack(15, 15);
+        return LightTexture.pack(15, 15);
     }
 
     @Override
@@ -206,7 +206,7 @@ public final class UIModelSettingsPreview extends UIFormRenderer
     {
         if (this.geometry != null)
         {
-            this.geometry.viewport.render(context, context.batcher.getContext().getMatrices());
+            this.geometry.viewport.render(context, context.batcher.getContext().pose());
             return;
         }
         if (this.preview == null || this.form == null)
@@ -225,29 +225,29 @@ public final class UIModelSettingsPreview extends UIFormRenderer
         }
         ModelFormRenderer renderer = (ModelFormRenderer) FormUtilsClient.getRenderer(this.form);
         renderer.ensureAnimator(this.getPreviewTransition(context));
-        MatrixStack stack = context.batcher.getContext().getMatrices();
+        PoseStack stack = context.batcher.getContext().pose();
         Map<ModelGroup, Boolean> visibility = new LinkedHashMap<>();
         for (ModelGroup group : this.preview.model.getAllGroups())
         {
             visibility.put(group, group.visible);
         }
-        stack.push();
+        stack.pushPose();
         try
         {
             float side = this.offHand ? -1F : 1F;
             /* Vanilla's resting arm frame, independent of the orbit camera. */
             stack.translate(side * 0.64F, -0.6F, -0.72F);
-            stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(side * 45F));
-            stack.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(side * 120F));
-            stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(200F));
-            stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(side * -135F));
+            stack.mulPose(Axis.YP.rotationDegrees(side * 45F));
+            stack.mulPose(Axis.ZP.rotationDegrees(side * 120F));
+            stack.mulPose(Axis.XP.rotationDegrees(200F));
+            stack.mulPose(Axis.YP.rotationDegrees(side * -135F));
             stack.translate(side * 0.32F, 0.0F, 0.0F);
-            renderer.renderArm(stack, LightmapTextureManager.pack(15, 15), MinecraftClient.getInstance().player,
-                this.offHand ? Hand.OFF_HAND : Hand.MAIN_HAND);
+            renderer.renderArm(stack, LightTexture.pack(15, 15), Minecraft.getInstance().player,
+                this.offHand ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
         }
         finally
         {
-            stack.pop();
+            stack.popPose();
             visibility.forEach((group, visible) -> group.visible = visible);
         }
     }
@@ -294,7 +294,7 @@ public final class UIModelSettingsPreview extends UIFormRenderer
     public void render(UIContext context)
     {
         /* Vanilla's procedural animator requires a client world, including in UI previews. */
-        this.entity.setWorld(MinecraftClient.getInstance().world);
+        this.entity.setWorld(Minecraft.getInstance().level);
         ModelInstance current = this.settings == null ? null : BBSModClient.getModels().getModel(this.settings.getId());
         if (current != this.source || this.dirty)
         {

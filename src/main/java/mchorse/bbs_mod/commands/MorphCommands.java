@@ -6,15 +6,15 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.network.ServerNetwork;
 
-import net.minecraft.command.EntitySelector;
-import net.minecraft.command.argument.EntityArgumentType;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.server.command.CommandManager;
-import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.selector.EntitySelector;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -30,32 +30,32 @@ import java.util.function.Predicate;
  */
 public final class MorphCommands
 {
-    public static LiteralArgumentBuilder<ServerCommandSource> buildNode(Predicate<ServerCommandSource> hasPermissions)
+    public static LiteralArgumentBuilder<CommandSourceStack> buildNode(Predicate<CommandSourceStack> hasPermissions)
     {
-        LiteralArgumentBuilder<ServerCommandSource> morph = CommandManager.literal("morph")
+        LiteralArgumentBuilder<CommandSourceStack> morph = Commands.literal("morph")
             .requires(hasPermissions);
 
-        RequiredArgumentBuilder<ServerCommandSource, EntitySelector> target = CommandManager.argument("target", EntityArgumentType.players());
-        RequiredArgumentBuilder<ServerCommandSource, String> form = CommandManager.argument("form", StringArgumentType.greedyString());
+        RequiredArgumentBuilder<CommandSourceStack, EntitySelector> target = Commands.argument("target", EntityArgument.players());
+        RequiredArgumentBuilder<CommandSourceStack, String> form = Commands.argument("form", StringArgumentType.greedyString());
 
         morph.then(target
             .executes(MorphCommands::demorphPlayers)
             .then(form.executes(MorphCommands::morphPlayers)));
 
-        morph.then(CommandManager.literal("entity")
+        morph.then(Commands.literal("entity")
             .executes(MorphCommands::morphEntity));
 
-        morph.then(CommandManager.literal("on_head")
+        morph.then(Commands.literal("on_head")
             .executes(MorphCommands::equipOnHead));
 
         return morph;
     }
 
-    private static int demorphPlayers(CommandContext<ServerCommandSource> source) throws CommandSyntaxException
+    private static int demorphPlayers(CommandContext<CommandSourceStack> source) throws CommandSyntaxException
     {
-        Collection<ServerPlayerEntity> players = EntityArgumentType.getPlayers(source, "target");
+        Collection<ServerPlayer> players = EntityArgument.getPlayers(source, "target");
 
-        for (ServerPlayerEntity player : players)
+        for (ServerPlayer player : players)
         {
             ServerNetwork.sendMorphToTracked(player, null);
             Morph.getMorph(player).setForm(null);
@@ -64,16 +64,16 @@ public final class MorphCommands
         return players.size();
     }
 
-    private static int morphPlayers(CommandContext<ServerCommandSource> source) throws CommandSyntaxException
+    private static int morphPlayers(CommandContext<CommandSourceStack> source) throws CommandSyntaxException
     {
-        Collection<ServerPlayerEntity> players = EntityArgumentType.getPlayers(source, "target");
+        Collection<ServerPlayer> players = EntityArgument.getPlayers(source, "target");
         String formData = StringArgumentType.getString(source, "form");
 
         try
         {
             Form form = FormUtils.fromData(DataToString.mapFromString(formData));
 
-            for (ServerPlayerEntity player : players)
+            for (ServerPlayer player : players)
             {
                 ServerNetwork.sendMorphToTracked(player, form);
                 Morph.getMorph(player).setForm(FormUtils.copy(form));
@@ -89,11 +89,11 @@ public final class MorphCommands
         return -1;
     }
 
-    private static int morphEntity(CommandContext<ServerCommandSource> source)
+    private static int morphEntity(CommandContext<CommandSourceStack> source)
     {
         Entity entity = source.getSource().getEntity();
 
-        if (entity instanceof ServerPlayerEntity player)
+        if (entity instanceof ServerPlayer player)
         {
             Form form = Morph.getMobForm(player);
 
@@ -107,15 +107,15 @@ public final class MorphCommands
         return 1;
     }
 
-    private static int equipOnHead(CommandContext<ServerCommandSource> source)
+    private static int equipOnHead(CommandContext<CommandSourceStack> source)
     {
         if (source.getSource().getEntity() instanceof LivingEntity livingEntity)
         {
-            ItemStack stack = livingEntity.getEquippedStack(EquipmentSlot.MAINHAND);
+            ItemStack stack = livingEntity.getItemBySlot(EquipmentSlot.MAINHAND);
 
             if (!stack.isEmpty())
             {
-                livingEntity.equipStack(EquipmentSlot.HEAD, stack.copy());
+                livingEntity.setItemSlot(EquipmentSlot.HEAD, stack.copy());
             }
         }
 

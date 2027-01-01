@@ -16,15 +16,15 @@ import mchorse.bbs_mod.utils.iris.IrisUtils;
 import mchorse.bbs_mod.utils.iris.PackPbrFormat;
 import mchorse.bbs_mod.utils.resources.PbrLinks;
 
-import net.minecraft.client.gl.GlUniform;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.BuiltBuffer;
+import net.minecraft.client.renderer.CompiledShaderProgram;
 
 import org.joml.Matrix3f;
 
 import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.MeshData;
 
 import org.lwjgl.opengl.ARBDrawBuffersBlend;
 import org.lwjgl.opengl.GL;
@@ -215,10 +215,10 @@ public final class FramebufferEmission
      * The program of the model drawing a mesh that the game made (a block, an item): the vertices carry the normals turned already and the light, so it is lit by the normal as the layers of vanilla
      * are (not flat as when the form is filled with the models).
      */
-    public static void prepareMeshProgram(ShaderProgram model)
+    public static void prepareMeshProgram(CompiledShaderProgram model)
     {
-        GlUniform unlit = model.getUniform("Unlit");
-        GlUniform normals = model.getUniform("NormalMat");
+        Uniform unlit = model.getUniform("Unlit");
+        Uniform normals = model.getUniform("NormalMat");
 
         if (unlit != null)
         {
@@ -232,9 +232,9 @@ public final class FramebufferEmission
     }
 
     /** Tells the program of the model that the vertices of what it draws carry the shade of their faces already (the blocks of a structure): the lightmap stays, the diffuse is not applied again. */
-    public static void setNoDiffuse(ShaderProgram model, boolean on)
+    public static void setNoDiffuse(CompiledShaderProgram model, boolean on)
     {
-        GlUniform uniform = model == null ? null : model.getUniform("NoDiffuse");
+        Uniform uniform = model == null ? null : model.getUniform("NoDiffuse");
 
         if (uniform != null)
         {
@@ -356,7 +356,7 @@ public final class FramebufferEmission
     }
 
     /** Called before a program draws while the fill runs: only the program of the model may write the second attachment. */
-    public static void onProgram(ShaderProgram shader)
+    public static void onProgram(CompiledShaderProgram shader)
     {
         /* A color effect (a glow, a luminous paint, the darkening of a negative glow) changes the color of the form, never its coverage: the alpha of the buffer is the transparency of the quad and a
          * blend of the effect (the factors it sets on the way to its program) must not lower it. Whether or not the second attachment is used */
@@ -401,7 +401,7 @@ public final class FramebufferEmission
                 GL30.glDisablei(GL11.GL_BLEND, 2);
                 GL30.glDisablei(GL11.GL_BLEND, 3);
 
-                GlUniform hasNormal = shader.getUniform("HasNormal");
+                Uniform hasNormal = shader.getUniform("HasNormal");
 
                 if (hasNormal != null)
                 {
@@ -550,15 +550,15 @@ public final class FramebufferEmission
      * Draws a mesh built on the CPU with the program set now (a model with shape keys, or one whose config keeps it off the VAOs: the parts of OBJ files often bring shape keys) with the hooks of the fill
      * around it, as {@code ModelVAORenderer} does for the VAOs: without them the attachments stayed closed and the model wrote no emission, roughness, reflectance or normal inside a framebuffer form.
      */
-    public static void drawCpuMesh(BuiltBuffer built)
+    public static void drawCpuMesh(MeshData built)
     {
-        ShaderProgram shader = RenderSystem.getShader();
+        CompiledShaderProgram shader = RenderSystem.getShader();
 
         /* The vertices built on the CPU carry their normals turned already: the program of the model must not turn them again with the matrix the last VAO left (only inside a fill, where its normal
          * is written for the pack) */
         if (active && shader != null && shader == BBSShaders.getModel())
         {
-            GlUniform normals = shader.getUniform("NormalMat");
+            Uniform normals = shader.getUniform("NormalMat");
 
             if (normals != null)
             {
@@ -573,7 +573,7 @@ public final class FramebufferEmission
 
         try
         {
-            BufferRenderer.drawWithGlobalProgram(built);
+            BufferUploader.drawWithShader(built);
         }
         finally
         {
@@ -622,8 +622,8 @@ public final class FramebufferEmission
     /** The signs of the normal in the space of the quad: the orientation that was verified in game (none flipped). */
     private static void setNormalFlip()
     {
-        ShaderProgram model = BBSShaders.getModel();
-        GlUniform uniform = model == null ? null : model.getUniform("NormalFlip");
+        CompiledShaderProgram model = BBSShaders.getModel();
+        Uniform uniform = model == null ? null : model.getUniform("NormalFlip");
 
         if (uniform != null)
         {
@@ -676,8 +676,8 @@ public final class FramebufferEmission
     /** The format the pack reads its specular textures in: with SEUS the emission is the blue of the {@code _s} (see PackPbrFormat), with LabPBR its alpha. */
     private static void setSpecularFormat(boolean seus)
     {
-        ShaderProgram model = BBSShaders.getModel();
-        GlUniform uniform = model == null ? null : model.getUniform("SpecularSeus");
+        CompiledShaderProgram model = BBSShaders.getModel();
+        Uniform uniform = model == null ? null : model.getUniform("SpecularSeus");
 
         if (uniform != null)
         {
@@ -687,8 +687,8 @@ public final class FramebufferEmission
 
     private static void setStrength(float value)
     {
-        ShaderProgram model = BBSShaders.getModel();
-        GlUniform uniform = model == null ? null : model.getUniform("EmissionStrength");
+        CompiledShaderProgram model = BBSShaders.getModel();
+        Uniform uniform = model == null ? null : model.getUniform("EmissionStrength");
 
         if (uniform != null)
         {

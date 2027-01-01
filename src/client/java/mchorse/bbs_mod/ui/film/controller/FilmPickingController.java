@@ -47,13 +47,12 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
-import net.minecraft.client.util.math.MatrixStack;
-
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.ProjectionType;
+import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.opengl.GL11;
@@ -566,14 +565,14 @@ public class FilmPickingController implements GizmoViewport
         InverseView.set(new Matrix3f(this.host.panel().lastView).invert());
 
         /* Render the stencil */
-        MatrixStack worldStack = this.worldRenderContext.matrixStack();
+        PoseStack worldStack = this.worldRenderContext.matrixStack();
 
         Gizmo.INSTANCE.setViewportHeight(area.h);
-        worldStack.push();
-        worldStack.loadIdentity();
+        worldStack.pushPose();
+        worldStack.setIdentity();
         MatrixStackUtils.multiply(worldStack, this.host.panel().lastView);
         this.renderStencil(this.worldRenderContext, context, altPressed);
-        worldStack.pop();
+        worldStack.popPose();
 
         /* Return back to orthographic projection */
         MatrixStackUtils.restoreMatrices();
@@ -759,7 +758,7 @@ public class FilmPickingController implements GizmoViewport
                     BaseFilmController.renderEntity(FilmControllerContext.instance
                         .setup(entities, entry.getValue(), replay, renderContext)
                         .animationTick(replay.getTick(this.host.panel().getCursor()))
-                        .transition(isPlaying ? renderContext.tickCounter().getTickDelta(false) : 0)
+                        .transition(isPlaying ? renderContext.tickCounter().getGameTimeDeltaPartialTick(false) : 0)
                         .stencil(this.stencilMap)
                         .relative(replay.isCameraRelative()));
                 }
@@ -772,7 +771,7 @@ public class FilmPickingController implements GizmoViewport
                 BaseFilmController.renderEntity(FilmControllerContext.instance
                     .setup(entities, entity, replay, renderContext)
                     .animationTick(replay.getTick(this.host.panel().getCursor()))
-                    .transition(isPlaying ? renderContext.tickCounter().getTickDelta(false) : 0)
+                    .transition(isPlaying ? renderContext.tickCounter().getGameTimeDeltaPartialTick(false) : 0)
                     .stencil(this.stencilMap)
                     .relative(replay.isCameraRelative())
                     .replayGizmo(this.host.panel().getController().isReplayGizmoActive())

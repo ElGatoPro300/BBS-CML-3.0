@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.graphics.window;
 
-import net.minecraft.client.texture.NativeImage;
+import com.mojang.blaze3d.platform.NativeImage;
 
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWImage;
@@ -56,7 +56,7 @@ final class NativeWindowIcon
             {
                 for (int x = 0; x < size; x++)
                 {
-                    int color = scaled.getColorArgb(x, y);
+                    int color = scaled.getPixel(x, y);
                     pixels.put((byte) (color >> 16));
                     pixels.put((byte) (color >> 8));
                     pixels.put((byte) color);

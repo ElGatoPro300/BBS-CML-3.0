@@ -4,23 +4,23 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.graphics.window.MeshMode;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.gl.ShaderProgramKeys;
-import net.minecraft.client.gl.SimpleFramebuffer;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.Fog;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.CompiledShaderProgram;
+import net.minecraft.client.renderer.CoreShaders;
+import net.minecraft.client.renderer.FogParameters;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.ProjectionType;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
@@ -33,7 +33,7 @@ public final class RenderBackend
 {
     public static BufferBuilder begin(MeshMode mode, VertexFormat format)
     {
-        return Tessellator.getInstance().begin(VertexFormat.DrawMode.valueOf(mode.name()), format);
+        return Tesselator.getInstance().begin(VertexFormat.Mode.valueOf(mode.name()), format);
     }
 
     public static void pushModelView()
@@ -51,17 +51,17 @@ public final class RenderBackend
         RenderSystem.getModelViewStack().set(matrix);
     }
 
-    public static SimpleFramebuffer framebuffer(int width, int height)
+    public static TextureTarget framebuffer(int width, int height)
     {
-        return new SimpleFramebuffer(width, height, true);
+        return new TextureTarget(width, height, true);
     }
 
-    public static void resize(Framebuffer target, int width, int height)
+    public static void resize(RenderTarget target, int width, int height)
     {
         target.resize(width, height);
     }
 
-    public static void clear(Framebuffer target, float red, float green, float blue, float alpha)
+    public static void clear(RenderTarget target, float red, float green, float blue, float alpha)
     {
         target.setClearColor(red, green, blue, alpha);
         target.clear();
@@ -75,22 +75,22 @@ public final class RenderBackend
     public static void applyModelView()
     {}
 
-    public static void bindShader(ShaderProgram shader)
+    public static void bindShader(CompiledShaderProgram shader)
     {
         RenderSystem.setShader(shader);
     }
 
     public static void colorShader()
     {
-        RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
+        RenderSystem.setShader(CoreShaders.POSITION_COLOR);
     }
 
-    public static ShaderProgram entityShader()
+    public static CompiledShaderProgram entityShader()
     {
-        return MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(ShaderProgramKeys.RENDERTYPE_ENTITY_TRANSLUCENT);
+        return Minecraft.getInstance().getShaderManager().getProgram(CoreShaders.RENDERTYPE_ENTITY_TRANSLUCENT);
     }
 
-    public static Supplier<ShaderProgram> fluidShader(FormRenderingContext context, Consumer<ShaderProgram> target)
+    public static Supplier<CompiledShaderProgram> fluidShader(FormRenderingContext context, Consumer<CompiledShaderProgram> target)
     {
         if (context.isPicking())
         {
@@ -116,7 +116,7 @@ public final class RenderBackend
 
     public static final class FogState implements AutoCloseable
     {
-        private final Fog fog = RenderSystem.getShaderFog();
+        private final FogParameters fog = RenderSystem.getShaderFog();
 
         @Override
         public void close()
@@ -125,9 +125,9 @@ public final class RenderBackend
         }
     }
 
-    public static int colorTexture(Framebuffer target)
+    public static int colorTexture(RenderTarget target)
     {
-        return target.getColorAttachment();
+        return target.getColorTextureId();
     }
 
     public static final class ColorState implements AutoCloseable
@@ -214,33 +214,33 @@ public final class RenderBackend
 
     public static void lighting()
     {
-        MinecraftClient.getInstance().gameRenderer.getLightmapTextureManager().enable();
-        MinecraftClient.getInstance().gameRenderer.getOverlayTexture().setupOverlayColor();
+        Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightLayer();
+        Minecraft.getInstance().gameRenderer.overlayTexture().setupOverlayColor();
     }
 
     public static void drawColorBuffer(BufferBuilder builder, MeshMode mode)
     {
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        BufferUploader.drawWithShader(builder.buildOrThrow());
     }
 
-    public static void drawFluidBuffer(BufferBuilder builder, ShaderProgram shader, boolean picking)
+    public static void drawFluidBuffer(BufferBuilder builder, CompiledShaderProgram shader, boolean picking)
     {
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        BufferUploader.drawWithShader(builder.buildOrThrow());
     }
 
-    public static void bindFramebuffer(Framebuffer target)
+    public static void bindFramebuffer(RenderTarget target)
     {
-        target.beginWrite(true);
+        target.bindWrite(true);
     }
 
-    public static Framebuffer mainFramebuffer()
+    public static RenderTarget mainFramebuffer()
     {
-        return MinecraftClient.getInstance().getFramebuffer();
+        return Minecraft.getInstance().getMainRenderTarget();
     }
 
     public static void flushConsumers()
     {
-        MinecraftClient.getInstance().getBufferBuilders().getEntityVertexConsumers().draw();
+        Minecraft.getInstance().renderBuffers().bufferSource().endBatch();
     }
 
     public static Matrix4f perspective(float fov, float aspect, float near, float far)
@@ -260,27 +260,27 @@ public final class RenderBackend
 
     public static BufferBuilder beginPositionTexColor(MeshMode mode)
     {
-        return begin(mode, VertexFormats.POSITION_TEXTURE_COLOR);
+        return begin(mode, DefaultVertexFormat.POSITION_TEX_COLOR);
     }
 
     public static BufferBuilder beginPositionColor(MeshMode mode)
     {
-        return begin(mode, VertexFormats.POSITION_COLOR);
+        return begin(mode, DefaultVertexFormat.POSITION_COLOR);
     }
 
     public static void drawBuffer(BufferBuilder builder)
     {
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        BufferUploader.drawWithShader(builder.buildOrThrow());
     }
 
     public static void vertexPosTexColor(BufferBuilder builder, float x, float y, float z, float u, float v, int r, int g, int b, int a)
     {
-        builder.vertex(x, y, z).texture(u, v).color(r, g, b, a);
+        builder.addVertex(x, y, z).setUv(u, v).setColor(r, g, b, a);
     }
 
     public static void vertexPosColor(BufferBuilder builder, float x, float y, float z, float r, float g, float b, float a)
     {
-        builder.vertex(x, y, z).color(r, g, b, a);
+        builder.addVertex(x, y, z).setColor(r, g, b, a);
     }
 
     private RenderBackend()

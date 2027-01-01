@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.utils.iris;
 
-import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.renderer.CompiledShaderProgram;
 
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.pipeline.IrisRenderingPipeline;
@@ -17,7 +17,7 @@ public final class IrisTextProgram
     {}
 
     /** @return the program of the pack for the text layers, or {@code null} when there is no pack or the Iris internals changed */
-    public static ShaderProgram get()
+    public static CompiledShaderProgram get()
     {
         try
         {
