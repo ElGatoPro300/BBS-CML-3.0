@@ -74,12 +74,14 @@ public final class FilmConstraintTargets
     {
         LimbConstraint constraint = node.constraint();
 
-        if (node.problem() != null)
+        Status problem = OwnConstraintTargets.getProblem(node);
+
+        if (problem != null)
         {
-            return ConstraintTarget.failure(node.problem());
+            return ConstraintTarget.failure(problem);
         }
 
-        if (isCarried(form, source, target, owner, node.moved(), new HashSet<>()))
+        if (isCarried(form, source, target, owner, node.top(OwnConstraintTargets::getParentBone), new HashSet<>()))
         {
             return ConstraintTarget.failure(Status.CYCLE);
         }

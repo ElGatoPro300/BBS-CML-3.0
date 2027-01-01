@@ -73,6 +73,7 @@ public final class BobjPoseSnapshot
         private final Transform transform;
         private final Quaternionf orient;
         private final Vector3f offset;
+        private final boolean ownScale;
         private final Matrix4f local;
         private final Matrix4f shape;
         private final BoneDeform deform;
@@ -87,6 +88,7 @@ public final class BobjPoseSnapshot
             this.transform = bone.transform.copy();
             this.orient = bone.orient == null ? null : new Quaternionf(bone.orient);
             this.offset = bone.offset == null ? null : new Vector3f(bone.offset);
+            this.ownScale = bone.ownScale;
             this.local = new Matrix4f(bone.relBoneMat);
             this.shape = bone.shape;
             this.deform = bone.deform;
@@ -101,6 +103,7 @@ public final class BobjPoseSnapshot
             this.bone.transform.copy(this.transform);
             this.bone.orient = this.orient == null ? null : new Quaternionf(this.orient);
             this.bone.offset = this.offset == null ? null : new Vector3f(this.offset);
+            this.bone.ownScale = this.ownScale;
             this.bone.relBoneMat.set(this.local);
             this.bone.shape = this.shape;
             this.bone.deform = this.deform;

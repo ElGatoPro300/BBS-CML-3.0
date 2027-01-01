@@ -1,12 +1,13 @@
 package mchorse.bbs_mod.modifiers.constraint;
 
+import mchorse.bbs_mod.forms.forms.Form;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
 
 /**
  * What depends on what among the constraints of a tree whose targets are in the same tree: a target that hangs from something another one moves is only
@@ -19,10 +20,10 @@ public final class ConstraintGraph
     private final int depth;
 
     /**
-     * @param nodes    all the constraints of the tree
-     * @param carriers what takes a target with it ({@link ConstraintMember#getCarriers})
+     * @param nodes   all the constraints of the tree
+     * @param parents the bones above a bone
      */
-    public ConstraintGraph(List<ConstraintNode> nodes, Function<String, List<String>> carriers)
+    public ConstraintGraph(Form root, List<ConstraintNode> nodes, ConstraintMember.BoneParents parents)
     {
         for (ConstraintNode node : nodes)
         {
@@ -30,9 +31,9 @@ public final class ConstraintGraph
 
             if (node.constraint().isOwn())
             {
-                Set<String> above = new HashSet<>(carriers.apply(node.constraint().member()));
+                Set<String> above = new HashSet<>(ConstraintMember.getCarriers(root, node.constraint().member(), parents));
 
-                nodes.stream().filter((other) -> other.problem() == null && above.contains(other.moved())).forEach(before::add);
+                nodes.stream().filter((other) -> other.problem() == null && above.contains(other.top(parents))).forEach(before::add);
             }
 
             this.before.put(node, before);

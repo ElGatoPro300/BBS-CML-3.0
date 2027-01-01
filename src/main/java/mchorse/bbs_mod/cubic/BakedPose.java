@@ -30,6 +30,7 @@ public final class BakedPose
     private final Quaternionf[] orient;
     private final Vector3f[] offset;
     private final Vector3f[] bend;
+    private final boolean[] ownScale;
     private final Map<String, Integer> index = new HashMap<>();
     /** What the film modifiers added to the angles of the entity in the draw this was baked from (none when there was nothing). */
     private EntityAngleOffsets offsets = EntityAngleOffsets.NONE;
@@ -44,6 +45,7 @@ public final class BakedPose
         this.orient = new Quaternionf[size];
         this.offset = new Vector3f[size];
         this.bend = new Vector3f[size];
+        this.ownScale = new boolean[size];
     }
 
     public static BakedPose capture(Collection<ModelGroup> groups)
@@ -81,6 +83,7 @@ public final class BakedPose
             pose.orient[i] = group.orient == null ? null : new Quaternionf(group.orient);
             pose.offset[i] = group.offset == null ? null : new Vector3f(group.offset);
             pose.bend[i] = new Vector3f(group.bend);
+            pose.ownScale[i] = group.ownScale;
             pose.index.put(group.id, i);
             i += 1;
         }
@@ -95,6 +98,7 @@ public final class BakedPose
             pose.orient[i] = bone.orient == null ? null : new Quaternionf(bone.orient);
             pose.offset[i] = bone.offset == null ? null : new Vector3f(bone.offset);
             pose.bend[i] = new Vector3f();
+            pose.ownScale[i] = bone.ownScale;
             pose.index.put(bone.name, i);
             i += 1;
         }
@@ -147,6 +151,7 @@ public final class BakedPose
             group.orient = this.orient[i] == null ? null : new Quaternionf(this.orient[i]);
             group.offset = this.offset[i] == null ? null : new Vector3f(this.offset[i]);
             group.bend.set(this.bend[i]);
+            group.ownScale = this.ownScale[i];
         }
 
         for (BOBJBone bone : bones)
@@ -167,6 +172,7 @@ public final class BakedPose
             bone.visible = this.visible[i];
             bone.orient = this.orient[i] == null ? null : new Quaternionf(this.orient[i]);
             bone.offset = this.offset[i] == null ? null : new Vector3f(this.offset[i]);
+            bone.ownScale = this.ownScale[i];
         }
 
         return all;
@@ -191,6 +197,7 @@ public final class BakedPose
             pose.orient[i] = this.orient[i] == null ? null : new Quaternionf(this.orient[i]);
             pose.offset[i] = this.offset[i] == null ? null : new Vector3f(this.offset[i]);
             pose.bend[i] = new Vector3f(this.bend[i]);
+            pose.ownScale[i] = this.ownScale[i];
             pose.index.put(pose.ids[i], i);
 
             Float weight = weights.get(this.ids[i]);
@@ -250,6 +257,7 @@ public final class BakedPose
             pose.orient[i] = blendOrient(a.orient[i], b.orient[i], x, t);
             pose.offset[i] = blendOffset(a.offset[i], b.offset[i], x, t);
             pose.bend[i] = new Vector3f(a.bend[i]).lerp(b.bend[i], x);
+            pose.ownScale[i] = t < 0.5D ? a.ownScale[i] : b.ownScale[i];
             pose.index.put(pose.ids[i], i);
         }
 

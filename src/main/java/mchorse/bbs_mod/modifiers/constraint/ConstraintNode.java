@@ -12,10 +12,11 @@ import java.util.List;
 /**
  * A constraint on a body part or a bone, with its place in the tree.
  *
- * @param moved   what it moves
+ * @param form    the one it is on, or the one of its bone
+ * @param moved   what it is on
  * @param problem why it can do nothing whatever its target is, or {@code null}
  */
-public record ConstraintNode(LimbConstraint constraint, String moved, Status problem)
+public record ConstraintNode(Form form, LimbConstraint constraint, String moved, Status problem)
 {
     /** All the ones of a tree. */
     public static List<ConstraintNode> of(Form root, float live)
@@ -39,9 +40,9 @@ public record ConstraintNode(LimbConstraint constraint, String moved, Status pro
             String path = FormUtils.getPath(form);
             Status image = ConstraintMember.isInImage(form) ? Status.IMAGE : null;
 
-            constraints.base().forEach((constraint) -> nodes.add(new ConstraintNode(constraint, ConstraintMember.moved(path, ""), image)));
+            constraints.base().forEach((constraint) -> nodes.add(new ConstraintNode(form, constraint, ConstraintMember.moved(path, ""), image)));
             constraints.bones().forEach((constraint) -> nodes.add(
-                new ConstraintNode(constraint, ConstraintMember.moved(path, constraint.bone()), image == null && !(form instanceof ModelForm) ? Status.BONE : image)
+                new ConstraintNode(form, constraint, ConstraintMember.moved(path, constraint.bone()), image == null && !(form instanceof ModelForm) ? Status.BONE : image)
             ));
         }
 
@@ -52,6 +53,26 @@ public record ConstraintNode(LimbConstraint constraint, String moved, Status pro
                 collect(part.getForm(), live, nodes);
             }
         }
+    }
+
+    /** The first of what it moves, which takes all the rest with it: for a chain, the bone it starts at. */
+    public String top(ConstraintMember.BoneParents parents)
+    {
+        String bone = this.constraint.bone();
+
+        for (int i = 1; !bone.isEmpty() && i != this.constraint.goal().getChain(); i++)
+        {
+            String parent = parents.getParent(this.form, bone);
+
+            if (parent == null || parent.isEmpty())
+            {
+                break;
+            }
+
+            bone = parent;
+        }
+
+        return ConstraintMember.moved(FormUtils.getPath(this.form), bone);
     }
 
     public ConstraintTargets.Key key()

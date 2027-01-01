@@ -15,4 +15,10 @@ public interface ConstraintGoal
      * @return what all of the constraint would do, or {@code null} when it cannot be known
      */
     ConstraintPose solve(ConstraintPose own, Matrix4f target, PathForm path);
+
+    /** How many bones it moves, from the one it is on up; 0 for all of them, up to the first one of the model. */
+    default int getChain()
+    {
+        return 1;
+    }
 }

@@ -3,14 +3,11 @@ package mchorse.bbs_mod.modifiers.types.constraint;
 import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintAxis;
-import mchorse.bbs_mod.modifiers.constraint.ConstraintModifier;
 import mchorse.bbs_mod.modifiers.constraint.FollowPathModifier;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierAxisFields;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
-import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
-import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.path.ReplayPathActions;
@@ -26,11 +23,10 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import java.util.function.Function;
 
 /** The inspector of Follow Path: which path, how far along it, how it is turned and where from it. */
-public class UIFollowPathModifierPanel extends UIModifierPanel
+public class UIFollowPathModifierPanel extends UIPathConstraintPanel
 {
     private static final String[] AXES = {"+X", "+Y", "+Z", "-X", "-Y", "-Z"};
 
-    private final UIPathTarget target;
     private final UIModifierChoiceStrip advance;
     private final UITrackpad progress;
     private final UITrackpad distance;
@@ -48,10 +44,6 @@ public class UIFollowPathModifierPanel extends UIModifierPanel
 
     public UIFollowPathModifierPanel()
     {
-        this.target = new UIPathTarget(this::choose, this::relayoutInspector);
-        this.keyedParams(this.target.getReplayPicker(), ConstraintModifier.TARGET_REPLAY);
-        this.keyedParams(this.target.getPathButton(), ConstraintModifier.TARGET_MEMBER);
-
         this.advance = new UIModifierChoiceStrip((b) ->
         {
             if (this.path != null)
@@ -81,15 +73,7 @@ public class UIFollowPathModifierPanel extends UIModifierPanel
         this.offsetZ = this.number("offset_z", (path) -> path.offsetZ);
         ModifierAxisFields.tint(this.offsetX, this.offsetY, this.offsetZ);
 
-        this.mountLayout();
-        this.enabled.tooltip(ConstraintLabels.common("tip.enabled"));
-        this.envelope.tooltip(ConstraintLabels.common("tip.influence"));
-    }
-
-    @Override
-    protected IKey envelopeLabel()
-    {
-        return ConstraintLabels.common("influence");
+        this.mountConstraint();
     }
 
     @Override
@@ -155,6 +139,8 @@ public class UIFollowPathModifierPanel extends UIModifierPanel
     @Override
     protected void fillTypeFields()
     {
+        super.fillTypeFields();
+
         if (this.path == null)
         {
             return;
@@ -167,14 +153,8 @@ public class UIFollowPathModifierPanel extends UIModifierPanel
         this.offsetX.setValue(this.read("offset_x", this.path.offsetX));
         this.offsetY.setValue(this.read("offset_y", this.path.offsetY));
         this.offsetZ.setValue(this.read("offset_z", this.path.offsetZ));
-        this.fillTarget();
         this.fillAdvance();
         this.syncAxes();
-    }
-
-    private void fillTarget()
-    {
-        this.target.set(this.path, this.form, this.read(this.path.targetReplay), this.read(this.path.targetMember));
     }
 
     /** Only the number of the way it advances by is there. */
@@ -207,20 +187,9 @@ public class UIFollowPathModifierPanel extends UIModifierPanel
         this.up.setValue(ConstraintAxis.at(this.path.up.get()).ordinal());
     }
 
-    /** The replay and its path are one step of undo. */
-    private void choose(String uid, String member)
+    @Override
+    protected void onTargetChosen()
     {
-        if (this.path == null)
-        {
-            return;
-        }
-
-        this.oneStep(() ->
-        {
-            this.write(ConstraintModifier.TARGET_REPLAY, uid, this.path.targetReplay);
-            this.write(ConstraintModifier.TARGET_MEMBER, member, this.path.targetMember);
-        });
-        this.fillTarget();
         this.fillAdvance();
     }
 
@@ -244,34 +213,5 @@ public class UIFollowPathModifierPanel extends UIModifierPanel
             this.animatableSink.writeFloatAt(param, tick + ReplayPathActions.DURATION, end);
         });
         this.fillTypeFields();
-    }
-
-    private float read(String param, ValueFloat stored)
-    {
-        return this.animatableSink != null ? this.animatableSink.readFloat(param, stored.get()) : stored.get();
-    }
-
-    private boolean read(String param, boolean stored)
-    {
-        return this.animatableSink != null ? this.animatableSink.readBoolean(param, stored) : stored;
-    }
-
-    private String read(ValueString stored)
-    {
-        return this.animatableSink != null
-            ? this.path.getText(this.animatableSink.getKeyContext(), this.animatableSink.getMaps(), this.animatableSink.getTick(), stored)
-            : stored.get();
-    }
-
-    private void write(String param, String text, ValueString stored)
-    {
-        if (this.animatableSink != null)
-        {
-            this.animatableSink.writeString(param, text);
-        }
-        else
-        {
-            stored.set(text);
-        }
     }
 }

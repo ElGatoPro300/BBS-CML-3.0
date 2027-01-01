@@ -15,6 +15,7 @@ import mchorse.bbs_mod.modifiers.constraint.ConstraintTarget;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintTargets;
 import mchorse.bbs_mod.modifiers.constraint.LimbConstraint;
 import mchorse.bbs_mod.modifiers.constraint.LimbConstraints;
+import mchorse.bbs_mod.modifiers.constraint.SplineIkGoal;
 import mchorse.bbs_mod.utils.MathUtils;
 
 import org.joml.Matrix3f;
@@ -52,8 +53,7 @@ public final class BoneConstraintApplier
     /** @param path where the form is in its tree */
     public static void apply(IModel model, List<LimbConstraint> constraints, Matrix4f placed, String path, ConstraintTargets targets)
     {
-        /* The bones of a model are posed looking back, but for the skinned ones, which are turned only when they are captured */
-        Quaternionf facing = model.isFacingFlipped() ? new Quaternionf() : new Quaternionf().rotationY(MathUtils.PI);
+        Quaternionf facing = getFacing(model);
         Matrix4f space = new Matrix4f(placed).rotate(facing);
 
         if (!(Math.abs(space.determinant()) > SINGULAR))
@@ -63,6 +63,12 @@ public final class BoneConstraintApplier
 
         for (LimbConstraint constraint : constraints)
         {
+            /* Those went with the IK */
+            if (constraint.goal() instanceof SplineIkGoal)
+            {
+                continue;
+            }
+
             RigBone bone = model.getBone(constraint.bone());
             ConstraintTarget target = bone == null ? null : targets.find(constraint, ConstraintMember.moved(path, constraint.bone()));
 
@@ -71,6 +77,12 @@ public final class BoneConstraintApplier
                 apply(model, bone, constraint, target, space, facing);
             }
         }
+    }
+
+    /** The bones of a model are posed looking back, but for the skinned ones, which are turned only when they are captured. */
+    public static Quaternionf getFacing(IModel model)
+    {
+        return model.isFacingFlipped() ? new Quaternionf() : new Quaternionf().rotationY(MathUtils.PI);
     }
 
     private static void apply(IModel model, RigBone bone, LimbConstraint constraint, ConstraintTarget target, Matrix4f space, Quaternionf facing)
@@ -117,11 +129,16 @@ public final class BoneConstraintApplier
         }
     }
 
-    /** Moves a bone with what its pose moves it by, so what hangs from it goes too. */
-    private static void move(RigBone bone, PivotFrame frame, Vector3f moved)
+    /**
+     * Moves a bone with what its pose moves it by, so what hangs from it goes too.
+     *
+     * @param frame where it is, measured with {@link ModelPivotFrames}
+     * @param moved how much, in the axes of the frame; it is changed
+     */
+    public static void move(RigBone bone, PivotFrame frame, Vector3f moved)
     {
         Vector3f scale = frame.scale();
-        Matrix4f unscale = bone instanceof ModelGroup group ? group.createUnscaleMatrix() : null;
+        Matrix4f unscale = bone.createUnscaleMatrix();
         Vector3f local = new Quaternionf(frame.parentRotation()).conjugate().transform(moved);
 
         local.set(divide(local.x, scale.x), divide(local.y, scale.y), divide(local.z, scale.z));

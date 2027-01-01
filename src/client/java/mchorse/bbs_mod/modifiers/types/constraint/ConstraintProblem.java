@@ -46,6 +46,8 @@ final class ConstraintProblem
             case CYCLE -> ConstraintLabels.common("problem.part_cycle");
             case IMAGE -> ConstraintLabels.common("problem.image");
             case BONE -> ConstraintLabels.common("problem.bone");
+            case WHOLE -> ConstraintLabels.common("problem.whole");
+            case TAKEN -> ConstraintLabels.common("problem.taken");
         };
     }
 

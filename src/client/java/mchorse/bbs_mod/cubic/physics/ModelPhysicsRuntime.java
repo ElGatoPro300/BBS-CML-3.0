@@ -25,6 +25,8 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -65,6 +67,14 @@ public final class ModelPhysicsRuntime
 
     private ModelPhysicsRuntime()
     {
+    }
+
+    /** Whether the physics move some of the bones. */
+    public static boolean isMoving(IModel model, ModelForm form, Collection<String> bones)
+    {
+        ModelPhysicsCache.Compiled compiled = ModelPhysicsCache.compile(model, form);
+
+        return compiled != null && compiled.chains().stream().anyMatch((chain) -> !Collections.disjoint(bones, chain.chainRootToEnd()));
     }
 
     public static void clearCache()

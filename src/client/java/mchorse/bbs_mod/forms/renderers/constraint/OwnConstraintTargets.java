@@ -2,9 +2,11 @@ package mchorse.bbs_mod.forms.renderers.constraint;
 
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.RigBone;
+import mchorse.bbs_mod.cubic.ik.SplineIkApplier;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderer;
 import mchorse.bbs_mod.forms.renderers.MobFormRenderer;
@@ -17,7 +19,9 @@ import mchorse.bbs_mod.modifiers.constraint.ConstraintNode;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintTarget;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintTarget.Status;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintTargets;
+import mchorse.bbs_mod.modifiers.constraint.LimbConstraint;
 import mchorse.bbs_mod.modifiers.constraint.LimbConstraints;
+import mchorse.bbs_mod.modifiers.constraint.SplineIkGoal;
 import mchorse.bbs_mod.modifiers.runtime.ModifierFrameCache;
 import mchorse.bbs_mod.modifiers.runtime.ModifierFrameClock;
 
@@ -74,7 +78,7 @@ public final class OwnConstraintTargets
             return;
         }
 
-        ConstraintGraph graph = new ConstraintGraph(nodes, (member) -> ConstraintMember.getCarriers(root, member, OwnConstraintTargets::getParentBone));
+        ConstraintGraph graph = new ConstraintGraph(root, nodes, OwnConstraintTargets::getParentBone);
         List<ConstraintNode> open = new ArrayList<>();
 
         for (ConstraintNode node : nodes)
@@ -114,10 +118,11 @@ public final class OwnConstraintTargets
     private static Status getProblem(Form root, ConstraintGraph graph, ConstraintNode node)
     {
         PathForm path = PathForm.find(root, node.constraint().member());
+        Status problem = getProblem(node);
 
-        if (node.problem() != null)
+        if (problem != null)
         {
-            return node.problem();
+            return problem;
         }
 
         if (path == null)
@@ -126,6 +131,26 @@ public final class OwnConstraintTargets
         }
 
         return ConstraintMember.isInImage(path) ? Status.IMAGE : (graph.isCycle(node) ? Status.CYCLE : null);
+    }
+
+    /** Why a constraint can do nothing where it is, whatever its target is, or {@code null}. */
+    public static Status getProblem(ConstraintNode node)
+    {
+        LimbConstraint constraint = node.constraint();
+
+        if (node.problem() != null || !(constraint.goal() instanceof SplineIkGoal goal))
+        {
+            return node.problem();
+        }
+
+        if (constraint.bone().isEmpty())
+        {
+            return Status.WHOLE;
+        }
+
+        ModelInstance model = FormUtilsClient.getRenderer(node.form()) instanceof ModelFormRenderer renderer ? renderer.getModel() : null;
+
+        return model != null && SplineIkApplier.isTaken(model.model, (ModelForm) node.form(), constraint.bone(), goal.chain()) ? Status.TAKEN : null;
     }
 
     /** @return the bone a bone of a form hangs from, or {@code null} for none */

@@ -197,7 +197,7 @@ public final class ModelFormWorldDraw
         model.model.resetPose();
         animator.applyActions(entity, model, transition);
         model.model.applyPose(this.host.getPose());
-        ModelIKRuntime.apply(model, form, form.ikTargetOverrides, form.poleTargetOverrides);
+        ModelIKRuntime.apply(model, form, form.ikTargetOverrides, form.poleTargetOverrides, placed);
         ModelConstraintsRuntime.apply(model.model, form, placed);
 
         return capture(model);
@@ -229,7 +229,7 @@ public final class ModelFormWorldDraw
         {
             animator.applyActions(context.entity, model, context.getTransition());
             model.model.applyPose(this.host.getSolvePose());
-            ModelIKRuntime.apply(model, form, form.ikTargetOverrides, form.poleTargetOverrides);
+            ModelIKRuntime.apply(model, form, form.ikTargetOverrides, form.poleTargetOverrides, this.host.getPlaced());
 
             if (!variant)
             {

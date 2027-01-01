@@ -17,7 +17,32 @@ public final class CurveChainSolver
     private static final int DETAIL = 16;
     private static final float EPS = 1.0e-5F;
 
-    /** The curve, as straight pieces, and how far along it each one starts. */
+    /**
+     * Where the joints of a chain are.
+     *
+     * @param along how far along the curve each one is, from 0 to 1
+     */
+    public record Joints(List<Vector3f> places, List<Float> along)
+    {
+        private Joints()
+        {
+            this(new ArrayList<>(), new ArrayList<>());
+        }
+
+        private void add(Vector3f place, float along)
+        {
+            this.places.add(new Vector3f(place));
+            this.along.add(along);
+        }
+
+        /** How far along the middle of a bone is. */
+        public float getMiddle(int bone)
+        {
+            return (this.along.get(bone) + this.along.get(bone + 1)) / 2F;
+        }
+    }
+
+    /** The curve, as straight pieces. */
     private final List<Vector3f> curve = new ArrayList<>();
     private final Vector3f end = new Vector3f();
     private float length;
@@ -55,7 +80,32 @@ public final class CurveChainSolver
         }
 
         this.curve.add(new Vector3f(distinct.get(last)));
+        this.measure();
+    }
 
+    /** @param samples a curve that is made already, as straight pieces */
+    public static CurveChainSolver along(List<Vector3f> samples)
+    {
+        CurveChainSolver solver = new CurveChainSolver(List.of());
+
+        for (Vector3f sample : samples)
+        {
+            if (solver.curve.isEmpty() || solver.curve.get(solver.curve.size() - 1).distance(sample) > EPS)
+            {
+                solver.curve.add(new Vector3f(sample));
+            }
+        }
+
+        if (solver.curve.size() > 1)
+        {
+            solver.measure();
+        }
+
+        return solver;
+    }
+
+    private void measure()
+    {
         for (int i = 1; i < this.curve.size(); i++)
         {
             this.length += this.curve.get(i).distance(this.curve.get(i - 1));
@@ -92,11 +142,19 @@ public final class CurveChainSolver
     /** @return the place of every joint when the bones keep their length */
     public List<Vector3f> solve(float[] lengths)
     {
-        List<Vector3f> joints = new ArrayList<>(lengths.length + 1);
+        return this.solveJoints(lengths).places();
+    }
+
+    /** The same with how far along each joint is. */
+    public Joints solveJoints(float[] lengths)
+    {
+        Joints joints = new Joints();
+        /* How far along the curve the piece starts that the place is in */
+        float start = 0F;
         Vector3f place = new Vector3f(this.curve.get(0));
         int piece = 1;
 
-        joints.add(new Vector3f(place));
+        joints.add(place, 0F);
 
         for (float bone : lengths)
         {
@@ -106,6 +164,7 @@ public final class CurveChainSolver
             while (piece < this.curve.size() && this.curve.get(piece).distance(place) < bone)
             {
                 from.set(this.curve.get(piece));
+                start += this.curve.get(piece).distance(this.curve.get(piece - 1));
                 piece += 1;
             }
 
@@ -119,7 +178,7 @@ public final class CurveChainSolver
             float along = getExit(new Vector3f(from).sub(place), way, bone);
 
             place.set(from).fma(along, way);
-            joints.add(new Vector3f(place));
+            joints.add(place, piece < this.curve.size() ? Math.min(1F, (start + place.distance(this.curve.get(piece - 1))) / this.length) : 1F);
         }
 
         return joints;
@@ -128,7 +187,13 @@ public final class CurveChainSolver
     /** @return the place of every joint when the bones change their length to end where the curve does: each takes the part of it that it is of the chain */
     public List<Vector3f> stretch(float[] lengths)
     {
-        List<Vector3f> joints = new ArrayList<>(lengths.length + 1);
+        return this.stretchJoints(lengths).places();
+    }
+
+    /** The same with how far along each joint is. */
+    public Joints stretchJoints(float[] lengths)
+    {
+        Joints joints = new Joints();
         float total = 0F;
         float along = 0F;
         float start = 0F;
@@ -139,7 +204,7 @@ public final class CurveChainSolver
             total += bone;
         }
 
-        joints.add(new Vector3f(this.curve.get(0)));
+        joints.add(this.curve.get(0), 0F);
 
         for (float bone : lengths)
         {
@@ -154,7 +219,7 @@ public final class CurveChainSolver
                 size = this.curve.get(piece).distance(this.curve.get(piece - 1));
             }
 
-            joints.add(new Vector3f(this.curve.get(piece - 1)).lerp(this.curve.get(piece), size > 0F ? Math.min(1F, (along - start) / size) : 1F));
+            joints.add(new Vector3f(this.curve.get(piece - 1)).lerp(this.curve.get(piece), size > 0F ? Math.min(1F, (along - start) / size) : 1F), Math.min(1F, along / this.length));
         }
 
         return joints;

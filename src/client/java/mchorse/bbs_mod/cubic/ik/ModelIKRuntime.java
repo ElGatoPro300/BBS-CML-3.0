@@ -6,6 +6,7 @@ import mchorse.bbs_mod.cubic.render.CubicRenderer.PivotFrame;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.utils.FormBone;
 
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
@@ -26,15 +27,16 @@ public final class ModelIKRuntime
     {
     }
 
-    public static void apply(ModelInstance instance, ModelForm form, Map<String, Vector3f> controllerTargets, Map<String, Vector3f> poleTargets)
+    /** @param placed where the form is, from what the root of its tree hangs from, for the chains that follow a path; {@code null} leaves them out */
+    public static void apply(ModelInstance instance, ModelForm form, Map<String, Vector3f> controllerTargets, Map<String, Vector3f> poleTargets, Matrix4f placed)
     {
         if (instance != null)
         {
-            apply(instance.model, form, controllerTargets, poleTargets);
+            apply(instance.model, form, controllerTargets, poleTargets, placed);
         }
     }
 
-    public static void apply(IModel model, ModelForm form, Map<String, Vector3f> controllerTargets, Map<String, Vector3f> poleTargets)
+    public static void apply(IModel model, ModelForm form, Map<String, Vector3f> controllerTargets, Map<String, Vector3f> poleTargets, Matrix4f placed)
     {
         if (model == null || form == null)
         {
@@ -44,15 +46,10 @@ public final class ModelIKRuntime
         DriverApplier.apply(model, form);
 
         ModelIKCache.Compiled compiled = ModelIKCache.compile(model, form);
+        List<ModelIKCache.CompiledChain> chains = compiled == null || compiled.chains() == null ? List.of() : compiled.chains();
+        List<SplineIkApplier.Chain> splines = SplineIkApplier.compile(model, form, placed);
 
-        if (compiled == null)
-        {
-            return;
-        }
-
-        List<ModelIKCache.CompiledChain> chains = compiled.chains();
-
-        if (chains == null || chains.isEmpty())
+        if (chains.isEmpty() && splines.isEmpty())
         {
             return;
         }
@@ -66,7 +63,7 @@ public final class ModelIKRuntime
             controls.put(chain.tip(), bone == null ? IKControl.DEFAULT : bone.ik.get());
         }
 
-        ModelIKApplier.apply(model, chains, compiled.bones(), controllerTargets, poleTargets, form.ikTargetWeights, form.poleTargetWeights, controls);
+        ModelIKApplier.apply(model, chains, compiled == null ? Map.of() : compiled.bones(), controllerTargets, poleTargets, form.ikTargetWeights, form.poleTargetWeights, controls, splines);
         LookApplier.apply(model, chains, controllerTargets, form.ikTargetWeights, controls);
     }
 

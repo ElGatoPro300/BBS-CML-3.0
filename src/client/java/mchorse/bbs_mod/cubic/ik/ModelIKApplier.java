@@ -17,8 +17,10 @@ import mchorse.bbs_mod.utils.pose.Transform;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -46,9 +48,9 @@ public final class ModelIKApplier
     {
     }
 
-    public static void apply(IModel model, List<ModelIKCache.CompiledChain> chains, Map<String, JointDoF> jointDoF, Map<String, Vector3f> controllerTargets, Map<String, Vector3f> poleTargets, Map<String, Float> targetWeights, Map<String, Float> poleWeights, Map<String, IKControl> controls)
+    public static void apply(IModel model, List<ModelIKCache.CompiledChain> chains, Map<String, JointDoF> jointDoF, Map<String, Vector3f> controllerTargets, Map<String, Vector3f> poleTargets, Map<String, Float> targetWeights, Map<String, Float> poleWeights, Map<String, IKControl> controls, List<SplineIkApplier.Chain> splines)
     {
-        if (model == null || chains == null || chains.isEmpty())
+        if (model == null || chains == null || chains.isEmpty() && splines.isEmpty())
         {
             return;
         }
@@ -58,8 +60,16 @@ public final class ModelIKApplier
         ordered.removeIf((chain) -> chain.mode() == IKMode.LOOK);
         ordered.sort(Comparator.comparingInt((ModelIKCache.CompiledChain chain) -> rootDepth(model, chain)));
 
+        /* Of the ones that are as deep, in the order of the list */
+        Deque<SplineIkApplier.Chain> curves = new ArrayDeque<>(splines.stream().sorted(Comparator.comparingInt((chain) -> depthOf(model, chain.ids().get(0)))).toList());
+
         for (List<ModelIKCache.CompiledChain> group : groupOverlapping(ordered))
         {
+            while (!curves.isEmpty() && depthOf(model, curves.peek().ids().get(0)) <= rootDepth(model, group.get(0)))
+            {
+                SplineIkApplier.apply(model, curves.poll());
+            }
+
             Set<String> wanted = new HashSet<>();
 
             for (ModelIKCache.CompiledChain chain : group)
@@ -114,6 +124,7 @@ public final class ModelIKApplier
             applyGroup(model, group, frames, jointDoF, controllerTargets, poleTargets, targetWeights, poleWeights, controls);
         }
 
+        curves.forEach((chain) -> SplineIkApplier.apply(model, chain));
         StretchBones.carry(model, chains);
     }
 

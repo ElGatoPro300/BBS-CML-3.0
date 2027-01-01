@@ -864,6 +864,8 @@ Lines and whatever is anchored to the actor see the constraint, at any tick. Do 
 - The axes are the ones of **what the root of the tree hangs from** (the actor). `MatrixCache#place` and `FormRenderingContext#place` give where a walk or a draw is in
   them, and `null` when there are no constraints to apply. A new way of drawing a form has to go through `FormRenderer#bodyPartTransform` with that place.
 - A target is never looked for in the middle of a draw, as that poses models that other forms share. It is in `ConstraintTargets` by then.
+- What is not one pose (a chain over a path) has a goal of its own that gives no pose, says with `getChain` how many bones it moves, and has its own stage:
+  `SplineIkGoal` and `SplineIkApplier`, with the IK. Everything else (target, tracks, cycles, panel) is the same.
 - A target of the same form has an empty replay, and its member goes from the form whose stack the constraint is in (`ConstraintMember#toRoot`).
 
 **Rules:**
@@ -880,6 +882,9 @@ change rails, put a keyframe in the track of the path, or use two Follow Path an
 
 **Example, a hand along a rope:** add a Path as a body part of the model and draw it. In Constraints add **Follow Path**, change the scope to **Limb**, pick the bone
 and choose the path. In a film, choosing the replay itself gives the paths of its own form. The path cannot hang from the hand, nor from a bone over it.
+
+**Example, a tail in three steps (Spline IK):** in Constraints add **Spline IK** and pick the last bone of the tail; set the *Chain length* until the panel names
+all its bones; press **Create curve**. The tail does not move, and now it follows the points of the path, each with its own track.
 
 ## Changelog (doc only)
 

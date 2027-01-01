@@ -307,6 +307,12 @@ public class PathCurve
         return this.at(progress)[SCALE];
     }
 
+    /** How much the points turn around the curve what is so far along, in degrees. */
+    public float getRoll(float progress)
+    {
+        return this.at(progress)[ANGLE];
+    }
+
     /** @param sized whether it is as big as the points make it */
     public Matrix4f getMatrix(float progress, boolean sized)
     {

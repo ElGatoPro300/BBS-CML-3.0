@@ -1,0 +1,108 @@
+package mchorse.bbs_mod.modifiers.types.constraint;
+
+import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintModifier;
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
+import mchorse.bbs_mod.settings.values.core.ValueString;
+import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
+
+/** What the inspectors of the constraints that go by a path share: how it is chosen, and how their values are read. */
+public abstract class UIPathConstraintPanel extends UIModifierPanel
+{
+    protected final UIPathTarget target;
+
+    private ConstraintModifier constraint;
+
+    protected UIPathConstraintPanel()
+    {
+        this.target = new UIPathTarget(this::choose, this::relayoutInspector);
+        this.keyedParams(this.target.getReplayPicker(), ConstraintModifier.TARGET_REPLAY);
+        this.keyedParams(this.target.getPathButton(), ConstraintModifier.TARGET_MEMBER);
+    }
+
+    /** Puts everything in its place once the widgets are made. */
+    protected final void mountConstraint()
+    {
+        this.mountLayout();
+        this.enabled.tooltip(ConstraintLabels.common("tip.enabled"));
+        this.envelope.tooltip(ConstraintLabels.common("tip.influence"));
+    }
+
+    @Override
+    protected IKey envelopeLabel()
+    {
+        return ConstraintLabels.common("influence");
+    }
+
+    @Override
+    public void fill(Modifier modifier)
+    {
+        this.constraint = modifier instanceof ConstraintModifier value ? value : null;
+        super.fill(modifier);
+    }
+
+    @Override
+    protected void fillTypeFields()
+    {
+        if (this.constraint != null)
+        {
+            this.fillTarget();
+        }
+    }
+
+    private void fillTarget()
+    {
+        this.target.set(this.constraint, this.form, this.read(this.constraint.targetReplay), this.read(this.constraint.targetMember));
+    }
+
+    /** Another path was chosen. */
+    protected void onTargetChosen()
+    {}
+
+    /** The replay and its path are one step of undo. */
+    protected final void choose(String uid, String member)
+    {
+        if (this.constraint == null)
+        {
+            return;
+        }
+
+        this.oneStep(() ->
+        {
+            this.write(ConstraintModifier.TARGET_REPLAY, uid, this.constraint.targetReplay);
+            this.write(ConstraintModifier.TARGET_MEMBER, member, this.constraint.targetMember);
+        });
+        this.fillTarget();
+        this.onTargetChosen();
+    }
+
+    protected final float read(String param, ValueFloat stored)
+    {
+        return this.animatableSink != null ? this.animatableSink.readFloat(param, stored.get()) : stored.get();
+    }
+
+    protected final boolean read(String param, boolean stored)
+    {
+        return this.animatableSink != null ? this.animatableSink.readBoolean(param, stored) : stored;
+    }
+
+    protected final String read(ValueString stored)
+    {
+        return this.animatableSink != null
+            ? this.constraint.getText(this.animatableSink.getKeyContext(), this.animatableSink.getMaps(), this.animatableSink.getTick(), stored)
+            : stored.get();
+    }
+
+    protected final void write(String param, String text, ValueString stored)
+    {
+        if (this.animatableSink != null)
+        {
+            this.animatableSink.writeString(param, text);
+        }
+        else
+        {
+            stored.set(text);
+        }
+    }
+}

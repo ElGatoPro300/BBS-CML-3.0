@@ -1,5 +1,12 @@
 import mchorse.bbs_mod.BBSSettings;
 
+import mchorse.bbs_mod.cubic.ik.SplineIkApplier;
+import mchorse.bbs_mod.cubic.ik.CurveFit;
+import mchorse.bbs_mod.modifiers.constraint.SplineIkGoal;
+import mchorse.bbs_mod.modifiers.constraint.SplineIkModifier;
+import mchorse.bbs_mod.cubic.data.model.ModelCube;
+import mchorse.bbs_mod.forms.path.PathCurve;
+import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
@@ -439,7 +446,7 @@ public final class ConstraintCheck
 
         private ConstraintGraph graph()
         {
-            return new ConstraintGraph(ConstraintNode.of(this.root, 0F), (member) -> ConstraintMember.getCarriers(this.root, member, (form, bone) -> null));
+            return new ConstraintGraph(this.root, ConstraintNode.of(this.root, 0F), (form, bone) -> null);
         }
 
         /** Finds the targets as the client does, with its own walk. */
@@ -654,6 +661,307 @@ public final class ConstraintCheck
         near(new Matrix4f().rotation(moved.getUnnormalizedRotation(new Quaternionf())), new Matrix4f().rotation(goal.getUnnormalizedRotation(new Quaternionf()).mul(hand.boneMat.getUnnormalizedRotation(new Quaternionf()))), "turned from how it is at rest");
     }
 
+    /** A tail of four bones with a cube at the end, turned at rest and by the pose, on a body that is scaled. */
+    private static Model createTail(boolean bent)
+    {
+        Model model = new Model(new MolangParser());
+        ModelGroup body = createBone("body", 0F, 12F, 0F);
+        ModelGroup above = body;
+
+        for (int i = 0; i < 4; i++)
+        {
+            ModelGroup bone = createBone("tail" + i, 0F, 12F - i * 0.5F, 4F + i * 5F);
+
+            bone.initial.rotate.x = i == 1 ? 15F : 0F;
+            above.children.add(bone);
+            above = bone;
+        }
+
+        ModelCube cube = new ModelCube();
+
+        cube.origin.set(-1F, 9.5F, 19F);
+        cube.size.set(2F, 2F, 6F);
+        above.cubes.add(cube);
+        model.topGroups.add(body);
+        model.initialize();
+        model.resetPose();
+        body.current.scale.set(1.25F);
+        body.current.rotate.set(10F, 30F, 0F);
+
+        if (bent)
+        {
+            model.getGroup("tail1").current.rotate.add(-25F, 20F, 0F);
+            model.getGroup("tail2").current.rotate.add(-10F, 40F, 0F);
+            model.getGroup("tail3").current.rotate.add(30F, 0F, 0F);
+        }
+
+        return model;
+    }
+
+    private static final List<String> TAIL = List.of("tail0", "tail1", "tail2", "tail3");
+
+    private static SplineIkApplier.Chain chain(SplineIkGoal goal, float amount, PathForm path, List<String> bones)
+    {
+        return new SplineIkApplier.Chain(goal, amount, new Matrix4f().translation(0.2F, 1F, 0.1F).rotateY(0.4F).scale(0.3F), path.getCurve(), bones);
+    }
+
+    /** The places of the joints, as what is drawn with them has them. */
+    private static List<Vector3f> getPlaces(Model model)
+    {
+        List<Vector3f> places = new ArrayList<>();
+
+        for (String bone : TAIL)
+        {
+            places.add(pose(model.getGroup(bone)).transformPosition(new Vector3f(model.getGroup(bone).current.pivot).div(16F)));
+        }
+
+        places.add(pose(model.getGroup("tail3")).transformPosition(new Vector3f(0F, 10.5F, 25F).div(16F)));
+
+        return places;
+    }
+
+    private static void checkSplines()
+    {
+        PathForm path = createPath(false);
+        SplineIkGoal plain = new SplineIkGoal(4, false, false, false, 0F);
+
+        for (boolean bent : new boolean[] {false, true})
+        {
+            Model model = createTail(bent);
+            List<Vector3f> before = getPlaces(model);
+            SplineIkApplier.Chain chain = chain(plain, 1F, path, TAIL);
+
+            for (int i = 0; i < before.size(); i++)
+            {
+                near(SplineIkApplier.getJoints(model, TAIL).get(i), before.get(i), "the joints are where the bones are drawn: " + i);
+            }
+
+            SplineIkApplier.apply(model, chain);
+
+            List<Vector3f> places = getPlaces(model);
+
+            near(places.get(0), chain.target().transformPosition(path.getCurve().getPoint(0)), "it starts where the path does");
+
+            for (int i = 0; i < places.size(); i++)
+            {
+                Vector3f local = chain.target().invert(new Matrix4f()).transformPosition(new Vector3f(places.get(i)));
+
+                expect(getDistance(path.getCurve(), local) < 0.02F, "every joint is on the path: " + i + " " + getDistance(path.getCurve(), local));
+                expect(i == 0 || Math.abs(places.get(i).distance(places.get(i - 1)) - before.get(i).distance(before.get(i - 1))) < 1E-3F, "the bones keep their length: " + i);
+            }
+
+            /* The same with its place kept */
+            model = createTail(bent);
+            SplineIkApplier.apply(model, chain(new SplineIkGoal(4, true, false, false, 0F), 1F, path, TAIL));
+            near(getPlaces(model).get(0), before.get(0), "the path comes to it");
+            near(new Vector3f(getPlaces(model).get(4)).sub(before.get(0)), new Vector3f(places.get(4)).sub(places.get(0)), "with the same shape");
+
+            /* Stretched, and as thick as the points say: the joints are where they have to be all the same */
+            model = createTail(bent);
+            chain = chain(new SplineIkGoal(4, false, true, true, 0F), 1F, path, TAIL);
+            SplineIkApplier.apply(model, chain);
+            places = getPlaces(model);
+            near(places.get(4), chain.target().transformPosition(path.getCurve().getPoint(path.getCurve().getSize() - 1)), "it ends where the path does");
+
+            for (int i = 0; i < places.size(); i++)
+            {
+                Vector3f local = chain.target().invert(new Matrix4f()).transformPosition(new Vector3f(places.get(i)));
+
+                expect(getDistance(path.getCurve(), local) < 0.02F, "stretched, every joint is on the path: " + i);
+            }
+
+            /* No influence */
+            model = createTail(bent);
+            SplineIkApplier.apply(model, chain(plain, 0F, path, TAIL));
+
+            for (int i = 0; i < before.size(); i++)
+            {
+                near(getPlaces(model).get(i), before.get(i), "none of it: " + i);
+            }
+        }
+
+        checkThickness(path);
+        checkSingle(path);
+        checkTwist(path);
+    }
+
+    /** A bone that is thicker does not make the next one thicker too, nor leans it. */
+    private static void checkThickness(PathForm path)
+    {
+        Model model = createTail(true);
+
+        SplineIkApplier.apply(model, chain(new SplineIkGoal(4, false, false, true, 0F), 1F, path, TAIL));
+
+        for (String bone : TAIL)
+        {
+            Matrix4f matrix = pose(model.getGroup(bone));
+            Vector3f x = matrix.getColumn(0, new Vector3f());
+            Vector3f y = matrix.getColumn(1, new Vector3f());
+            Vector3f z = matrix.getColumn(2, new Vector3f());
+
+            expect(Math.abs(x.dot(y)) + Math.abs(y.dot(z)) + Math.abs(z.dot(x)) < 1E-3F, "nothing leans: " + bone);
+            expect(Math.abs(x.length() - y.length()) < 1E-3F && x.length() > 1.2F && x.length() < 2.6F, "as thick as the points: " + bone + " " + x.length());
+        }
+
+        expect(Math.abs(pose(model.getGroup("tail0")).getColumn(0, new Vector3f()).length() - pose(model.getGroup("tail3")).getColumn(0, new Vector3f()).length()) > 0.05F, "each one its own");
+    }
+
+    /** One bone does not bend: it points along the path. */
+    private static void checkSingle(PathForm path)
+    {
+        Model model = createTail(false);
+        SplineIkApplier.Chain chain = chain(new SplineIkGoal(1, false, false, false, 0F), 1F, path, List.of("tail3"));
+
+        SplineIkApplier.apply(model, chain);
+
+        Vector3f way = getPlaces(model).get(4).sub(getPlaces(model).get(3)).normalize();
+        Vector3f start = chain.target().transformPosition(path.getCurve().getPoint(0));
+
+        near(getPlaces(model).get(3), start, "one bone starts on the path");
+        expect(way.dot(chain.target().transformPosition(path.getCurve().getPoint(4)).sub(start).normalize()) > 0.95F, "and goes along it");
+    }
+
+    private static void checkTwist(PathForm path)
+    {
+        Model plain = createTail(false);
+        Model turned = createTail(false);
+
+        SplineIkApplier.apply(plain, chain(new SplineIkGoal(4, false, false, false, 0F), 1F, path, TAIL));
+        SplineIkApplier.apply(turned, chain(new SplineIkGoal(4, false, false, false, 90F), 1F, path, TAIL));
+
+        for (int i = 0; i < 4; i++)
+        {
+            Quaternionf from = pose(plain.getGroup(TAIL.get(i))).getUnnormalizedRotation(new Quaternionf());
+            Quaternionf to = pose(turned.getGroup(TAIL.get(i))).getUnnormalizedRotation(new Quaternionf());
+
+            near(getPlaces(turned).get(i), getPlaces(plain).get(i), "turned around itself it stays on the path: " + i);
+            expect(Math.abs(to.mul(from.conjugate()).angle() - Math.PI / 2D) < 0.01D, "by as much as it says: " + i);
+        }
+    }
+
+    private static float getDistance(PathCurve curve, Vector3f place)
+    {
+        float best = Float.MAX_VALUE;
+
+        for (int i = 1; i < curve.getSize(); i++)
+        {
+            Vector3f from = curve.getPoint(i - 1);
+            Vector3f way = curve.getPoint(i).sub(from);
+            float along = Math.max(0F, Math.min(1F, new Vector3f(place).sub(from).dot(way) / way.lengthSquared()));
+
+            best = Math.min(best, place.distance(from.fma(along, way)));
+        }
+
+        return best;
+    }
+
+    /** The curve that is made for a chain leaves it where it is, with fewer points than bones when it can. */
+    private static void checkCreated()
+    {
+        List<Vector3f> straight = new ArrayList<>();
+        List<Vector3f> curled = new ArrayList<>();
+
+        for (int i = 0; i <= 12; i++)
+        {
+            straight.add(new Vector3f(0F, 0F, i * 0.3F));
+            curled.add(new Vector3f((float) Math.sin(i * 0.25F), i * 0.1F, (float) Math.cos(i * 0.25F)));
+        }
+
+        expect(CurveFit.create(straight, 12).size() == 5, "a point for every three bones: " + CurveFit.create(straight, 12).size());
+        expect(CurveFit.create(straight.subList(0, 2), 12).size() == 2, "one bone has two");
+
+        for (boolean bent : new boolean[] {false, true})
+        {
+            Model model = createTail(bent);
+            List<Vector3f> before = getPlaces(model);
+            PathForm path = new PathForm();
+
+            path.points.set(CurveFit.create(SplineIkApplier.getJoints(model, TAIL), path.detail.get()));
+            SplineIkApplier.apply(model, new SplineIkApplier.Chain(new SplineIkGoal(4, false, false, false, 0F), 1F, new Matrix4f(), path.getCurve(), TAIL));
+
+            for (int i = 0; i < before.size(); i++)
+            {
+                expect(getPlaces(model).get(i).distance(before.get(i)) < 0.01F, "the model does not move: " + i + " " + getPlaces(model).get(i).distance(before.get(i)));
+            }
+        }
+
+        PathForm path = new PathForm();
+
+        path.points.set(CurveFit.create(curled, path.detail.get()));
+        expect(path.points.get().size() < curled.size(), "fewer points than joints on a smooth curl: " + path.points.get().size());
+    }
+
+    /** The same on a skinned model, where the scale of a bone is taken from the one above too. */
+    private static void checkSkinnedSplines()
+    {
+        BOBJArmature armature = new BOBJArmature("armature");
+
+        armature.addBone(new BOBJBone(0, "body", "", new Matrix4f().translation(0F, 1F, 0F)));
+
+        for (int i = 0; i < 3; i++)
+        {
+            armature.addBone(new BOBJBone(i + 1, "tail" + i, i == 0 ? "body" : "tail" + (i - 1), new Matrix4f().translation(0F, 1F, 0.3F + i * 0.4F).rotateX((float) Math.PI / 2F).rotateY(i * 0.3F)));
+        }
+
+        armature.initArmature();
+        armature.bones.get("body").transform.scale.set(1.5F);
+        armature.bones.get("tail1").transform.rotate.set(0.3F, 0F, 0.5F);
+
+        BOBJModel model = new BOBJModel(armature, null, false);
+        PathForm path = createPath(false);
+        List<String> bones = List.of("tail0", "tail1", "tail2");
+
+        for (boolean shaped : new boolean[] {false, true})
+        {
+            List<Vector3f> before = SplineIkApplier.getJoints(model, bones);
+            SplineIkApplier.Chain chain = chain(new SplineIkGoal(3, false, shaped, shaped, 0F), 1F, path, bones);
+
+            SplineIkApplier.apply(model, chain);
+            armature.setupMatrices();
+
+            for (int i = 0; i < bones.size(); i++)
+            {
+                Vector3f place = armature.bones.get(bones.get(i)).mat.getTranslation(new Vector3f());
+
+                expect(getDistance(path.getCurve(), chain.target().invert(new Matrix4f()).transformPosition(new Vector3f(place))) < 0.02F, "a skinned joint is on the path: " + i + " " + shaped);
+                near(SplineIkApplier.getJoints(model, bones).get(i), place, "and it is measured there");
+            }
+
+            expect(shaped || Math.abs(SplineIkApplier.getJoints(model, bones).get(3).distance(SplineIkApplier.getJoints(model, bones).get(2)) - before.get(3).distance(before.get(2))) < 1E-3F, "the last one keeps its length");
+        }
+    }
+
+    /** A path that hangs from any bone of the chain goes with it. */
+    private static void checkSplineCycles()
+    {
+        ConstraintMember.BoneParents parents = (form, bone) -> bone.startsWith("tail") && !bone.equals("tail0") ? "tail" + (Integer.parseInt(bone.substring(4)) - 1) : bone.equals("tail0") ? "body" : null;
+
+        for (int chain = 0; chain <= 4; chain++)
+        {
+            ModelForm root = new ModelForm();
+            BodyPart part = new BodyPart("0");
+            SplineIkModifier modifier = new SplineIkModifier();
+
+            part.setForm(createPath(false));
+            part.bone.set("tail1");
+            root.parts.addBodyPart(part);
+            modifier.targetMember.set("0");
+            modifier.chainLength.set(chain);
+            modifier.targetFilter.targets.set(Set.of("limb/tail3"));
+            root.modifiers.addModifier(modifier);
+
+            List<ConstraintNode> nodes = ConstraintNode.of(root, 0F);
+
+            expect(nodes.size() == 1 && nodes.get(0).problem() == null, "it is on the bone");
+            expect(new ConstraintGraph(root, nodes, parents).isCycle(nodes.get(0)) == (chain == 0 || chain >= 3), "the path hangs from the chain: " + chain);
+            expect(nodes.get(0).constraint().goal().solve(null, null, null) == null, "the stage of the constraints leaves it alone");
+        }
+
+        Modifier copy = ModifierRegistry.INSTANCE.fromData(ModifierRegistry.INSTANCE.toData(new SplineIkModifier()).asMap());
+
+        expect(copy instanceof SplineIkModifier && copy.targetFilter.getScope() == ModifierScope.LIMB, "it is saved and loaded, for bones");
+    }
+
     private static ModelGroup createBone(String id, float x, float y, float z)
     {
         ModelGroup group = new ModelGroup(id);
@@ -732,6 +1040,10 @@ public final class ConstraintCheck
         checkCollected();
         checkBones();
         checkSkinnedBones();
+        checkSplines();
+        checkCreated();
+        checkSkinnedSplines();
+        checkSplineCycles();
         System.out.println("The constraints take the actors where they have to.");
     }
 }

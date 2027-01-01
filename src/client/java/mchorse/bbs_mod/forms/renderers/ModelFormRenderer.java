@@ -779,7 +779,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
             /* As it is drawn, but for the physics, which only go on from what was drawn */
             if (!matrices.isUnsolved())
             {
-                ModelIKRuntime.apply(model, this.form, this.form.ikTargetOverrides, this.form.poleTargetOverrides);
+                ModelIKRuntime.apply(model, this.form, this.form.ikTargetOverrides, this.form.poleTargetOverrides, matrices.place(mm));
                 ModelConstraintsRuntime.apply(model.model, this.form, matrices.place(mm));
             }
 

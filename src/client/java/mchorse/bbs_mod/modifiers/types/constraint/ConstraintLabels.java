@@ -22,6 +22,16 @@ final class ConstraintLabels
         return common("follow_path." + id);
     }
 
+    static IKey spline(String id)
+    {
+        return common("spline_ik." + id);
+    }
+
+    static IKey splineTip(String id)
+    {
+        return spline("tip." + id);
+    }
+
     static IKey pathTip(String id)
     {
         return path("tip." + id);

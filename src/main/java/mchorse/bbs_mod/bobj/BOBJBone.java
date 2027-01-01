@@ -4,6 +4,7 @@ import mchorse.bbs_mod.cubic.RigBone;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.utils.pose.Transform;
 
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -49,6 +50,8 @@ public class BOBJBone implements RigBone
 
     public Quaternionf orient;
     public Vector3f offset;
+    /** See {@link RigBone#setOwnScale}. */
+    public boolean ownScale;
 
     /**
      * What changes the shape of what the bone deforms, in the space of the armature: it goes after the matrix of the bone, and neither its children nor
@@ -120,6 +123,14 @@ public class BOBJBone implements RigBone
         this.mat.translate(this.transform.translate);
         this.originMat.translate(this.transform.translate);
 
+        Matrix4f unscale = this.createUnscaleMatrix();
+
+        if (unscale != null)
+        {
+            this.mat.mul(unscale);
+            this.originMat.mul(unscale);
+        }
+
         if (pivoted)
         {
             /* The gizmo of the bone always follows the pivot */
@@ -146,6 +157,26 @@ public class BOBJBone implements RigBone
         {
             this.mat.translate(-pivot.x, -pivot.y, -pivot.z);
         }
+    }
+
+    @Override
+    public Matrix4f createUnscaleMatrix()
+    {
+        if (!this.ownScale || this.parentBone == null)
+        {
+            return null;
+        }
+
+        Matrix3f scaled = this.parentBone.mat.get3x3(new Matrix3f()).mul(this.relBoneMat.get3x3(new Matrix3f()));
+        Quaternionf turned = this.parentBone.mat.getUnnormalizedRotation(new Quaternionf()).mul(this.relBoneMat.getUnnormalizedRotation(new Quaternionf()));
+
+        return Math.abs(scaled.determinant()) < 1.0E-9F ? null : new Matrix4f(scaled.invert().rotate(turned));
+    }
+
+    @Override
+    public void setOwnScale(boolean ownScale)
+    {
+        this.ownScale = ownScale;
     }
 
     private boolean hasRotationOrScale()
@@ -244,6 +275,7 @@ public class BOBJBone implements RigBone
         this.transform.identity();
         this.orient = null;
         this.offset = null;
+        this.ownScale = false;
         this.shape = null;
         this.deform = null;
     }

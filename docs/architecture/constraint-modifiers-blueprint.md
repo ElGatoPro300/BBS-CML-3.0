@@ -143,7 +143,7 @@ One phase, or one part of it, for each request. In-game checks are done by the a
 | CN2a | The constraints apart: tab, timeline, menus and switch | ✅ written 2026-12-31, not checked in game |
 | CN2b | The shared base and Follow Path on a replay | ✅ written 2026-12-31, not checked in game |
 | CN2c | Follow Path on body parts and bones | ✅ written, not checked in game |
-| CN3 | Spline IK, with "Create curve" | |
+| CN3 | Spline IK, with "Create curve" | ✅ written, not checked in game |
 | CN4 | Look At | |
 | CN5 | Copy Location, Copy Rotation, Copy Scale | |
 | CN6 | Limit Rotation, with the migration of the rotation limits | |
@@ -315,6 +315,19 @@ The same tool with the same clicks, over the main view of the film.
 - **"Create curve"** makes a Path body part on the parent of the chain, with a point at each end and one for every few bones between them, already in place, and links it. The model does not move when it is created.
 - A bone in a Spline IK and in an IK chain at the same time: the IK chain wins, as in Blender.
 - One bone does not bend: it only points along the curve. Bending a single bone (Bendy Bones) is not in this series.
+
+**As written:**
+
+- `SplineIkModifier` is a constraint of the Limb scope only. What it asks for is not one pose but the ones of a chain (`SplineIkGoal`, with `ConstraintGoal#getChain`), so the stage of the constraints leaves it and `SplineIkApplier` does it **with the IK**: among its chains, the ones that hang from others after them. An arm that reaches for something goes after the back that follows a path.
+- `CurveChainApplier` was not reused, as its points are bones and it stretches a bone by growing all of it; it goes away in CN7. `CurveChainSolver` is shared: it takes a curve that is made already, and says how far along each joint is.
+- **The last bone has an end** (`BoneTail`): where its only child starts, or the far side of what it draws, or as long as the one above. So a chain of one bone has a direction, and the last one of a tail goes along the path too.
+- **Each bone has the size it is told and no more** (`RigBone#setOwnScale`): the bones of a chain do not take the scale of the one above, so a thicker bone does not make the next one thicker, and a stretched one does not lean it. Along itself a bone grows by as much as it takes to end on the path. What hangs from the chain keeps taking the scale of its bone. The Trail bakes and the kept poses have it.
+- The twist is of each bone, on top of how the chain is laid without it, and the turn of the points is added.
+- **"Create curve"** (`SplineCurve`, `SplineCurveMaker`, `CurveFit`): in the form editor and in a film, over the pose that is seen. It starts with a point for every three bones and adds more only where the chain would move. The path hangs from the bone the chain hangs from, so it is not carried by it.
+- The chain wins nothing over an IK chain or the physics: with a bone in common it does nothing, and the panel says it. Two Spline IK on the same bones mix by their influence, in the order of the list.
+- A path that hangs from any bone of the chain is a cycle, and not only from the last one.
+- The panel names the bones that go along the path, as a number does not show which ones they are.
+- `ConstraintCheck`: joints over the path with their length, stretched, thick, with no influence, twisted, one bone, skinned bones, cycles, and that a curve that is created does not move the model.
 
 ## 9. CN4 — Look At
 

@@ -24,7 +24,11 @@ public record ConstraintTarget(Status status, Matrix4f place, PathForm path)
         /** One of the two is in the image of a framebuffer. */
         IMAGE,
         /** The form has bones of another kind, which cannot be moved. */
-        BONE
+        BONE,
+        /** It is for bones, and it is on the form itself. */
+        WHOLE,
+        /** An IK chain or the physics move the same bones. */
+        TAKEN
     }
 
     public static ConstraintTarget found(Matrix4f place, PathForm path)

@@ -113,7 +113,7 @@ public final class ModelFormUiPreview
             }
             else animator.applyActions(null, model, context.getTransition());
             model.model.applyPose(this.host.getPose());
-            ModelIKRuntime.apply(model, form, form.ikTargetOverrides, form.poleTargetOverrides);
+            ModelIKRuntime.apply(model, form, form.ikTargetOverrides, form.poleTargetOverrides, this.host.getPlaced());
             ModelPhysicsRuntime.apply(this.host.getPreviewEntity(), model, form, context.getTransition(), uiMatrix);
             ModelConstraintsRuntime.apply(model.model, form, this.host.getPlaced());
 
