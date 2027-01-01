@@ -107,11 +107,10 @@ The constraints of a body part or a bone act after the pose modifiers, wherever 
 
 - **Modifiers**, as now, and **Constraints**, which takes the tab of the rotation limits, with its icon (`Icons.LOCKED`) and its name. Every form has it, and not only the ones with a model.
 - Both hold the same `UIModifierStackPanel`, so going from one to the other keeps the scroll, the selection and what is folded.
-- On top there is a header with **All, Modifiers, Constraints**. Choosing Modifiers or Constraints changes the tab too, and changing the tab changes the header. All stays in the tab it was chosen from.
-- All has two sections, the modifiers first and the constraints below. Nothing is dragged from one to the other.
-- The button to add says what it adds: a modifier or a constraint. In All there are both.
+- Each tab shows only its own list. There was a header on top with All, Modifiers and Constraints; it was removed (2027-01-01), as the tabs do the same with the same clicks.
+- The button to add says what it adds: a modifier or a constraint.
 
-**In the timeline** the bar has **Modifiers, Constraints, Clips**, in place of Replay and Clips. There is no All here.
+**In the timeline** the bar has **Modifiers, Constraints, Clips**, in place of Replay and Clips.
 
 - The context menu has **Add modifier** in one and **Add constraint** in the other, each one with its own types only.
 - In Constraints, the panel of the timeline takes the icon and the title of the constraints. That is what makes a second timeline unnecessary.
@@ -245,8 +244,8 @@ The same tool with the same clicks, over the main view of the film.
 - **The rotation limits are not lost meanwhile.** In a form with a model, the tab of the constraints has them below the list, in a section that can be folded, with the same fields, bones and presets. CN6 takes it away.
 - `UIModifiersTimelineView` (830 lines), `ModifierTimelineContextActions` (806) and `ModifierTimelineAnimatableSink` (852) are over the limit: the filter by family goes in a class of its own, `ModifierFamily`, that says which modifiers are seen, and they only ask it.
 - **As written:**
-  - `ModifierFamily` says what a type is of and filters a list. `ModifierFamilyUi` has the icon and the texts of each family, and `UICategoryTab` is the tab that the header and the bar of the states share.
-  - `ModifierFormTabs` keeps the panel of the stack and moves it to the tab that is opened. `UIModifierSection` is one family in that panel (its buttons and its list), so All is both sections one under the other.
+  - `ModifierFamily` says what a type is of and filters a list. `ModifierFamilyUi` has the icon and the texts of each family, and `UICategoryTab` is a tab of the bar of the states.
+  - `ModifierFormTabs` keeps the panel of the stack and moves it to the tab that is opened. `UIModifierSection` is one family in that panel (its buttons and its list), and only the one of the tab is seen.
   - The folder editor and the order writer take a family. The modifiers of the other one keep their places in the whole order, also when something is moved from the menu of the timeline.
   - An empty folder has no modifiers to say what it is of, so a folder made in the constraints saves `family`. It is the only new thing in the files, and a folder of modifiers is saved as before.
   - The name of a folder is taken in both families, because a modifier knows its folder by the name. A preset with a name that the other family uses gets another one ("Rig 2").
@@ -255,7 +254,7 @@ The same tool with the same clicks, over the main view of the film.
   - `ModifierStackWalk` leaves out the family that is off. The pose still asks for the modifiers only: CN2b collects the constraints.
   - The tab of the constraints is next to the one of the modifiers in every form, also in the models.
   - Checked in `modifier_folders`: rows, moves, folders, presets and switches of both families.
-- In game: the scroll and the selection when changing between tabs, dragging in each section of All, folders, presets, copy and paste between forms, undo, the timeline of a film and of a state, and each switch on and off.
+- In game: the scroll and the selection when changing between tabs, dragging in each list, folders, presets, copy and paste between forms, undo, the timeline of a film and of a state, and each switch on and off.
 
 ### CN2b: on a replay
 

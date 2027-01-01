@@ -27,10 +27,6 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
-import mchorse.bbs_mod.ui.framework.elements.buttons.UICategoryTab;
-import mchorse.bbs_mod.ui.framework.elements.utils.TimelineChrome;
-import mchorse.bbs_mod.ui.framework.elements.utils.UITabStrip;
-import mchorse.bbs_mod.ui.utils.ScrollDirection;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
@@ -38,22 +34,20 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * The stack of a form in its editor: a header that says what is seen ({@link ModifierView}), a section for the modifiers and one for the
- * constraints, each with its buttons and its list, and the inspector of what is picked. One panel serves the tabs of both families, so
- * going from one to the other keeps what each list has picked, scrolled and folded.
+ * The stack of a form in its editor: a section for the modifiers and one for the constraints, each with its buttons, its list and the
+ * inspector of what is picked. Only one of them is seen. One panel serves the tabs of both families, so going from one to the other
+ * keeps what each list has picked, scrolled and folded.
  */
 public class UIModifierStackPanel extends UIElement
 {
     public final UIModifierPreviewControls previewControls;
 
-    private final UITabStrip header;
     private final UIModifierSection modifiers;
     private final UIModifierSection constraints;
     private final List<UIModifierSection> sections;
 
     private Form form;
-    private ModifierView view = ModifierView.MODIFIERS;
-    private final Consumer<ModifierView> select;
+    private final Consumer<ModifierFamily> select;
     /** The section where something was picked last. */
     private UIModifierSection active;
     /** Optional: mark form undo unmergeable around structural binding writes. */
@@ -74,7 +68,7 @@ public class UIModifierStackPanel extends UIElement
 
             if (!section.isVisible() && ModifiersFeatures.isEnabled(family))
             {
-                UIModifierStackPanel.this.select.accept(ModifierView.of(family));
+                UIModifierStackPanel.this.select.accept(family);
             }
 
             UIModifierStackPanel.this.clearInspector(section);
@@ -83,13 +77,12 @@ public class UIModifierStackPanel extends UIElement
         }
     };
 
-    /** @param select told what is chosen in the header; whoever holds the panel answers with {@link #showView}, as a family can have its own tab */
-    public UIModifierStackPanel(Consumer<ModifierView> select)
+    /** @param select told which family has to be seen for what was picked; whoever holds the panel opens its tab and answers with {@link #showFamily} */
+    public UIModifierStackPanel(Consumer<ModifierFamily> select)
     {
         this.setUndoId("modifier_stack");
 
         this.select = select;
-        this.header = this.createHeader();
         this.modifiers = this.createSection(ModifierFamily.MODIFIER);
         this.constraints = this.createSection(ModifierFamily.CONSTRAINT);
         this.sections = List.of(this.modifiers, this.constraints);
@@ -97,27 +90,8 @@ public class UIModifierStackPanel extends UIElement
         this.previewControls = new UIModifierPreviewControls();
 
         this.column(4).vertical().stretch();
-        this.add(this.header, this.modifiers, this.constraints, this.previewControls);
-        this.showView(this.view);
-    }
-
-    private UITabStrip createHeader()
-    {
-        UITabStrip header = new UITabStrip(ScrollDirection.HORIZONTAL);
-
-        header.active(() -> this.view.ordinal()).background(() -> 0xff10151e).fixed();
-        header.row(0);
-        header.h(TimelineChrome.HEADER_HEIGHT);
-
-        for (ModifierView view : ModifierView.values())
-        {
-            UICategoryTab tab = new UICategoryTab(view.icon, view.label, view.label, () -> this.view == view, () -> this.select.accept(view));
-
-            tab.wh(0, TimelineChrome.HEADER_HEIGHT);
-            header.addTab(tab);
-        }
-
-        return header;
+        this.add(this.modifiers, this.constraints, this.previewControls);
+        this.showFamily(ModifierFamily.MODIFIER);
     }
 
     private UIModifierSection createSection(ModifierFamily family)
@@ -140,27 +114,14 @@ public class UIModifierStackPanel extends UIElement
         return family == ModifierFamily.CONSTRAINT ? this.constraints : this.modifiers;
     }
 
-    public ModifierView getView()
+    /** What is picked in the other one stays picked. */
+    public void showFamily(ModifierFamily family)
     {
-        return this.view;
-    }
-
-    /** Shows one family or both. What is picked in the other one stays picked, except with both: there is one inspector for the two lists. */
-    public void showView(ModifierView view)
-    {
-        this.view = view;
-        this.header.setVisible(ModifiersFeatures.isEnabled() && ModifiersFeatures.areConstraintsEnabled());
-
         for (UIModifierSection section : this.sections)
         {
-            section.setVisible(view.shows(section.family) && ModifiersFeatures.isEnabled(section.family));
+            section.setVisible(section.family == family && ModifiersFeatures.isEnabled(section.family));
 
             this.readStack(section);
-
-            if (view == ModifierView.ALL && section != this.active)
-            {
-                this.deselect(section);
-            }
 
             if (section.inspector != null)
             {
@@ -219,7 +180,7 @@ public class UIModifierStackPanel extends UIElement
 
     /**
      * An undo or redo rebuilds the editor of the form (see {@code UIFormEditor#applyAllUndoData}), which empties the stack list and the inspector: the index of the
-     * selected modifier, the state of its render layers section and whether both families were seen are kept in the undo snapshot and set again after the rebuild.
+     * selected modifier and the state of its render layers section are kept in the undo snapshot and set again after the rebuild.
      */
     @Override
     public void collectUndoData(MapType data)
@@ -228,18 +189,12 @@ public class UIModifierStackPanel extends UIElement
 
         data.putInt("index", this.active.list.getSelectedStackIndex());
         data.putBool("layers", this.active.inspector != null && this.active.inspector.isLayersOpen());
-        data.putBool("all", this.view == ModifierView.ALL);
     }
 
     @Override
     public void applyUndoData(MapType data)
     {
         super.applyUndoData(data);
-
-        if (data.getBool("all"))
-        {
-            this.showView(ModifierView.ALL);
-        }
 
         int index = data.getInt("index");
 
@@ -432,11 +387,6 @@ public class UIModifierStackPanel extends UIElement
     {
         this.clearInspector(section);
         this.active = section;
-
-        if (this.view == ModifierView.ALL)
-        {
-            this.deselect(section == this.modifiers ? this.constraints : this.modifiers);
-        }
 
         Modifier modifier = this.form == null || selected == null || selected.isEmpty() ? null : selected.get(0);
         IModifierClientDescriptor descriptor = modifier == null ? null : ModifierClientDescriptors.INSTANCE.get(modifier.getType());

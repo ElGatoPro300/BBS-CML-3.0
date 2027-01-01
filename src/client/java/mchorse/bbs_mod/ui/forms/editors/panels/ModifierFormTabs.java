@@ -2,7 +2,6 @@ package mchorse.bbs_mod.ui.forms.editors.panels;
 
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.model.ModifierFamily;
-import mchorse.bbs_mod.modifiers.ui.stack.ModifierView;
 import mchorse.bbs_mod.modifiers.ui.stack.UIModifierStackPanel;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
 
@@ -10,8 +9,8 @@ import java.util.EnumMap;
 import java.util.Map;
 
 /**
- * The tabs of the modifiers and of the constraints of a form. Both show the same stack panel, which goes to the one that is opened, and the
- * header of the panel and the tabs follow each other: choosing a family opens its tab, while seeing both stays in the tab it was chosen from.
+ * The tabs of the modifiers and of the constraints of a form. Both show the same stack panel, which goes to the one that is opened and shows
+ * its family.
  */
 public final class ModifierFormTabs
 {
@@ -78,18 +77,14 @@ public final class ModifierFormTabs
             panel.options.prepend(this.stack);
         }
 
-        this.stack.showView(ModifierView.of(family));
+        this.stack.showFamily(family);
     }
 
-    private void choose(ModifierView view)
+    private void choose(ModifierFamily family)
     {
-        UIFormPanel panel = view.family == null ? null : this.panels.get(view.family);
+        UIFormPanel panel = this.panels.get(family);
 
-        if (panel == null)
-        {
-            this.stack.showView(view);
-        }
-        else
+        if (panel != null)
         {
             this.editor.setPanel(panel);
         }
