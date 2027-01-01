@@ -9,6 +9,8 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
 import mchorse.bbs_mod.forms.renderers.FormRenderer;
 import mchorse.bbs_mod.modifiers.ModifierProfiler;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintTarget;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintTargets;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.motion.ActorPlace;
 import mchorse.bbs_mod.modifiers.motion.MotionBakes;
@@ -131,15 +133,21 @@ final class FilmMotion
 
     private ActorPlace place(Matrix4f target, float groupTick)
     {
+        Matrix4f matrix = this.group(target, groupTick);
+        Vector3d position = new Vector3d(this.cx + matrix.m30(), this.cy + matrix.m31(), this.cz + matrix.m32());
+
+        return new ActorPlace(position, new Matrix4f(matrix).setTranslation(0F, 0F, 0F));
+    }
+
+    /** Where the groups of the actor leave it. */
+    private Matrix4f group(Matrix4f target, float groupTick)
+    {
         MatrixStack stack = new MatrixStack();
 
         stack.peek().getPositionMatrix().set(target);
         GroupApplication.applyTransforms(stack, this.context.replay, groupTick);
 
-        Matrix4f matrix = stack.peek().getPositionMatrix();
-        Vector3d position = new Vector3d(this.cx + matrix.m30(), this.cy + matrix.m31(), this.cz + matrix.m32());
-
-        return new ActorPlace(position, new Matrix4f(matrix).setTranslation(0F, 0F, 0F));
+        return stack.peek().getPositionMatrix();
     }
 
     /**
@@ -196,7 +204,8 @@ final class FilmMotion
     /** The other actor is read where it is now, so what is worked out with it is not good for another moment. */
     private boolean isAnchored()
     {
-        return this.form.anchor.get().replay != Anchor.NO_ATTACHMENT || this.form.anchor.get().previous != null || !this.form.getHold().constraints().isEmpty();
+        return this.form.anchor.get().replay != Anchor.NO_ATTACHMENT || this.form.anchor.get().previous != null || !this.form.getHold().constraints().isEmpty()
+            || this.form.modifierPlayback.getConstraintTargets().isBound();
     }
 
     /** While the film goes on, the ticks between the last frame and this one are worked out and go with what was drawn: once in a tick. */
@@ -249,6 +258,8 @@ final class FilmMotion
         IEntity entity = this.context.entity;
         FilmEntityState saved = FilmEntityState.capture(entity);
         EntityAngleOffsets offsets = this.form.modifierPlayback.getReplayAngleOffsets();
+        ConstraintTargets targets = this.form.modifierPlayback.getConstraintTargets();
+        Map<ConstraintTargets.Key, ConstraintTarget> present = targets.getActors();
         /* The animations go back from where they are now by as much as what they show does */
         float drawn = Float.isNaN(this.context.heldTransition) ? this.context.transition : this.context.heldTransition;
         float shown = FilmModifierPlayback.poseTime(replay, this.form, this.now);
@@ -266,6 +277,7 @@ final class FilmMotion
             FilmModifierPlayback.applyProperties(replay, this.form, this.now);
             FilmModifierPlayback.apply(this.form, replay, this.now);
             this.form.modifierPlayback.setReplayAngleOffsets(offsets);
+            targets.setActors(present);
             ModifierProfiler.end(ModifierProfiler.Section.MOTION_EVALUATED, start);
         }
     }
@@ -293,11 +305,11 @@ final class FilmMotion
 
         if (!this.relative)
         {
-            Pair<Matrix4f, Float> anchored = FilmEntityRenderer.getTotalMatrix(
-                new FilmAnchorResolver(this.context.entities, this.cx, this.cy, this.cz, this.context.transition).at(replay, time), this.form.getHold(), target
-            );
+            FilmAnchorResolver source = new FilmAnchorResolver(this.context.entities, this.cx, this.cy, this.cz, this.context.transition).at(replay, time);
+            Pair<Matrix4f, Float> anchored = FilmEntityRenderer.getTotalMatrix(source, this.form.getHold(), target);
 
             target = anchored.a == null ? target : anchored.a;
+            FilmConstraintTargets.set(this.form, source, this.group(target, this.groupTick - (this.now - time)));
         }
 
         FormRenderer<?> renderer = FormUtilsClient.getRenderer(this.form);

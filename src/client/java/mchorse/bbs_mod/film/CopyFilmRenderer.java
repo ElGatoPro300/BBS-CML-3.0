@@ -16,6 +16,8 @@ import mchorse.bbs_mod.forms.renderers.mob.MobStepGroup;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintRequest;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintTable;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintTarget;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintTargets;
 import mchorse.bbs_mod.modifiers.effects.InstanceDrawState;
 import mchorse.bbs_mod.modifiers.effects.TimeTarget;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
@@ -260,6 +262,8 @@ public final class CopyFilmRenderer
 
         /* The copies write their own angle offsets on the frame; the original's is put back afterwards, for its bake */
         EntityAngleOffsets originalOffsets = form.modifierPlayback.getReplayAngleOffsets();
+        ConstraintTargets targets = form.modifierPlayback.getConstraintTargets();
+        Map<ConstraintTargets.Key, ConstraintTarget> originalTargets = targets.getActors();
 
         try
         {
@@ -283,6 +287,7 @@ public final class CopyFilmRenderer
             FilmModifierPlayback.applyProperties(replay, form, now);
             FilmModifierPlayback.apply(form, replay, now);
             form.modifierPlayback.setReplayAngleOffsets(originalOffsets);
+            targets.setActors(originalTargets);
             CopyAdapters.armBake(form, now, window);
             MotionBakes.reach(form, window);
             CopyAdapters.armPoseResultSide(form, sources);
@@ -413,9 +418,8 @@ public final class CopyFilmRenderer
         if (!relative)
         {
             /* Anchored forms (to a bone of another entity) keep their anchor for the copies too. */
-            Pair<Matrix4f, Float> anchored = FilmEntityRenderer.getTotalMatrix(
-                new FilmAnchorResolver(context.entities, cx, cy, cz, 0F).at(replay, time), form.getHold().with(constraints), target
-            );
+            FilmAnchorResolver places = new FilmAnchorResolver(context.entities, cx, cy, cz, 0F).at(replay, time);
+            Pair<Matrix4f, Float> anchored = FilmEntityRenderer.getTotalMatrix(places, form.getHold().with(constraints), target);
 
             if (anchored.a != null)
             {
@@ -427,7 +431,11 @@ public final class CopyFilmRenderer
                 z += moved.z - base.z;
                 target = anchored.a;
             }
+
+            /* What its body parts and bones follow is measured from where the copy is */
+            FilmConstraintTargets.set(form, places, target);
         }
+
         MatrixStack stack = context.stack;
         CopyLimbFilter limbs = CopyLimbFilter.apply(shown);
 

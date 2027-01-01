@@ -8,25 +8,30 @@ import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.MathUtils;
 
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-/** The last stage of a model's pose: holds every constrained bone inside its rotation limits, after FK, IK and physics have posed it. */
+/** The last stage of a model's pose: what the constraints do to its bones, and then their rotation limits, after FK, IK and physics have posed it. */
 public final class ModelConstraintsRuntime
 {
     private ModelConstraintsRuntime()
     {}
 
     /**
-     * Clamps the evaluated rotation of each constrained bone, not its FK channels: the rotation is decomposed to the euler branch nearest the channels
+     * Applies the constraints, and then clamps the evaluated rotation of each constrained bone, not its FK channels: the rotation is decomposed to the euler branch nearest the channels
      * (stable from frame to frame), clamped per axis and written back as the bone's orientation, so an IK or physics result survives the limit
      * instead of being replaced by the clamped FK pose. The limits are in degrees whatever unit the rig keeps its channels in.
+     *
+     * @param placed where the form is, from what the root of its tree hangs from, or {@code null} when that is not known: only the limits act then
      */
-    public static void apply(IModel model, ModelForm form)
+    public static void apply(IModel model, ModelForm form, Matrix4f placed)
     {
         if (model == null || form == null || !ModifiersFeatures.areConstraintsEnabled())
         {
             return;
         }
+
+        BoneConstraintApplier.apply(model, form, placed);
 
         for (BaseValue value : form.bones.getAll())
         {

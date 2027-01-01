@@ -41,7 +41,7 @@ const CHECKS: &[(&str, CheckKind)] = &[
     ("color_effects", CheckKind::ColorEffects),
     ("color_migration", CheckKind::Remap("tools/checks/ColorMigrationCheck.java")),
     ("color_modifiers", CheckKind::Remap("tools/checks/ColorModifiersCheck.java")),
-    ("constraints", CheckKind::Remap("tools/checks/ConstraintCheck.java")),
+    ("constraints", CheckKind::Fixture("ConstraintCheck")),
     ("deferred_writer", CheckKind::Fixture("DeferredWriterCheck")),
     ("film_project", CheckKind::Fixture("FilmProjectCheck")),
     ("film_sync_path", CheckKind::Remap("tools/checks/FilmSyncPathCheck.java")),

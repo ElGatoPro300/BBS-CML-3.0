@@ -1,0 +1,147 @@
+package mchorse.bbs_mod.forms.renderers.constraint;
+
+import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.cubic.RigBone;
+import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.PathForm;
+import mchorse.bbs_mod.forms.renderers.FormRenderer;
+import mchorse.bbs_mod.forms.renderers.MobFormRenderer;
+import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.modifiers.LiveModifierClock;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintGraph;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintMember;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintNode;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintTarget;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintTarget.Status;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintTargets;
+import mchorse.bbs_mod.modifiers.constraint.LimbConstraints;
+import mchorse.bbs_mod.modifiers.runtime.ModifierFrameCache;
+import mchorse.bbs_mod.modifiers.runtime.ModifierFrameClock;
+
+import net.minecraft.client.util.math.MatrixStack;
+
+import org.joml.Matrix4f;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Finds the targets that are in the same tree as their constraints. They are asked for before the tree is drawn, or its matrices are collected: it is
+ * posed without drawing it, as many times as targets there are that hang from what another constraint moves (one, nearly always).
+ */
+public final class OwnConstraintTargets
+{
+    private OwnConstraintTargets()
+    {}
+
+    /** @return whether the tree has constraints; nothing else is done for one without them, nor for a form that is not the root */
+    public static boolean prepare(FormRenderer<?> renderer, IEntity entity, float transition)
+    {
+        Form root = renderer.getForm();
+
+        if (ConstraintMember.isBodyPart(root) || !LimbConstraints.hasAny(root))
+        {
+            return false;
+        }
+
+        ConstraintTargets targets = root.modifierPlayback.getConstraintTargets();
+        long frame = ModifierFrameClock.frame();
+        int generation = root.modifierPlayback.getGeneration();
+
+        if (!ModifierFrameCache.enabled() || !targets.isKnown(frame, generation, transition))
+        {
+            targets.setKnown(frame, generation, transition);
+            find(renderer, root, targets, entity, transition);
+        }
+
+        return true;
+    }
+
+    private static void find(FormRenderer<?> renderer, Form root, ConstraintTargets targets, IEntity entity, float transition)
+    {
+        List<ConstraintNode> nodes = ConstraintNode.of(root, LiveModifierClock.now());
+        Map<ConstraintTargets.Key, ConstraintTarget> own = new HashMap<>();
+
+        if (nodes.stream().noneMatch((node) -> node.constraint().isOwn()))
+        {
+            targets.setOwn(own);
+
+            return;
+        }
+
+        ConstraintGraph graph = new ConstraintGraph(nodes, (member) -> ConstraintMember.getCarriers(root, member, OwnConstraintTargets::getParentBone));
+        List<ConstraintNode> open = new ArrayList<>();
+
+        for (ConstraintNode node : nodes)
+        {
+            Status problem = node.constraint().isOwn() ? getProblem(root, graph, node) : null;
+
+            if (problem != null)
+            {
+                own.put(node.key(), ConstraintTarget.failure(problem));
+            }
+            else if (node.constraint().isOwn())
+            {
+                open.add(node);
+            }
+        }
+
+        targets.setOwn(own);
+
+        for (int i = 0; i < graph.getDepth() && !open.isEmpty(); i++)
+        {
+            MatrixCache matrices = new MatrixCache().hanging(new Matrix4f());
+
+            renderer.collectMatrices(entity, new MatrixStack(), matrices, "", transition);
+
+            for (ConstraintNode node : open)
+            {
+                String member = node.constraint().member();
+                Matrix4f place = matrices.get(member).matrix();
+
+                own.put(node.key(), place == null ? ConstraintTarget.failure(Status.NO_PATH) : ConstraintTarget.found(place, PathForm.find(root, member)));
+            }
+
+            targets.setOwn(own);
+        }
+    }
+
+    private static Status getProblem(Form root, ConstraintGraph graph, ConstraintNode node)
+    {
+        PathForm path = PathForm.find(root, node.constraint().member());
+
+        if (node.problem() != null)
+        {
+            return node.problem();
+        }
+
+        if (path == null)
+        {
+            return Status.NO_PATH;
+        }
+
+        return ConstraintMember.isInImage(path) ? Status.IMAGE : (graph.isCycle(node) ? Status.CYCLE : null);
+    }
+
+    /** @return the bone a bone of a form hangs from, or {@code null} for none */
+    public static String getParentBone(Form form, String bone)
+    {
+        FormRenderer<?> renderer = FormUtilsClient.getRenderer(form);
+
+        if (renderer instanceof MobFormRenderer mob)
+        {
+            return mob.getParentBone(bone);
+        }
+
+        ModelInstance model = renderer instanceof ModelFormRenderer modelRenderer ? modelRenderer.getModel() : null;
+        RigBone rig = model == null || model.model == null ? null : model.model.getBone(bone);
+        RigBone parent = rig == null ? null : rig.getParentBone();
+
+        return parent == null ? null : parent.getBoneName();
+    }
+}

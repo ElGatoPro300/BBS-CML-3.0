@@ -142,7 +142,7 @@ One phase, or one part of it, for each request. In-game checks are done by the a
 | CN1c | "Draw path" in a film | ✅ written 2026-12-31, not checked in game |
 | CN2a | The constraints apart: tab, timeline, menus and switch | ✅ written 2026-12-31, not checked in game |
 | CN2b | The shared base and Follow Path on a replay | ✅ written 2026-12-31, not checked in game |
-| CN2c | Follow Path on body parts and bones | |
+| CN2c | Follow Path on body parts and bones | ✅ written, not checked in game |
 | CN3 | Spline IK, with "Create curve" | |
 | CN4 | Look At | |
 | CN5 | Copy Location, Copy Rotation, Copy Scale | |
@@ -292,6 +292,20 @@ The same tool with the same clicks, over the main view of the film.
 - Scope Limb. The place on the path goes to the axes of the parent of the part or the bone.
 - The matrices of the form (`collectMatrices`) and the drawing have to agree: anchors, gizmos and picking read the first one.
 - A target that is inside of what is moved is a cycle: it does nothing, and the panel says it.
+
+**As written:**
+
+- `LimbConstraints` collects what is asked for on each form of a tree: on the form itself when it is a body part (`self`, or the Form scope of its own stack) and on its bones, each with the weight of its limb. The whole replay stays in `ConstraintTable`, also with the Limb scope on the base of the root.
+- **One function places a body part** (`BodyPartConstraints`), from where what it hangs from is. The drawing, the walk of the matrices, the past the Motion Lines and the Smear Frames look at, and the preview of a form all ask it through `FormRenderer#bodyPartTransform`, so they cannot disagree. The body parts of a model and of a framebuffer were collected without their Limb modifiers (a Shake on them moved what was drawn, and not its gizmo nor what was anchored to it): now they have them.
+- **Bones** (`BoneConstraintApplier`): after the IK and the physics, before the limits. The place goes to the move of the pose, so what hangs from the bone goes too. A bone is turned from how it is at rest: "+Z ahead" is the side that looks ahead in the model, whatever the axes of its rig are.
+- **The targets are looked for before anything is drawn** (`ConstraintTargets`, on the root of the tree), as looking for one poses other models. The ones of other actors in `FilmReaches`, with the reaches of the IK and in the order they need each other; the ones of the same form in `OwnConstraintTargets`, which poses the tree once more (`ConstraintGraph` says how many times, when a target hangs from what another constraint moves). They are kept for the frame. A form without constraints only looks at its lists.
+- **A target of the same form** is kept without a replay and from the form whose stack the constraint is in (`../2`, `ConstraintMember`), so a form that brings its constraint keeps it when it becomes a body part. In a film it is picked by choosing the same replay. Its paths are found by their place in the list of body parts, as the ones of an anchor.
+- A copy of a Trail measures its targets from where the copy is.
+- What does nothing, and says why: a path that hangs from what it would move, also through other actors; what is in the image of a framebuffer; and the bones of mobs and the points of a path, which are not bones of a model.
+- Two actors whose **parts** need each other: the first one sees the other without its constraints, as with the ones of a replay.
+- The first person (hands and the parts on them) has no constraints: it is not in the scene.
+- Found with the check: a path or an actor with a size turned wrong what followed it, on a replay too (CN2b), and also the view of the first person. Fixed.
+- `ConstraintCheck` has the game classes now and compares the matrices the client collects with the ones expected: parts, parts of parts, paths taken along other paths, cycles, and bones of cubic and skinned models. `BodyPart` makes its entity when it is asked for, so a tree of forms can be made without the game.
 
 ## 8. CN3 — Spline IK
 

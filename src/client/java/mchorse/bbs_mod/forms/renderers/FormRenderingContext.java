@@ -73,6 +73,8 @@ public class FormRenderingContext
     public GeometryAbove geometryAbove = GeometryAbove.NONE;
     /** What the lines of the form a body part hangs from have to do with it, while it is drawn. */
     public MotionLinesAbove motionLinesAbove = MotionLinesAbove.NONE;
+    /** From the space of the stack to what the root of the tree that is drawn hangs from, for the constraints of its body parts and bones; {@code null} when there are none. */
+    public Matrix4f hanging;
     /** Goes in front of a matrix of the stack to take out of it what those modifiers did to the forms above; {@code null} when they did nothing. */
     private Matrix4f undeformed;
     /** The draw is the silhouette of a group of forms (see OutlineGroupShells): a mob collects its cuboids and draws their faces flat, whatever its picking draw does with the program of a shader pack. */
@@ -129,6 +131,7 @@ public class FormRenderingContext
         this.geometryAbove = GeometryAbove.NONE;
         this.motionLinesAbove = MotionLinesAbove.NONE;
         this.undeformed = null;
+        this.hanging = null;
         this.world = new MatrixStack();
 
         if (entity != null && (this.type == FormRenderType.ENTITY || this.type == FormRenderType.MODEL_BLOCK))
@@ -216,6 +219,7 @@ public class FormRenderingContext
         copy.geometryAbove = this.geometryAbove;
         copy.motionLinesAbove = this.motionLinesAbove;
         copy.undeformed = this.undeformed;
+        copy.hanging = this.hanging;
         copy.maskPass = true;
 
         return copy;
@@ -331,6 +335,12 @@ public class FormRenderingContext
         Matrix4f at = this.stack.peek().getPositionMatrix();
 
         return this.undeformed == null ? new Matrix4f(at) : new Matrix4f(this.undeformed).mul(at);
+    }
+
+    /** Where the stack is from what the root of the tree hangs from, or {@code null} when nothing asks for it. */
+    public Matrix4f place()
+    {
+        return this.hanging == null ? null : new Matrix4f(this.hanging).mul(this.posedMatrix());
     }
 
     /** @return whether the form is drawn as the body part of another form */

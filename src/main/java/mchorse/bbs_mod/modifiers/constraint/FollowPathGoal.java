@@ -36,7 +36,7 @@ public record FollowPathGoal(float along, boolean distance, boolean follow, Quat
         }
 
         Matrix4f place = new Matrix4f(target).mul(curve.getMatrix(progress, false));
-        Quaternionf turn = place.getNormalizedRotation(new Quaternionf());
+        Quaternionf turn = place.getUnnormalizedRotation(new Quaternionf());
         ConstraintPose goal = new ConstraintPose(
             turn.transform(new Vector3f(this.offset)).add(place.getTranslation(new Vector3f())),
             this.follow ? turn.mul(this.axes) : own.turn(),

@@ -1,0 +1,39 @@
+package mchorse.bbs_mod.modifiers.constraint;
+
+import mchorse.bbs_mod.forms.forms.PathForm;
+
+import org.joml.Matrix4f;
+
+/**
+ * Where the target of a constraint is, from what the form of the constraint hangs from.
+ *
+ * @param place {@code null} when it cannot be followed
+ * @param path  the target when it is a path, or {@code null}
+ */
+public record ConstraintTarget(Status status, Matrix4f place, PathForm path)
+{
+    public enum Status
+    {
+        FOUND,
+        /** Its replay is not in the film. */
+        MISSING,
+        /** There is nothing to follow there. */
+        NO_PATH,
+        /** It goes wherever the constraint takes what it is on. */
+        CYCLE,
+        /** One of the two is in the image of a framebuffer. */
+        IMAGE,
+        /** The form has bones of another kind, which cannot be moved. */
+        BONE
+    }
+
+    public static ConstraintTarget found(Matrix4f place, PathForm path)
+    {
+        return place.isFinite() ? new ConstraintTarget(Status.FOUND, place, path) : failure(Status.CYCLE);
+    }
+
+    public static ConstraintTarget failure(Status status)
+    {
+        return new ConstraintTarget(status, null, null);
+    }
+}

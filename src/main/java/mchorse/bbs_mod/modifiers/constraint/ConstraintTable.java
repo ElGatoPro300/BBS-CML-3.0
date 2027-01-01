@@ -4,8 +4,11 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.Replays;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
+import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.runtime.LimbReach;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
 import mchorse.bbs_mod.modifiers.runtime.ModifierStackWalk;
 
@@ -28,12 +31,20 @@ public final class ConstraintTable
         this.actors = actors;
     }
 
-    /** The constraints on a whole replay, from the form it wears; empty outside a film, as their targets are other replays. */
-    public static List<ConstraintRequest> of(Form form)
+    /** The replays of the film a form is in by their uid, or {@code null} outside a film. */
+    public static ToIntFunction<String> actors(Form form)
     {
         Replay owner = form.modifierPlayback.getReplay();
 
-        return owner != null && owner.getParent() instanceof Replays replays ? collect(form, (uid) -> find(replays.getList(), owner, uid)) : List.of();
+        return owner != null && owner.getParent() instanceof Replays replays ? (uid) -> find(replays.getList(), owner, uid) : null;
+    }
+
+    /** The constraints on a whole replay, from the form it wears; empty outside a film, as their targets are other replays. */
+    public static List<ConstraintRequest> of(Form form)
+    {
+        ToIntFunction<String> actors = actors(form);
+
+        return actors == null ? List.of() : collect(form, actors);
     }
 
     /** @param actors the place in the film of the replay with an uid, or {@link ConstraintRequest#NO_ACTOR} */
@@ -52,10 +63,36 @@ public final class ConstraintTable
         ModifierStackWalk.walk(
             form, frame.getContext(), frame.getMaps(), frame.getTick(), frame.getContextModifiers(),
             (modifier) -> modifier instanceof IConstraintModifier,
-            (modifier, place, env) -> ((IConstraintModifier) modifier).contributeConstraint(table, env)
+            (modifier, place, env) ->
+            {
+                float weight = getBaseWeight(modifier, place.prefix(), env);
+
+                if (weight > 0F)
+                {
+                    ((IConstraintModifier) modifier).contributeConstraint(
+                        (source, uid, member, influence, places, goal) -> table.contribute(source, uid, member, influence * weight, places, goal), env
+                    );
+                }
+            }
         );
 
         return table.requests.isEmpty() ? List.of() : List.copyOf(table.requests);
+    }
+
+    /**
+     * How much a constraint is on a form as a whole: all of it for the form its stack is of, and with the Limb scope as much as its base
+     * transform is chosen. The forms that hang from the one it is on go with it, so it is not on them.
+     *
+     * @param prefix from the owner of the stack to the form
+     */
+    static float getBaseWeight(Modifier modifier, String prefix, ModifierEnv env)
+    {
+        return switch (modifier.targetFilter.getScope())
+        {
+            case FORM -> prefix.isEmpty() ? 1F : 0F;
+            case LIMB -> LimbReach.weights(modifier, env, prefix).getOrDefault(LimbTarget.SELF_SEGMENT, 0F);
+            default -> 0F;
+        };
     }
 
     /** Whether a form has constraints, on or off. */
@@ -64,7 +101,7 @@ public final class ConstraintTable
         return ModifiersFeatures.areConstraintsEnabled() && (has(form.modifiers) || has(context));
     }
 
-    private static boolean has(ModifierStack stack)
+    static boolean has(ModifierStack stack)
     {
         if (stack == null)
         {
@@ -83,7 +120,7 @@ public final class ConstraintTable
     }
 
     /** @param uid the replay of the target. Without one the constraint does nothing, so it is not in the table */
-    public void contribute(Modifier source, String uid, String member, float influence, boolean places, ConstraintGoal goal)
+    private void contribute(Modifier source, String uid, String member, float influence, boolean places, ConstraintGoal goal)
     {
         if (!uid.isEmpty() && influence > 0F)
         {

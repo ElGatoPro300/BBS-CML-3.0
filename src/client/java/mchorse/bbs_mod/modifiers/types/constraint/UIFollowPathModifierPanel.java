@@ -174,7 +174,7 @@ public class UIFollowPathModifierPanel extends UIModifierPanel
 
     private void fillTarget()
     {
-        this.target.set(this.path, this.read(this.path.targetReplay), this.read(this.path.targetMember));
+        this.target.set(this.path, this.form, this.read(this.path.targetReplay), this.read(this.path.targetMember));
     }
 
     /** Only the number of the way it advances by is there. */

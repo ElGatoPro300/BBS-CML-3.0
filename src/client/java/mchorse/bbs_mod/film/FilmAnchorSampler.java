@@ -13,6 +13,7 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.modifiers.constraint.LimbConstraints;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
@@ -22,6 +23,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3d;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
@@ -36,6 +38,8 @@ public final class FilmAnchorSampler implements AnchorResolver.Source
     private final Vector3d origin = new Vector3d();
     private final Map<Integer, Sample> samples = new HashMap<>();
     private final Map<Integer, MatrixCache> attachments = new HashMap<>();
+    /** The ones whose constraints were worked out, or are being. */
+    private final Set<Integer> constrained = new HashSet<>();
 
     /** Its matrices are relative to where the owner stands, so they stay exact far from the origin of the world. */
     public FilmAnchorSampler(Film film, float tick, World world, int owner)
@@ -115,7 +119,42 @@ public final class FilmAnchorSampler implements AnchorResolver.Source
         {
             return null;
         }
-        return this.attachments.computeIfAbsent(replay, index -> FormUtilsClient.collectMatrices(sample.entity().getForm(), sample.entity(), sample.transition())).get(path).attachment();
+        MatrixCache known = this.attachments.get(replay);
+
+        if (known != null)
+        {
+            return known.get(path).attachment();
+        }
+
+        /* What its constraints look at can look at it: they see it without them, and that is not kept */
+        boolean first = this.constrained.add(replay);
+
+        if (first)
+        {
+            this.constrain(replay, sample);
+        }
+
+        MatrixCache matrices = FormUtilsClient.collectMatrices(sample.entity().getForm(), sample.entity(), sample.transition());
+
+        if (first)
+        {
+            this.attachments.put(replay, matrices);
+        }
+
+        return matrices.get(path).attachment();
+    }
+
+    private void constrain(int replay, Sample sample)
+    {
+        Form form = sample.entity().getForm();
+
+        if (LimbConstraints.hasAny(form))
+        {
+            Matrix4f actor = new Matrix4f(AnchorResolver.resolve(this, sample.node().hold(), sample.node().matrix(), replay).matrix());
+            Matrix4f group = this.groupTransform(replay);
+
+            FilmConstraintTargets.set(form, this, group == null ? actor : actor.mul(group));
+        }
     }
 
     private float localTick(Replay replay)

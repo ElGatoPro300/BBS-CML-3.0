@@ -27,7 +27,8 @@ public class BodyPart extends ValueGroup
      */
     public final ValueString uid = new ValueString("uid", "");
 
-    private IEntity entity = new StubEntity();
+    /** Made when it is asked for, as it holds things of the game that a form alone does not need. */
+    private IEntity entity;
 
     public BodyPart(String id)
     {
@@ -52,6 +53,11 @@ public class BodyPart extends ValueGroup
 
     public IEntity getEntity()
     {
+        if (this.entity == null)
+        {
+            this.entity = new StubEntity();
+        }
+
         return this.entity;
     }
 
@@ -87,10 +93,10 @@ public class BodyPart extends ValueGroup
     {
         if (this.form != null)
         {
-            this.form.update(this.useTarget.get() ? target : this.entity);
+            this.form.update(this.useTarget.get() ? target : this.getEntity());
         }
 
-        this.entity.update();
+        this.getEntity().update();
     }
 
     public BodyPart copy()

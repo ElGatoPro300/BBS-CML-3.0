@@ -839,9 +839,9 @@ Almost all of this guide applies to both. This is what does not:
 
 | | Modifier | Constraint |
 |---|---|---|
-| When it acts | While the form is posed or drawn | After it, when the scene is known: `AnchorResolver`, after the anchor and the links |
-| What it does with a parameter | Applies it (`applyPose`...) or writes it in a table of the form | Only **asks**: `contributeConstraint` puts a `ConstraintRequest` in the `ConstraintTable` |
-| Who applies it | The walk or the renderer | `ConstraintResolver`, the same for all the types |
+| When it acts | While the form is posed or drawn | After it, when the scene is known. A replay: `AnchorResolver`, after the anchor and the links. A body part: when its matrix is worked out. A bone: after the IK, before the rotation limits |
+| What it does with a parameter | Applies it (`applyPose`...) or writes it in a table of the form | Only **asks**: `contributeConstraint` tells a `ConstraintSink`, which is the `ConstraintTable` for a replay and `LimbConstraints` for its parts and bones |
+| Who applies it | The walk or the renderer | `ConstraintResolver` (replay), `BodyPartConstraints` and `BoneConstraintApplier`, the same for all the types |
 | Order | Against the other modifiers | Only among the constraints: each one starts from what the one before it left. Against the modifiers, and against a Trail, it says nothing |
 | Strength | Envelope | The same value, shown as **Influence** |
 | Switch | "Enable modifiers" | "Enable constraints" |
@@ -850,13 +850,21 @@ Almost all of this guide applies to both. This is what does not:
 
 1. Extend `ConstraintModifier`. It already has the target (`target_replay`, the uid of a replay, and `target_member`, a part of it) and the influence.
 2. Write its maths as a `ConstraintGoal`: from where it is (`ConstraintPose`) and where its target is, what **all** of the constraint would do. It must not
-   read the influence: the resolver mixes. Return `null` when it cannot be known. Keep it pure, as body parts and bones will use the same one.
+   read the influence: the resolver mixes. Return `null` when it cannot be known. Keep it pure: replays, body parts and bones use the same one, each in its own axes.
 3. `places()` says whether it moves the actor, so its shadow does not stay under its movement.
 4. Extend `ConstraintModifierType` and register it with the other types; the descriptor and the panel are the ones of any modifier.
 5. Add its cases to `ConstraintCheck` (`bbs-tools check constraints`).
 
 **What comes for free:** `Form#getHold` carries the requests, so the camera trackers, the shadow, the first person, the Trail, the Smear Frames, the Motion
 Lines and whatever is anchored to the actor see the constraint, at any tick. Do not add a second way to move an actor.
+
+**On a body part or a bone:**
+
+- Nothing has to be done in the type: the scopes, the weight of each limb and who applies it are the same for all of them.
+- The axes are the ones of **what the root of the tree hangs from** (the actor). `MatrixCache#place` and `FormRenderingContext#place` give where a walk or a draw is in
+  them, and `null` when there are no constraints to apply. A new way of drawing a form has to go through `FormRenderer#bodyPartTransform` with that place.
+- A target is never looked for in the middle of a draw, as that poses models that other forms share. It is in `ConstraintTargets` by then.
+- A target of the same form has an empty replay, and its member goes from the form whose stack the constraint is in (`ConstraintMember#toRoot`).
 
 **Rules:**
 
@@ -869,6 +877,9 @@ Lines and whatever is anchored to the actor see the constraint, at any tick. Do 
 **Example, a cart on rails (Follow Path):** draw a path, add **Follow Path** to the cart in Constraints, pick the path and press **Go along the path**. With
 *Advance by: Distance* its speed does not change when the path gets longer. *Offset* lifts it over the rail, and a wagon is the same with less distance. To
 change rails, put a keyframe in the track of the path, or use two Follow Path and cross their influence.
+
+**Example, a hand along a rope:** add a Path as a body part of the model and draw it. In Constraints add **Follow Path**, change the scope to **Limb**, pick the bone
+and choose the path. In a film, choosing the replay itself gives the paths of its own form. The path cannot hang from the hand, nor from a bone over it.
 
 ## Changelog (doc only)
 

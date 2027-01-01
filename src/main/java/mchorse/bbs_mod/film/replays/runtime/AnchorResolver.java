@@ -228,6 +228,12 @@ public final class AnchorResolver
         return target(source, actor, attachment, new Matrix4f(), trace, false);
     }
 
+    /** Where an actor, or a bone of it, is for something of another actor that is tied to it. */
+    public static Result place(Source source, int actor, String attachment)
+    {
+        return place(source, actor, attachment, new Trace((ActorLinks) null));
+    }
+
     private static Result anchor(Source source, ActorHold hold, Matrix4f fallback, Trace path)
     {
         Anchor anchor = hold.anchor();

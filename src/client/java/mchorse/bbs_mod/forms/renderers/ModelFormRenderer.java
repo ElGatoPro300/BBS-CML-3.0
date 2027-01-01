@@ -164,9 +164,15 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
     }
 
     @Override
-    public MatrixCache motionBones(IEntity entity, float transition)
+    protected MatrixCache motionBones(IEntity entity, float transition, Matrix4f placed)
     {
-        return this.worldDraw.motionBones(entity, transition);
+        return this.worldDraw.motionBones(entity, transition, placed);
+    }
+
+    /** Where the bones of the model of an actor are now, with its IK and its constraints. */
+    public MatrixCache getSolvedBones(IEntity entity, float transition)
+    {
+        return this.motionBones(entity, transition, this.prepareConstraints(entity, transition) ? this.formMatrix(transition) : null);
     }
 
     public static Matrix4f getUIMatrix(UIContext context, int x1, int y1, int x2, int y2)
@@ -709,7 +715,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         {
             if (this.drawPipeline.getGeometry().limbOf(part.bone.get()).equals(limb))
             {
-                this.measureBodyPart(part, limb, new Matrix4f(this.holdOf(part)), out);
+                this.measureBodyPart(part, limb, new Matrix4f(), this.holdOf(part), out);
             }
         }
     }
@@ -774,7 +780,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
             if (!matrices.isUnsolved())
             {
                 ModelIKRuntime.apply(model, this.form, this.form.ikTargetOverrides, this.form.poleTargetOverrides);
-                ModelConstraintsRuntime.apply(model.model, this.form);
+                ModelConstraintsRuntime.apply(model.model, this.form, matrices.place(mm));
             }
 
             stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
@@ -855,7 +861,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
                     stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
                 }
 
-                MatrixStackUtils.applyTransform(stack, part.transform.get());
+                MatrixStackUtils.applyTransform(stack, this.bodyPartTransform(part, matrices.place(stack.peek().getPositionMatrix())));
 
                 FormUtilsClient.collectMatrices(form, part.useTarget.get() ? entity : part.getEntity(), stack, matrices, StringUtils.combinePaths(prefix, String.valueOf(i)), transition);
 
@@ -944,6 +950,18 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         }
 
         @Override
+        public void preparePreview(float transition)
+        {
+            ModelFormRenderer.this.preparePreview(ModelFormRenderer.this.entity, transition);
+        }
+
+        @Override
+        public Matrix4f getPlaced()
+        {
+            return ModelFormRenderer.this.getPlaced();
+        }
+
+        @Override
         public void applyUiTransforms(Matrix4f matrix, float transition)
         {
             ModelFormRenderer.this.applyTransforms(matrix, transition);
@@ -958,7 +976,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         @Override
         public void renderBodyParts(FormRenderingContext context)
         {
-            ModelFormRenderer.this.renderBodyParts(context);
+            ModelFormRenderer.this.renderBodyParts(ModelFormRenderer.this.ofPreview(context));
         }
 
         @Override
@@ -985,6 +1003,12 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
             {
                 context.color = color;
             }
+        }
+
+        @Override
+        public Matrix4f getPlaced()
+        {
+            return ModelFormRenderer.this.getPlaced();
         }
 
         @Override

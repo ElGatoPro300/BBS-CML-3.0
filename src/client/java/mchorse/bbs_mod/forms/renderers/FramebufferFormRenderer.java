@@ -150,7 +150,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
                     this.lookAt.orientContent(fboStack);
                 }
 
-                MatrixStackUtils.applyTransform(fboStack, part.transform.get());
+                MatrixStackUtils.applyTransform(fboStack, this.bodyPartTransform(part, null));
 
                 FormUtilsClient.collectMatrices(form, entity, fboStack, childMatrices, "", transition);
 
@@ -231,6 +231,10 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         context.stack.push();
 
         Matrix4f undeformed = context.deform(this.geometry.whole());
+        Matrix4f hanging = context.hanging;
+
+        /* What is in the image is not in the scene, so nothing there is constrained */
+        context.hanging = null;
 
         try
         {
@@ -238,6 +242,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         }
         finally
         {
+            context.hanging = hanging;
             context.undeform(undeformed);
             context.stack.pop();
             lease.release();

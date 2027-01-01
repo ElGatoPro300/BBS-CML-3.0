@@ -14,7 +14,7 @@ public record ConstraintPose(Vector3f place, Quaternionf turn, Vector3f size)
 
     public static ConstraintPose of(Matrix4f matrix)
     {
-        return new ConstraintPose(matrix.getTranslation(new Vector3f()), matrix.getNormalizedRotation(new Quaternionf()), matrix.getScale(new Vector3f()));
+        return new ConstraintPose(matrix.getTranslation(new Vector3f()), matrix.getUnnormalizedRotation(new Quaternionf()), matrix.getScale(new Vector3f()));
     }
 
     public boolean isFinite()
@@ -25,15 +25,30 @@ public record ConstraintPose(Vector3f place, Quaternionf turn, Vector3f size)
     /** Takes a matrix that is at this pose towards another one. Only the difference is applied, so whatever else the matrix has stays. */
     public Matrix4f move(Matrix4f matrix, ConstraintPose goal, float influence)
     {
-        float amount = MathUtils.clamp(influence, 0F, 1F);
+        ConstraintPose reached = this.towards(goal, influence);
         Matrix4f moved = new Matrix4f(matrix);
-        Quaternionf change = this.turn.slerp(goal.turn, amount, new Quaternionf()).mul(new Quaternionf(this.turn).conjugate());
-        Vector3f size = this.size.lerp(goal.size, amount, new Vector3f());
+        Quaternionf change = new Quaternionf(reached.turn).mul(new Quaternionf(this.turn).conjugate());
 
         moved.set3x3(new Matrix3f().rotation(change).mul(matrix.get3x3(new Matrix3f())));
-        moved.scale(ratio(size.x, this.size.x), ratio(size.y, this.size.y), ratio(size.z, this.size.z));
+        moved.scale(this.getGrowth(reached));
 
-        return moved.setTranslation(this.place.lerp(goal.place, amount, new Vector3f()));
+        return moved.setTranslation(reached.place);
+    }
+
+    /** The pose some of the way to another one. */
+    public ConstraintPose towards(ConstraintPose goal, float influence)
+    {
+        float amount = MathUtils.clamp(influence, 0F, 1F);
+
+        return new ConstraintPose(
+            this.place.lerp(goal.place, amount, new Vector3f()), this.turn.slerp(goal.turn, amount, new Quaternionf()), this.size.lerp(goal.size, amount, new Vector3f())
+        );
+    }
+
+    /** How many times bigger another pose is, on each axis. */
+    public Vector3f getGrowth(ConstraintPose other)
+    {
+        return new Vector3f(ratio(other.size.x, this.size.x), ratio(other.size.y, this.size.y), ratio(other.size.z, this.size.z));
     }
 
     private static float ratio(float size, float own)

@@ -75,7 +75,7 @@ public final class PovCameraRig
     private static void turn(Position position, Matrix4f from, Matrix4f to)
     {
         Quaternionf view = new Quaternionf().rotationYXZ(MathUtils.toRad(180F - position.angle.yaw), MathUtils.toRad(position.angle.pitch), 0F);
-        Quaternionf change = to.getNormalizedRotation(new Quaternionf()).mul(from.getNormalizedRotation(new Quaternionf()).conjugate());
+        Quaternionf change = to.getUnnormalizedRotation(new Quaternionf()).mul(from.getUnnormalizedRotation(new Quaternionf()).conjugate());
         Vector3f angles = change.mul(view).getEulerAnglesYXZ(new Vector3f());
 
         position.angle.yaw = 180F - MathUtils.toDeg(angles.y);

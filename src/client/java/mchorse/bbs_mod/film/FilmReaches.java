@@ -11,6 +11,7 @@ import mchorse.bbs_mod.forms.forms.utils.ActorLink;
 import mchorse.bbs_mod.forms.forms.utils.FormBone;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.modifiers.constraint.LimbConstraints;
 import mchorse.bbs_mod.utils.MathUtils;
 
 import org.joml.Matrix4f;
@@ -25,8 +26,9 @@ import java.util.Set;
 import java.util.function.ToDoubleFunction;
 
 /**
- * Tells the IK of each actor where the bones of other actors it reaches for are, before the frame is drawn. The one that is reached
- * goes first; when two reach for each other, the first one sees the other as it is without reaching.
+ * Tells each actor where what it needs of other actors is, before the frame is drawn: the bones its IK reaches for, and the targets of the
+ * constraints of its body parts and bones. The one that is needed goes first; when two need each other, the first one sees the other as it is
+ * without them.
  */
 public final class FilmReaches
 {
@@ -38,24 +40,30 @@ public final class FilmReaches
     /** @param transitions how far each entity is into its next tick */
     public static void apply(IntObjectMap<IEntity> entities, ToDoubleFunction<IEntity> transitions)
     {
-        FilmReaches reaches = null;
+        boolean needed = false;
 
         for (IEntity entity : entities.values())
         {
+            if (entity.getForm() == null)
+            {
+                continue;
+            }
+
+            entity.getForm().modifierPlayback.getConstraintTargets().setActors(Map.of());
+            needed |= LimbConstraints.hasAny(entity.getForm());
+
             if (entity.getForm() instanceof ModelForm form)
             {
                 form.ikTargetOverrides.clear();
                 form.ikTargetWeights.clear();
-
-                if (reaches == null && !form.ikReach.get().isEmpty())
-                {
-                    reaches = new FilmReaches(entities, transitions);
-                }
+                needed |= !form.ikReach.get().isEmpty();
             }
         }
 
-        if (reaches != null)
+        if (needed)
         {
+            FilmReaches reaches = new FilmReaches(entities, transitions);
+
             for (int index : entities.keySet())
             {
                 reaches.visit(index);
@@ -72,25 +80,54 @@ public final class FilmReaches
     private void visit(int index)
     {
         IEntity entity = this.entities.get(index);
+        Form form = entity == null ? null : entity.getForm();
 
-        if (entity == null || !(entity.getForm() instanceof ModelForm form) || form.ikReach.get().isEmpty() || !this.visited.add(index))
+        if (form == null || !this.visited.add(index))
         {
             return;
         }
 
-        IKReaches reaches = form.ikReach.get();
+        FilmConstraintTargets.forEachNeeded(form, this::visit);
 
-        for (IKReach reach : reaches.controls.values())
+        boolean constrained = LimbConstraints.hasAny(form);
+        IKReaches reaches = form instanceof ModelForm model ? model.ikReach.get() : null;
+        boolean reaching = reaches != null && !reaches.isEmpty();
+
+        if (reaching)
         {
-            this.visit(reach.link.actor);
+            reaches.controls.values().forEach((reach) -> this.visit(reach.link));
+        }
 
-            if (reach.link.previous != null)
-            {
-                this.visit(reach.link.previous.actor);
-            }
+        if (!constrained && !reaching)
+        {
+            return;
         }
 
         Scene scene = new Scene(this.entities, entity, (float) this.transitions.applyAsDouble(entity));
+
+        if (constrained)
+        {
+            FilmConstraintTargets.set(form, scene.source, scene.getActor(index));
+        }
+
+        if (reaching)
+        {
+            this.reach(index, (ModelForm) form, reaches, scene);
+        }
+    }
+
+    private void visit(ActorLink link)
+    {
+        this.visit(link.actor);
+
+        if (link.previous != null)
+        {
+            this.visit(link.previous.actor);
+        }
+    }
+
+    private void reach(int index, ModelForm form, IKReaches reaches, Scene scene)
+    {
         Matrix4f model = scene.getModel(index);
 
         if (model == null || Math.abs(model.determinant()) < 1E-12F)
@@ -186,7 +223,7 @@ public final class FilmReaches
                 return null;
             }
 
-            MatrixCache cache = this.bones.computeIfAbsent(index, (key) -> renderer.motionBones(entity, this.transition));
+            MatrixCache cache = this.bones.computeIfAbsent(index, (key) -> renderer.getSolvedBones(entity, this.transition));
             Matrix4f matrix = cache == null ? null : cache.get(bone).attachment();
             Matrix4f model = matrix == null ? null : this.getModel(index);
 

@@ -3,6 +3,7 @@ package mchorse.bbs_mod.modifiers.runtime;
 import mchorse.bbs_mod.cubic.EntityAngleOffsets;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintTargets;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
@@ -51,6 +52,8 @@ public final class ModifierPlaybackFrame
     private int generation;
     /* What this arming already worked out in the current frame (capability tables, the result of the rules); never serialized. */
     private final ModifierFrameCache cache = new ModifierFrameCache();
+    /* Of the root of a tree: where the targets of the constraints of its body parts and bones are. Not reset by set / clear, as the film works them out once all its actors are armed. */
+    private final ConstraintTargets constraintTargets = new ConstraintTargets();
 
     public void set(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
     {
@@ -247,6 +250,11 @@ public final class ModifierPlaybackFrame
     public ModifierFrameCache getCache()
     {
         return this.cache;
+    }
+
+    public ConstraintTargets getConstraintTargets()
+    {
+        return this.constraintTargets;
     }
 
     public boolean isExplicit()

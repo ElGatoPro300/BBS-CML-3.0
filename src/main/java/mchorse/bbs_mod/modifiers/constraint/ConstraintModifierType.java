@@ -33,7 +33,7 @@ public abstract class ConstraintModifierType implements IModifierType
     @Override
     public List<ModifierScope> getSupportedScopes()
     {
-        return List.of(ModifierScope.FORM);
+        return List.of(ModifierScope.FORM, ModifierScope.LIMB);
     }
 
     @Override

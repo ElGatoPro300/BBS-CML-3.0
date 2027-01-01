@@ -167,7 +167,7 @@ public record LimbReach(boolean whole, List<String> limbs)
      * How much each limb of the form being drawn is chosen, above 0 and up to 1: the stored limbs, the ones keyed per limb and the ones a rule brings
      * in. By their id relative to that form: {@code limb/<bone>}, or {@code self} for its base transform. The limbs of the forms below it are not there.
      */
-    static Map<String, Float> weights(Modifier modifier, ModifierEnv env, String prefix)
+    public static Map<String, Float> weights(Modifier modifier, ModifierEnv env, String prefix)
     {
         String id = modifier.instanceId.get();
         Set<String> targets = modifier.targetFilter.targets.get();
