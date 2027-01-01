@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.dashboard.panels;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.platform.GuiDraws;
 import mchorse.bbs_mod.platform.GuiFill;
 import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.resources.Link;
@@ -80,7 +81,7 @@ final class UIBackgroundModeRenderer
         pushQuad(fill, area.x, area.ey() - vignetteH, area.ex(), area.ey(), 0, 0, botVignette, botVignette);
 
         fill.draw();
-        context.batcher.getContext().flush();
+        GuiDraws.flush(context.batcher.getContext());
     }
 
     static void renderGradient(UIContext context, Area area, float intensity)
@@ -107,7 +108,7 @@ final class UIBackgroundModeRenderer
         pushQuad(fill, area.x, area.ey() - vignetteH, area.ex(), area.ey(), 0, 0, 0x4c000000, 0x4c000000);
 
         fill.draw();
-        context.batcher.getContext().flush();
+        GuiDraws.flush(context.batcher.getContext());
     }
 
     static void renderImage(UIContext context, Area area, float parallaxX, float parallaxY)
@@ -207,7 +208,7 @@ final class UIBackgroundModeRenderer
         }
 
         fill.draw(Programs::positionTexColor);
-        context.batcher.getContext().flush();
+        GuiDraws.flush(context.batcher.getContext());
     }
 
     private static void renderImageScrim(UIContext context, Area area)
@@ -231,7 +232,7 @@ final class UIBackgroundModeRenderer
         pushQuad(fill, area.x, area.ey() - vignetteH, area.ex(), area.ey(), 0, 0, 0x48000000, 0x48000000);
 
         fill.draw();
-        context.batcher.getContext().flush();
+        GuiDraws.flush(context.batcher.getContext());
     }
 
     private static void pushQuad(GuiFill fill, float x1, float y1, float x2, float y2, int cTL, int cTR, int cBL, int cBR)

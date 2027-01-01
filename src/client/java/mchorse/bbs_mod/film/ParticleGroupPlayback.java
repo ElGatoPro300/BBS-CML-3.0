@@ -9,7 +9,6 @@ import mchorse.bbs_mod.forms.forms.ParticleGroupForm;
 import mchorse.bbs_mod.forms.forms.ParticleStreamForm;
 import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterEntry;
 import mchorse.bbs_mod.forms.forms.particlegroup.ParticleGroupSettings;
-import mchorse.bbs_mod.forms.particles.IsolatedParticleHost;
 import mchorse.bbs_mod.forms.particles.SeededParticleSet;
 import mchorse.bbs_mod.forms.renderers.particleeffects.ParticleEffectsEmitting;
 import mchorse.bbs_mod.particles.emission.ParticleBudget;
@@ -19,11 +18,9 @@ import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
-import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
-import net.minecraft.client.renderer.LightTexture;
 
 import org.joml.Vector3d;
 import org.joml.Vector3f;
@@ -65,7 +62,7 @@ final class ParticleGroupPlayback
         this.changed = false;
     }
 
-    void render(BaseFilmController controller, LightTexture lightmap, Camera camera, float delta)
+    void render(BaseFilmController controller, FilmParticleOutput output, float delta)
     {
         ClientLevel world = Minecraft.getInstance().level;
 
@@ -143,7 +140,7 @@ final class ParticleGroupPlayback
         if (!drawn.isEmpty())
         {
             /* Drawn as the game draws its own, writing depth: shaders draw these before the water, which hides what writes none */
-            ((IsolatedParticleHost) Minecraft.getInstance().particleEngine).bbs$renderIsolated(drawn, lightmap, camera, transition[0], false);
+            output.take(drawn, transition[0], false);
         }
     }
 

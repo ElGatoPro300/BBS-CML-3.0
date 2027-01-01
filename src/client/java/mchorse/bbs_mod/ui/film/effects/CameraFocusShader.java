@@ -4,6 +4,7 @@ import mchorse.bbs_mod.camera.CameraLens;
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.platform.Cameras;
 
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -105,7 +106,7 @@ final class CameraFocusShader
         int w = Math.max(1, fb.width);
         int h = Math.max(1, fb.height);
         Camera camera = mc.gameRenderer.getMainCamera();
-        double distance = CameraFocus.getDistance(values, camera.getPosition().x, camera.getPosition().y, camera.getPosition().z, camera.getLookVector());
+        double distance = CameraFocus.getDistance(values, Cameras.position(camera).x, Cameras.position(camera).y, Cameras.position(camera).z, Cameras.forward(camera));
 
         /* The picture may be stretched to the buffer, its shape is the one of the projection */
         float aspect = projection.m11() / projection.m00();

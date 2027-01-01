@@ -2,6 +2,7 @@ package mchorse.bbs_mod.film.pov;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.film.Films;
+import mchorse.bbs_mod.platform.GameKeys;
 
 import net.minecraft.client.Minecraft;
 
@@ -24,7 +25,7 @@ public final class PovPlaybackInput
     public static boolean allowsKey(int key, int scancode)
     {
         return BBSModClient.matchesPlaybackControlKey(key, scancode)
-            || Minecraft.getInstance().options.keyTogglePerspective.matches(key, scancode);
+            || GameKeys.matches(Minecraft.getInstance().options.keyTogglePerspective, key, scancode);
     }
 
     public static void clearLiveUse()

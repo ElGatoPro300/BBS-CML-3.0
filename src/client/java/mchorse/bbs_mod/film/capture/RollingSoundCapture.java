@@ -2,6 +2,7 @@ package mchorse.bbs_mod.film.capture;
 
 import mchorse.bbs_mod.mixin.client.SoundManagerAccessor;
 import mchorse.bbs_mod.mixin.client.SoundSystemAccessor;
+import mchorse.bbs_mod.platform.ClientCalls;
 import mchorse.bbs_mod.platform.GameRegistries;
 
 import net.minecraft.client.Minecraft;
@@ -121,7 +122,7 @@ final class RollingSoundCapture
 
         for (SoundInstance instance : ((SoundSystemAccessor) system).bbs$getSources().keySet())
         {
-            if (!instance.isLooping() || !instance.getLocation().equals(id))
+            if (!instance.isLooping() || !ClientCalls.id(instance).equals(id))
             {
                 continue;
             }

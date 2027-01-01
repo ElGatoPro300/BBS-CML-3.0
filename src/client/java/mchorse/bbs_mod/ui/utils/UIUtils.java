@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.ui.framework.UIScreenScale;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.utils.OS;
 
@@ -118,7 +119,7 @@ public class UIUtils
     public static int[] viewportArea(Area area)
     {
         Minecraft mc = Minecraft.getInstance();
-        float scale = (float) mc.getWindow().getGuiScale();
+        float scale = (float) UIScreenScale.activeScale();
 
         int vx = Math.round(area.x * scale);
         int vy = Math.round(mc.getWindow().getHeight() - (area.y + area.h) * scale);

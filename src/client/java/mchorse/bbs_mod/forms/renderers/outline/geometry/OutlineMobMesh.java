@@ -15,6 +15,7 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 import mchorse.bbs_mod.platform.BuiltMesh;
+import mchorse.bbs_mod.platform.LightMaps;
 import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.platform.Vertices;
@@ -386,7 +387,7 @@ final class OutlineMobMesh
 
             if (lit)
             {
-                manager.turnOnLightLayer();
+                LightMaps.beginLight();
             }
 
             try
@@ -400,7 +401,7 @@ final class OutlineMobMesh
             {
                 if (lit)
                 {
-                    manager.turnOffLightLayer();
+                    LightMaps.endLight();
                 }
             }
         }

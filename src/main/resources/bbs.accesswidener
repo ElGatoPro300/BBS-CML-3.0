@@ -1,14 +1,7 @@
 accessWidener v2 named
 
 accessible class net/minecraft/client/gui/screens/debug/GameModeSwitcherScreen$GameModeIcon
-accessible method net/minecraft/client/gui/screens/debug/GameModeSwitcherScreen$GameModeIcon getName ()Lnet/minecraft/network/chat/Component;
 accessible method net/minecraft/client/gui/screens/debug/GameModeSwitcherScreen$GameModeIcon drawIcon (Lnet/minecraft/client/gui/GuiGraphics;II)V
-
-accessible field com/mojang/blaze3d/systems/RenderSystem shaderLightDirections [Lorg/joml/Vector3f;
-
-accessible field com/mojang/blaze3d/platform/GlStateManager TEXTURES [Lcom/mojang/blaze3d/platform/GlStateManager$TextureState;
-accessible field com/mojang/blaze3d/platform/GlStateManager activeTexture I
-accessible class com/mojang/blaze3d/platform/GlStateManager$TextureState
 
 accessible field net/minecraft/client/Minecraft mainRenderTarget Lcom/mojang/blaze3d/pipeline/RenderTarget;
 mutable field net/minecraft/client/Minecraft mainRenderTarget Lcom/mojang/blaze3d/pipeline/RenderTarget;

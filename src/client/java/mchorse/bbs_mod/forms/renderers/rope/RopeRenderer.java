@@ -25,6 +25,7 @@ import mchorse.bbs_mod.modifiers.rope.RopeSettings;
 import mchorse.bbs_mod.modifiers.rope.RopeStyle;
 import mchorse.bbs_mod.modifiers.rope.RopeTable;
 import mchorse.bbs_mod.platform.BlockLooks;
+import mchorse.bbs_mod.platform.Cameras;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
@@ -134,7 +135,7 @@ public final class RopeRenderer
         FormRenderingContext context = new FormRenderingContext()
             .set(FormRenderType.ENTITY, entity, new PoseStack(), 0, OverlayTexture.NO_OVERLAY, transition)
             .camera(camera);
-        Vec3 eyes = camera.getPosition();
+        Vec3 eyes = Cameras.position(camera);
         /* What a point that is relative to the holder is measured from */
         Matrix4f local = BaseFilmController.getMatrixForRenderWithRotation(entity, eyes.x, eyes.y, eyes.z, transition);
 
@@ -183,8 +184,8 @@ public final class RopeRenderer
 
         /* The right of the player is -X, so the side of the lead goes the other way round */
         Vec3 point = new Vec3(FIRST_PERSON_SIDE * -side, FIRST_PERSON_DOWN, FIRST_PERSON_FORWARD)
-            .xRot(-MathUtils.toRad(camera.getXRot()))
-            .yRot(-MathUtils.toRad(camera.getYRot()));
+            .xRot(-MathUtils.toRad(Cameras.pitch(camera)))
+            .yRot(-MathUtils.toRad(Cameras.yaw(camera)));
 
         return new Vector3f((float) point.x, (float) point.y, (float) point.z);
     }
@@ -204,7 +205,7 @@ public final class RopeRenderer
             .yRot(swing * 0.5F)
             .xRot(-swing * 0.7F);
         Vector3f point = new Vector3f((float) tip.x, (float) tip.y, (float) tip.z);
-        Vector3f forward = camera.getLookVector().get(new Vector3f());
+        Vector3f forward = Cameras.forward(camera);
         float ahead = point.dot(forward);
         /* The one of the projection, which a film changes on its own */
         float spread = (float) (1D / DrawLook.getProjection().m11() / Math.tan(MathUtils.toRad(fov) / 2F));

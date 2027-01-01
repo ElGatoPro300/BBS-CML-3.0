@@ -772,11 +772,20 @@ public class ModelInstance implements IModelInstance
                 Programs.use(program);
                 CubicTextureRenderer textured = new CubicTextureRenderer(renderProcessor, resolvedTextures, originalMaterials ? this.materialTextures : Map.of(), isVao, program, materials, this.materialNames);
 
-                this.renderLimbs(model, renderProcessor, textured, stack, layered && OuterLayerPasses.needed(materials, true));
+                boolean passes = layered && OuterLayerPasses.needed(materials, true);
+
+                if (renderProcessor instanceof CubicVAORenderer limbs)
+                {
+                    limbs.share(stack, () -> this.renderLimbs(model, renderProcessor, textured, stack, passes));
+                }
+                else
+                {
+                    this.renderLimbs(model, renderProcessor, textured, stack, passes);
+                }
             }
             else if (isVao)
             {
-                this.renderLimbs(model, renderProcessor, renderProcessor, stack, layered && OuterLayerPasses.needed(materials, color.a < 1F));
+                ((CubicVAORenderer) renderProcessor).share(stack, () -> this.renderLimbs(model, renderProcessor, renderProcessor, stack, layered && OuterLayerPasses.needed(materials, color.a < 1F)));
             }
             else
             {

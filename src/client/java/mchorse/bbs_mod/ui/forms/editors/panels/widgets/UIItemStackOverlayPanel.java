@@ -43,7 +43,7 @@ public class UIItemStackOverlayPanel extends UIOverlayPanel
     {
         for (ResourceKey<Item> key : BuiltInRegistries.ITEM.registryKeySet())
         {
-            itemIDs.add(key.location().toString());
+            itemIDs.add(Ids.of(key).toString());
         }
 
         itemIDs.sort(String::compareToIgnoreCase);
@@ -106,7 +106,7 @@ public class UIItemStackOverlayPanel extends UIOverlayPanel
 
     private void updateNbt()
     {
-        this.nbt.setText(DataStorageUtils.toNbt(KeyframeFactories.ITEM_STACK.toData(this.stack)).getAsString());
+        this.nbt.setText(DataStorageUtils.toNbt(KeyframeFactories.ITEM_STACK.toData(this.stack)).toString());
     }
 
     private void pickItemStack(ItemStack itemStack)

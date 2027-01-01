@@ -14,7 +14,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.platform.FrameTime;
+import mchorse.bbs_mod.graphics.window.SceneContext;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.ui.ValueOnionSkin;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
@@ -24,8 +24,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
-
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -350,7 +348,7 @@ public class FilmEditorController extends BaseFilmController
     }
 
     @Override
-    protected void renderEntity(WorldRenderContext context, Replay replay, IEntity entity)
+    protected void renderEntity(SceneContext context, Replay replay, IEntity entity)
     {
         boolean current = this.isCurrent(entity);
 
@@ -358,7 +356,7 @@ public class FilmEditorController extends BaseFilmController
         if (this.controller.getPovMode() == UIFilmController.CAMERA_MODE_FIRST_PERSON && current
             && !this.controller.isControlling() && !BBSRendering.isIrisShadowPass())
         {
-            PovPlaybackFrame pov = PovPlaybackFrame.current(FrameTime.partial(context));
+            PovPlaybackFrame pov = PovPlaybackFrame.current(context.delta());
 
             if (pov == null ? replay.pov.ropes.get() : pov.ropes())
             {
@@ -407,7 +405,7 @@ public class FilmEditorController extends BaseFilmController
 
                     replay.keyframes.apply(ticks, entity);
                     FilmModifierPlayback.applyEntityChannels(entity, replay, ticks);
-                    float tick = ticks + this.getTransition(entity, FrameTime.partial(context));
+                    float tick = ticks + this.getTransition(entity, context.delta());
                     Form form = entity.getForm();
                     replay.properties.applyProperties(form, tick);
 
@@ -426,7 +424,7 @@ public class FilmEditorController extends BaseFilmController
         }
     }
 
-    private void renderOnion(Replay replay, int index, int direction, KeyframeChannel<?> pose, int color, int frames, WorldRenderContext context, boolean isPlaying, IEntity entity)
+    private void renderOnion(Replay replay, int index, int direction, KeyframeChannel<?> pose, int color, int frames, SceneContext context, boolean isPlaying, IEntity entity)
     {
         List<? extends Keyframe<?>> keyframes = pose.getKeyframes();
         float alpha = Colors.getA(color);
@@ -460,7 +458,7 @@ public class FilmEditorController extends BaseFilmController
     }
 
     @Override
-    protected FilmControllerContext getFilmControllerContext(WorldRenderContext context, Replay replay, IEntity entity)
+    protected FilmControllerContext getFilmControllerContext(SceneContext context, Replay replay, IEntity entity)
     {
         Pair<String, TransformSpace> bone = this.isCurrent(entity) && !this.controller.panel.recorder.isRecording() ? this.controller.getBone() : null;
         String aBone = bone == null ? null : bone.a;
@@ -485,7 +483,7 @@ public class FilmEditorController extends BaseFilmController
         }
 
         return super.getFilmControllerContext(context, replay, entity)
-            .transition(this.getTransition(entity, FrameTime.partial(context)))
+            .transition(this.getTransition(entity, context.delta()))
             .bone(aBone, local)
             .replayGizmo(this.isCurrent(entity) && this.controller.isReplayGizmoActive())
             .space(bone == null ? TransformSpace.LOCAL : bone.b)

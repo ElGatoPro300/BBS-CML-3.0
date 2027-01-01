@@ -4,11 +4,12 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.items.StructurePickerRegion;
+import mchorse.bbs_mod.platform.Cameras;
+import mchorse.bbs_mod.platform.GameKeys;
 import mchorse.bbs_mod.ui.structurepicker.UIStructurePickerMenu;
 
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
@@ -66,7 +67,7 @@ public class StructurePickerInput
             return;
         }
 
-        long window = mc.getWindow().getWindow();
+        long window = GameKeys.window();
         boolean left = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
         boolean right = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS;
         boolean middle = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_MIDDLE) == GLFW.GLFW_PRESS;
@@ -147,10 +148,10 @@ public class StructurePickerInput
     private void aim(Minecraft mc)
     {
         Camera camera = mc.gameRenderer.getMainCamera();
-        int reach = Screen.hasControlDown() ? BBSSettings.structurePickerReachExtended.get() : BBSSettings.structurePickerReach.get();
+        int reach = Window.isCtrlPressed() ? BBSSettings.structurePickerReachExtended.get() : BBSSettings.structurePickerReach.get();
 
-        this.origin = camera.getPosition();
-        this.direction = Vec3.directionFromRotation(camera.getXRot(), camera.getYRot());
+        this.origin = Cameras.position(camera);
+        this.direction = Vec3.directionFromRotation(Cameras.pitch(camera), Cameras.yaw(camera));
 
         BlockHitResult hit = mc.level.clip(new ClipContext(this.origin, this.origin.add(this.direction.scale(reach)),
             ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player));

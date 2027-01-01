@@ -18,9 +18,8 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.platform.BuiltMesh;
 import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.platform.Programs;
+import mchorse.bbs_mod.platform.TextureBinds;
 import mchorse.bbs_mod.platform.Vertices;
-
-import net.minecraft.client.Minecraft;
 
 import org.joml.Matrix4f;
 
@@ -236,7 +235,7 @@ final class OutlineMobGlint
                 if (scope.geometry.contains(cuboid))
                 {
                     /* The sheet is exact geometry: nothing to limit the glint to but the sheet itself (a white texture whose alpha is one) */
-                    int white = Minecraft.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getId();
+                    int white = TextureBinds.idOf(OutlineGeometryPaint.WHITE);
 
                     for (OutlineMobCuboid.FlatFace face : cuboid.flat)
                     {

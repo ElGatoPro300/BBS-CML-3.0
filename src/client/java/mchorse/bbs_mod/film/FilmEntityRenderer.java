@@ -18,6 +18,7 @@ import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.modifiers.motion.MotionBakes;
+import mchorse.bbs_mod.platform.Cameras;
 import mchorse.bbs_mod.ui.film.controller.ReplayGizmoRenderer;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
@@ -104,9 +105,9 @@ final class FilmEntityRenderer
             Lerps.lerp(entity.getPrevZ(), entity.getZ(), transition)
         );
 
-        double cx = camera.getPosition().x;
-        double cy = camera.getPosition().y;
-        double cz = camera.getPosition().z;
+        double cx = Cameras.position(camera).x;
+        double cy = Cameras.position(camera).y;
+        double cz = Cameras.position(camera).z;
         boolean relative = context.replay != null && context.relative;
 
         if (relative)
@@ -329,7 +330,7 @@ final class FilmEntityRenderer
 
         matrices.pushPose();
         matrices.translate(0F, hitboxH, 0F);
-        matrices.mulPose(Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation());
+        matrices.mulPose(Cameras.facing());
         matrices.scale(0.025F, -0.025F, 0.025F);
 
         Matrix4f matrix4f = matrices.last().pose();

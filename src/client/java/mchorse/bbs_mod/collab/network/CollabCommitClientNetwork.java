@@ -10,6 +10,7 @@ import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.platform.ClientPackets;
+import mchorse.bbs_mod.platform.Players;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
@@ -398,7 +399,7 @@ public final class CollabCommitClientNetwork
 
             PlayerInfo entry = mc.getConnection().getPlayerInfo(uuid);
 
-            return entry == null ? "" : entry.getProfile().getName();
+            return entry == null ? "" : Players.name(entry.getProfile());
         }
         catch (Exception ignored)
         {

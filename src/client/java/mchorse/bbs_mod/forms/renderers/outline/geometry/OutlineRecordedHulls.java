@@ -34,8 +34,8 @@ import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.modifiers.runtime.PieceReach;
+import mchorse.bbs_mod.platform.TextureBinds;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 
@@ -370,7 +370,7 @@ public final class OutlineRecordedHulls
         int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
         boolean culling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
-        DrawLook.setTexture(0, layer.style().alphaMask() ? handle.image.getAsInt() : Minecraft.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getId());
+        DrawLook.setTexture(0, layer.style().alphaMask() ? handle.image.getAsInt() : TextureBinds.idOf(OutlineGeometryPaint.WHITE));
         GlState.enableCull();
         GL11.glCullFace(GL11.GL_FRONT);
 
@@ -425,7 +425,7 @@ public final class OutlineRecordedHulls
     /** @return the GL id of the atlas of the blocks and the items, which the UV of the recorded meshes read */
     private static int atlas()
     {
-        return Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getId();
+        return TextureBinds.idOf(TextureAtlas.LOCATION_BLOCKS);
     }
 
     private static void drawHandle(Handle handle, List<OutlineGeometryLayer> own, Form form, ColorBounds bounds, PoseStack stack, float opacity, int light, boolean writeDepth, boolean picking, ColorPassPlan formPlan, GlintTable glint, boolean bodyHidden)

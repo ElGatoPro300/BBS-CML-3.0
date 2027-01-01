@@ -9,7 +9,7 @@ import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
-import net.minecraft.client.Minecraft;
+import net.minecraft.util.Util;
 
 /**
  * Scroll
@@ -411,7 +411,7 @@ public class Scroll
 
         if (isInside)
         {
-            if (Minecraft.ON_OSX)
+            if (Util.getPlatform() == Util.OS.OSX)
             {
                 this.scrollBy(scroll * BBSSettings.scrollingSensitivity.get());
             }

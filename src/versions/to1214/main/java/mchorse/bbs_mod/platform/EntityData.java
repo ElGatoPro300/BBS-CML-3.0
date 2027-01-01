@@ -56,4 +56,10 @@ public final class EntityData
     {
         player.getFoodData().readAdditionalSaveData(data);
     }
+
+    /** All it has to say, without the kind of entity it is. */
+    public static CompoundTag own(Entity entity)
+    {
+        return entity.saveWithoutId(new CompoundTag());
+    }
 }

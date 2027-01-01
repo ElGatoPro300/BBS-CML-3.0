@@ -14,8 +14,8 @@ import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
 import mchorse.bbs_mod.film.Films;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.window.Window;
-import mchorse.bbs_mod.platform.GuiMatrices;
-import mchorse.bbs_mod.platform.ModelViews;
+import mchorse.bbs_mod.platform.Cameras;
+import mchorse.bbs_mod.platform.InterfaceAxes;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanels;
@@ -47,11 +47,7 @@ import mchorse.bbs_mod.utils.joml.Vectors;
 
 import net.minecraft.client.Minecraft;
 
-import org.joml.Matrix4f;
 import org.joml.Vector2i;
-
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.math.Axis;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -659,17 +655,7 @@ public class UIFilmPreview extends UIElement
     private void renderCursor(UIContext context, Area area)
     {
         net.minecraft.client.Camera mcCamera = Minecraft.getInstance().gameRenderer.getMainCamera();
-        ModelViews.push();
-        ModelViews.mul(new Matrix4f(GuiMatrices.matrix(context.batcher.getContext()))
-            .translate(area.x + 16, area.ey() - 12, 0F)
-            .rotate(Axis.XN.rotationDegrees(mcCamera.getXRot()))
-            .rotate(Axis.YP.rotationDegrees(mcCamera.getYRot()))
-            .scale(-1F, -1F, -1F));
-        ModelViews.apply();
-        RenderSystem.renderCrosshair(10);
-
-        ModelViews.pop();
-        ModelViews.apply();
+        InterfaceAxes.draw(context.batcher, area.x + 16, area.ey() - 12, Cameras.pitch(mcCamera), Cameras.yaw(mcCamera));
     }
 
     public UIPlacementGizmo2D getPlacementGizmo()

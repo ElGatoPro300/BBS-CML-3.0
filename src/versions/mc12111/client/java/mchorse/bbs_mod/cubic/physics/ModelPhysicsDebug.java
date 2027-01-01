@@ -1,0 +1,381 @@
+package mchorse.bbs_mod.cubic.physics;
+
+import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.cubic.IModel;
+import mchorse.bbs_mod.cubic.render.CubicRenderer.PivotFrame;
+import mchorse.bbs_mod.cubic.render.DebugOverlay;
+import mchorse.bbs_mod.cubic.render.ModelPivotFrames;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.forms.utils.FormBone;
+import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.settings.values.ui.ValueDebugElement;
+import mchorse.bbs_mod.settings.values.ui.ValuePhysicsDebug;
+import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
+import mchorse.bbs_mod.utils.MathUtils;
+
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.math.Axis;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Minimal physics debug overlay, drawing wireframes, joints, roots, virtual tips, and harmonic wind vectors.
+ */
+public final class ModelPhysicsDebug
+{
+    private static final float EPS = 1.0e-6f;
+
+    private ModelPhysicsDebug()
+    {
+    }
+
+    public static void render(PoseStack stack, IModel model, ModelForm form, int age, String selectedRoot)
+    {
+        ValuePhysicsDebug config = BBSSettings.physicsDebug;
+
+        if (config == null || !config.enabled.get() || model == null || form == null)
+        {
+            return;
+        }
+
+        ModelPhysicsCache.Compiled compiled = ModelPhysicsCache.compile(model, form);
+
+        if (compiled == null || compiled.chains() == null || compiled.chains().isEmpty())
+        {
+            return;
+        }
+
+        Map<String, PivotFrame> frames = collectFrames(model, compiled);
+
+        if (config.xray.get())
+        {
+            GlStateManager._disableDepthTest();
+        }
+
+        GlStateManager._disableCull();
+        GlStateManager._enableBlend();
+
+        stack.pushPose();
+
+        if (model.isFacingFlipped())
+        {
+            stack.mulPose(Axis.YP.rotation(MathUtils.PI));
+        }
+
+        WindControl liveWind = form.wind.get();
+        ModelPhysicsConfig.Wind wind = new ModelPhysicsConfig.Wind(liveWind.strength, liveWind.x, liveWind.y, liveWind.z, liveWind.turbulence, liveWind.turbulenceSpeed, liveWind.turbulenceScale, liveWind.local);
+        Vector3f windDir = new Vector3f();
+        float windMagnitude = config.wind.visible.get() ? PhysicsForces.prepareWind(wind, 1F, windDir) : 0F;
+        Matrix4f matrix = new Matrix4f(stack.last().pose());
+        Matrix4f inverse = windMagnitude > 0F ? new Matrix4f(matrix).invert() : null;
+
+        float unit = DebugOverlay.modelUnit(model);
+
+        for (ModelPhysicsCache.CompiledChain chain : compiled.chains())
+        {
+            FormBone bone = form.bones.getBone(chain.attach());
+
+            if (bone == null || !bone.physics.get().enabled)
+            {
+                continue;
+            }
+
+            drawChain(stack, model, frames, chain, selectedRoot, config, unit);
+
+            if (inverse != null)
+            {
+                drawWind(stack, model, frames, chain, selectedRoot, wind, windDir, windMagnitude, age, matrix, inverse, config, unit);
+            }
+        }
+
+        stack.popPose();
+
+        GlStateManager._enableCull();
+        GlStateManager._enableDepthTest();
+    }
+
+    private static Map<String, PivotFrame> collectFrames(IModel model, ModelPhysicsCache.Compiled compiled)
+    {
+        Set<String> wanted = new HashSet<>();
+
+        for (ModelPhysicsCache.CompiledChain chain : compiled.chains())
+        {
+            wanted.addAll(chain.chainRootToEnd());
+
+            if (chain.targetBone() != null && !chain.targetBone().isEmpty())
+            {
+                wanted.add(chain.targetBone());
+            }
+        }
+
+        Map<String, PivotFrame> out = new HashMap<>();
+
+        ModelPivotFrames.collect(model, wanted, out);
+
+        return out;
+    }
+
+    public static void renderStencil(PoseStack stack, IModel model, ModelForm modelForm, StencilMap stencilMap, Form form)
+    {
+        ValuePhysicsDebug config = BBSSettings.physicsDebug;
+
+        if (config == null || !config.enabled.get() || !config.attach.visible.get() || model == null || modelForm == null || stencilMap == null)
+        {
+            return;
+        }
+
+        ModelPhysicsCache.Compiled compiled = ModelPhysicsCache.compile(model, modelForm);
+
+        if (compiled == null || compiled.chains() == null || compiled.chains().isEmpty())
+        {
+            return;
+        }
+
+        Map<String, PivotFrame> frames = collectFrames(model, compiled);
+
+        if (config.xray.get())
+        {
+            GlStateManager._disableDepthTest();
+        }
+
+        GlStateManager._disableCull();
+
+        stack.pushPose();
+
+        if (model.isFacingFlipped())
+        {
+            stack.mulPose(Axis.YP.rotation(MathUtils.PI));
+        }
+
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+
+        float unit = DebugOverlay.modelUnit(model);
+
+        for (ModelPhysicsCache.CompiledChain chain : compiled.chains())
+        {
+            FormBone bone = modelForm.bones.getBone(chain.attach());
+
+            if (bone == null || !bone.physics.get().enabled)
+            {
+                continue;
+            }
+
+            if (chain.targetBone() == null || chain.targetBone().isEmpty())
+            {
+                continue;
+            }
+
+            Vector3f target = position(frames, chain.targetBone());
+
+            if (target != null)
+            {
+                pickMarker(builder, stack, stencilMap, form, config.attach, target, unit, chain.targetBone());
+            }
+        }
+
+        Draw.flush(builder, Draw.getPositionColorLayer());
+
+        stack.popPose();
+
+        GlStateManager._enableCull();
+        GlStateManager._enableDepthTest();
+    }
+
+    private static void pickMarker(BufferBuilder builder, PoseStack stack, StencilMap stencilMap, Form form, ValueDebugElement element, Vector3f p, float unit, String bone)
+    {
+        int id = stencilMap.objectIndex;
+        float[] col = {(id & 0xFF) / 255F, (id >> 8 & 0xFF) / 255F, (id >> 16 & 0xFF) / 255F};
+
+        DebugOverlay.marker(builder, stack, element.shape.get(), p, unit * element.size.get(), col, 1F);
+
+        stencilMap.addPicking(form, bone);
+    }
+
+    private static List<Vector3f> chainPoints(IModel model, Map<String, PivotFrame> frames, ModelPhysicsCache.CompiledChain chain)
+    {
+        List<String> ids = chain.chainRootToEnd();
+        List<Vector3f> pts = new ArrayList<>(ids.size());
+
+        for (String id : ids)
+        {
+            Vector3f p = position(frames, id);
+
+            if (p != null)
+            {
+                pts.add(p);
+            }
+        }
+
+        return pts;
+    }
+
+    private static Vector3f position(Map<String, PivotFrame> frames, String id)
+    {
+        PivotFrame f = frames.get(id);
+
+        return f == null ? null : f.position();
+    }
+
+    private static void drawChain(PoseStack stack, IModel model, Map<String, PivotFrame> frames, ModelPhysicsCache.CompiledChain chain, String selectedRoot, ValuePhysicsDebug config, float unit)
+    {
+        List<Vector3f> pts = chainPoints(model, frames, chain);
+
+        if (pts.size() < 2)
+        {
+            return;
+        }
+
+        Vector3f target = (chain.targetBone() == null || chain.targetBone().isEmpty()) ? null : position(frames, chain.targetBone());
+        Vector3f tip = pts.get(pts.size() - 1);
+
+        boolean sel = selectedRoot == null || selectedRoot.isEmpty() || chain.attach().equals(selectedRoot);
+        float a = (sel ? 1F : 0.4F) * config.opacity.get();
+
+        boolean rootDot = config.root.visible.get();
+        boolean joints = config.joints.visible.get() && pts.size() > 2;
+        boolean tipDot = config.tip.visible.get();
+        boolean attachDot = target != null && config.attach.visible.get();
+
+        boolean anyLine = config.lines.visible.get() || attachDot;
+        float thickness = unit * config.lines.size.get();
+        boolean boxes = anyLine && thickness > 0F;
+        boolean anyDot = rootDot || joints || tipDot || attachDot;
+
+        Matrix4f matrix = stack.last().pose();
+        float dash = unit * 0.12F;
+
+        if (anyLine && !boxes)
+        {
+            BufferBuilder lines = Tesselator.getInstance().begin(VertexFormat.Mode.DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);
+
+            emitLines(lines, matrix, 0F, dash, pts, target, a, config);
+
+            Draw.flushLines(lines);
+        }
+
+        if (!anyDot && !boxes)
+        {
+            return;
+        }
+
+        BufferBuilder dots = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+
+        if (boxes)
+        {
+            emitLines(dots, matrix, thickness, dash, pts, target, a, config);
+        }
+
+        if (rootDot)
+        {
+            DebugOverlay.marker(dots, stack, config.root.shape.get(), pts.get(0), unit * config.root.size.get(), DebugOverlay.rgb(config.root.color.get()), a);
+        }
+
+        if (joints)
+        {
+            float[] color = DebugOverlay.rgb(config.joints.color.get());
+            float radius = unit * config.joints.size.get();
+            int shape = config.joints.shape.get();
+
+            for (int i = 1; i < pts.size() - 1; i++)
+            {
+                DebugOverlay.marker(dots, stack, shape, pts.get(i), radius, color, a);
+            }
+        }
+
+        if (tipDot)
+        {
+            DebugOverlay.marker(dots, stack, config.tip.shape.get(), tip, unit * config.tip.size.get(), DebugOverlay.rgb(config.tip.color.get()), a);
+        }
+
+        if (attachDot)
+        {
+            DebugOverlay.marker(dots, stack, config.attach.shape.get(), target, unit * config.attach.size.get(), DebugOverlay.rgb(config.attach.color.get()), a);
+        }
+
+        Draw.flush(dots, Draw.getPositionColorLayer());
+    }
+
+    private static void emitLines(BufferBuilder builder, Matrix4f matrix, float thickness, float dash, List<Vector3f> pts, Vector3f target, float a, ValuePhysicsDebug config)
+    {
+        if (config.lines.visible.get())
+        {
+            float[] wire = DebugOverlay.rgb(config.lines.color.get());
+            boolean dashed = config.dashed.get();
+
+            for (int i = 0; i < pts.size() - 1; i++)
+            {
+                DebugOverlay.segment(builder, matrix, thickness, dashed, dash, pts.get(i), pts.get(i + 1), wire, 0.9F * a);
+            }
+        }
+
+        if (target != null && config.attach.visible.get())
+        {
+            DebugOverlay.segment(builder, matrix, thickness, true, dash, pts.get(pts.size() - 1), target, DebugOverlay.rgb(config.attach.color.get()), 0.4F * a);
+        }
+    }
+
+    private static void drawWind(PoseStack stack, IModel model, Map<String, PivotFrame> frames, ModelPhysicsCache.CompiledChain chain, String selectedRoot, ModelPhysicsConfig.Wind wind, Vector3f windDir, float windMagnitude, int age, Matrix4f matrix, Matrix4f inverse, ValuePhysicsDebug config, float unit)
+    {
+        List<Vector3f> pts = chainPoints(model, frames, chain);
+
+        if (pts == null || pts.size() < 2)
+        {
+            return;
+        }
+
+        boolean sel = selectedRoot == null || selectedRoot.isEmpty() || chain.attach().equals(selectedRoot);
+        float a = (sel ? 1F : 0.4F) * config.opacity.get();
+        float[] color = DebugOverlay.rgb(config.wind.color.get());
+
+        Vector3f world = new Vector3f();
+        Vector3f force = new Vector3f();
+        List<Vector3f> tips = new ArrayList<>(pts.size());
+
+        BufferBuilder lines = Tesselator.getInstance().begin(VertexFormat.Mode.DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);
+
+        for (int i = 1; i < pts.size(); i++)
+        {
+            Vector3f p = pts.get(i);
+
+            matrix.transformPosition(world.set(p));
+            PhysicsForces.windForceAt(windDir, windMagnitude, wind, age, world, force);
+
+            if (!wind.local())
+            {
+                inverse.transformDirection(force);
+            }
+
+            force.mul(unit * config.wind.size.get());
+
+            Vector3f end = new Vector3f(p).add(force);
+
+            DebugOverlay.line(lines, matrix, p, end, color, 0.85F * a);
+            tips.add(end);
+        }
+
+        Draw.flushLines(lines);
+
+        BufferBuilder dots = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+
+        for (Vector3f end : tips)
+        {
+            DebugOverlay.marker(dots, stack, ValueDebugElement.SHAPE_SPHERE, end, unit * 0.05F, color, a);
+        }
+
+        Draw.flush(dots, Draw.getPositionColorLayer());
+    }
+}

@@ -22,9 +22,9 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 import mchorse.bbs_mod.platform.Programs;
+import mchorse.bbs_mod.platform.TextureBinds;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 
 import org.joml.Matrix4f;
@@ -488,7 +488,7 @@ public final class OutlineTextGeometry
         FlatMesh surface = whole.outlined();
 
         OutlineGlState saved = OutlineGlState.capture();
-        int white = Minecraft.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getId();
+        int white = TextureBinds.idOf(OutlineGeometryPaint.WHITE);
 
         /* The glint of a mob tests the depth the color wrote for an equal one; another program rounds the position of a vertex differently, and the layers of the sheet are a
          * sixteenth of a pixel apart, so an exact test shows the glint at random pixels and of both layers. It tests less or equal, pulled a little toward the viewer */

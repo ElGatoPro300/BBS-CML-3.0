@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.mixin.client.SpriteAtlasTextureAccessor;
 import mchorse.bbs_mod.mixin.client.SpriteContentsAccessor;
 import mchorse.bbs_mod.platform.NativeImages;
+import mchorse.bbs_mod.platform.TextureBinds;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.AbstractTexture;
@@ -192,7 +193,7 @@ final class OutlineAnimatedSprites
     {
         int width = contents.width();
         int height = contents.height();
-        int atlas = Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getId();
+        int atlas = TextureBinds.idOf(TextureAtlas.LOCATION_BLOCKS);
 
         if (atlas <= 0 || width <= 0 || height <= 0)
         {

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
 import mchorse.bbs_mod.data.NbtPathOverlay;
+import mchorse.bbs_mod.platform.EntityData;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
@@ -38,7 +39,7 @@ public final class MobExtraNbt
 
         try
         {
-            CompoundTag extra = NbtPathOverlay.missing(effective, entity.saveWithoutId(new CompoundTag()));
+            CompoundTag extra = NbtPathOverlay.missing(effective, EntityData.own(entity));
 
             /* The id is put there to read the NBT; it is not a key of the mob */
             extra.remove("id");

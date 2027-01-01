@@ -5,6 +5,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.platform.FormStage;
 import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
@@ -243,7 +244,7 @@ public final class ReplayHudRenderer
         CONTEXT_MENU.resize(mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
         CONTEXT_MENU.context.setup(new UIRenderingContext(drawContext));
 
-        FormUtilsClient.renderUIPlain(form, CONTEXT_MENU.context, x, y, x + size, y + size);
+        FormStage.overHud(CONTEXT_MENU.context, () -> FormUtilsClient.renderUIPlain(form, CONTEXT_MENU.context, x, y, x + size, y + size));
     }
 
     private static String getLabel(Replay replay, Form form)

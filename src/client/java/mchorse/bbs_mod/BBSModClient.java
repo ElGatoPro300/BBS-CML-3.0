@@ -21,7 +21,6 @@ import mchorse.bbs_mod.camera.controller.CameraController;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.font.BBSFontManager;
 import mchorse.bbs_mod.client.lighting.BBSDynamicLights;
-import mchorse.bbs_mod.client.renderer.ChromaSkyRenderer;
 import mchorse.bbs_mod.client.renderer.ModelBlockEntityRenderer;
 import mchorse.bbs_mod.client.renderer.entity.ActorEntityRenderer;
 import mchorse.bbs_mod.client.renderer.entity.GunProjectileEntityRenderer;
@@ -54,7 +53,11 @@ import mchorse.bbs_mod.mcp.server.McpServerManager;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.particles.ParticleManager;
 import mchorse.bbs_mod.platform.FrameTime;
+import mchorse.bbs_mod.platform.GameKeys;
+import mchorse.bbs_mod.platform.KeyCategories;
 import mchorse.bbs_mod.platform.PlatformItemRenderer;
+import mchorse.bbs_mod.platform.Screens;
+import mchorse.bbs_mod.platform.WorldEvents;
 import mchorse.bbs_mod.resources.AssetProvider;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.resources.packs.URLError;
@@ -90,7 +93,6 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -304,7 +306,7 @@ public class BBSModClient implements ClientModInitializer
     {
         for (KeyMapping binding : new KeyMapping[] {keyPlayFilm, keyPauseFilm, keyRecordVideo, keyPlayFilmAndRecord, keyDashboard})
         {
-            if (binding != null && binding.matches(key, scancode))
+            if (binding != null && GameKeys.matches(binding, key, scancode))
             {
                 return true;
             }
@@ -395,14 +397,14 @@ public class BBSModClient implements ClientModInitializer
 
         if (client.screen instanceof UIScreen)
         {
-            return (float) Math.max(UIScreenScale.MIN_SCALE, client.getWindow().getGuiScale());
+            return (float) Math.max(UIScreenScale.MIN_SCALE, UIScreenScale.activeScale());
         }
 
         double scale = UIScreenScale.resolve(BBSSettings.userIntefaceScale.get());
 
         if (scale <= 0D)
         {
-            return (float) Math.max(UIScreenScale.MIN_SCALE, client.getWindow().getGuiScale());
+            return (float) Math.max(UIScreenScale.MIN_SCALE, UIScreenScale.activeScale());
         }
 
         return (float) scale;
@@ -442,8 +444,8 @@ public class BBSModClient implements ClientModInitializer
         Minecraft client = Minecraft.getInstance();
         Recorder recorder = films == null ? null : films.getRecorder();
 
-        if (recorder == null || !recorder.isPovClipTake() || window != client.getWindow().getWindow()
-            || !keyRecordReplay.matches(key, scancode))
+        if (recorder == null || !recorder.isPovClipTake() || window != GameKeys.window()
+            || !GameKeys.matches(keyRecordReplay, key, scancode))
         {
             return false;
         }
@@ -477,7 +479,7 @@ public class BBSModClient implements ClientModInitializer
 
         if (mc != null && mc.screen instanceof UIScreen screen)
         {
-            screen.resize(mc, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
+            Screens.resize(screen, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
         }
         else if (dashboard != null)
         {
@@ -590,23 +592,7 @@ public class BBSModClient implements ClientModInitializer
 
     private void registerWorldAndConnectionEvents(AssetProvider provider)
     {
-        WorldRenderEvents.BEFORE_ENTITIES.register((context) ->
-        {
-            if (!BBSRendering.isIrisShadersEnabled())
-            {
-                BBSRendering.onBeforeEntities();
-            }
-        });
-
-        WorldRenderEvents.AFTER_ENTITIES.register((context) ->
-        {
-            if (!BBSRendering.isIrisShadersEnabled())
-            {
-                BBSRendering.renderCoolStuff(context);
-            }
-
-            ChromaSkyRenderer.renderBillboard();
-        });
+        WorldEvents.register();
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
         {
@@ -825,21 +811,11 @@ public class BBSModClient implements ClientModInitializer
 
     private KeyMapping createKey(String id, int key)
     {
-        return KeyBindingHelper.registerKeyBinding(new KeyMapping(
-            "key." + BBSMod.MOD_ID + "." + id,
-            InputConstants.Type.KEYSYM,
-            key,
-            "category." + BBSMod.MOD_ID + ".main"
-        ));
+        return KeyBindingHelper.registerKeyBinding(KeyCategories.binding(id, InputConstants.Type.KEYSYM, key));
     }
 
     private KeyMapping createKeyMouse(String id, int button)
     {
-        return KeyBindingHelper.registerKeyBinding(new KeyMapping(
-            "key." + BBSMod.MOD_ID + "." + id,
-            InputConstants.Type.MOUSE,
-            button,
-            "category." + BBSMod.MOD_ID + ".main"
-        ));
+        return KeyBindingHelper.registerKeyBinding(KeyCategories.binding(id, InputConstants.Type.MOUSE, button));
     }
 }

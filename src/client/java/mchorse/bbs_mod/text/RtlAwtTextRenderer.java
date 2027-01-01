@@ -5,6 +5,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.platform.Ids;
+import mchorse.bbs_mod.platform.TextureBinds;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
@@ -331,7 +332,7 @@ public final class RtlAwtTextRenderer
 
         GlState.enableBlend();
 
-        int glId = Minecraft.getInstance().getTextureManager().getTexture(cached.textureId).getId();
+        int glId = TextureBinds.idOf(cached.textureId);
 
         GlState.bindTexture(glId);
         GlState.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
@@ -340,10 +341,10 @@ public final class RtlAwtTextRenderer
         if (shadow)
         {
             /* The shadow is the same picture, darkened */
-            batcher.texturedBox(glId, (alpha * 160 / 255) << 24, x + 1F, y + 1F, cached.displayWidth, cached.displayHeight, 0F, 0F, cached.textureWidth, cached.textureHeight, cached.textureWidth, cached.textureHeight);
+            batcher.texturedBox(glId, (alpha * 160 / 255) << 24, x + 1F, y + 1F, cached.displayWidth, cached.displayHeight, 0F, 0F, cached.textureWidth, cached.textureHeight, cached.textureWidth, cached.textureHeight, true);
         }
 
-        batcher.texturedBox(glId, alpha << 24 | 0xffffff, x, y, cached.displayWidth, cached.displayHeight, 0F, 0F, cached.textureWidth, cached.textureHeight, cached.textureWidth, cached.textureHeight);
+        batcher.texturedBox(glId, alpha << 24 | 0xffffff, x, y, cached.displayWidth, cached.displayHeight, 0F, 0F, cached.textureWidth, cached.textureHeight, cached.textureWidth, cached.textureHeight, true);
         batcher.flush();
         GlState.depthFunc(GL11.GL_ALWAYS);
 
@@ -442,7 +443,7 @@ public final class RtlAwtTextRenderer
             ByteArrayOutputStream output = new ByteArrayOutputStream();
             ImageIO.write(image, "png", output);
             NativeImage nativeImage = NativeImage.read(new ByteArrayInputStream(output.toByteArray()));
-            DynamicTexture texture = new DynamicTexture(nativeImage);
+            DynamicTexture texture = TextureBinds.picture("bbs_rtl_text", nativeImage);
             Identifier id = Ids.of(BBSMod.MOD_ID, "dynamic/rtl_text_" + textureSerial++);
 
             Minecraft.getInstance().getTextureManager().register(id, texture);

@@ -8,6 +8,7 @@ import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.platform.ElytraPose;
+import mchorse.bbs_mod.platform.GameLayers;
 import mchorse.bbs_mod.platform.ModelDraws;
 import mchorse.bbs_mod.platform.Skins;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
@@ -15,7 +16,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.PlayerModelPart;
@@ -81,7 +81,7 @@ public final class ElytraRenderer
                 return;
             }
 
-            VertexConsumer vertices = ModelDraws.armorBuffer(consumers, RenderType.armorCutoutNoCull(this.getTexture(target)), stack.hasFoil());
+            VertexConsumer vertices = ModelDraws.armorBuffer(consumers, GameLayers.armor(this.getTexture(target)), stack.hasFoil());
 
             this.wings.draw(matrices, vertices, light);
         }

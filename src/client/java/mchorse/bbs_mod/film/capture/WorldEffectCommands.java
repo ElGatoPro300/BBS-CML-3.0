@@ -2,6 +2,7 @@ package mchorse.bbs_mod.film.capture;
 
 import mchorse.bbs_mod.actions.types.chat.CommandActionClip;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.platform.EntityData;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 
 import net.minecraft.core.BlockPos;
@@ -32,7 +33,7 @@ final class WorldEffectCommands
     /** A {@code summon} of the entity, with its position and speed, at the tick. */
     static void addSummon(Replay replay, int tick, Entity entity)
     {
-        CompoundTag nbt = entity.saveWithoutId(new CompoundTag());
+        CompoundTag nbt = EntityData.own(entity);
 
         for (String key : SUMMON_STRIPPED_KEYS)
         {

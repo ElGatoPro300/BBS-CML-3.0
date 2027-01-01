@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.framework.input;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.platform.GameKeys;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.input.GamepadAction;
 import mchorse.bbs_mod.ui.input.GamepadBinding;
@@ -14,8 +15,6 @@ import mchorse.bbs_mod.ui.input.KeyRepeat;
 import mchorse.bbs_mod.ui.input.WheelAccumulator;
 import mchorse.bbs_mod.ui.windows.DetachedWindow;
 import mchorse.bbs_mod.utils.colors.Colors;
-
-import net.minecraft.client.Minecraft;
 
 import org.lwjgl.glfw.GLFW;
 
@@ -258,7 +257,7 @@ public final class GamepadInputController
             return window.isFocused() ? window.getHandle() : 0L;
         }
 
-        long main = Minecraft.getInstance().getWindow().getWindow();
+        long main = GameKeys.window();
 
         return BBSModClient.getWindows().inputHandle() == 0L && GLFW.glfwGetWindowAttrib(main, GLFW.GLFW_FOCUSED) == GLFW.GLFW_TRUE ? main : 0L;
     }

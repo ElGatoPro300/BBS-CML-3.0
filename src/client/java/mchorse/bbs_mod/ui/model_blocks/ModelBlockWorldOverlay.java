@@ -10,8 +10,11 @@ import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.graphics.window.SceneContext;
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.platform.Cameras;
 import mchorse.bbs_mod.platform.ProjectionKind;
+import mchorse.bbs_mod.platform.RenderTargets;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
@@ -23,8 +26,6 @@ import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 import mchorse.bbs_mod.utils.AABB;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.pose.Transform;
-
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -57,7 +58,7 @@ final class ModelBlockWorldOverlay
 
     private final Vector3f mouseDirection = new Vector3f();
     private ModelBlockEntity hovered;
-    private WorldRenderContext worldRenderContext;
+    private SceneContext worldRenderContext;
 
     ModelBlockWorldOverlay(UIModelBlockPanel panel)
     {
@@ -156,7 +157,7 @@ final class ModelBlockWorldOverlay
         }
     }
 
-    void renderInWorld(WorldRenderContext context)
+    void renderInWorld(SceneContext context)
     {
         if (BBSRendering.isIrisShadowPass())
         {
@@ -168,7 +169,7 @@ final class ModelBlockWorldOverlay
         this.lastView.set(BBSRendering.camera);
 
         Camera camera = context.camera();
-        Vec3 pos = camera.getPosition();
+        Vec3 pos = Cameras.position(camera);
         Minecraft mc = Minecraft.getInstance();
         double x = mc.mouseHandler.xpos();
         double y = mc.mouseHandler.ypos();
@@ -263,7 +264,7 @@ final class ModelBlockWorldOverlay
         this.stencil.pick(x, y, radius, Gizmo.STENCIL_MAX);
         this.stencil.unbind(this.stencilMap);
 
-        Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
+        RenderTargets.backToMain(true);
     }
 
     private void ensureStencilFramebuffer()

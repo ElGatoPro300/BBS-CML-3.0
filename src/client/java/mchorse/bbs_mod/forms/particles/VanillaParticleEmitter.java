@@ -7,6 +7,7 @@ import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
 import mchorse.bbs_mod.forms.forms.utils.ParticleSettings;
 import mchorse.bbs_mod.forms.forms.utils.ParticleShapeSampler;
+import mchorse.bbs_mod.platform.ClientCalls;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 
@@ -314,7 +315,7 @@ public final class VanillaParticleEmitter
         {
             Color color = this.form.color.get();
 
-            particle.setColor(color.r, color.g, color.b);
+            ClientCalls.tint(particle, color.r, color.g, color.b);
         }
     }
 

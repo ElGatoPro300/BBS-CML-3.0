@@ -20,7 +20,7 @@
     "sodium": "mc1.20.4-0.5.8",
     "iris": "1.7.2+1.20.4",
     "glslTransformer": "2.0.0-pre13",
-    "folders": ["to1214", "from1204", "to1211", "mc120", "mc1204to1211", "mc1204"]
+    "folders": ["to1214", "from1204", "to1211", "mc120", "mc1204to1214", "mc1204to1211", "mc1204"]
   },
   "1.21.1": {
     "java": 21,
@@ -31,7 +31,7 @@
     "sodium": "mc1.21.1-0.6.13-fabric",
     "iris": "1.8.8+1.21.1-fabric",
     "glslTransformer": "2.0.0-pre13",
-    "folders": ["to1214", "from1204", "to1211", "mc121", "mc1211to1214", "mc1204to1211", "mc1211"]
+    "folders": ["to1214", "from1204", "to1211", "mc121", "mc1211to1214", "mc1204to1214", "mc1204to1211", "mc1211"]
   },
   "1.21.4": {
     "java": 21,
@@ -42,10 +42,9 @@
     "sodium": "mc1.21.4-0.6.13-fabric",
     "iris": "1.8.8+1.21.4-fabric",
     "glslTransformer": "2.0.0-pre13",
-    "folders": ["to1214", "from1204", "mc121", "mc1211to1214", "from1214", "mc1214"]
+    "folders": ["to1214", "from1204", "mc121", "mc1211to1214", "mc1204to1214", "from1214", "mc1214"]
   },
   "1.21.11": {
-    "unfinished": true,
     "java": 21,
     "minecraft": "~1.21.11",
     "minLoader": ">=0.19.5",

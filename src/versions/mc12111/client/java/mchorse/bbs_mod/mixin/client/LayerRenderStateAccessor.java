@@ -1,0 +1,15 @@
+package mchorse.bbs_mod.mixin.client;
+
+import net.minecraft.client.renderer.block.model.ItemTransform;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.gen.Accessor;
+
+/** How the model of an item asks to be placed in the hand (the display transformation of its json). */
+@Mixin(ItemStackRenderState.LayerRenderState.class)
+public interface LayerRenderStateAccessor
+{
+    @Accessor("transform")
+    ItemTransform bbs$getTransform();
+}

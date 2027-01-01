@@ -2,6 +2,7 @@ package mchorse.bbs_mod.client.world;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.platform.ClientCalls;
+import mchorse.bbs_mod.platform.WorldRule;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -10,7 +11,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.gamerules.GameRules;
 
 import java.util.function.IntConsumer;
 
@@ -183,7 +183,7 @@ public class WorldControlHelper
 
     /* Gamerules */
 
-    public static void setGamerule(GameRules.Key<GameRules.BooleanValue> key, boolean value)
+    public static void setGamerule(WorldRule key, boolean value)
     {
         Minecraft mc = Minecraft.getInstance();
         MinecraftServer server = mc.getSingleplayerServer();
@@ -196,17 +196,17 @@ public class WorldControlHelper
 
                 if (world != null)
                 {
-                    world.getGameRules().getRule(key).set(value, server);
+                    key.set(world, value, server);
                 }
             });
 
             return;
         }
 
-        sendSilentCommand("gamerule " + key.getId() + " " + value);
+        sendSilentCommand("gamerule " + key.id() + " " + value);
     }
 
-    public static boolean readGamerule(GameRules.Key<GameRules.BooleanValue> key, boolean fallback)
+    public static boolean readGamerule(WorldRule key, boolean fallback)
     {
         Minecraft mc = Minecraft.getInstance();
         MinecraftServer server = mc.getSingleplayerServer();
@@ -219,7 +219,7 @@ public class WorldControlHelper
             {
                 try
                 {
-                    return world.getGameRules().getBoolean(key);
+                    return key.get(world);
                 }
                 catch (Exception e)
                 {
@@ -228,7 +228,7 @@ public class WorldControlHelper
             }
         }
 
-        return ClientCalls.gameRule(key, fallback);
+        return key.known(fallback);
     }
 
     /* Weather */
@@ -321,7 +321,7 @@ public class WorldControlHelper
 
         if (player != null && ServerCommandGuard.allow())
         {
-            player.connection.sendUnsignedCommand(command);
+            ClientCalls.command(player, command);
         }
     }
 }

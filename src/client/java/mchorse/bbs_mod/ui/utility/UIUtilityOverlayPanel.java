@@ -10,6 +10,7 @@ import mchorse.bbs_mod.collab.sync.CollabAssetSyncClient;
 import mchorse.bbs_mod.cubic.model.cache.ModelDiskCache;
 import mchorse.bbs_mod.l10n.L10nUtils;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.platform.ClientCalls;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanels;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -252,7 +253,7 @@ public class UIUtilityOverlayPanel extends UIOverlayPanel
 
         for (String command : commands)
         {
-            Minecraft.getInstance().player.connection.sendUnsignedCommand(command);
+            ClientCalls.command(Minecraft.getInstance().player, command);
         }
     }
 

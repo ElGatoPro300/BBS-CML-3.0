@@ -158,14 +158,14 @@ public class UIFormCategory extends UIElement
                         {
                             for (PlayerInfo entry : playerList)
                             {
-                                if (entry.getProfile().getId().equals(Minecraft.getInstance().player.getGameProfile().getId()))
+                                if (Players.id(entry.getProfile()).equals(Players.id(Minecraft.getInstance().player.getGameProfile())))
                                 {
                                     continue;
                                 }
 
-                                newMenu.action(Icons.ARROW_RIGHT, IKey.constant(entry.getProfile().getName()), () ->
+                                newMenu.action(Icons.ARROW_RIGHT, IKey.constant(Players.name(entry.getProfile())), () ->
                                 {
-                                    ClientNetwork.sendSharedForm(this.selected, entry.getProfile().getId());
+                                    ClientNetwork.sendSharedForm(this.selected, Players.id(entry.getProfile()));
                                 });
                             }
                         });

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.client.hud;
 
 import mchorse.bbs_mod.film.replays.pov.PovHudTracks;
+import mchorse.bbs_mod.platform.GuiDraws;
 import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.pose.Transform;
@@ -39,7 +40,7 @@ public final class PovHudTransforms
             /* Flush while the transform is still active; item and text consumers may be deferred. */
             try
             {
-                context.flush();
+                GuiDraws.flush(context);
             }
             finally
             {

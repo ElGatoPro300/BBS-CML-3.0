@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.client.rendering.soft;
 
+import mchorse.bbs_mod.platform.RenderTargets;
 import mchorse.bbs_mod.utils.iris.IrisDepthBridge;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
@@ -30,7 +31,7 @@ public final class PostCompositeDepth
             return false;
         }
 
-        int targetDepth = target.getDepthTextureId();
+        int targetDepth = RenderTargets.depthOf(target);
 
         if (targetDepth <= 0 || target.width != depth.width() || target.height != depth.height())
         {

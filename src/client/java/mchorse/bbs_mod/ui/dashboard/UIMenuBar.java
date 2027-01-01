@@ -6,6 +6,7 @@ import mchorse.bbs_mod.client.world.WorldControlHelper;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.mcp.ui.UIMcpBadge;
+import mchorse.bbs_mod.platform.WorldRule;
 import mchorse.bbs_mod.projects.ProjectTrail;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.ContentType;
@@ -37,8 +38,6 @@ import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
-
-import net.minecraft.world.level.gamerules.GameRules;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -646,8 +645,8 @@ public class UIMenuBar extends UIElement
 
     private void timeMenu(ContextMenuManager menu)
     {
-        this.checkRow(menu, () -> !WorldControlHelper.readGamerule(GameRules.RULE_DAYLIGHT, true), UIKeys.WORLD_FREEZE_TIME, () ->
-            WorldControlHelper.setGamerule(GameRules.RULE_DAYLIGHT, !WorldControlHelper.readGamerule(GameRules.RULE_DAYLIGHT, true)));
+        this.checkRow(menu, () -> !WorldControlHelper.readGamerule(WorldRule.DAYLIGHT, true), UIKeys.WORLD_FREEZE_TIME, () ->
+            WorldControlHelper.setGamerule(WorldRule.DAYLIGHT, !WorldControlHelper.readGamerule(WorldRule.DAYLIGHT, true)));
 
         this.row(menu, Icons.SUN, UIKeys.WORLD_TIME_DAY, () -> WorldControlHelper.setTimeOfDay(1000L));
         this.row(menu, Icons.SUN, UIKeys.WORLD_TIME_NOON, () -> WorldControlHelper.setTimeOfDay(6000L));
@@ -667,8 +666,8 @@ public class UIMenuBar extends UIElement
 
     private void weatherMenu(ContextMenuManager menu)
     {
-        this.checkRow(menu, () -> !WorldControlHelper.readGamerule(GameRules.RULE_WEATHER_CYCLE, true), UIKeys.WORLD_PAUSE_WEATHER, () ->
-            WorldControlHelper.setGamerule(GameRules.RULE_WEATHER_CYCLE, !WorldControlHelper.readGamerule(GameRules.RULE_WEATHER_CYCLE, true)));
+        this.checkRow(menu, () -> !WorldControlHelper.readGamerule(WorldRule.WEATHER, true), UIKeys.WORLD_PAUSE_WEATHER, () ->
+            WorldControlHelper.setGamerule(WorldRule.WEATHER, !WorldControlHelper.readGamerule(WorldRule.WEATHER, true)));
 
         this.row(menu, Icons.SUN, UIKeys.WORLD_WEATHER_CLEAR, WorldControlHelper::setWeatherClear);
         this.row(menu, Icons.DROP, UIKeys.WORLD_WEATHER_RAIN, WorldControlHelper::setWeatherRain);
@@ -677,8 +676,8 @@ public class UIMenuBar extends UIElement
 
     private void mobsMenu(ContextMenuManager menu)
     {
-        this.checkRow(menu, () -> WorldControlHelper.readGamerule(GameRules.RULE_DOMOBSPAWNING, true), UIKeys.WORLD_MOB_SPAWN, () ->
-            WorldControlHelper.setGamerule(GameRules.RULE_DOMOBSPAWNING, !WorldControlHelper.readGamerule(GameRules.RULE_DOMOBSPAWNING, true)));
+        this.checkRow(menu, () -> WorldControlHelper.readGamerule(WorldRule.MOB_SPAWNING, true), UIKeys.WORLD_MOB_SPAWN, () ->
+            WorldControlHelper.setGamerule(WorldRule.MOB_SPAWNING, !WorldControlHelper.readGamerule(WorldRule.MOB_SPAWNING, true)));
 
         this.row(menu, Icons.TRASH, UIKeys.WORLD_KILL_ALL_MOBS, () -> WorldControlHelper.killAllMobs(null));
     }

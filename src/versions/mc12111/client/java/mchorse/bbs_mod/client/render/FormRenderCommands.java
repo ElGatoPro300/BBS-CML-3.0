@@ -1,0 +1,163 @@
+package mchorse.bbs_mod.client.render;
+
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.hud.HudGuiRenderer;
+import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.renderers.FormRenderType;
+import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.graphics.WorldRenderScope;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.SubmitNodeStorage;
+import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
+import net.minecraft.world.item.ItemDisplayContext;
+
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+
+/** Owns reusable vanilla command dispatchers, including nested item forms. */
+public final class FormRenderCommands implements AutoCloseable
+{
+    public interface Host
+    {
+        FormRenderCommands bbs$getFormCommands();
+    }
+
+    private final List<FeatureRenderDispatcher> dispatchers = new ArrayList<>();
+    private HudGuiRenderer hudGui;
+    private int depth;
+    private int offscreenDepth;
+
+    public static FormRenderCommands get()
+    {
+        return ((Host) Minecraft.getInstance().gameRenderer).bbs$getFormCommands();
+    }
+
+    public HudGuiRenderer getHudGui()
+    {
+        if (this.hudGui == null)
+        {
+            this.hudGui = new HudGuiRenderer();
+        }
+        return this.hudGui;
+    }
+
+    public static void collectItemBounds(Consumer<Vector3fc> consumer)
+    {
+        for (int x = 0; x <= 1; x++)
+        {
+            for (int y = 0; y <= 1; y++)
+            {
+                for (int z = 0; z <= 1; z++)
+                {
+                    consumer.accept(new Vector3f(x, y, z));
+                }
+            }
+        }
+    }
+
+    public static void submitForm(SubmitNodeCollector queue, Form form, IEntity entity, ItemDisplayContext mode,
+        PoseStack matrices, int light, int overlay, float transition)
+    {
+        queue.submitCustomGeometry(matrices, Draw.getPositionColorLayer(), (entry, vertices) ->
+        {
+            PoseStack stack = new PoseStack();
+            stack.last().pose().set(entry.pose());
+            stack.last().normal().set(entry.normal());
+            try (WorldRenderScope scope = new WorldRenderScope(); RenderPassState.Depth depth = new RenderPassState.Depth())
+            {
+                /* Custom callbacks run before their layer applies its pipeline state. */
+                depth.prepare();
+                Runnable render = () -> FormUtilsClient.render(form, new FormRenderingContext()
+                    .set(FormRenderType.fromModelMode(mode), entity, stack, light, overlay, transition)
+                    .camera(Minecraft.getInstance().gameRenderer.getMainCamera()));
+                if (mode == ItemDisplayContext.GUI)
+                {
+                    RenderSystem.getModelViewStack().pushMatrix().identity();
+                    try
+                    {
+                        BBSRendering.renderOffscreen(render);
+                    }
+                    finally
+                    {
+                        RenderSystem.getModelViewStack().popMatrix();
+                    }
+                }
+                else
+                {
+                    render.run();
+                }
+            }
+        });
+    }
+
+    public boolean isOffscreen()
+    {
+        return this.offscreenDepth > 0;
+    }
+
+    public void renderOffscreen(Runnable render)
+    {
+        this.offscreenDepth++;
+        try
+        {
+            render.run();
+        }
+        finally
+        {
+            this.offscreenDepth--;
+        }
+    }
+
+    public void render(Consumer<SubmitNodeStorage> submit)
+    {
+        Minecraft client = Minecraft.getInstance();
+        if (this.depth == this.dispatchers.size())
+        {
+            this.dispatchers.add(new FeatureRenderDispatcher(new SubmitNodeStorage(),
+                client.getBlockRenderer(), FormUtilsClient.getProvider(), client.getAtlasManager(),
+                client.renderBuffers().outlineBufferSource(), client.renderBuffers().crumblingBufferSource(), client.font));
+        }
+
+        FeatureRenderDispatcher dispatcher = this.dispatchers.get(this.depth++);
+        try
+        {
+            submit.accept(dispatcher.getSubmitNodeStorage());
+            dispatcher.renderAllFeatures();
+            FormUtilsClient.getProvider().endBatch();
+            dispatcher.endFrame();
+        }
+        finally
+        {
+            dispatcher.getSubmitNodeStorage().clear();
+            this.depth--;
+        }
+    }
+
+    @Override
+    public void close()
+    {
+        for (FeatureRenderDispatcher dispatcher : this.dispatchers)
+        {
+            dispatcher.close();
+        }
+        this.dispatchers.clear();
+        if (this.hudGui != null)
+        {
+            this.hudGui.close();
+            this.hudGui = null;
+        }
+    }
+}

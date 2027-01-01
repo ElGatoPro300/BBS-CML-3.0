@@ -1,0 +1,80 @@
+package mchorse.bbs_mod.platform;
+
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
+
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.Identifier;
+
+import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.platform.NativeImage;
+
+import org.lwjgl.opengl.GL30;
+
+/** Textures bound in their units. Here the unit and the texture a program reads are the same thing. */
+public final class TextureBinds
+{
+    private TextureBinds()
+    {}
+
+    /** @param unit with {@code GL_TEXTURE0} added */
+    public static void unit(int unit)
+    {
+        GlStateManager._activeTexture(unit);
+    }
+
+    public static void bind(int target, int texture)
+    {
+        GlStateManager._bindTexture(texture);
+    }
+
+    /** Leaves the texture the programs read in the first unit as the one that is bound. */
+    public static void chosen()
+    {
+        GlStateManager._activeTexture(GL30.GL_TEXTURE0);
+    }
+
+    public static void none()
+    {
+        GlStateManager._activeTexture(GL30.GL_TEXTURE0);
+        GlStateManager._bindTexture(0);
+    }
+
+    /** The one of the graphics card. */
+    public static int idOf(Identifier texture)
+    {
+        return ShaderDrawScope.getTextureGlId(texture);
+    }
+
+    public static int idOf(AbstractTexture texture)
+    {
+        return texture == null || texture.getTexture() == null ? -1 : ShaderDrawScope.getTextureGlId(texture);
+    }
+
+    /** The one a layer draws with. */
+    public static int ofLayer(RenderType layer)
+    {
+        return ShaderDrawScope.getLayerTextureId(layer);
+    }
+
+    public static boolean isAtlas(Identifier atlas, int texture)
+    {
+        return ShaderDrawScope.getTextureGlId(atlas) == texture;
+    }
+
+    public static DynamicTexture picture(String label, NativeImage image)
+    {
+        return new DynamicTexture(() -> label, image);
+    }
+
+    public static int create()
+    {
+        return GlStateManager._genTexture();
+    }
+
+    public static void delete(int texture)
+    {
+        GlStateManager._deleteTexture(texture);
+    }
+}

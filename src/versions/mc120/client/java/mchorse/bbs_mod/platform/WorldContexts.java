@@ -7,8 +7,6 @@ import net.fabricmc.fabric.impl.client.rendering.WorldRenderContextImpl;
 
 import net.minecraft.client.Minecraft;
 
-import org.joml.Matrix4f;
-
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
@@ -17,12 +15,6 @@ public final class WorldContexts
 {
     private WorldContexts()
     {}
-
-    /** How the camera is turned. */
-    public static Matrix4f view(WorldRenderContext context)
-    {
-        return context.matrixStack().last().pose();
-    }
 
     /** The one of a layer of the chunks, which Fabric does not tell about. */
     public static WorldRenderContext ofLayer(PoseStack stack)

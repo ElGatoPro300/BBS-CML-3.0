@@ -12,8 +12,8 @@ import mchorse.bbs_mod.modifiers.glint.GlintMapping;
 import mchorse.bbs_mod.modifiers.glint.GlintStyle;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.platform.Programs;
+import mchorse.bbs_mod.platform.TextureBinds;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 
 import org.joml.Matrix3f;
@@ -54,7 +54,7 @@ public final class GlintAtlasPass
         }
 
         CustomVertexConsumerProvider provider = FormUtilsClient.getProvider();
-        int atlas = Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getId();
+        int atlas = TextureBinds.idOf(TextureAtlas.LOCATION_BLOCKS);
 
         for (GlintStyle style : table.formStyles())
         {

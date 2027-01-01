@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.utils;
 
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.platform.GameKeys;
 import mchorse.bbs_mod.utils.OS;
 
 import net.minecraft.client.Minecraft;
@@ -63,7 +64,7 @@ public final class NativeFolderPicker
         Minecraft client = Minecraft.getInstance();
         String dialogTitle = title.get();
         String initialPath = initial.getAbsolutePath();
-        long owner = OS.CURRENT == OS.WINDOWS ? GLFWNativeWin32.glfwGetWin32Window(client.getWindow().getWindow()) : 0L;
+        long owner = OS.CURRENT == OS.WINDOWS ? GLFWNativeWin32.glfwGetWin32Window(GameKeys.window()) : 0L;
 
         open(() -> OS.CURRENT == OS.WINDOWS
             ? WindowsFolderPicker.select(dialogTitle, initialPath, owner, folders)

@@ -14,6 +14,9 @@ import mchorse.bbs_mod.film.replays.pov.actions.PovText;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.mixin.client.PovScreenHandlerAccessor;
 import mchorse.bbs_mod.morphing.Morph;
+import mchorse.bbs_mod.platform.ClientCalls;
+import mchorse.bbs_mod.platform.GuiDraws;
+import mchorse.bbs_mod.platform.Screens;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -89,7 +92,7 @@ public final class PovGuiRenderer
         }
         this.player.experienceLevel = clip.level.interpolate(tick, 0);
         this.player.tickCount = (int) Math.floor(actorTick);
-        this.player.setPermissionLevel(clip.operator.interpolate(tick, false) ? 2 : 0);
+        ClientCalls.setPermission(this.player, clip.operator.interpolate(tick, false) ? 2 : 0);
         Morph morph = Morph.getMorph(this.player);
         if (morph != null)
         {
@@ -109,7 +112,7 @@ public final class PovGuiRenderer
                 {
                     return;
                 }
-                screen.init(client, clip.canvasWidth.get(), clip.canvasHeight.get());
+                Screens.init(screen, clip.canvasWidth.get(), clip.canvasHeight.get());
                 PovGuiMetadata.apply(screen, this.details);
                 this.screen = screen;
             }
@@ -129,12 +132,12 @@ public final class PovGuiRenderer
             boolean pointer = clip.cursorVisible.interpolate(tick, false);
             int mouseX = pointer ? (int) (clip.cursorX.interpolate(tick, 0.5D) * clip.canvasWidth.get()) : -100;
             int mouseY = pointer ? (int) (clip.cursorY.interpolate(tick, 0.5D) * clip.canvasHeight.get()) : -100;
-            this.screen.renderWithTooltip(context, mouseX, mouseY, tick - (float) Math.floor(tick));
+            Screens.draw(this.screen, context, mouseX, mouseY, tick - (float) Math.floor(tick));
             if (pointer)
             {
                 PovPointerRenderer.draw(context, style, styleTick, mouseX, mouseY);
             }
-            context.flush();
+            GuiDraws.flush(context);
         }
     }
 

@@ -12,6 +12,8 @@ import mchorse.bbs_mod.modifiers.motionlines.MotionLinesAbove;
 import mchorse.bbs_mod.modifiers.trail.CopyLimbDeltas;
 import mchorse.bbs_mod.modifiers.trail.CopyReach;
 import mchorse.bbs_mod.modifiers.trail.MobAnimationState;
+import mchorse.bbs_mod.platform.Cameras;
+import mchorse.bbs_mod.platform.PoseStacks;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -148,7 +150,7 @@ public class FormRenderingContext
 
     private static void unwind(PoseStack stack, PoseStack.Pose at)
     {
-        while (stack.last() != at && !stack.clear())
+        while (stack.last() != at && !PoseStacks.isBase(stack))
         {
             stack.popPose();
         }
@@ -371,8 +373,8 @@ public class FormRenderingContext
 
     public FormRenderingContext camera(net.minecraft.client.Camera camera)
     {
-        this.camera.position.set(camera.getPosition().x, camera.getPosition().y, camera.getPosition().z);
-        this.camera.rotation.set(MathUtils.toRad(-camera.getXRot()), MathUtils.toRad(camera.getYRot()), 0F);
+        this.camera.position.set(Cameras.position(camera).x, Cameras.position(camera).y, Cameras.position(camera).z);
+        this.camera.rotation.set(MathUtils.toRad(-Cameras.pitch(camera)), MathUtils.toRad(Cameras.yaw(camera)), 0F);
         this.camera.fov = MathUtils.toRad(Minecraft.getInstance().options.fov().get());
         this.camera.view.identity().rotate(camera.rotation());
 

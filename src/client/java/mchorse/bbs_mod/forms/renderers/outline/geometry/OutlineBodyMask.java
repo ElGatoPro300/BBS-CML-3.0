@@ -4,6 +4,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.platform.LightMaps;
 import mchorse.bbs_mod.platform.ShaderFog;
 
 import net.minecraft.client.Minecraft;
@@ -211,8 +212,8 @@ public final class OutlineBodyMask
             }
 
             DrawLook.setColor(shaderColor[0], shaderColor[1], shaderColor[2], shaderColor[3]);
-            Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightLayer();
-            Minecraft.getInstance().gameRenderer.overlayTexture().setupOverlayColor();
+            LightMaps.beginLight();
+            LightMaps.beginOverlay();
         }
 
         return texture[slot];

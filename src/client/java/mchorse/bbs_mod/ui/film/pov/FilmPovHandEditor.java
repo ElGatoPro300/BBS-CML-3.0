@@ -19,6 +19,7 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.platform.Cameras;
 import mchorse.bbs_mod.platform.ProjectionKind;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.controller.FilmEditorController;
@@ -178,7 +179,7 @@ public final class FilmPovHandEditor
         {
             Camera camera = new Camera();
             this.panel.copyViewportCamera(camera);
-            Vec3 position = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+            Vec3 position = Cameras.position(Minecraft.getInstance().gameRenderer.getMainCamera());
             camera.position.set(position.x, position.y, position.z);
             camera.projection.set(DrawLook.getProjection());
             this.primary = new PovHandEditScene(frame, this.panel.getCursor(), camera);

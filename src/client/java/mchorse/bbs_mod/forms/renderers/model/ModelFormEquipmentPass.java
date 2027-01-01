@@ -37,12 +37,12 @@ import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.rope.RopeHand;
+import mchorse.bbs_mod.platform.ItemDraws;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.iris.IrisArmorHooks;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -581,13 +581,13 @@ final class ModelFormEquipmentPass
                         {
                             placed.pushPose();
                             placed.scale(0F, 0F, 0F);
-                            Minecraft.getInstance().getItemRenderer().renderStatic(null, new ItemStack(Items.OAK_BUTTON), mode, mode == ItemDisplayContext.THIRD_PERSON_LEFT_HAND, placed, consumers, target.getWorld(), light, overlay, 0);
+                            ItemDraws.draw(null, new ItemStack(Items.OAK_BUTTON), mode, mode == ItemDisplayContext.THIRD_PERSON_LEFT_HAND, placed, consumers, target.getWorld(), light, overlay);
                             consumers.endBatch();
                             placed.popPose();
                         }
 
                         CastRod.during(CastRod.of(this.form, itemStack, slot == EquipmentSlot.OFFHAND ? RopeHand.OFF : RopeHand.MAIN), () ->
-                            Minecraft.getInstance().getItemRenderer().renderStatic(this.itemEntity, itemStack, display, left, placed, consumers, target.getWorld(), light, overlay, 0));
+                            ItemDraws.draw(this.itemEntity, itemStack, display, left, placed, consumers, target.getWorld(), light, overlay));
                         consumers.endBatch();
                         consumers.setSubstitute(null);
                     }

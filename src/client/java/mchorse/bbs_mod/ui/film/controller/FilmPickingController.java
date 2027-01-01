@@ -15,8 +15,8 @@ import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.graphics.window.SceneContext;
 import mchorse.bbs_mod.graphics.window.Window;
-import mchorse.bbs_mod.platform.FrameTime;
 import mchorse.bbs_mod.platform.ProjectionKind;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -47,8 +47,6 @@ import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
-
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -97,7 +95,7 @@ public class FilmPickingController implements GizmoViewport
     private final StencilFormFramebuffer stencil = new StencilFormFramebuffer();
     private final StencilMap stencilMap = new StencilMap();
     private final GizmoInteraction gizmo = new GizmoInteraction(this);
-    private WorldRenderContext worldRenderContext;
+    private SceneContext worldRenderContext;
     private ReplayGizmoTransform replayTransform;
     private CameraGizmoTransform cameraTransform;
     private final Map<IEntity, Integer> altPickingColors = new IdentityHashMap<>();
@@ -136,7 +134,7 @@ public class FilmPickingController implements GizmoViewport
         return this.stencil;
     }
 
-    public void setWorldRenderContext(WorldRenderContext context)
+    public void setWorldRenderContext(SceneContext context)
     {
         this.worldRenderContext = context;
     }
@@ -707,12 +705,12 @@ public class FilmPickingController implements GizmoViewport
             Colors.HSVtoRGB(ThreadLocalRandom.current().nextFloat(), 0.75F, 1F).getARGBColor());
     }
 
-    public void renderObjects(WorldRenderContext renderContext, UIContext context, boolean altPressed)
+    public void renderObjects(SceneContext renderContext, UIContext context, boolean altPressed)
     {
         this.renderStencil(renderContext, context, altPressed);
     }
 
-    private void renderStencil(WorldRenderContext renderContext, UIContext context, boolean altPressed)
+    private void renderStencil(SceneContext renderContext, UIContext context, boolean altPressed)
     {
         Area viewport = this.host.panel().preview.getViewport();
 
@@ -759,7 +757,7 @@ public class FilmPickingController implements GizmoViewport
                     BaseFilmController.renderEntity(FilmControllerContext.instance
                         .setup(entities, entry.getValue(), replay, renderContext)
                         .animationTick(replay.getTick(this.host.panel().getCursor()))
-                        .transition(isPlaying ? FrameTime.partial(renderContext) : 0)
+                        .transition(isPlaying ? renderContext.delta() : 0)
                         .stencil(this.stencilMap)
                         .relative(replay.isCameraRelative()));
                 }
@@ -772,7 +770,7 @@ public class FilmPickingController implements GizmoViewport
                 BaseFilmController.renderEntity(FilmControllerContext.instance
                     .setup(entities, entity, replay, renderContext)
                     .animationTick(replay.getTick(this.host.panel().getCursor()))
-                    .transition(isPlaying ? FrameTime.partial(renderContext) : 0)
+                    .transition(isPlaying ? renderContext.delta() : 0)
                     .stencil(this.stencilMap)
                     .relative(replay.isCameraRelative())
                     .replayGizmo(this.host.panel().getController().isReplayGizmoActive())
@@ -787,7 +785,7 @@ public class FilmPickingController implements GizmoViewport
             }
 
             int x = (int) ((context.mouseX - viewport.x) / (float) viewport.w * mainTexture.width);
-            int y = (int) ((1F - (context.mouseY - viewport.y) / (float) viewport.h) * mainTexture.height);
+            int y = mainTexture.height - 1 - (int) ((context.mouseY - viewport.y) / (float) viewport.h * mainTexture.height);
 
             int radius = altPressed ? 0 : Math.round(BBSSettings.gizmoHoverTolerance.get() * mainTexture.width / (float) viewport.w);
 

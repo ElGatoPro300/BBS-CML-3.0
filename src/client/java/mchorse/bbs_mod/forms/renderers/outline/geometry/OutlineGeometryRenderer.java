@@ -33,11 +33,11 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.platform.Programs;
+import mchorse.bbs_mod.platform.TextureBinds;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.AABB;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 
 import org.joml.Matrix3f;
@@ -485,7 +485,7 @@ public final class OutlineGeometryRenderer
                  * in the mask of a shader pack) must not cut it again: the ring that goes past the texels would lose its glint */
                 int slot = DrawLook.getTexture(1);
 
-                DrawLook.setTexture(1, Minecraft.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getId());
+                DrawLook.setTexture(1, TextureBinds.idOf(OutlineGeometryPaint.WHITE));
 
                 try
                 {

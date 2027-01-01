@@ -16,6 +16,7 @@ import mchorse.bbs_mod.film.capture.ProjectileCapture;
 import mchorse.bbs_mod.film.capture.RopeCaptureWriter;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.graphics.window.SceneContext;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.platform.ClientCalls;
@@ -31,11 +32,7 @@ import mchorse.bbs_mod.utils.TimeUtilsClient;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
-
-import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LightTexture;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -418,7 +415,7 @@ public class Films
         }
     }
 
-    public void render(WorldRenderContext context)
+    public void render(SceneContext context)
     {
         GlState.enableDepthTest();
 
@@ -435,20 +432,20 @@ public class Films
         GlState.disableDepthTest();
     }
 
-    public void renderPovParticles(LightTexture lightmap, Camera camera, float transition)
+    public void renderPovParticles(FilmParticleOutput output, float transition)
     {
         for (BaseFilmController controller : this.controllers)
         {
-            controller.renderPovParticles(lightmap, camera, transition);
+            controller.renderPovParticles(output, transition);
         }
         BaseFilmController editor = getActiveEditor();
         if (editor != null && !this.controllers.contains(editor))
         {
-            editor.renderPovParticles(lightmap, camera, transition);
+            editor.renderPovParticles(output, transition);
         }
         if (this.recorder != null && !this.controllers.contains(this.recorder))
         {
-            this.recorder.renderPovParticles(lightmap, camera, transition);
+            this.recorder.renderPovParticles(output, transition);
         }
     }
 

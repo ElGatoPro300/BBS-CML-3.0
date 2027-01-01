@@ -28,6 +28,7 @@ import mchorse.bbs_mod.mcp.tools.McpToolRunner;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 
 import java.util.HashMap;
@@ -291,8 +292,9 @@ public final class McpProtocolCheck
 
             return false;
         }
-        catch (IllegalArgumentException exception)
+        catch (IllegalArgumentException | JsonParseException exception)
         {
+            /* The Gson of the newer versions already refuses what is too deep */
             return true;
         }
     }

@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGrid.Quad;
-import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.platform.TextureBinds;
 import mchorse.bbs_mod.platform.VertexSink;
 
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -72,16 +72,7 @@ public final class OutlineTextQuads
     /** @return the GL id of the texture the layer binds when it starts to draw, or 0 */
     public static int textureOf(RenderType layer)
     {
-        layer.setupRenderState();
-
-        try
-        {
-            return DrawLook.getTexture(0);
-        }
-        finally
-        {
-            layer.clearRenderState();
-        }
+        return TextureBinds.ofLayer(layer);
     }
 
     /** Records the vertices drawn into each layer; every four make a quad. */

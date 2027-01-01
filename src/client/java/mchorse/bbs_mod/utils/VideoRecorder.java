@@ -6,6 +6,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.audio.capture.GameAudioCapture;
 import mchorse.bbs_mod.audio.capture.GameAudioExport;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.platform.ClientCalls;
 import mchorse.bbs_mod.platform.TextureBinds;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.ui.TransparentFormat;
@@ -20,7 +21,6 @@ import mchorse.bbs_mod.utils.panorama.PanoramaLayout;
 import mchorse.bbs_mod.utils.panorama.PanoramaTag;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.sounds.SoundSource;
 
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.system.MemoryUtil;
@@ -145,7 +145,7 @@ public class VideoRecorder implements AutoCloseable
         this.playbackMuted = muted;
         Minecraft client = Minecraft.getInstance();
 
-        client.getSoundManager().updateSourceVolume(SoundSource.MASTER, client.options.getSoundSourceVolume(SoundSource.MASTER));
+        ClientCalls.volume(muted);
     }
 
     public boolean isFinalizing()

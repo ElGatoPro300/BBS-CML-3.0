@@ -10,6 +10,7 @@ import mchorse.bbs_mod.camera.controller.OrbitCameraController;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.collab.commits.CommitUi;
 import mchorse.bbs_mod.collab.ui.UICollabHubOverlayPanel;
+import mchorse.bbs_mod.graphics.window.SceneContext;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.ui.UISettingsOverlayPanel;
 import mchorse.bbs_mod.ui.ContentType;
@@ -49,8 +50,6 @@ import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
-
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -659,7 +658,7 @@ public class UIDashboard extends UIBaseMenu
         }
     }
 
-    public void renderInWorld(WorldRenderContext context)
+    public void renderInWorld(SceneContext context)
     {
         super.renderInWorld(context);
 

@@ -12,6 +12,7 @@ import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.items.StructurePickerRegion;
 import mchorse.bbs_mod.platform.ModelViews;
 import mchorse.bbs_mod.platform.ProjectionKind;
+import mchorse.bbs_mod.platform.RenderTargets;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -28,7 +29,6 @@ import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 
@@ -225,9 +225,9 @@ public final class StructurePickerWorldGizmo implements GizmoViewport
         }
         finally
         {
-            Minecraft.getInstance().getMainRenderTarget().bindWrite(false);
+            RenderTargets.backToMain(false);
             UIUtils.restoreViewport(viewport);
-            ProjectionKind.SCENE.set(projection);
+            ProjectionKind.SCREEN.set(projection);
             ModelViews.pop();
             ModelViews.apply();
 

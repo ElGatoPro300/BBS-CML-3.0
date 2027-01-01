@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.utils;
 
+import mchorse.bbs_mod.platform.GameKeys;
+
 import net.minecraft.client.Minecraft;
 
 import com.mojang.blaze3d.platform.Window;
@@ -14,7 +16,7 @@ public class WorldExportWindowSession
     public void begin(int width, int height)
     {
         Window window = Minecraft.getInstance().getWindow();
-        long handle = window.getWindow();
+        long handle = GameKeys.window(window);
 
         if (this.snapshot == null)
         {
@@ -52,7 +54,7 @@ public class WorldExportWindowSession
         }
 
         Window window = Minecraft.getInstance().getWindow();
-        long handle = window.getWindow();
+        long handle = GameKeys.window(window);
 
         if (!this.snapshot.fullscreen && this.changed)
         {

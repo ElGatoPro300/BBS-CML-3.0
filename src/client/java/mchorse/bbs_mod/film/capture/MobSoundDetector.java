@@ -2,6 +2,7 @@ package mchorse.bbs_mod.film.capture;
 
 import mchorse.bbs_mod.actions.ClientSoundBridge;
 import mchorse.bbs_mod.mixin.client.EntityTrackingSoundInstanceAccessor;
+import mchorse.bbs_mod.platform.ClientCalls;
 import mchorse.bbs_mod.platform.PlatformSoundListener;
 
 import net.minecraft.client.Minecraft;
@@ -73,7 +74,7 @@ final class MobSoundDetector implements PlatformSoundListener
     @Override
     public void onSound(SoundInstance sound, WeighedSoundEvents set)
     {
-        String id = sound.getLocation().toString();
+        String id = ClientCalls.id(sound).toString();
         String category = sound.getSource().name();
 
         /* What a clip of the film plays is not something an entity did */

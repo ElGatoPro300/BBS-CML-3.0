@@ -6,12 +6,11 @@ import mchorse.bbs_mod.client.rendering.soft.SoftTextureState;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.platform.LightMaps;
 import mchorse.bbs_mod.platform.ModelViews;
 import mchorse.bbs_mod.platform.ProjectionKind;
 import mchorse.bbs_mod.rendering.soft.SoftFaceMode;
 import mchorse.bbs_mod.rendering.soft.SoftFacePolicy;
-
-import net.minecraft.client.Minecraft;
 
 import org.joml.Matrix4f;
 
@@ -254,7 +253,7 @@ record SoftReplay(SoftTextureState textures, SoftFaceMode faces, boolean flipWin
     {
         this.textures.apply();
 
-        Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightLayer();
-        Minecraft.getInstance().gameRenderer.overlayTexture().setupOverlayColor();
+        LightMaps.beginLight();
+        LightMaps.beginOverlay();
     }
 }

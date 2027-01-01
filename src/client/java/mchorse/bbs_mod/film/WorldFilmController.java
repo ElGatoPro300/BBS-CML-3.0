@@ -5,10 +5,8 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.clips.CameraClipContext;
 import mchorse.bbs_mod.camera.clips.misc.AudioClientClip;
 import mchorse.bbs_mod.camera.data.Position;
-import mchorse.bbs_mod.platform.FrameTime;
+import mchorse.bbs_mod.graphics.window.SceneContext;
 import mchorse.bbs_mod.utils.clips.Clip;
-
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
 import java.util.List;
 import java.util.Map;
@@ -67,7 +65,7 @@ public class WorldFilmController extends BaseFilmController
     }
 
     @Override
-    public void render(WorldRenderContext context)
+    public void render(SceneContext context)
     {
         super.render(context);
 
@@ -82,7 +80,7 @@ public class WorldFilmController extends BaseFilmController
         }
 
         this.context.clipData.clear();
-        this.context.setup(tick, FrameTime.partial(context));
+        this.context.setup(tick, context.delta());
 
         for (Clip clip : clips)
         {
@@ -102,11 +100,11 @@ public class WorldFilmController extends BaseFilmController
     }
 
     /** The camera of the film and the ones that come next, while the preview is on */
-    private void renderCameraPreview(WorldRenderContext context, int tick)
+    private void renderCameraPreview(SceneContext context, int tick)
     {
         if (this.isCameraShown())
         {
-            CameraPreviewTimeline.render(this.context.clips, tick, FrameTime.partialUnfrozen(context), this.duration, this.position, context.camera(), context.matrixStack());
+            CameraPreviewTimeline.render(this.context.clips, tick, context.deltaUnfrozen(), this.duration, this.position, context.camera(), context.matrixStack());
         }
     }
 

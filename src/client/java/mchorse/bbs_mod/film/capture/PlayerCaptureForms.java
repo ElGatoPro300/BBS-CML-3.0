@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.platform.Players;
 import mchorse.bbs_mod.platform.Skins;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.skin.SkinManager;
@@ -71,8 +72,8 @@ public final class PlayerCaptureForms
 
         form.mobID.set("minecraft:player");
         form.mobNBT.set(EntityFormCapture.lookNbt(target));
-        form.playerName.set(profile.getName() == null ? "" : profile.getName());
-        form.playerUuid.set(profile.getId() == null ? "" : profile.getId().toString());
+        form.playerName.set(Players.name(profile) == null ? "" : Players.name(profile));
+        form.playerUuid.set(Players.id(profile) == null ? "" : Players.id(profile).toString());
         form.slim.set(isSlim(target));
 
         return form;
@@ -82,7 +83,7 @@ public final class PlayerCaptureForms
     {
         ModelForm form = new ModelForm();
         GameProfile profile = target.getGameProfile();
-        File file = skinFile(profile.getName());
+        File file = skinFile(Players.name(profile));
 
         form.model.set(isSlim(target) ? "player/alex" : "player/steve");
 
@@ -90,9 +91,9 @@ public final class PlayerCaptureForms
         {
             form.texture.set(BBSMod.getProvider().getLink(file));
         }
-        else if (file != null && profile.getId() != null)
+        else if (file != null && Players.id(profile) != null)
         {
-            downloadSkin(profile.getId(), file, form);
+            downloadSkin(Players.id(profile), file, form);
         }
 
         return form;

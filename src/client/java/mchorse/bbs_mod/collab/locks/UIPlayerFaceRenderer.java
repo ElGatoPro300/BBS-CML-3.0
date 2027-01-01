@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.collab.locks;
 
 import mchorse.bbs_mod.platform.Skins;
+import mchorse.bbs_mod.platform.TextureBinds;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -97,7 +98,7 @@ public final class UIPlayerFaceRenderer
     {
         AbstractTexture texture = Minecraft.getInstance().getTextureManager().getTexture(id);
 
-        return texture == null ? -1 : texture.getId();
+        return TextureBinds.idOf(texture);
     }
 
     private static void drawFace(Batcher2D batcher, int glId, int x, int y, int size)

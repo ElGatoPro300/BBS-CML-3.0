@@ -1,7 +1,5 @@
 package mchorse.bbs_mod.platform;
 
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
-
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 
@@ -33,15 +31,5 @@ public final class FrameTime
     public static float partial(DeltaTracker given)
     {
         return given.getGameTimeDeltaPartialTick(false);
-    }
-
-    public static float partial(WorldRenderContext context)
-    {
-        return context.tickCounter().getGameTimeDeltaPartialTick(false);
-    }
-
-    public static float partialUnfrozen(WorldRenderContext context)
-    {
-        return context.tickCounter().getGameTimeDeltaPartialTick(true);
     }
 }

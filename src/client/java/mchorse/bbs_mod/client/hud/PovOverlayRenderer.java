@@ -65,7 +65,7 @@ public final class PovOverlayRenderer
                 : (float) Math.min(1D, 0.25D + remaining / 200D + Math.cos(remaining * Math.PI / 5D) * 0.25D);
             GuiDraws.color(context, 1F, 1F, 1F, Math.max(0F, alpha));
             GuiDraws.sprite(context, icon, x + 3, y + 3, 18, 18);
-            context.flush();
+            GuiDraws.flush(context);
             GuiDraws.color(context, 1F, 1F, 1F, 1F);
         }
     }

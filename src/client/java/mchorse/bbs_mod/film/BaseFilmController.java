@@ -19,21 +19,18 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.particles.FilmParticleScope;
 import mchorse.bbs_mod.forms.renderers.rope.RopeRenderer;
 import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.graphics.window.SceneContext;
 import mchorse.bbs_mod.mixin.client.ClientPlayerEntityAccessor;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.platform.ClientCalls;
-import mchorse.bbs_mod.platform.FrameTime;
+import mchorse.bbs_mod.platform.WorldEvents;
 import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.Pair;
 
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
-
-import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
@@ -672,17 +669,23 @@ public abstract class BaseFilmController
         return i != this.exception && replay != null && replay.enabled.get();
     }
 
-    public void render(WorldRenderContext context)
+    public void render(SceneContext context)
     {
         GlState.enableDepthTest();
         Gizmo.INSTANCE.forgetPlacement();
 
-        this.entities.drawPass(() -> this.renderEntities(context));
+        this.renderShadowCasters(context);
 
-        FilmEvents.RENDER_AFTER.invoker().onFilmRender(this, context);
+        WorldEvents.filmDrawn(this, context);
     }
 
-    private void renderEntities(WorldRenderContext context)
+    /** Draws only the entities of the film, for the shadows of a shader pack too. */
+    public void renderShadowCasters(SceneContext context)
+    {
+        this.entities.drawPass(() -> this.renderEntities(context));
+    }
+
+    private void renderEntities(SceneContext context)
     {
         for (Map.Entry<Integer, IEntity> entry : this.entities.entrySet())
         {
@@ -699,9 +702,9 @@ public abstract class BaseFilmController
         }
     }
 
-    protected void renderEntity(WorldRenderContext context, Replay replay, IEntity entity)
+    protected void renderEntity(SceneContext context, Replay replay, IEntity entity)
     {
-        PovPlaybackFrame pov = PovPlaybackFrame.current(FrameTime.partial(context));
+        PovPlaybackFrame pov = PovPlaybackFrame.current(context.delta());
 
         if (pov != null && pov.film() == this.film && !BBSRendering.isIrisShadowPass())
         {
@@ -725,22 +728,22 @@ public abstract class BaseFilmController
         {
             FilmControllerContext filmContext = getFilmControllerContext(context, replay, entity);
 
-            filmContext.transition = getTransition(entity, FrameTime.partial(context));
+            filmContext.transition = getTransition(entity, context.delta());
 
             renderEntity(filmContext);
         }
     }
 
     /** The replay whose eyes the film is seen with is not drawn, its ropes are. */
-    protected void renderFirstPersonRopes(WorldRenderContext context, Replay replay, IEntity entity)
+    protected void renderFirstPersonRopes(SceneContext context, Replay replay, IEntity entity)
     {
-        float transition = getTransition(entity, FrameTime.partial(context));
+        float transition = getTransition(entity, context.delta());
 
         RopeRenderer.renderFirstPerson(this.film.replays.getList(), this.entities, replay, entity,
             replay.getTick(this.getTick()) + transition, context.camera(), transition);
     }
 
-    protected FilmControllerContext getFilmControllerContext(WorldRenderContext context, Replay replay, IEntity entity)
+    protected FilmControllerContext getFilmControllerContext(SceneContext context, Replay replay, IEntity entity)
     {
         return FilmControllerContext.instance
             .setup(this.entities, entity, replay, context)
@@ -759,12 +762,12 @@ public abstract class BaseFilmController
         FilmEvents.SHUTDOWN.invoker().onFilmShutdown(this);
     }
 
-    public void renderPovParticles(LightTexture lightmap, Camera camera, float transition)
+    public void renderPovParticles(FilmParticleOutput output, float transition)
     {
-        this.povParticles.render(this, lightmap, camera, transition);
-        this.fishingParticles.render(this, lightmap, camera, transition);
-        this.particleEffects.render(this, lightmap, camera, transition);
-        this.particleGroups.render(this, lightmap, camera, transition);
+        this.povParticles.render(this, output, transition);
+        this.fishingParticles.render(this, output, transition);
+        this.particleEffects.render(this, output, transition);
+        this.particleGroups.render(this, output, transition);
     }
 
     public static enum UpdateMode

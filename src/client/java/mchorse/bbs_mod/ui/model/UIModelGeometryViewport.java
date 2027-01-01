@@ -17,7 +17,9 @@ import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.platform.LightMaps;
 import mchorse.bbs_mod.platform.Poses;
+import mchorse.bbs_mod.platform.RenderTargets;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -29,7 +31,6 @@ import mchorse.bbs_mod.ui.utils.GizmoDrag;
 import mchorse.bbs_mod.ui.utils.GizmoInteraction;
 import mchorse.bbs_mod.ui.utils.GizmoViewport;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
-import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -244,8 +245,8 @@ final class UIModelGeometryViewport implements GizmoViewport
             BBSPrograms.getModel().bbs$uniform("NormalMat").set(new Matrix3f());
         }
         GameRenderer renderer = Minecraft.getInstance().gameRenderer;
-        renderer.lightTexture().turnOnLightLayer();
-        renderer.overlayTexture().setupOverlayColor();
+        LightMaps.beginLight();
+        LightMaps.beginOverlay();
         stack.pushPose();
         stack.mulPose(Axis.YP.rotationDegrees(180F));
         try
@@ -269,8 +270,8 @@ final class UIModelGeometryViewport implements GizmoViewport
             }
 
             stack.popPose();
-            renderer.overlayTexture().teardownOverlayColor();
-            renderer.lightTexture().turnOffLightLayer();
+            LightMaps.endOverlay();
+            LightMaps.endLight();
         }
         this.wireframe(stack);
         this.outline(stack);
@@ -299,8 +300,7 @@ final class UIModelGeometryViewport implements GizmoViewport
             }
             finally
             {
-                Minecraft.getInstance().getMainRenderTarget().bindWrite(false);
-                UIUtils.viewportArea(this.getGizmoArea());
+                RenderTargets.backToArea(this.getGizmoArea());
                 if (scissor)
                 {
                     GL11.glEnable(GL11.GL_SCISSOR_TEST);

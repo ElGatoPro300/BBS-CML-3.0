@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.platform.LightMaps;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
@@ -27,8 +28,8 @@ public final class OutlineAfterComposite
 
         /* The flush of the queue leaves the lightmap and the overlay off (the forms that draw in it turn them on themselves): the program of BBS reads both, and with the overlay off every
          * texel of the shell is mixed with black */
-        renderer.lightTexture().turnOnLightLayer();
-        renderer.overlayTexture().setupOverlayColor();
+        LightMaps.beginLight();
+        LightMaps.beginOverlay();
 
         try
         {

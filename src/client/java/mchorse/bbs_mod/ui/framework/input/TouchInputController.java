@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.framework.input;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.platform.GameKeys;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.input.GamepadTargets.Target;
 import mchorse.bbs_mod.ui.input.FocusFinder;
@@ -121,7 +122,7 @@ public final class TouchInputController
         }
 
         DetachedWindow window = BBSModClient.getWindows().getActive();
-        long handle = window == null ? Minecraft.getInstance().getWindow().getWindow() : window.getHandle();
+        long handle = window == null ? GameKeys.window() : window.getHandle();
         long now = System.currentTimeMillis();
         float delta = Math.min(0.1F, (now - this.lastFrame) / 1000F);
 

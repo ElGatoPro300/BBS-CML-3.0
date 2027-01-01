@@ -24,9 +24,11 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 import mchorse.bbs_mod.platform.BuiltMesh;
+import mchorse.bbs_mod.platform.LightMaps;
 import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.platform.Vertices;
+import mchorse.bbs_mod.platform.WorldLights;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 
@@ -223,7 +225,7 @@ public final class OutlineFlatPass
         }
 
         /* The world's light, whatever was set last (the previews of the forms list set theirs, turned by the cursor): the form, the shell and the sheet are lit with it */
-        BBSRendering.setupMatchingWorldDiffuseLighting();
+        WorldLights.restored();
 
         OutlineFlatImage image = texture == null ? null : OutlineFlatImage.of(texture);
 
@@ -610,7 +612,7 @@ public final class OutlineFlatPass
 
         if (!luminous)
         {
-            manager.turnOnLightLayer();
+            LightMaps.beginLight();
         }
 
         boolean hidden = OutlineGeometryPaint.groupMask(program);
@@ -634,7 +636,7 @@ public final class OutlineFlatPass
 
             if (!luminous)
             {
-                manager.turnOffLightLayer();
+                LightMaps.endLight();
             }
         }
     }

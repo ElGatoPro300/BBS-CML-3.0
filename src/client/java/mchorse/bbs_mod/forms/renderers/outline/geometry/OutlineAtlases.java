@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
-import net.minecraft.client.Minecraft;
+import mchorse.bbs_mod.platform.TextureBinds;
+
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.Identifier;
@@ -30,9 +31,7 @@ final class OutlineAtlases
 
         for (Identifier id : ATLASES)
         {
-            TextureAtlas atlas = Minecraft.getInstance().getModelManager().getAtlas(id);
-
-            if (atlas != null && atlas.getId() == texture)
+            if (TextureBinds.isAtlas(id, texture))
             {
                 return true;
             }

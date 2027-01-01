@@ -6,6 +6,7 @@ import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.platform.EntityData;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -65,7 +66,7 @@ public class SelectorOwner
             this.nbtCheck = 10;
 
             Set<String> keys = createWhitelist();
-            CompoundTag compound = this.mcEntity.saveWithoutId(new CompoundTag());
+            CompoundTag compound = EntityData.own(this.mcEntity);
             CompoundTag newCompound = new CompoundTag();
 
             for (String key : keys)

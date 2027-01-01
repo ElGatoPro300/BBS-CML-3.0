@@ -6,6 +6,7 @@ import mchorse.bbs_mod.api.client.events.EditorViewportEvents;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.camera.clips.CameraClipContext;
 import mchorse.bbs_mod.camera.controller.RunnerCameraController;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.CameraPreviewTimeline;
 import mchorse.bbs_mod.film.Film;
@@ -15,10 +16,11 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.graphics.window.SceneContext;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.network.ClientNetwork;
-import mchorse.bbs_mod.platform.FrameTime;
+import mchorse.bbs_mod.platform.GameKeys;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.ui.ValueOnionSkin;
 import mchorse.bbs_mod.ui.Keys;
@@ -45,8 +47,6 @@ import mchorse.bbs_mod.ui.utils.keys.KeyAction;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.RayTracing;
-
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
@@ -488,7 +488,7 @@ public class UIFilmController extends UIElement
                 return true;
             }
 
-            InputConstants.Key utilKey = InputConstants.getKey(context.getKeyCode(), context.getScanCode());
+            InputConstants.Key utilKey = GameKeys.of(context.getKeyCode(), context.getScanCode());
 
             if (this.actorControl.canControlWithKeyboard(utilKey))
             {
@@ -676,8 +676,18 @@ public class UIFilmController extends UIElement
         }
     }
 
-    public void renderFrame(WorldRenderContext context)
+    public void renderFrame(SceneContext context)
     {
+        if (BBSRendering.isIrisShadowPass())
+        {
+            if (this.editorController != null)
+            {
+                this.editorController.renderShadowCasters(context);
+            }
+
+            return;
+        }
+
         this.picking.setWorldRenderContext(context);
 
         GlState.enableDepthTest();
@@ -693,7 +703,7 @@ public class UIFilmController extends UIElement
                 RunnerCameraController runner = this.panel.getRunner();
                 int duration = runner.getContext().clips == null ? 0 : runner.getContext().clips.calculateDuration();
 
-                CameraPreviewTimeline.render(runner.getContext().clips, runner.ticks, FrameTime.partialUnfrozen(context), duration, runner.getPosition(), context.camera(), context.matrixStack());
+                CameraPreviewTimeline.render(runner.getContext().clips, runner.ticks, context.deltaUnfrozen(), duration, runner.getPosition(), context.camera(), context.matrixStack());
             }
         }
 

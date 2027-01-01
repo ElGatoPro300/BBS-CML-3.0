@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.text.render;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.platform.ClientCalls;
 import mchorse.bbs_mod.text.style.ITextMetrics;
 
 import net.minecraft.client.gui.font.FontSet;
@@ -13,7 +14,7 @@ public final class FontMetrics implements ITextMetrics
     {
         FontSet storage = BBSModClient.getFonts().getFontStorage(font);
 
-        return storage == null ? 0F : storage.getGlyphInfo(codePoint, false).getAdvance(bold);
+        return storage == null ? 0F : ClientCalls.advance(storage, codePoint, bold);
     }
 
     @Override

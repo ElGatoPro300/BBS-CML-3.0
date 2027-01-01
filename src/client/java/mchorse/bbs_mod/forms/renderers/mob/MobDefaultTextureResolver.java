@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.effects.glint.render.GlintLayers;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.platform.EntityDraws;
+import mchorse.bbs_mod.platform.GameLayers;
 import mchorse.bbs_mod.platform.VertexSink;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -103,7 +104,7 @@ public final class MobDefaultTextureResolver
     /** Whether the layer is the water mask of a boat, wrapped by a shader pack or not. */
     private static boolean isWaterMask(RenderType layer)
     {
-        if (layer == RenderType.waterMask())
+        if (layer == GameLayers.waterMask())
         {
             return true;
         }
@@ -130,7 +131,7 @@ public final class MobDefaultTextureResolver
         {
             if (isWaterMask(layer))
             {
-                return BoatMaskQueue.consumer(RenderType.waterMask(), base);
+                return BoatMaskQueue.consumer(GameLayers.waterMask(), base);
             }
 
             if (!skins)

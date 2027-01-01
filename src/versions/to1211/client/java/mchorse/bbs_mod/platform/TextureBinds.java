@@ -1,6 +1,16 @@
 package mchorse.bbs_mod.platform;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.resources.Identifier;
+
 import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.platform.TextureUtil;
+import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 
@@ -27,4 +37,52 @@ public final class TextureBinds
     /** Leaves the first unit with no texture, after the layers of the game. */
     public static void none()
     {}
+
+    /** The one of the graphics card. */
+    public static int idOf(Identifier texture)
+    {
+        return idOf(Minecraft.getInstance().getTextureManager().getTexture(texture));
+    }
+
+    public static int idOf(AbstractTexture texture)
+    {
+        return texture == null ? -1 : texture.getId();
+    }
+
+    /** The one a layer draws with. */
+    public static int ofLayer(RenderType layer)
+    {
+        layer.setupRenderState();
+
+        try
+        {
+            return RenderSystem.getShaderTexture(0);
+        }
+        finally
+        {
+            layer.clearRenderState();
+        }
+    }
+
+    public static boolean isAtlas(Identifier atlas, int texture)
+    {
+        TextureAtlas found = Minecraft.getInstance().getModelManager().getAtlas(atlas);
+
+        return found != null && found.getId() == texture;
+    }
+
+    public static DynamicTexture picture(String label, NativeImage image)
+    {
+        return new DynamicTexture(image);
+    }
+
+    public static int create()
+    {
+        return TextureUtil.generateTextureId();
+    }
+
+    public static void delete(int texture)
+    {
+        TextureUtil.releaseTextureId(texture);
+    }
 }

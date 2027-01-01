@@ -27,8 +27,10 @@ public final class MobAnimationCapture
     /** @param offsets what the film modifiers added to the angles of the film entity in this draw */
     public static MobAnimationState capture(LivingEntity entity, float delta, EntityAngleOffsets offsets)
     {
+        LimbAnimatorAccessor limbs = (LimbAnimatorAccessor) entity.walkAnimation;
+
         return new MobAnimationState(
-            entity.walkAnimation.position(delta),
+            limbs.getPos() - limbs.getSpeed() * (1F - delta),
             entity.walkAnimation.speed(delta),
             entity.getAttackAnim(delta),
             entity.tickCount + delta,

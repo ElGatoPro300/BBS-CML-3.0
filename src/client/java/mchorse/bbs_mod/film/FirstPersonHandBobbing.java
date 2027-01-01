@@ -27,18 +27,18 @@ import java.util.Map;
 /** Samples replay locomotion for the camera and the common vanilla/Iris hand pass. */
 public final class FirstPersonHandBobbing
 {
-    public record Sample(Replay replay, int tick, float transition, boolean pov)
+    public record Sample(Replay replay, int tick, float transition, IEntity entity, boolean pov)
     {
-        public Sample(Replay replay, int tick, float transition)
+        public Sample(Replay replay, int tick, float transition, IEntity entity)
         {
-            this(replay, tick, transition, false);
+            this(replay, tick, transition, entity, false);
         }
 
         public static Sample fromPov(PovPlaybackFrame frame)
         {
             int tick = (int) Math.floor(frame.tick());
 
-            return new Sample(frame.replay(), tick, frame.tick() - tick, true);
+            return new Sample(frame.replay(), tick, frame.tick() - tick, frame.entity(), true);
         }
     }
 
@@ -131,7 +131,7 @@ public final class FirstPersonHandBobbing
                     tick += 1;
                 }
 
-                return new Sample(replay, replay.getTick(tick), controller.getTransition(entity, transition));
+                return new Sample(replay, replay.getTick(tick), controller.getTransition(entity, transition), entity);
             }
         }
 

@@ -9,6 +9,7 @@ import mchorse.bbs_mod.film.replays.pov.PovHandTracks;
 import mchorse.bbs_mod.film.replays.pov.PovRecording;
 import mchorse.bbs_mod.film.replays.pov.ReplayPov;
 import mchorse.bbs_mod.mixin.client.PovHeldItemAccessor;
+import mchorse.bbs_mod.platform.ClientCalls;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
@@ -86,8 +87,8 @@ public final class PovCapture
         this.write(hand.leftMainArm, tick, left);
         this.write(hand.renderYaw, tick, player.yBob);
         this.write(hand.renderPitch, tick, player.xBob);
-        this.write(hand.bobPhase, tick, player.walkDist);
-        this.write(hand.bobStrength, tick, player.bob);
+        this.write(hand.bobPhase, tick, ClientCalls.walked(player));
+        this.write(hand.bobStrength, tick, ClientCalls.bob(player));
 
         this.writeCamera(this.data.camera.hurtTime, tick, player.hurtTime);
         this.writeCamera(this.data.camera.maxHurtTime, tick, player.hurtDuration);

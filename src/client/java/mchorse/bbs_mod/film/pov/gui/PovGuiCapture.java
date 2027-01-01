@@ -6,13 +6,14 @@ import mchorse.bbs_mod.film.replays.pov.PovRecording;
 import mchorse.bbs_mod.film.replays.pov.actions.PovGuiClip;
 import mchorse.bbs_mod.mixin.client.PovGameModeScreenAccessor;
 import mchorse.bbs_mod.mixin.client.PovScreenHandlerAccessor;
+import mchorse.bbs_mod.platform.ClientCalls;
+import mchorse.bbs_mod.platform.Screens;
 import mchorse.bbs_mod.utils.clips.Clips;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.debug.GameModeSwitcherScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.gui.screens.inventory.BookEditScreen;
 import net.minecraft.client.gui.screens.inventory.BookViewScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.HorseInventoryScreen;
@@ -51,7 +52,7 @@ public final class PovGuiCapture
         {
             return "minecraft:book";
         }
-        if (screen instanceof BookEditScreen)
+        if (Screens.isBook(screen))
         {
             return "minecraft:book_edit";
         }
@@ -113,7 +114,7 @@ public final class PovGuiCapture
         PovRecording.write(this.clip.cursorX, local, client.mouseHandler.xpos() / Math.max(1D, client.getWindow().getScreenWidth()));
         PovRecording.write(this.clip.cursorY, local, client.mouseHandler.ypos() / Math.max(1D, client.getWindow().getScreenHeight()));
         PovRecording.write(this.clip.level, local, client.player.experienceLevel);
-        PovRecording.write(this.clip.operator, local, client.player.hasPermissions(2));
+        PovRecording.write(this.clip.operator, local, ClientCalls.isOperator(client.player));
         PovRecording.write(this.clip.creative, local, client.player.getAbilities().instabuild);
         if (screen instanceof MenuAccess<?> provider)
         {

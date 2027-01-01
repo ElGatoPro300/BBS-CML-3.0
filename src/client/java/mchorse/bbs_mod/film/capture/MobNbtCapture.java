@@ -18,6 +18,7 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.mob.MobDataEntries;
 import mchorse.bbs_mod.forms.renderers.mob.MobSaddle;
+import mchorse.bbs_mod.platform.EntityData;
 import mchorse.bbs_mod.platform.MobData;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
@@ -184,7 +185,7 @@ final class MobNbtCapture
     {
         try
         {
-            CompoundTag compound = entity.saveWithoutId(new CompoundTag());
+            CompoundTag compound = EntityData.own(entity);
 
             MobSaddle.write(entity, compound);
 

@@ -5,6 +5,7 @@ import mchorse.bbs_mod.film.replays.pov.actions.PovGuiClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovText;
 import mchorse.bbs_mod.mixin.client.PovHandledScreensInvoker;
 import mchorse.bbs_mod.platform.GameRegistries;
+import mchorse.bbs_mod.platform.Tags;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
@@ -41,7 +42,7 @@ public final class PovGuiScreens
         }
         if (clip.type.get().equals("minecraft:creative_inventory"))
         {
-            return new CreativeModeInventoryScreen(player, client.level.enabledFeatures(), PovGuiMetadata.decode(clip.metadata.interpolate(tick, "")).getBoolean("operator_tab"));
+            return new CreativeModeInventoryScreen(player, client.level.enabledFeatures(), Tags.getBoolean(PovGuiMetadata.decode(clip.metadata.interpolate(tick, "")), "operator_tab"));
         }
         Identifier id = Identifier.tryParse(clip.type.get());
         if (id == null || !id.getNamespace().equals("minecraft") || !BuiltInRegistries.MENU.containsKey(id))

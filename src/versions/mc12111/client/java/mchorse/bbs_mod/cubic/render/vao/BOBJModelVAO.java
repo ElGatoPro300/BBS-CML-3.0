@@ -1,0 +1,770 @@
+package mchorse.bbs_mod.cubic.render.vao;
+
+import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.bobj.BOBJArmature;
+import mchorse.bbs_mod.bobj.BOBJLoader;
+import mchorse.bbs_mod.bobj.BOBJSkinning;
+import mchorse.bbs_mod.bobj.BOBJVertexAlpha;
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.rendering.holes.Holes;
+import mchorse.bbs_mod.cubic.render.OuterLayerPasses;
+import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
+import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.forms.renderers.outline.OutlineCubeMarking;
+import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
+import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
+import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryKey;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySurface;
+import mchorse.bbs_mod.modifiers.geometry.mesh.SkinnedCut;
+import mchorse.bbs_mod.modifiers.geometry.mesh.SkinnedHoles;
+import mchorse.bbs_mod.modifiers.geometry.mesh.SkinnedMesh;
+import mchorse.bbs_mod.modifiers.material.MaterialCulling;
+import mchorse.bbs_mod.modifiers.material.MaterialTable;
+import mchorse.bbs_mod.modifiers.pbr.PbrValues;
+import mchorse.bbs_mod.platform.Programs;
+import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
+import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
+import mchorse.bbs_mod.utils.iris.IrisVertexAttributes;
+import mchorse.bbs_mod.utils.pose.BoneTextureRanges;
+
+import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.PoseStack;
+
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL15;
+import org.lwjgl.opengl.GL30;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.UnaryOperator;
+
+public class BOBJModelVAO
+{
+    public BOBJLoader.CompiledData data;
+    public BOBJArmature armature;
+
+    /** The vertices of the file. */
+    private final int count;
+    private final BOBJMeshBuffers whole = new BOBJMeshBuffers();
+    /** The ones of the mesh with its faces cut, made the first time a geometry modifier cuts them, and the cut they have. */
+    private BOBJMeshBuffers pieces;
+    private SkinnedCut piecesCut;
+    /** The ones that have the pose there is now, and how its faces are cut, or {@code null} when they are not. */
+    private BOBJMeshBuffers drawn = this.whole;
+    private SkinnedCut cut;
+    private List<BoneTextureRanges.Range> wholeRanges;
+    private List<BoneTextureRanges.Range> pieceRanges;
+
+    private final float[] tmpVertices;
+    private final float[] tmpNormals;
+    private final BOBJSkinning skinning;
+    /** The mesh for the geometry modifiers that move its points, made the first time one does, and what they did to the one that is there now. */
+    private SkinnedMesh skin;
+    private GeometryKey deformKey;
+    /** What they left while the mesh has the pose it was made for, once somebody asks when the graphics card poses it; {@code null} when they did nothing to it. */
+    private SkinnedMesh.Shape moved;
+    /** What the mesh loses, and how that is left out as it is drawn; {@code null} for nothing. */
+    private SkinnedHoles.Told told;
+    private SkinnedHoleDraw holes;
+    private boolean tangentsValid;
+    private BOBJGpuSkinning gpuSkinning;
+    private boolean gpuAttempted;
+    private boolean geometryOnGPU;
+    private boolean geometryDirty = true;
+
+    /* Per-vertex alpha: the alpha of the bones reaches the vertices through their weights, see BOBJVertexAlpha */
+    private float[] boneAlphas;
+    private float[] lastBoneAlphas;
+    private float[] vertexAlphas;
+    private float lowestAlpha = 1F;
+    private float lowestVisibleAlpha = 1F;
+    private boolean vertexAlphaActive;
+    /** Whether every vertex has no opacity (the alphas of the bones that deform them), as of the last update. */
+    private boolean everyVertexHidden;
+    /** Whether the next draws ignore the alpha of the bones (the silhouette of a body that is hidden). */
+    private boolean solidAlpha;
+    /** How many times the alphas of the vertices changed. */
+    private int alphaVersion;
+
+    /** The bones a draw is restricted to: the back faces a camera inside them sees. */
+    private boolean[] boneFilter;
+    private final BOBJBoneBoxes boxes;
+    /* The vertices the pass that is running draws */
+    private int passFirst;
+    private int passEnd;
+    private int passOverlay;
+    private boolean passHoled;
+
+    public BOBJModelVAO(BOBJLoader.CompiledData data)
+    {
+        this.data = data;
+        this.armature = this.data.mesh.armature;
+        this.skinning = new BOBJSkinning(data.posData, data.normData, data.boneIndexData, data.weightData);
+
+        this.boxes = new BOBJBoneBoxes(data, this.armature);
+        this.count = data.normData.length / 3;
+        this.tmpVertices = new float[data.posData.length];
+        this.tmpNormals = new float[data.normData.length];
+        this.whole.fill(data.texData, this.skinning.createPickingData());
+        this.whole.uploadPose(data.posData, data.normData);
+    }
+
+    /**
+     * The rest-pose positions of the mesh, projected on the plane of the dominant axis of their normals, as UV: all the limbs share
+     * the space of the armature, so the pattern is one mask over them, attached to the mesh (it does not follow the pose).
+     */
+    private void uploadFormUv()
+    {
+        if (!this.drawn.hasFormUv())
+        {
+            float[] uvs = ModelVAOData.formUv(this.data.posData, this.data.normData, true);
+
+            this.drawn.uploadFormUv(this.cut == null ? uvs : this.cut.mix(uvs, 2));
+        }
+    }
+
+    public void delete()
+    {
+        if (this.gpuSkinning != null)
+        {
+            this.gpuSkinning.delete();
+        }
+
+        if (this.pieces != null)
+        {
+            this.pieces.delete();
+        }
+
+        this.whole.delete();
+    }
+
+    /**
+     * Update this mesh. This method is responsible for applying
+     * matrix transformations to vertices and normals according to its
+     * bone owners and these bone influences.
+     */
+    public void updateMesh(StencilMap stencilMap)
+    {
+        Matrix4f[] shapes = this.armature.shapes();
+        BoneDeform[] deforms = this.armature.deforms();
+        GeometryKey deformKey = SkinnedMesh.key(deforms);
+        boolean poseChanged = this.skinning.updatePose(this.armature.matrices, shapes) | !Objects.equals(this.deformKey, deformKey);
+        boolean needsTangents = BBSRendering.isIrisShadersEnabled();
+        /* The tangents of a mesh that is cut are of its pieces: they are only worked out with them */
+        boolean updateGeometry = poseChanged || this.geometryDirty || !this.supportsPoseReuse() || needsTangents && (this.geometryOnGPU || deforms != null && !this.tangentsValid);
+
+        this.deformKey = deformKey;
+
+        if (updateGeometry)
+        {
+            this.told = this.tell(deforms);
+            this.holes = null;
+        }
+
+        /* Small meshes and custom deformation hooks remain cheaper/safer on the CPU. */
+        if (!needsTangents && this.supportsGpuSkinning() && this.count >= 2048 && !this.gpuAttempted)
+        {
+            this.gpuAttempted = true;
+            this.gpuSkinning = BOBJGpuSkinning.create(this.data, this.armature.matrices.length);
+        }
+
+        if (updateGeometry && !needsTangents && this.gpuSkinning != null && (shapes == null || this.gpuSkinning.turnsNormals()) && (deforms == null || this.isWhole(deforms)))
+        {
+            this.gpuSkinning.deform(this.armature.matrices, this.skinning.normalPalette(), this.whole.positions(), this.whole.normals());
+            this.drawn = this.whole;
+            this.cut = null;
+            this.moved = null;
+            this.geometryOnGPU = true;
+            this.geometryDirty = false;
+            this.tangentsValid = false;
+            this.hole();
+
+            return;
+        }
+
+        if (!updateGeometry && (!needsTangents || this.tangentsValid))
+        {
+            return;
+        }
+
+        if (updateGeometry)
+        {
+            this.skinning.deform(this.tmpVertices, this.tmpNormals);
+            this.processData(this.tmpVertices, this.tmpNormals);
+            this.geometryOnGPU = false;
+            this.tangentsValid = false;
+        }
+
+        SkinnedMesh.Shape shape = deforms == null || !updateGeometry ? new SkinnedMesh.Shape(this.tmpVertices, this.tmpNormals) : this.deform(this.skin(), deforms, this.told, this.tmpVertices, this.tmpNormals);
+
+        if (updateGeometry)
+        {
+            this.use(shape.cut());
+            this.hole();
+        }
+
+        if (needsTangents && !this.tangentsValid)
+        {
+            this.drawn.uploadTangents(shape.positions(), shape.normals());
+            this.tangentsValid = true;
+        }
+
+        if (updateGeometry)
+        {
+            this.moved = deforms == null ? null : shape;
+            this.drawn.uploadPose(shape.positions(), shape.normals());
+            this.geometryDirty = false;
+        }
+    }
+
+    /** @return the faces of a bone as they were drawn, a copy, or {@code null} when nothing is done to them, or what is there now is not the pose of the armature: the draw waits, or was another one */
+    public GeometrySurface.Faces facesOf(int bone)
+    {
+        BoneDeform[] deforms = this.armature.deforms();
+
+        if (this.geometryDirty || deforms == null || !this.skinning.isPosed(this.armature.matrices) || !Objects.equals(this.deformKey, SkinnedMesh.key(deforms)))
+        {
+            return null;
+        }
+
+        if (this.moved == null)
+        {
+            /* The graphics card posed it */
+            float[] positions = new float[this.tmpVertices.length];
+            float[] normals = new float[this.tmpNormals.length];
+
+            this.skinning.deform(positions, normals);
+            this.processData(positions, normals);
+            this.moved = this.deform(this.skin(), deforms, this.told, positions, normals);
+        }
+
+        return this.skin().facesOf(bone, this.moved);
+    }
+
+    /** Whether the mesh is drawn as it is in the file, posed: what is left out of it is told apart, and nothing else is done to it. */
+    private boolean isWhole(BoneDeform[] deforms)
+    {
+        return (this.told == null || this.told.isWhole()) && Arrays.stream(deforms).noneMatch((deform) -> deform != null && deform.moves());
+    }
+
+    /** Gives the vertices that are drawn their holes. */
+    private void hole()
+    {
+        this.holes = this.told == null ? null : new SkinnedHoleDraw(this.told, this.cut);
+
+        if (this.holes != null)
+        {
+            this.drawn.uploadSpots(this.holes.spots());
+        }
+    }
+
+    /** Draws from now on the mesh with its faces cut, or the one of the file for {@code null}. */
+    private void use(SkinnedCut cut)
+    {
+        this.cut = cut;
+        this.drawn = this.whole;
+
+        if (cut == null)
+        {
+            return;
+        }
+
+        this.pieces = this.pieces == null ? new BOBJMeshBuffers() : this.pieces;
+        this.drawn = this.pieces;
+
+        if (this.piecesCut != cut)
+        {
+            int[] picking = this.skinning.createPickingData();
+            int[] nearest = cut.nearest();
+            int[] picked = new int[nearest.length * 2];
+
+            for (int i = 0; i < picked.length; i++)
+            {
+                picked[i] = picking[nearest[i / 2] * 2 + i % 2];
+            }
+
+            this.pieces.fill(cut.mix(this.data.texData, 2), picked);
+            this.piecesCut = cut;
+            this.pieceRanges = null;
+        }
+    }
+
+    private List<BoneTextureRanges.Range> ranges()
+    {
+        if (this.wholeRanges == null)
+        {
+            this.wholeRanges = BoneTextureRanges.compile(this.data.boneIndexData, this.data.weightData);
+        }
+
+        if (this.cut == null)
+        {
+            return this.wholeRanges;
+        }
+
+        if (this.pieceRanges == null)
+        {
+            this.pieceRanges = BoneTextureRanges.cut(this.wholeRanges, this.cut::first);
+        }
+
+        return this.pieceRanges;
+    }
+
+    /** Draws with other texture coordinates, made of a copy of the ones the mesh has now. */
+    protected void withTexCoords(UnaryOperator<float[]> change, Runnable draw)
+    {
+        this.drawn.withTexCoords(change.apply(this.drawn.uvs().clone()), draw);
+    }
+
+    private SkinnedMesh skin()
+    {
+        if (this.skin == null)
+        {
+            this.skin = this.createSkin(this.bindNormals());
+        }
+
+        return this.skin;
+    }
+
+    /** @param normals the ones the geometry modifiers turn: something that is drawn over the mesh has its own, and is cut as the mesh is */
+    public SkinnedMesh createSkin(float[] normals)
+    {
+        return new SkinnedMesh(this.bindPositions(), this.bindNormals(), normals, this.data.texData, this.data.boneIndexData, this.data.weightData, this.placedPositions(), this.units());
+    }
+
+    /** @return what the mesh loses, for something that goes around it to lose the same when it is drawn, or {@code null} for nothing */
+    public SkinnedHoles.Told tell(BoneDeform[] deforms)
+    {
+        return deforms == null ? null : this.skin().holes(deforms, this.facesToCut());
+    }
+
+    /**
+     * Does what the geometry modifiers do to the points of a mesh made with {@link #createSkin}.
+     *
+     * @param told what {@link #tell} gave
+     */
+    public SkinnedMesh.Shape deform(SkinnedMesh skin, BoneDeform[] deforms, SkinnedHoles.Told told, float[] positions, float[] normals)
+    {
+        return skin.deform(deforms, told, positions, normals, this.facesToCut());
+    }
+
+    /** How many faces are cut in all that is drawn with this mesh, see {@link SkinnedMesh#facesToCut}. */
+    protected int facesToCut()
+    {
+        return this.skin().facesToCut();
+    }
+
+    /** The vertices as they are drawn when the model has no pose, in blocks. */
+    protected float[] placedPositions()
+    {
+        return this.bindPositions();
+    }
+
+    /** How big a unit of the mesh is in blocks with no pose, by the index of the bone, or {@code null} when it is a block. */
+    protected float[] units()
+    {
+        return null;
+    }
+
+    public final float unitOf(int bone)
+    {
+        float[] units = this.units();
+
+        return units == null || bone < 0 || bone >= units.length ? 1F : units[bone];
+    }
+
+    /** The mesh of the file, whatever is written over it afterwards. */
+    protected float[] bindPositions()
+    {
+        return this.data.posData;
+    }
+
+    protected float[] bindNormals()
+    {
+        return this.data.normData;
+    }
+
+    /**
+     * Reads the alpha of the bones of the armature (the pose it has now) and updates the alpha of the vertices, which
+     * is only recomputed when a bone alpha changed.
+     *
+     * @return the alpha the soft gate decides with: 1 when no bone is translucent, otherwise the lowest alpha of the
+     *         vertices that are visible, and a translucent value when some vertices are hidden (they must not write depth)
+     */
+    public float updateVertexAlpha()
+    {
+        this.boneAlphas = this.readBoneAlphas(this.boneAlphas);
+
+        if (BOBJVertexAlpha.isNeutral(this.boneAlphas))
+        {
+            this.vertexAlphaActive = false;
+            this.everyVertexHidden = false;
+
+            return 1F;
+        }
+
+        if (!Arrays.equals(this.boneAlphas, this.lastBoneAlphas))
+        {
+            if (this.vertexAlphas == null)
+            {
+                this.vertexAlphas = new float[this.count];
+            }
+
+            this.lowestAlpha = BOBJVertexAlpha.fill(this.data.weightData, this.data.boneIndexData, this.boneAlphas, this.vertexAlphas);
+            this.lowestVisibleAlpha = BOBJVertexAlpha.lowestVisible(this.vertexAlphas);
+            this.everyVertexHidden = this.vertexAlphas.length > 0 && BOBJVertexAlpha.highest(this.vertexAlphas) <= SoftOpacityPolicy.MIN_VISIBLE;
+            this.lastBoneAlphas = this.boneAlphas.clone();
+            this.alphaVersion += 1;
+        }
+
+        this.vertexAlphaActive = true;
+
+        return BOBJVertexAlpha.gateAlpha(this.lowestAlpha, this.lowestVisibleAlpha);
+    }
+
+    /** @return the alpha of every bone for this mesh, by bone index; {@code into} is an array to reuse, or {@code null} */
+    protected float[] readBoneAlphas(float[] into)
+    {
+        return BOBJVertexAlpha.boneAlphas(this.armature, into);
+    }
+
+    /** @return whether every vertex of the mesh has no opacity by the alphas of the bones, as of the last {@link #updateVertexAlpha} */
+    public boolean isEveryVertexHidden()
+    {
+        return this.everyVertexHidden;
+    }
+
+    /** Makes the next draws ignore the alpha of the bones (or stops doing it): a body that is hidden still has its silhouette. */
+    public void setSolidAlpha(boolean solid)
+    {
+        this.solidAlpha = solid;
+    }
+
+    public boolean[] getBoneFilter()
+    {
+        return this.boneFilter;
+    }
+
+    /** Restricts the next draws to the vertices of these bones (indexed by bone); {@code null} draws everything. */
+    public void setBoneFilter(boolean[] bones)
+    {
+        this.boneFilter = bones;
+    }
+
+    /** Where the vertices of each bone are at rest. */
+    public BOBJBoneBoxes getBoxes()
+    {
+        return this.boxes;
+    }
+
+    /** Extra deformation hooks may depend on state outside the armature matrices. */
+    protected boolean supportsPoseReuse()
+    {
+        return this.getClass() == BOBJModelVAO.class;
+    }
+
+    protected boolean supportsGpuSkinning()
+    {
+        return this.getClass() == BOBJModelVAO.class;
+    }
+
+    protected void invalidateGeometry()
+    {
+        this.geometryDirty = true;
+    }
+
+    protected void processData(float[] newVertices, float[] newNormals)
+    {}
+
+    public void render(GpuProgram shader, PoseStack stack, float r, float g, float b, float a, StencilMap stencilMap, int light, int overlay)
+    {
+        this.render(shader, stack, r, g, b, a, stencilMap, light, overlay, Map.of());
+    }
+
+    public void render(GpuProgram shader, PoseStack stack, float r, float g, float b, float a, StencilMap stencilMap, int light, int overlay, Map<String, Link> textures)
+    {
+        this.render(shader, stack, r, g, b, a, stencilMap, light, overlay, textures, MaterialDrawSettings.defaults());
+    }
+
+    public void render(GpuProgram shader, PoseStack stack, float r, float g, float b, float a, StencilMap stencilMap, int light, int overlay, Map<String, Link> textures, MaterialDrawSettings materials)
+    {
+        boolean hasShaders = BBSRendering.isIrisShadersEnabled();
+        boolean bonePicking = stencilMap != null && stencilMap.increment;
+
+        /* Picking derives IDs from UV2, while vertex alpha still masks hidden geometry. */
+        this.updateVertexAlpha();
+
+        /* A program that takes position and texture only (the glint) reads the texture at the slot of the color */
+        boolean positionTexture = Programs.isPositionTexture(shader);
+        /* Picking keeps the per-vertex alpha (it masks hidden geometry); only the glint program has no color slot */
+        boolean perVertexColor = this.vertexAlphaActive && !this.solidAlpha && !positionTexture;
+
+        if (perVertexColor)
+        {
+            if (!this.drawn.hasColors(r, g, b, a, this.alphaVersion))
+            {
+                this.drawn.uploadColors(r, g, b, a, this.cut == null ? this.vertexAlphas : this.cut.mix(this.vertexAlphas, 1), this.alphaVersion);
+            }
+        }
+        else
+        {
+            GL30.glVertexAttrib4f(Attributes.COLOR, r, g, b, a);
+        }
+
+        GL30.glVertexAttribI2i(Attributes.OVERLAY_UV, overlay & '\uffff', overlay >> 16 & '\uffff');
+        GL30.glVertexAttribI2i(Attributes.LIGHTMAP_UV, stencilMap == null ? light & '\uffff' : 0, stencilMap == null ? light >> 16 & '\uffff' : 0);
+
+        int original = ModelVAORenderer.getTexture();
+        try (ShaderDrawScope scope = new ShaderDrawScope(shader,
+            new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose())))
+        {
+            ModelVAORenderer.setupUniforms(stack, shader);
+
+            GL30.glBindVertexArray(this.drawn.vao());
+
+            int previousArrayBuffer = GL15.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
+
+            if (positionTexture)
+            {
+                if (GlintModelPass.isFormUv())
+                {
+                    this.uploadFormUv();
+                }
+
+                this.drawn.texCoordsAsColor(GlintModelPass.isFormUv());
+                GL30.glEnableVertexAttribArray(Attributes.COLOR);
+            }
+
+            GL30.glEnableVertexAttribArray(Attributes.POSITION);
+            GL30.glEnableVertexAttribArray(Attributes.TEXTURE_UV);
+            GL30.glEnableVertexAttribArray(Attributes.NORMAL);
+
+            if (perVertexColor) GL30.glEnableVertexAttribArray(Attributes.COLOR);
+
+            if (bonePicking) GL30.glEnableVertexAttribArray(Attributes.LIGHTMAP_UV);
+            if (hasShaders) GL30.glEnableVertexAttribArray(IrisVertexAttributes.TANGENTS);
+            if (hasShaders) GL30.glEnableVertexAttribArray(IrisVertexAttributes.MID_TEXTURE_UV);
+
+            /* The place on the picture usually takes the one of the overlay, which goes to the program by itself */
+            int slot = Holes.slotOf(shader);
+
+            this.passHoled = this.holes != null && Holes.areSupportedBy(shader) && (!positionTexture || slot != Attributes.OVERLAY_UV);
+            this.passOverlay = overlay;
+
+            if (this.passHoled) GL30.glEnableVertexAttribArray(slot);
+
+            boolean layered = stencilMap == null && !GlintModelPass.isDrawingLayer() && !GlintModelPass.isDrawing(() -> shader) && !OutlineCubeMarking.active();
+
+            this.drawLayers(shader, stack, scope, textures, materials, original, layered);
+
+            GL30.glDisableVertexAttribArray(Attributes.POSITION);
+            GL30.glDisableVertexAttribArray(Attributes.TEXTURE_UV);
+            GL30.glDisableVertexAttribArray(Attributes.NORMAL);
+
+            if (perVertexColor || positionTexture) GL30.glDisableVertexAttribArray(Attributes.COLOR);
+
+            if (this.passHoled) GL30.glDisableVertexAttribArray(slot);
+
+            if (positionTexture)
+            {
+                this.drawn.colorsAsColor();
+                GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, previousArrayBuffer);
+            }
+
+            if (bonePicking) GL30.glDisableVertexAttribArray(Attributes.LIGHTMAP_UV);
+            if (hasShaders) GL30.glDisableVertexAttribArray(IrisVertexAttributes.TANGENTS);
+            if (hasShaders) GL30.glDisableVertexAttribArray(IrisVertexAttributes.MID_TEXTURE_UV);
+        }
+    }
+
+    /** Draws the outer layer of a player skin after the rest when it can be translucent, see {@link OuterLayerPasses}. */
+    private void drawLayers(GpuProgram shader, PoseStack stack, ShaderDrawScope scope, Map<String, Link> textures, MaterialDrawSettings materials, int original, boolean layered)
+    {
+        int total = this.drawn.count();
+        int outer = this.data.outerLayer < 0 ? -1 : this.cut == null ? this.data.outerLayer : this.cut.first(this.data.outerLayer / 3) * 3;
+
+        if (!layered || outer < 0 || !OuterLayerPasses.needed(materials, true))
+        {
+            this.drawPass(shader, stack, scope, textures, materials, original, 0, total);
+
+            return;
+        }
+
+        OuterLayerPasses.run(stack, () -> this.drawPass(shader, stack, scope, textures, materials, original, 0, outer), () -> this.drawPass(shader, stack, scope, textures, materials, original, outer, total));
+    }
+
+    private void drawPass(GpuProgram shader, PoseStack stack, ShaderDrawScope scope, Map<String, Link> textures, MaterialDrawSettings materials, int original, int first, int end)
+    {
+        this.passFirst = first;
+        this.passEnd = end;
+        this.drawTextures(shader, stack, scope, textures, materials, original);
+    }
+
+    private void drawTextures(GpuProgram shader, PoseStack stack, ShaderDrawScope scope, Map<String, Link> textures, MaterialDrawSettings materials, int original)
+    {
+        MaterialTable table = materials == null ? null : materials.table();
+        boolean perBonePbr = table != null && table.hasPerLimbOrMaterialEntries() && BBSRendering.isIrisShadersEnabled();
+        boolean perBoneCulling = table != null && table.hasCulling();
+
+        /* The program of the glint has no color slot, so the alpha of the bones cannot reach it per vertex: each run of a bone is drawn with the strength faded by the alpha of the bone */
+        boolean fading = GlintModelPass.isDrawingLayer() && this.vertexAlphaActive && !this.solidAlpha && this.boneAlphas != null;
+
+        /* An outline around every cube draws each bone with its own mark */
+        boolean marking = OutlineCubeMarking.active();
+
+        if (textures.isEmpty() && this.boneFilter == null && !perBonePbr && !perBoneCulling && !fading && !marking)
+        {
+            int[] glintBlend = GlintModelPass.beforeDraw();
+            this.drawTriangles(shader, this.passFirst, this.passEnd - this.passFirst);
+            GlintModelPass.afterDraw(glintBlend);
+            return;
+        }
+
+        try
+        {
+            Link active = null;
+            PbrValues activePbr = PbrValues.EMPTY;
+            MaterialCulling activeCulling = MaterialCulling.MODEL;
+            String activeBone = "";
+            float activeAlpha = 1F;
+            int first = 0;
+            int count = 0;
+            for (BoneTextureRanges.Range range : this.ranges())
+            {
+                int rangeFirst = Math.max(range.first(), this.passFirst);
+                int rangeCount = Math.min(range.first() + range.count(), this.passEnd) - rangeFirst;
+
+                if (rangeCount <= 0)
+                {
+                    continue;
+                }
+
+                /* A range of a bone the draw is not restricted to ends the run in progress */
+                if (!this.drawsBone(range.bone()))
+                {
+                    if (count > 0) this.drawRange(shader, stack, scope, active, activePbr, activeCulling, activeBone, materials, original, first, count, activeAlpha);
+                    count = 0;
+                    continue;
+                }
+
+                String boneName = range.bone() >= 0 && range.bone() < this.armature.orderedBones.size()
+                    ? this.armature.orderedBones.get(range.bone()).name : "";
+                Link texture = boneName.isEmpty() ? null : textures.get(boneName);
+                PbrValues bonePbr = perBonePbr ? table.resolve("", boneName) : PbrValues.EMPTY;
+                MaterialCulling boneCulling = perBoneCulling ? table.resolveCulling("", boneName) : MaterialCulling.MODEL;
+                float boneAlpha = fading && range.bone() >= 0 && range.bone() < this.boneAlphas.length ? this.boneAlphas[range.bone()] : 1F;
+
+                if (count > 0 && (!Objects.equals(active, texture) || !Objects.equals(activePbr, bonePbr) || activeCulling != boneCulling || activeAlpha != boneAlpha || marking && !activeBone.equals(boneName)))
+                {
+                    this.drawRange(shader, stack, scope, active, activePbr, activeCulling, activeBone, materials, original, first, count, activeAlpha);
+                    count = 0;
+                }
+                if (count == 0) first = rangeFirst;
+                active = texture;
+                activePbr = bonePbr;
+                activeCulling = boneCulling;
+                activeBone = boneName;
+                activeAlpha = boneAlpha;
+                count += rangeCount;
+            }
+            if (count > 0) this.drawRange(shader, stack, scope, active, activePbr, activeCulling, activeBone, materials, original, first, count, activeAlpha);
+        }
+        finally
+        {
+            ModelVAORenderer.bindTexture(original);
+        }
+    }
+
+    private void drawTriangles(GpuProgram shader, int first, int count)
+    {
+        if (this.passHoled)
+        {
+            this.holes.draw(shader, this.passOverlay, first, count);
+        }
+        else
+        {
+            GL30.glDrawArrays(GL30.GL_TRIANGLES, first, count);
+        }
+    }
+
+    private boolean drawsBone(int bone)
+    {
+        return this.boneFilter == null || bone >= 0 && bone < this.boneFilter.length && this.boneFilter[bone];
+    }
+
+    private void drawRange(GpuProgram shader, PoseStack stack, ShaderDrawScope scope, Link texture, PbrValues bonePbr, MaterialCulling culling, String boneName, MaterialDrawSettings materials, int original, int first, int count, float alpha)
+    {
+        /* A glint keeps its pattern: the image of the bone cuts it */
+        if (texture != null && GlintModelPass.isDrawing(() -> shader))
+        {
+            GlintModelPass.withCut(texture, () -> this.drawRange(shader, stack, scope, null, bonePbr, culling, boneName, materials, original, first, count, alpha));
+
+            return;
+        }
+
+        Link base = materials == null ? null : materials.baseTexture();
+        Link resolved = texture != null ? texture : base;
+
+        if (resolved != null && bonePbr != null && !bonePbr.isNeutral())
+        {
+            FormPbrBinder.bindResolved(resolved, bonePbr, materials.tableOwner(), "|" + boneName);
+        }
+        else if (texture == null)
+        {
+            ShaderDrawScope.setShaderTexture(0, original);
+        }
+        else if (materials != null && materials.table() != null)
+        {
+            FormPbrBinder.bindTexture(texture, materials.table(), materials.tableOwner(), "", boneName);
+        }
+        else
+        {
+            BBSModClient.getTextures().bindTexture(texture);
+        }
+
+        OutlineCubeMarking.bone(this.armature, boneName);
+        ModelVAORenderer.setupUniforms(stack, shader);
+
+        boolean previousCulling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+
+        /* The face culling of the Material modifier holds only for the draw of this run of bones */
+        if (culling != MaterialCulling.MODEL)
+        {
+            if (culling.resolve(previousCulling)) GlStateManager._enableCull();
+            else GlStateManager._disableCull();
+        }
+
+        GlintModelPass.fadedByLimb(alpha, () ->
+        {
+            if (GlintModelPass.isDrawingLayer())
+            {
+                scope.updateModelView(new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose()));
+            }
+
+            int[] glintBlend = GlintModelPass.beforeDraw();
+            try
+            {
+                this.drawTriangles(shader, first, count);
+            }
+            finally
+            {
+                GlintModelPass.afterDraw(glintBlend);
+            }
+        });
+
+        if (culling != MaterialCulling.MODEL)
+        {
+            if (previousCulling) GlStateManager._enableCull();
+            else GlStateManager._disableCull();
+        }
+
+        FramebufferEmission.afterDraw();
+    }
+}

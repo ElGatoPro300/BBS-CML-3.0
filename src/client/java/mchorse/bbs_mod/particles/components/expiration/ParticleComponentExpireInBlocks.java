@@ -3,6 +3,7 @@ package mchorse.bbs_mod.particles.components.expiration;
 import mchorse.bbs_mod.particles.components.IComponentParticleUpdate;
 import mchorse.bbs_mod.particles.emitter.Particle;
 import mchorse.bbs_mod.particles.emitter.ParticleEmitter;
+import mchorse.bbs_mod.platform.Ids;
 
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -20,7 +21,7 @@ public class ParticleComponentExpireInBlocks extends ParticleComponentExpireBloc
 
         for (String block : this.blocks)
         {
-            if (current.getBlock().builtInRegistryHolder().key().location().toString().equals(block))
+            if (Ids.of(current.getBlock().builtInRegistryHolder().key()).toString().equals(block))
             {
                 particle.setDead();
 

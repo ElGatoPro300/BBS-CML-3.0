@@ -14,7 +14,8 @@ import mchorse.bbs_mod.forms.forms.IPosedForm;
 import mchorse.bbs_mod.forms.renderers.mob.MobBoneFrame;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
-import mchorse.bbs_mod.platform.FrameTime;
+import mchorse.bbs_mod.graphics.window.SceneContext;
+import mchorse.bbs_mod.platform.Cameras;
 import mchorse.bbs_mod.settings.values.core.ValuePose;
 import mchorse.bbs_mod.ui.film.views.SceneInteractionScope;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
@@ -29,8 +30,6 @@ import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
-
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -39,7 +38,7 @@ import org.joml.Vector3f;
 final class FilmGizmoDrag
 {
     private final FilmPickingController.Host host;
-    private final WorldRenderContext renderContext;
+    private final SceneContext renderContext;
     private final Replay replay;
     private final IEntity entity;
     private final Form form;
@@ -49,7 +48,7 @@ final class FilmGizmoDrag
     /** Whether the pose alone is being measured, without the IK. */
     private boolean posed;
 
-    public FilmGizmoDrag(FilmPickingController.Host host, WorldRenderContext renderContext)
+    public FilmGizmoDrag(FilmPickingController.Host host, SceneContext renderContext)
     {
         this.host = host;
         this.renderContext = renderContext;
@@ -57,7 +56,7 @@ final class FilmGizmoDrag
         this.entity = host.currentEntity();
         this.form = this.entity == null ? null : this.entity.getForm();
         this.bone = host.getBone();
-        this.transition = host.isPlaying() ? FrameTime.partial(renderContext) : 0F;
+        this.transition = host.isPlaying() ? renderContext.delta() : 0F;
         this.tick = this.replay == null ? 0F : this.replay.getTick(host.panel().getCursor()) + this.transition;
     }
 
@@ -256,9 +255,9 @@ final class FilmGizmoDrag
     private Matrix4f entityMatrix()
     {
         net.minecraft.client.Camera camera = this.renderContext.camera();
-        double x = camera.getPosition().x;
-        double y = camera.getPosition().y;
-        double z = camera.getPosition().z;
+        double x = Cameras.position(camera).x;
+        double y = Cameras.position(camera).y;
+        double z = Cameras.position(camera).z;
 
         if (this.replay.isCameraRelative())
         {

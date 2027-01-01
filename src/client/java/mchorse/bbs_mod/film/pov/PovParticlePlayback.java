@@ -1,16 +1,13 @@
 package mchorse.bbs_mod.film.pov;
 
 import mchorse.bbs_mod.film.BaseFilmController;
+import mchorse.bbs_mod.film.FilmParticleOutput;
 import mchorse.bbs_mod.film.groups.ReplayGroups;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.pov.actions.PovParticleClip;
 import mchorse.bbs_mod.forms.entities.IEntity;
-import mchorse.bbs_mod.forms.particles.IsolatedParticleHost;
 
-import net.minecraft.client.Camera;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.Particle;
-import net.minecraft.client.renderer.LightTexture;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -24,7 +21,7 @@ public final class PovParticlePlayback
 {
     private final Map<PovParticleClip, PovParticleRuntime> runtimes = new IdentityHashMap<>();
 
-    public void render(BaseFilmController controller, LightTexture lightmap, Camera camera, float delta)
+    public void render(BaseFilmController controller, FilmParticleOutput output, float delta)
     {
         if (controller.film == null)
         {
@@ -71,7 +68,7 @@ public final class PovParticlePlayback
         });
         if (!particles.isEmpty())
         {
-            ((IsolatedParticleHost) Minecraft.getInstance().particleEngine).bbs$renderIsolated(particles, lightmap, camera, delta, true);
+            output.take(particles, delta, true);
         }
     }
 

@@ -13,6 +13,9 @@ public final class ProjectionKind
     /** A scene drawn inside of the interface, with its own camera. */
     public static final ProjectionKind SCENE = PERSPECTIVE;
 
+    /** The one the interface is left with after a scene of its own. */
+    public static final ProjectionKind SCREEN = SCENE;
+
     private final ProjectionType type;
 
     private ProjectionKind(ProjectionType type)

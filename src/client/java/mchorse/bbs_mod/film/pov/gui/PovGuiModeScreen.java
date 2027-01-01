@@ -3,6 +3,7 @@ package mchorse.bbs_mod.film.pov.gui;
 import mchorse.bbs_mod.platform.GuiDraws;
 import mchorse.bbs_mod.platform.HudSprites;
 import mchorse.bbs_mod.platform.Ids;
+import mchorse.bbs_mod.platform.Screens;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
@@ -32,7 +33,7 @@ public final class PovGuiModeScreen extends Screen
     {
         GameModeSwitcherScreen.GameModeIcon[] modes = GameModeSwitcherScreen.GameModeIcon.values();
         GuiDraws.picture(context, BACKGROUND, this.width / 2 - 62, this.height / 2 - 58, 0F, 0F, 125, 75, 128, 128);
-        context.drawCenteredString(this.font, modes[this.selected].getName(), this.width / 2, this.height / 2 - 51, 0xFFFFFF);
+        context.drawCenteredString(this.font, Screens.modeName(modes[this.selected]), this.width / 2, this.height / 2 - 51, 0xFFFFFF);
         Component footer = Component.translatable("debug.gamemodes.select_next", Component.translatable("debug.gamemodes.press_f4").withStyle(ChatFormatting.AQUA));
         context.drawCenteredString(this.font, footer, this.width / 2, this.height / 2 + 5, 0xFFFFFF);
         for (int i = 0; i < modes.length; i++)

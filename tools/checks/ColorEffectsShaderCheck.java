@@ -17,11 +17,11 @@ public final class ColorEffectsShaderCheck
     {
         int shader = GL20.glCreateShader(type);
 
-        String source = Files.readString(Path.of("src/main/resources/assets/bbs/shaders/core", name));
+        String source = Files.readString(Path.of(System.getProperty("bbs.shaders"), "core", name));
         source = source.replace("#moj_import <bbs:bbs_color_adjustments.glsl>",
-            Files.readString(Path.of("src/main/resources/assets/bbs/shaders/include/bbs_color_adjustments.glsl")));
+            Files.readString(Path.of(System.getProperty("bbs.shaders"), "include/bbs_color_adjustments.glsl")));
         source = source.replace("#moj_import <bbs:bbs_surface_color.glsl>",
-            Files.readString(Path.of("src/main/resources/assets/bbs/shaders/include/bbs_surface_color.glsl")));
+            Files.readString(Path.of(System.getProperty("bbs.shaders"), "include/bbs_surface_color.glsl")));
         GL20.glShaderSource(shader, source);
         GL20.glCompileShader(shader);
 

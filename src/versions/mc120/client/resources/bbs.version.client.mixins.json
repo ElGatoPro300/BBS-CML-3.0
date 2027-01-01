@@ -10,7 +10,16 @@
         "iris.IrisSecondaryTerrainProgramsMixin",
         "ShaderProgramMixin",
         "ShaderProgramWindowAccessor",
-        "ShaderProgramHolesMixin"
+        "ShaderProgramHolesMixin",
+        "ScreenWindowInputMixin",
+        "EntityRendererDispatcherInvoker",
+        "InventoryScreenMixin",
+        "CloudsHeightMixin",
+        "RenderLayerMultiPhaseAccessor",
+        "RenderLayerParametersAccessor",
+        "RenderPhaseTextureInvoker",
+        "VertexBufferAccessor",
+        "TextRendererInvoker"
     ],
     "injectors": {
         "defaultRequire": 1

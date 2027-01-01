@@ -15,8 +15,8 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
+import mchorse.bbs_mod.platform.TextureBinds;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 
 import org.joml.Matrix3f;
@@ -298,7 +298,7 @@ final class OutlineFlatWalls
         FlatMesh surface = whole.outlined();
 
         OutlineGlState saved = OutlineGlState.capture();
-        int white = Minecraft.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getId();
+        int white = TextureBinds.idOf(OutlineGeometryPaint.WHITE);
 
         GlState.disableCull();
         GlState.enableDepthTest();

@@ -34,6 +34,7 @@ import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.material.MaterialTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
+import mchorse.bbs_mod.platform.LightMaps;
 import mchorse.bbs_mod.rendering.soft.SoftClass;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.resources.Link;
@@ -176,8 +177,8 @@ public final class ModelFormDrawPipeline
         GlState.defaultBlendFunc();
         GameRenderer gameRenderer = Minecraft.getInstance().gameRenderer;
 
-        gameRenderer.lightTexture().turnOnLightLayer();
-        gameRenderer.overlayTexture().setupOverlayColor();
+        LightMaps.beginLight();
+        LightMaps.beginOverlay();
 
         PoseStack newStack = new PoseStack();
 
@@ -315,8 +316,8 @@ public final class ModelFormDrawPipeline
 
     private void endGeometry(GameRenderer gameRenderer, ModelInstance model)
     {
-        gameRenderer.lightTexture().turnOffLightLayer();
-        gameRenderer.overlayTexture().teardownOverlayColor();
+        LightMaps.endLight();
+        LightMaps.endOverlay();
         GlState.disableBlend();
 
         this.captureMatrices(model);

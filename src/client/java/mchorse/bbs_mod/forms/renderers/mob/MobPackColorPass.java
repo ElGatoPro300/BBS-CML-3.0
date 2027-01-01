@@ -132,7 +132,7 @@ public final class MobPackColorPass implements AutoCloseable
     /** Called when a layer of the mob starts to draw, with its program already set. */
     public void layer(RenderType layer)
     {
-        GpuProgram shader = Programs.current();
+        GpuProgram shader = Programs.ofLayer(layer);
 
         if (shader == null || GlintLayers.isVanillaGlint(layer) || GlintLayers.isNotGeometry(layer))
         {

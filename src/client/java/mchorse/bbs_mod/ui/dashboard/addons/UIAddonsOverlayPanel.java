@@ -11,6 +11,7 @@ import mchorse.bbs_mod.news.AddonCompatibilityRule;
 import mchorse.bbs_mod.news.AddonDownloadLink;
 import mchorse.bbs_mod.news.AddonLoader;
 import mchorse.bbs_mod.news.RemoteAddonEntry;
+import mchorse.bbs_mod.platform.ClientCalls;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -29,8 +30,6 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.fabricmc.loader.api.FabricLoader;
-
-import net.minecraft.SharedConstants;
 
 import java.util.List;
 import java.util.Locale;
@@ -87,7 +86,7 @@ public final class UIAddonsOverlayPanel extends UIWindowOverlayPanel
 
         this.installedEntries = entries == null ? List.of() : List.copyOf(entries);
         this.service = service;
-        this.currentMcVersion = SharedConstants.getCurrentVersion().getName();
+        this.currentMcVersion = ClientCalls.gameVersion();
         this.currentLoader = detectCurrentLoader();
         this.resizable(460, 280);
 

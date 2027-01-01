@@ -522,7 +522,7 @@ fn run_color_effects(root: &Path, gpu: bool) -> Result<u8> {
     let mut classpath = vec![
         build_dir(root)?.join("classes/java/main"),
         build_dir(root)?.join("classes/java/client"),
-        root.join("src/main/resources"),
+        build_dir(root)?.join("resources/main"),
     ];
     classpath.extend(entries);
     let classpath = classpath
@@ -534,6 +534,9 @@ fn run_color_effects(root: &Path, gpu: bool) -> Result<u8> {
     let args = root.join("build/color-effects.args");
     fs::write(&args, format!("-cp\n\"{classpath}\"\n"))?;
 
+    /* The shaders are not the same in all the versions */
+    let shaders = build_dir(root)?.join("resources/main/assets/bbs/shaders");
+
     for check in [
         "tools/checks/ColorEffectsShaderCheck.java",
         "tools/checks/GlowShaderCheck.java",
@@ -542,6 +545,7 @@ fn run_color_effects(root: &Path, gpu: bool) -> Result<u8> {
     ] {
         let status = Command::new(&java)
             .arg(format!("@{}", args.display()))
+            .arg(format!("-Dbbs.shaders={}", shaders.display()))
             .args(["--enable-native-access=ALL-UNNAMED", check])
             .current_dir(root)
             .status()?;

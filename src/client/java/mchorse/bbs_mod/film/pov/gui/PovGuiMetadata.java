@@ -1,14 +1,14 @@
 package mchorse.bbs_mod.film.pov.gui;
 
-import mchorse.bbs_mod.mixin.client.PovBookEditAccessor;
 import mchorse.bbs_mod.mixin.client.PovCreativeScreenAccessor;
-import mchorse.bbs_mod.mixin.client.PovHorseScreenAccessor;
 import mchorse.bbs_mod.mixin.client.PovMerchantScreenAccessor;
 import mchorse.bbs_mod.mixin.client.PovTextFieldAccessor;
 import mchorse.bbs_mod.platform.EnchantingBooks;
 import mchorse.bbs_mod.platform.GameClient;
 import mchorse.bbs_mod.platform.GameRegistries;
 import mchorse.bbs_mod.platform.Menus;
+import mchorse.bbs_mod.platform.RecipeBooks;
+import mchorse.bbs_mod.platform.ScreenTicks;
 import mchorse.bbs_mod.platform.Tags;
 
 import net.minecraft.client.Minecraft;
@@ -26,7 +26,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
-import net.minecraft.stats.RecipeBookSettings;
 import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
@@ -40,8 +39,7 @@ public final class PovGuiMetadata
     public static String capture(Minecraft client, Screen screen)
     {
         CompoundTag data = new CompoundTag();
-        CompoundTag recipes = new CompoundTag();
-        client.player.getRecipeBook().getBookSettings().write(recipes);
+        CompoundTag recipes = RecipeBooks.write(client.player.getRecipeBook().getBookSettings());
         PovGuiRecipeBook.capture(client.player.getRecipeBook(), client.level.registryAccess(), recipes);
         data.put("recipes", recipes);
         ListTag fields = new ListTag();
@@ -93,9 +91,9 @@ public final class PovGuiMetadata
     public static void prepare(PovGuiPlayer player, CompoundTag data)
     {
         Minecraft client = Minecraft.getInstance();
-        CompoundTag recipes = data.getCompound("recipes");
+        CompoundTag recipes = Tags.getCompound(data, "recipes");
         PovGuiRecipeBook.restore(player.getRecipeBook(), client.level.registryAccess(), recipes);
-        player.getRecipeBook().setBookSettings(RecipeBookSettings.read(recipes));
+        player.getRecipeBook().setBookSettings(RecipeBooks.read(recipes));
     }
 
     public static void apply(Screen screen, CompoundTag data)
@@ -104,15 +102,15 @@ public final class PovGuiMetadata
         if (screen instanceof CreativeModeInventoryScreen creative)
         {
             PovCreativeScreenAccessor target = (PovCreativeScreenAccessor) creative;
-            Identifier id = Identifier.tryParse(data.getString("tab"));
+            Identifier id = Identifier.tryParse(Tags.getString(data, "tab"));
             CreativeModeTab tab = id == null ? null : GameRegistries.value(BuiltInRegistries.CREATIVE_MODE_TAB, id);
             if (tab != null)
             {
                 target.bbs$selectPovTab(tab);
             }
-            target.bbs$setPovScroll(data.getFloat("scroll"));
+            target.bbs$setPovScroll(Tags.getFloat(data, "scroll"));
             creative.getMenu().items.clear();
-            for (int i = 0; i < Math.min(20000, data.getInt("entries")); i++)
+            for (int i = 0; i < Math.min(20000, Tags.getInt(data, "entries")); i++)
             {
                 creative.getMenu().items.add(ItemStack.EMPTY);
             }
@@ -121,14 +119,14 @@ public final class PovGuiMetadata
         {
             MerchantMenu handler = merchant.getMenu();
             handler.setOffers(Menus.readOffers(data, client.level.registryAccess()));
-            handler.setXp(data.getInt("experience"));
-            handler.setMerchantLevel(data.getInt("merchant_level"));
-            handler.setShowProgressBar(data.getBoolean("leveled"));
-            handler.setCanRestock(data.getBoolean("refresh"));
-            int index = data.getInt("trade");
+            handler.setXp(Tags.getInt(data, "experience"));
+            handler.setMerchantLevel(Tags.getInt(data, "merchant_level"));
+            handler.setShowProgressBar(Tags.getBoolean(data, "leveled"));
+            handler.setCanRestock(Tags.getBoolean(data, "refresh"));
+            int index = Tags.getInt(data, "trade");
             handler.setSelectionHint(index);
             ((PovMerchantScreenAccessor) merchant).bbs$setPovTrade(index);
-            ((PovMerchantScreenAccessor) merchant).bbs$setPovTradeScroll(data.getInt("trade_scroll"));
+            ((PovMerchantScreenAccessor) merchant).bbs$setPovTradeScroll(Tags.getInt(data, "trade_scroll"));
         }
         applyFields(screen, data);
     }
@@ -136,24 +134,24 @@ public final class PovGuiMetadata
     public static void applyFields(Screen screen, CompoundTag data)
     {
         List<EditBox> fields = fields(screen);
-        ListTag entries = data.getList("fields", Tag.TAG_COMPOUND);
+        ListTag entries = Tags.getList(data, "fields", Tag.TAG_COMPOUND);
         for (int i = 0; i < Math.min(fields.size(), entries.size()); i++)
         {
             EditBox field = fields.get(i);
-            CompoundTag entry = entries.getCompound(i);
-            if (!field.getValue().equals(entry.getString("text")))
+            CompoundTag entry = Tags.getCompound(entries, i);
+            if (!field.getValue().equals(Tags.getString(entry, "text")))
             {
-                field.setValue(entry.getString("text"));
+                field.setValue(Tags.getString(entry, "text"));
             }
-            GameClient.moveCursor(field, entry.getInt("cursor"));
-            field.setHighlightPos(entry.getInt("selection"));
-            field.setFocused(entry.getBoolean("focused"));
+            GameClient.moveCursor(field, Tags.getInt(entry, "cursor"));
+            field.setHighlightPos(Tags.getInt(entry, "selection"));
+            field.setFocused(Tags.getBoolean(entry, "focused"));
         }
     }
 
     public static void selectTab(CompoundTag data)
     {
-        Identifier id = Identifier.tryParse(data.getString("tab"));
+        Identifier id = Identifier.tryParse(Tags.getString(data, "tab"));
         CreativeModeTab tab = id == null ? null : GameRegistries.value(BuiltInRegistries.CREATIVE_MODE_TAB, id);
         if (tab != null)
         {
@@ -173,7 +171,7 @@ public final class PovGuiMetadata
         CompoundTag data = new CompoundTag();
         if (screen instanceof HorseInventoryScreen)
         {
-            data.putInt("ticks", ((PovHorseScreenAccessor) screen).bbs$getPovHorse().tickCount);
+            data.putInt("ticks", ScreenTicks.mount(screen).tickCount);
         }
         if (screen instanceof EnchantmentScreen book)
         {
@@ -187,7 +185,7 @@ public final class PovGuiMetadata
         }
         else if (screen instanceof BookEditScreen editor)
         {
-            data.putInt("ticks", ((PovBookEditAccessor) editor).bbs$getPovBookTicks());
+            data.putInt("ticks", ScreenTicks.book(editor));
         }
         return data.toString();
     }
@@ -196,22 +194,22 @@ public final class PovGuiMetadata
     {
         if (screen instanceof HorseInventoryScreen)
         {
-            ((PovHorseScreenAccessor) screen).bbs$getPovHorse().tickCount = decode(text).getInt("ticks");
+            ScreenTicks.mount(screen).tickCount = Tags.getInt(decode(text), "ticks");
         }
         if (screen instanceof EnchantmentScreen book)
         {
             CompoundTag data = decode(text);
-            EnchantingBooks.ticks(book, data.getInt("ticks"));
-            book.flip = data.getFloat("next_page_angle");
-            book.oFlip = data.getFloat("page_angle");
-            book.flipT = data.getFloat("approximate_page_angle");
-            book.flipA = data.getFloat("page_rotation_speed");
-            book.open = data.getFloat("next_page_turning_speed");
-            book.oOpen = data.getFloat("page_turning_speed");
+            EnchantingBooks.ticks(book, Tags.getInt(data, "ticks"));
+            book.flip = Tags.getFloat(data, "next_page_angle");
+            book.oFlip = Tags.getFloat(data, "page_angle");
+            book.flipT = Tags.getFloat(data, "approximate_page_angle");
+            book.flipA = Tags.getFloat(data, "page_rotation_speed");
+            book.open = Tags.getFloat(data, "next_page_turning_speed");
+            book.oOpen = Tags.getFloat(data, "page_turning_speed");
         }
         else if (screen instanceof BookEditScreen editor)
         {
-            ((PovBookEditAccessor) editor).bbs$setPovBookTicks(decode(text).getInt("ticks"));
+            ScreenTicks.book(editor, Tags.getInt(decode(text), "ticks"));
         }
     }
 

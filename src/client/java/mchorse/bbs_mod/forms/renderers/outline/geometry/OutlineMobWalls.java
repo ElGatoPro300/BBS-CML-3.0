@@ -6,6 +6,7 @@ import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySheet;
 import mchorse.bbs_mod.platform.BuiltMesh;
+import mchorse.bbs_mod.platform.LightMaps;
 import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.platform.Vertices;
@@ -465,7 +466,7 @@ final class OutlineMobWalls
 
         if (!luminous)
         {
-            manager.turnOnLightLayer();
+            LightMaps.beginLight();
         }
 
         boolean hidden = OutlineGeometryPaint.groupMask(program);
@@ -486,7 +487,7 @@ final class OutlineMobWalls
 
             if (!luminous)
             {
-                manager.turnOffLightLayer();
+                LightMaps.endLight();
             }
 
             GlState.enableCull();
@@ -686,7 +687,7 @@ final class OutlineMobWalls
 
         if (!luminous)
         {
-            manager.turnOnLightLayer();
+            LightMaps.beginLight();
         }
 
         boolean hidden = OutlineGeometryPaint.groupMask(program);
@@ -707,7 +708,7 @@ final class OutlineMobWalls
 
             if (!luminous)
             {
-                manager.turnOffLightLayer();
+                LightMaps.endLight();
             }
         }
     }

@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.film.effects;
 
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
 import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.graphics.RenderBackend;
 import mchorse.bbs_mod.graphics.texture.Texture;
 
 import net.minecraft.client.Minecraft;
@@ -81,9 +82,7 @@ public class ScreenBlurShader
         GL20.glUniform1i(this.uMode, mode);
         GL20.glUniform1f(this.uBlend, blend);
 
-        GL30.glBindVertexArray(this.vao);
-        GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 6);
-        GL30.glBindVertexArray(0);
+        PostProcessShaderHelper.drawQuad(this.vao);
     }
 
     public boolean apply(Map<String, Double> values, Supplier<Texture> screenCapture)
@@ -152,7 +151,7 @@ public class ScreenBlurShader
         }
 
         /* 3. Final composite onto main framebuffer */
-        fb.bindWrite(true);
+        RenderBackend.bindFramebuffer(fb);
         this.drawQuad(screenTex.id, currentUp, 3, topLevel == 1 ? frac : 1F);
 
         GlState.useProgram(0);

@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.forms.editors.panels;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.MobFormRenderer;
+import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
@@ -57,7 +58,7 @@ public class UIMobFormPanel extends UIFormPanel<MobForm>
 
         for (ResourceKey<EntityType<?>> key : BuiltInRegistries.ENTITY_TYPE.registryKeySet())
         {
-            mobIDs.add(key.location().toString());
+            mobIDs.add(Ids.of(key).toString());
         }
 
         mobIDs.sort(Comparator.comparing((a) -> a));

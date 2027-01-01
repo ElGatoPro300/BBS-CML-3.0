@@ -503,6 +503,12 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         return super.renderArm(matrices, light, player, hand);
     }
 
+    /** Draws the arm alone, in an editor. */
+    public boolean renderArmPreview(PoseStack matrices, int light, InteractionHand hand)
+    {
+        return this.worldDraw.renderArmPreview(matrices, light, hand);
+    }
+
     public boolean renderArm(FormRenderingContext context, InteractionHand hand)
     {
         return this.worldDraw.renderArm(context, hand);

@@ -8,6 +8,7 @@ import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
+import mchorse.bbs_mod.platform.Cameras;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
 import net.minecraft.client.Camera;
@@ -78,7 +79,7 @@ public final class ActorReplayPresentation
         }
 
         Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
-        Vec3 position = camera.getPosition();
+        Vec3 position = Cameras.position(camera);
         int hurtTime = sample.entity().getHurtTimer();
         boolean flash = BBSSettings.replayActorDamageFlash.get();
         boolean animate = BBSSettings.replayActorDamageAnimation.get();

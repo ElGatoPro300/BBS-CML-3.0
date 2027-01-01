@@ -492,10 +492,7 @@ public class ParticleEmitter
 
             if (built != null)
             {
-                Programs.use(Programs::positionTexColor);
-                GlState.disableCull();
-                Meshes.draw(built);
-                GlState.enableCull();
+                ParticleIcon.draw(built);
             }
         }
     }

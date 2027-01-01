@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.windows;
 
 import mchorse.bbs_mod.graphics.RenderBackend;
 import mchorse.bbs_mod.graphics.window.WindowUiRenderer;
+import mchorse.bbs_mod.platform.RenderTargets;
 import mchorse.bbs_mod.utils.window.WindowViewport;
 
 import org.joml.Matrix4f;
@@ -70,7 +71,7 @@ public final class DetachedWindowRenderer implements AutoCloseable
             RenderBackend.setShaderColor(1F, 1F, 1F, 1F);
 
             WindowUiRenderer.render(this.window.getMenu(), viewport, this.framebuffer);
-            this.presenter.publish(this.framebuffer.frameBufferId, viewport.pixelWidth(), viewport.pixelHeight());
+            this.presenter.publish(RenderTargets.idOf(this.framebuffer), viewport.pixelWidth(), viewport.pixelHeight());
         }
 
         this.nextFrame = now + 1000000000L / 60L;

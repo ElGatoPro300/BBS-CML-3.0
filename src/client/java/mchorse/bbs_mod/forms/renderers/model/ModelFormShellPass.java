@@ -36,6 +36,7 @@ import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
+import mchorse.bbs_mod.platform.LightMaps;
 import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.rendering.soft.SoftClass;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
@@ -232,8 +233,8 @@ final class ModelFormShellPass
         int overlaySlot = DrawLook.getTexture(1);
         int lightmapSlot = DrawLook.getTexture(2);
 
-        gameRenderer.lightTexture().turnOnLightLayer();
-        gameRenderer.overlayTexture().setupOverlayColor();
+        LightMaps.beginLight();
+        LightMaps.beginOverlay();
 
         try
         {
@@ -573,7 +574,7 @@ final class ModelFormShellPass
         boolean translucent = opacity < 1F || bodyAlpha < 1F || translucentBones(model) || this.bodyHidden;
         boolean afterFrame = this.bodyHidden && glint != null && !glint.isEmpty() && VanillaFormColorPass.usesPack() && !packGlintMasks() && !SoftReplay.isPostComposite() && poseOf(model) != null && canDrawAfterPack();
         boolean faint = opacity > 0F && opacity < PACK_ALPHA_TEST && FlatShellRoutes.faintAfterFrame() && VanillaFormColorPass.usesPack() && !SoftReplay.isPostComposite() && poseOf(model) != null && canDrawAfterPack();
-        boolean inPassMask = translucent && !afterFrame && !faint && VanillaFormColorPass.usesPack() && PackBodyMask.supports(Programs.entityTranslucentCull());
+        boolean inPassMask = (translucent || Programs.masksOpaqueBodies()) && !afterFrame && !faint && VanillaFormColorPass.usesPack() && PackBodyMask.supports(Programs.entityTranslucentCull());
         boolean deferAll = translucent && !inPassMask;
         Predicate<OutlineGeometryStyle> later = GlintElementViews.both(deferAll ? (style) -> true : OutlineGeometryStyle::luminous, limit);
         boolean solid = solidLimbs;
@@ -589,8 +590,8 @@ final class ModelFormShellPass
             {
                 GameRenderer gameRenderer = Minecraft.getInstance().gameRenderer;
 
-                gameRenderer.lightTexture().turnOnLightLayer();
-                gameRenderer.overlayTexture().setupOverlayColor();
+                LightMaps.beginLight();
+                LightMaps.beginOverlay();
 
                 try
                 {
@@ -618,8 +619,8 @@ final class ModelFormShellPass
                 {
                     solidLimbs = false;
                     DrawLook.setTexture(3, 0);
-                    gameRenderer.overlayTexture().teardownOverlayColor();
-                    gameRenderer.lightTexture().turnOffLightLayer();
+                    LightMaps.endOverlay();
+                    LightMaps.endLight();
                 }
             }))))
             {
@@ -635,7 +636,7 @@ final class ModelFormShellPass
             mask = union;
             maskOut[0] = mask;
         }
-        else if (translucent && (!VanillaFormColorPass.usesPack() || inPassMask))
+        else if (inPassMask || translucent && !VanillaFormColorPass.usesPack())
         {
             mask = bodySilhouette(model, stack, overlay, keys, textures, originalMaterials);
             maskOut[0] = mask;

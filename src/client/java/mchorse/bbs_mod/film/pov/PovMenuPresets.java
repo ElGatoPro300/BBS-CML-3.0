@@ -2,6 +2,7 @@ package mchorse.bbs_mod.film.pov;
 
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.film.replays.pov.actions.PovMenuClip;
+import mchorse.bbs_mod.platform.Screens;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -33,7 +34,7 @@ public final class PovMenuPresets
             if (client.player != null)
             {
                 PauseScreen screen = new PauseScreen(true);
-                screen.init(client, width, height);
+                Screens.init(screen, width, height);
                 int index = 0;
                 for (GuiEventListener element : screen.children())
                 {

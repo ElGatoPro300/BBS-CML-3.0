@@ -14,6 +14,7 @@ import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.graphics.window.SceneContext;
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.platform.Cameras;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.ClipTimelineActions;
@@ -33,8 +34,6 @@ import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.joml.Matrices;
-
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
 import net.minecraft.world.phys.Vec3;
 
@@ -376,10 +375,10 @@ public final class FilmCameraRig
     /* Gizmo */
 
     /** Draws the handles for picking, which also places the visible ones. */
-    void renderGizmo(WorldRenderContext context, StencilMap stencil)
+    void renderGizmo(SceneContext context, StencilMap stencil)
     {
         PoseStack stack = context.matrixStack();
-        Vec3 eye = context.camera().getPosition();
+        Vec3 eye = Cameras.position(context.camera());
         Position pose = this.getPose();
 
         stack.pushPose();

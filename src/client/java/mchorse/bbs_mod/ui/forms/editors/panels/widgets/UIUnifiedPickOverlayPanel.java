@@ -655,7 +655,7 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
             return;
         }
 
-        this.itemNbt.setText(DataStorageUtils.toNbt(KeyframeFactories.ITEM_STACK.toData(this.itemStack)).getAsString());
+        this.itemNbt.setText(DataStorageUtils.toNbt(KeyframeFactories.ITEM_STACK.toData(this.itemStack)).toString());
     }
 
     private void fillBlockProperties(BlockState state)

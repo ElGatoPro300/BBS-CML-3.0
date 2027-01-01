@@ -36,4 +36,19 @@ public final class GameLayers
     {
         return RenderStateShard.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL_SHADER;
     }
+
+    public static RenderType waterMask()
+    {
+        return RenderType.waterMask();
+    }
+
+    public static RenderType armor(Identifier texture)
+    {
+        return RenderType.armorCutoutNoCull(texture);
+    }
+
+    public static boolean isTranslucent(BlockState state)
+    {
+        return ItemBlockRenderTypes.getChunkRenderType(state) == RenderType.translucent();
+    }
 }

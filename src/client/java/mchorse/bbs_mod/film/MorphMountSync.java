@@ -8,6 +8,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.MobFormRenderer;
 import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
+import mchorse.bbs_mod.platform.EntityLinks;
 import mchorse.bbs_mod.platform.Spawning;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
@@ -199,7 +200,7 @@ public final class MorphMountSync
         if (rider.getVehicle() != vehicle)
         {
             rider.stopRiding();
-            rider.startRiding(vehicle, true);
+            EntityLinks.ride(rider, vehicle, true);
         }
 
         rider.setDeltaMovement(0D, 0D, 0D);
@@ -223,7 +224,7 @@ public final class MorphMountSync
             if (rider.getVehicle() != seat)
             {
                 rider.stopRiding();
-                rider.startRiding(seat, true);
+                EntityLinks.ride(rider, seat, true);
             }
         }
         else if (rider.isPassenger())

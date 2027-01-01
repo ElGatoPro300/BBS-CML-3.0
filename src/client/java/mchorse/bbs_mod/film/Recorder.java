@@ -18,6 +18,8 @@ import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.network.ClientNetwork;
+import mchorse.bbs_mod.platform.Cameras;
+import mchorse.bbs_mod.platform.ClientCalls;
 import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.platform.Poses;
 import mchorse.bbs_mod.platform.Programs;
@@ -76,9 +78,9 @@ public class Recorder extends WorldFilmController
 
         Vector4f vector = Vectors.TEMP_4F;
         Matrix4f matrix = Matrices.TEMP_4F;
-        float x = (float) (position.point.x - camera.getPosition().x);
-        float y = (float) (position.point.y - camera.getPosition().y);
-        float z = (float) (position.point.z - camera.getPosition().z);
+        float x = (float) (position.point.x - Cameras.position(camera).x);
+        float y = (float) (position.point.y - Cameras.position(camera).y);
+        float z = (float) (position.point.z - Cameras.position(camera).z);
         float fov = MathUtils.toRad(position.angle.fov);
         float aspect = BBSRendering.getVideoWidth() / (float) BBSRendering.getVideoHeight();
         float thickness = 0.025F;
@@ -324,7 +326,7 @@ public class Recorder extends WorldFilmController
             Morph morph = Morph.getMorph(player);
 
             this.keyframes.record(this.tick, morph.entity, null);
-            this.keyframes.recordHandBobbing(this.tick, player.walkDist, player.bob);
+            this.keyframes.recordHandBobbing(this.tick, ClientCalls.walked(player), ClientCalls.bob(player));
             HotbarRecording.recordJump(this.keyframes, this.tick, player.getJumpRidingScale());
             this.pov.capture(this.tick);
         }

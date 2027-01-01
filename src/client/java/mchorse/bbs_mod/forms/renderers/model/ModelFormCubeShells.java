@@ -22,6 +22,7 @@ import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
+import mchorse.bbs_mod.platform.LightMaps;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
@@ -249,8 +250,8 @@ record ModelFormCubeShells(
         {
             GameRenderer gameRenderer = Minecraft.getInstance().gameRenderer;
 
-            gameRenderer.lightTexture().turnOnLightLayer();
-            gameRenderer.overlayTexture().setupOverlayColor();
+            LightMaps.beginLight();
+            LightMaps.beginOverlay();
 
             try
             {
@@ -262,8 +263,8 @@ record ModelFormCubeShells(
             finally
             {
                 DrawLook.setTexture(3, 0);
-                gameRenderer.overlayTexture().teardownOverlayColor();
-                gameRenderer.lightTexture().turnOffLightLayer();
+                LightMaps.endOverlay();
+                LightMaps.endLight();
             }
         })));
     }

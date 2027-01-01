@@ -21,12 +21,12 @@ import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Recorder;
 import mchorse.bbs_mod.film.RenderQueue;
 import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.window.SceneContext;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierClipBindingPickSession;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierReplayBindingPickSession;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickInteraction;
-import mchorse.bbs_mod.platform.WorldContexts;
 import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.settings.values.ui.EditorLayoutNode;
 import mchorse.bbs_mod.settings.values.ui.ValueEditorLayout;
@@ -49,7 +49,6 @@ import mchorse.bbs_mod.ui.film.controller.MainViewNavigation;
 import mchorse.bbs_mod.ui.film.controller.UIFilmController;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
 import mchorse.bbs_mod.ui.film.utils.UIFilmUndoHandler;
-import mchorse.bbs_mod.ui.film.views.FilmSceneAdapter;
 import mchorse.bbs_mod.ui.film.views.FreeViews;
 import mchorse.bbs_mod.ui.film.views.SceneInteractionScope;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
@@ -70,8 +69,6 @@ import mchorse.bbs_mod.utils.PlayerUtils;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.repos.FilmRepository;
-
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
 import net.minecraft.client.Minecraft;
 
@@ -1258,21 +1255,21 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     }
 
     @Override
-    public void renderInWorld(WorldRenderContext context)
+    public void renderInWorld(SceneContext context)
     {
         super.renderInWorld(context);
 
         if (!BBSRendering.isIrisShadowPass())
         {
             this.lastProjection.set(DrawLook.getProjection());
-            this.lastView.set(WorldContexts.view(context));
+            this.lastView.set(context.view());
         }
 
         this.controller.renderFrame(context);
 
         if (this.freeViews != null && this.freeViews.isDrawing())
         {
-            SecondarySceneRenderer.get().capturePrimaryOverlay(FilmSceneAdapter.wrap(context), new Position(this.getWorldCamera()), this.freeViews::renderMarkers);
+            SecondarySceneRenderer.get().capturePrimaryOverlay(context, new Position(this.getWorldCamera()), this.freeViews::renderMarkers);
         }
     }
 

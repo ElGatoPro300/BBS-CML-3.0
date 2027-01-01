@@ -3,12 +3,10 @@ package mchorse.bbs_mod.film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.renderers.mob.MobStepGroup;
-import mchorse.bbs_mod.platform.FrameTime;
+import mchorse.bbs_mod.graphics.window.SceneContext;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.colors.Colors;
-
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
 import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -97,9 +95,9 @@ public class FilmControllerContext
         this.hurtOverlay = true;
     }
 
-    public FilmControllerContext setup(IntObjectMap<IEntity> entities, IEntity entity, Replay replay, WorldRenderContext context)
+    public FilmControllerContext setup(IntObjectMap<IEntity> entities, IEntity entity, Replay replay, SceneContext context)
     {
-        return this.setup(entities, entity, replay, context.camera(), context.matrixStack(), context.consumers(), FrameTime.partial(context));
+        return this.setup(entities, entity, replay, context.camera(), context.matrixStack(), context.consumers(), context.delta());
     }
 
     public FilmControllerContext setup(IntObjectMap<IEntity> entities, IEntity entity, Replay replay, Camera camera, PoseStack stack, MultiBufferSource consumers, float transition)

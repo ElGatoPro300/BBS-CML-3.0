@@ -3,8 +3,6 @@ package mchorse.bbs_mod.graphics.texture;
 import mchorse.bbs_mod.platform.TextureBinds;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
-import com.mojang.blaze3d.platform.TextureUtil;
-
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.system.MemoryUtil;
@@ -73,7 +71,7 @@ public class Texture
 
     public Texture()
     {
-        this.id = TextureUtil.generateTextureId();
+        this.id = TextureBinds.create();
         this.target = GL11.GL_TEXTURE_2D;
 
         this.bind();
@@ -199,18 +197,18 @@ public class Texture
         if (this.id >= 0)
         {
             WITHOUT_TRANSLUCENCY.remove(this.id);
-            TextureUtil.releaseTextureId(this.id);
+            TextureBinds.delete(this.id);
             this.id = -1;
         }
     }
 
     public void setSize(int width, int height)
     {
-        this.width = width;
-        this.height = height;
+        this.width = Math.max(1, width);
+        this.height = Math.max(1, height);
         WITHOUT_TRANSLUCENCY.remove(this.id);
 
-        GL11.glTexImage2D(this.target, 0, this.format.internal, width, height, 0, this.format.format, this.format.type, 0);
+        GL11.glTexImage2D(this.target, 0, this.format.internal, this.width, this.height, 0, this.format.format, this.format.type, 0);
     }
 
     public void updateTexture(Pixels pixels)

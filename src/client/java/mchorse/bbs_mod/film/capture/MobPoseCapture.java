@@ -3,6 +3,7 @@ package mchorse.bbs_mod.film.capture;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.mob.MobSkeleton;
+import mchorse.bbs_mod.platform.CuboidFaces;
 import mchorse.bbs_mod.platform.EntityDraws;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
@@ -12,7 +13,6 @@ import mchorse.bbs_mod.utils.pose.PoseTransform;
 
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.world.entity.LivingEntity;
 
 import java.util.Map;
@@ -104,9 +104,9 @@ final class MobPoseCapture
         for (Map.Entry<String, ModelPart> entry : skeleton.getParts().entrySet())
         {
             ModelPart part = entry.getValue();
-            PartPose rest = part.getInitialPose();
+            float[] place = CuboidFaces.place(part.getInitialPose());
             PoseTransform transform = VanillaBonePose.fromAngles(
-                rest.xRot, rest.yRot, rest.zRot, rest.x, rest.y, rest.z,
+                place[0], place[1], place[2], place[3], place[4], place[5],
                 part.xRot, part.yRot, part.zRot, part.x, part.y, part.z,
                 part.xScale, part.yScale, part.zScale
             );

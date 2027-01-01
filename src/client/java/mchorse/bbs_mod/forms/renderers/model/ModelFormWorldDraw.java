@@ -24,12 +24,14 @@ import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.graphics.WorldRenderScope;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.motion.MotionBake;
 import mchorse.bbs_mod.modifiers.trail.CopyLimbDeltas;
 import mchorse.bbs_mod.modifiers.trail.CopyReach;
 import mchorse.bbs_mod.modifiers.trail.TrailPoseBake;
+import mchorse.bbs_mod.platform.FormStage;
 import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -330,7 +332,7 @@ public final class ModelFormWorldDraw
             }
 
             Supplier<GpuProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
-                ? Programs::entityTranslucentCull
+                ? Programs::packModel
                 : BBSPrograms::getModel;
             Supplier<GpuProgram> shader = this.host.resolveWorldShader(context, mainShader);
 
@@ -338,10 +340,23 @@ public final class ModelFormWorldDraw
         }
     }
 
+    public boolean renderArmPreview(PoseStack matrices, int light, InteractionHand hand)
+    {
+        FormRenderingContext context = new FormRenderingContext().set(FormRenderType.ITEM_FP, this.host.getPreviewEntity(),
+            matrices, light, OverlayTexture.NO_OVERLAY, 0F);
+
+        return FormStage.arm(context, () -> this.renderArm(context, hand));
+    }
+
     public boolean renderArm(PoseStack matrices, int light, AbstractClientPlayer player, InteractionHand hand)
     {
-        return this.renderArm(new FormRenderingContext().set(FormRenderType.ITEM_FP, this.host.getPreviewEntity(),
-            matrices, light, OverlayTexture.NO_OVERLAY, 0F), hand);
+        FormRenderingContext context = new FormRenderingContext().set(FormRenderType.ITEM_FP, this.host.getPreviewEntity(),
+            matrices, light, OverlayTexture.NO_OVERLAY, 0F);
+
+        try (WorldRenderScope scope = new WorldRenderScope())
+        {
+            return this.renderArm(context, hand);
+        }
     }
 
     public ArmorSlot prepareArm(PoseStack matrices, InteractionHand hand)

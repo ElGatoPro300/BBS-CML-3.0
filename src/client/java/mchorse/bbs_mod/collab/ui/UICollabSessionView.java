@@ -14,6 +14,7 @@ import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
 import mchorse.bbs_mod.collab.presence.CollabPresenceClient;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.platform.Players;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
@@ -166,8 +167,8 @@ public final class UICollabSessionView extends UIElement
                     continue;
                 }
 
-                UUID id = entry.getProfile().getId();
-                String name = entry.getProfile().getName();
+                UUID id = Players.id(entry.getProfile());
+                String name = Players.name(entry.getProfile());
 
                 if (id == null || name == null || name.isEmpty())
                 {

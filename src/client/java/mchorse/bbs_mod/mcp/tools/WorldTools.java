@@ -3,6 +3,7 @@ package mchorse.bbs_mod.mcp.tools;
 import mchorse.bbs_mod.mcp.server.ChatCollector;
 import mchorse.bbs_mod.mcp.server.ClientThreadCall;
 import mchorse.bbs_mod.mcp.server.McpLimitsGuard;
+import mchorse.bbs_mod.platform.Ids;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -51,18 +52,18 @@ public final class WorldTools
     private static JsonObject describe(int radius)
     {
         LocalPlayer player = requirePlayer();
-        ClientLevel world = player.clientLevel;
+        ClientLevel world = (ClientLevel) player.level();
         JsonObject info = new JsonObject();
         JsonArray entities = new JsonArray();
         List<Entity> near = world.getEntities(player, player.getBoundingBox().inflate(radius)).stream()
             .sorted(Comparator.comparingDouble(player::distanceToSqr)).toList();
 
-        info.addProperty("dimension", world.dimension().location().toString());
+        info.addProperty("dimension", Ids.of(world.dimension()).toString());
         info.add("position", toArray(player.position()));
         info.addProperty("yaw", player.getYRot());
         info.addProperty("pitch", player.getXRot());
         info.addProperty("block_below", BuiltInRegistries.BLOCK.getKey(world.getBlockState(player.blockPosition().below()).getBlock()).toString());
-        info.addProperty("biome", world.getBiome(player.blockPosition()).unwrapKey().map((key) -> key.location().toString()).orElse(""));
+        info.addProperty("biome", world.getBiome(player.blockPosition()).unwrapKey().map((key) -> Ids.of(key).toString()).orElse(""));
         info.addProperty("time_of_day", world.getDayTime() % 24000L);
         info.addProperty("raining", world.isRaining());
         info.addProperty("thundering", world.isThundering());

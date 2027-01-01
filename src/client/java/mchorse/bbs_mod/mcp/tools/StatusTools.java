@@ -7,8 +7,8 @@ import mchorse.bbs_mod.mcp.server.ClientThreadCall;
 import mchorse.bbs_mod.mcp.server.FrameWaiter;
 import mchorse.bbs_mod.mcp.server.McpLimitsGuard;
 import mchorse.bbs_mod.mcp.server.McpRulesFiles;
+import mchorse.bbs_mod.platform.ClientCalls;
 
-import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 
 import com.google.gson.JsonArray;
@@ -66,7 +66,7 @@ public final class StatusTools
             }
         }
 
-        status.addProperty("minecraft", SharedConstants.getCurrentVersion().getName());
+        status.addProperty("minecraft", ClientCalls.gameVersion());
         status.addProperty("world_open", client.level != null);
         status.addProperty("single_player", client.isLocalServer());
         status.add("permissions", permissions);

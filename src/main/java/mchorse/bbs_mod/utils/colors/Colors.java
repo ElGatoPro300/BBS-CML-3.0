@@ -47,6 +47,26 @@ public class Colors
 
     public static final Color COLOR = new Color();
 
+    public static int lerp(int a, int b, float t)
+    {
+        float aA = (a >> 24 & 0xff) / 255F;
+        float aR = (a >> 16 & 0xff) / 255F;
+        float aG = (a >> 8 & 0xff) / 255F;
+        float aB = (a & 0xff) / 255F;
+
+        float bA = (b >> 24 & 0xff) / 255F;
+        float bR = (b >> 16 & 0xff) / 255F;
+        float bG = (b >> 8 & 0xff) / 255F;
+        float bB = (b & 0xff) / 255F;
+
+        float fA = Lerps.lerp(aA, bA, t);
+        float fR = Lerps.lerp(aR, bR, t);
+        float fG = Lerps.lerp(aG, bG, t);
+        float fB = Lerps.lerp(aB, bB, t);
+
+        return ((int) (fA * 255F) << 24) | ((int) (fR * 255F) << 16) | ((int) (fG * 255F) << 8) | (int) (fB * 255F);
+    }
+
     public static int opaque(int color)
     {
         return A100 | (color & RGB);

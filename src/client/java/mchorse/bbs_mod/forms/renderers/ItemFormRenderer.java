@@ -26,6 +26,7 @@ import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
+import mchorse.bbs_mod.platform.ItemDraws;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.colors.Color;
 
@@ -66,8 +67,7 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
         VanillaMeshPass.renderUI(
             context, x1, y1, x2, y2, this.form, this.form.color.get(),
             (matrices) -> matrices.translate(0F, 0.8F, 0F),
-            (matrices, consumers) -> Minecraft.getInstance().getItemRenderer()
-                .renderStatic(user, stack, mode, false, matrices, consumers, world, LightTexture.FULL_BLOCK, OverlayTexture.NO_OVERLAY, 0)
+            (matrices, consumers) -> ItemDraws.draw(user, stack, mode, false, matrices, consumers, world, LightTexture.FULL_BLOCK, OverlayTexture.NO_OVERLAY)
         );
     }
 
@@ -193,7 +193,7 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
         consumers.foresee(() -> consumers.rounding(edges, () -> CastRod.during(CastRod.of(this.form, stack, null), () ->
-            Minecraft.getInstance().getItemRenderer().renderStatic(user, stack, mode, leftHanded, matrices, consumers, world, light, overlay, 0))));
+            ItemDraws.draw(user, stack, mode, leftHanded, matrices, consumers, world, light, overlay))));
     }
 
     private int resolveLight(int contextLight)
@@ -230,7 +230,7 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
         boolean cast = CastRod.of(this.form, stack, null);
         VanillaMeshPass.MeshDraw mesh = (ms, provider, illumination, ov) -> provider.rounding(edges, () -> CastRod.during(cast, () ->
-            Minecraft.getInstance().getItemRenderer().renderStatic(user, stack, mode, leftHanded, ms, provider, world, illumination, ov, 0)));
+            ItemDraws.draw(user, stack, mode, leftHanded, ms, provider, world, illumination, ov)));
         OutlineMobShells.Scope shells = null;
 
         try

@@ -5,6 +5,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.platform.Effects;
 import mchorse.bbs_mod.platform.GameRegistries;
 import mchorse.bbs_mod.platform.GuiDraws;
+import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -122,7 +123,7 @@ public final class UIStatusEffectOverlayPanel extends UIOverlayPanel
         GameRegistries.holders(BuiltInRegistries.MOB_EFFECT).forEach((entry) ->
         {
             MobEffect effect = entry.value();
-            String id = entry.key().location().toString();
+            String id = Ids.of(entry.key()).toString();
             String name = effect.getDisplayName().getString();
             int color = Colors.A100 | (effect.getColor() & 0xFFFFFF);
 

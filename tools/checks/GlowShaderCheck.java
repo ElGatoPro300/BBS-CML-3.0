@@ -24,11 +24,11 @@ public final class GlowShaderCheck
     private static int program(String fragment) throws Exception
     {
         String vertex = "#version 150\nin vec3 Position; out vec2 uv; void main(){uv=Position.xy*0.5+0.5;gl_Position=vec4(Position,1.0);}";
-        String source = Files.readString(Path.of("src/main/resources/assets/bbs/shaders/core", fragment + ".fsh"));
+        String source = Files.readString(Path.of(System.getProperty("bbs.shaders"), "core", fragment + ".fsh"));
         for (String include : new String[] {"outline_visibility", "glow_blur"})
         {
             source = source.replace("#moj_import <bbs:" + include + ".glsl>",
-                Files.readString(Path.of("src/main/resources/assets/bbs/shaders/include", include + ".glsl")));
+                Files.readString(Path.of(System.getProperty("bbs.shaders"), "include", include + ".glsl")));
         }
         int result = GL20.glCreateProgram();
         for (int i = 0; i < 2; i++)

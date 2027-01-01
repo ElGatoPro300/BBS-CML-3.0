@@ -3,6 +3,7 @@ package mchorse.bbs_mod.collab.locks;
 import mchorse.bbs_mod.collab.ui.UICollabPlayerPicker;
 import mchorse.bbs_mod.collab.utils.CollabPlayerCatalog.Entry;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.platform.Players;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
@@ -92,8 +93,8 @@ public class UIAssetLockPlayersPanel extends UIWindowOverlayPanel
             {
                 if (entry.getProfile() != null)
                 {
-                    UUID id = entry.getProfile().getId();
-                    String name = entry.getProfile().getName();
+                    UUID id = Players.id(entry.getProfile());
+                    String name = Players.name(entry.getProfile());
 
                     if (id != null && name != null && !name.isEmpty())
                     {

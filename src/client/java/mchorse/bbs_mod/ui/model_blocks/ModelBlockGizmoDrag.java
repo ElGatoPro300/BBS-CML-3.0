@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.model_blocks;
 
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.camera.Camera;
+import mchorse.bbs_mod.platform.Cameras;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.GizmoDrag;
@@ -39,7 +40,7 @@ public class ModelBlockGizmoDrag
         Transform transform = uiTransform.getTransform();
         Minecraft mc = Minecraft.getInstance();
         net.minecraft.client.Camera mcCamera = mc.gameRenderer.getMainCamera();
-        Vec3 camPos = mcCamera.getPosition();
+        Vec3 camPos = Cameras.position(mcCamera);
 
         Camera camera = new Camera();
 

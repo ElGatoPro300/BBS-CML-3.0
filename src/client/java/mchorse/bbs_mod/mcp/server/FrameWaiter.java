@@ -1,8 +1,7 @@
 package mchorse.bbs_mod.mcp.server;
 
 import mchorse.bbs_mod.mcp.tools.McpToolException;
-
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import mchorse.bbs_mod.platform.WorldEvents;
 
 /** Lets a tool wait until what it changed has been drawn. */
 public final class FrameWaiter
@@ -16,7 +15,7 @@ public final class FrameWaiter
 
     public void register()
     {
-        WorldRenderEvents.LAST.register((context) -> this.onFrame());
+        WorldEvents.drawn(this::onFrame);
     }
 
     private synchronized void onFrame()

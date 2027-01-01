@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.structure;
 
 import mchorse.bbs_mod.forms.forms.utils.BlockGridLayout;
 import mchorse.bbs_mod.platform.GameRegistries;
+import mchorse.bbs_mod.platform.Tags;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
@@ -302,9 +303,9 @@ public class StructureRenderData
 
     public static StructureRenderData parse(String id, CompoundTag root)
     {
-        ListTag sizeList = root.getList("size", Tag.TAG_INT);
+        ListTag sizeList = Tags.getList(root, "size", Tag.TAG_INT);
         Vec3i size = sizeList.size() >= 3
-            ? new Vec3i(sizeList.getInt(0), sizeList.getInt(1), sizeList.getInt(2))
+            ? new Vec3i(Tags.getInt(sizeList, 0), Tags.getInt(sizeList, 1), Tags.getInt(sizeList, 2))
             : new Vec3i(1, 1, 1);
 
         List<BlockState[]> palettes = parsePalettes(root);
@@ -313,26 +314,26 @@ public class StructureRenderData
         Map<BlockPos, BlockState> blocks = new LinkedHashMap<>();
         Map<BlockPos, Integer> stateIndices = new LinkedHashMap<>();
         Map<BlockPos, CompoundTag> blockEntities = new LinkedHashMap<>();
-        ListTag blocksNbt = root.getList("blocks", Tag.TAG_COMPOUND);
+        ListTag blocksNbt = Tags.getList(root, "blocks", Tag.TAG_COMPOUND);
 
         for (int i = 0; i < blocksNbt.size(); i++)
         {
-            CompoundTag block = blocksNbt.getCompound(i);
-            int stateIndex = block.getInt("state");
+            CompoundTag block = Tags.getCompound(blocksNbt, i);
+            int stateIndex = Tags.getInt(block, "state");
 
             if (stateIndex < 0 || stateIndex >= primaryPalette.length)
             {
                 continue;
             }
 
-            ListTag posList = block.getList("pos", Tag.TAG_INT);
+            ListTag posList = Tags.getList(block, "pos", Tag.TAG_INT);
 
             if (posList.size() < 3)
             {
                 continue;
             }
 
-            BlockPos pos = new BlockPos(posList.getInt(0), posList.getInt(1), posList.getInt(2));
+            BlockPos pos = new BlockPos(Tags.getInt(posList, 0), Tags.getInt(posList, 1), Tags.getInt(posList, 2));
             BlockState state = primaryPalette[stateIndex];
             boolean jigsaw = state.is(Blocks.JIGSAW);
 
@@ -352,9 +353,9 @@ public class StructureRenderData
 
             blocks.put(pos, state);
 
-            if (!jigsaw && block.contains("nbt", Tag.TAG_COMPOUND))
+            if (!jigsaw && Tags.has(block, "nbt", Tag.TAG_COMPOUND))
             {
-                blockEntities.put(pos, block.getCompound("nbt"));
+                blockEntities.put(pos, Tags.getCompound(block, "nbt"));
             }
         }
 
@@ -374,12 +375,12 @@ public class StructureRenderData
 
     private static BlockState resolveJigsawState(CompoundTag block)
     {
-        if (!block.contains("nbt", Tag.TAG_COMPOUND))
+        if (!Tags.has(block, "nbt", Tag.TAG_COMPOUND))
         {
             return Blocks.AIR.defaultBlockState();
         }
 
-        String finalState = block.getCompound("nbt").getString("final_state");
+        String finalState = Tags.getString(Tags.getCompound(block, "nbt"), "final_state");
         BlockState resolved = StructurePaletteOverrides.parseState(finalState);
 
         return resolved == null ? Blocks.AIR.defaultBlockState() : resolved;
@@ -389,17 +390,17 @@ public class StructureRenderData
     {
         List<BlockState[]> result = new ArrayList<>();
 
-        if (root.contains("palette", Tag.TAG_LIST))
+        if (Tags.has(root, "palette", Tag.TAG_LIST))
         {
-            result.add(readPalette(root.getList("palette", Tag.TAG_COMPOUND)));
+            result.add(readPalette(Tags.getList(root, "palette", Tag.TAG_COMPOUND)));
         }
-        else if (root.contains("palettes", Tag.TAG_LIST))
+        else if (Tags.has(root, "palettes", Tag.TAG_LIST))
         {
-            ListTag palettesNbt = root.getList("palettes", Tag.TAG_LIST);
+            ListTag palettesNbt = Tags.getList(root, "palettes", Tag.TAG_LIST);
 
             for (int i = 0; i < palettesNbt.size(); i++)
             {
-                result.add(readPalette(palettesNbt.getList(i)));
+                result.add(readPalette(Tags.getList(palettesNbt, i)));
             }
         }
 
@@ -412,7 +413,7 @@ public class StructureRenderData
 
         for (int i = 0; i < palette.length; i++)
         {
-            palette[i] = NbtUtils.readBlockState(GameRegistries.blocks(), paletteNbt.getCompound(i));
+            palette[i] = NbtUtils.readBlockState(GameRegistries.blocks(), Tags.getCompound(paletteNbt, i));
         }
 
         return palette;
@@ -420,27 +421,27 @@ public class StructureRenderData
 
     private static List<EntityEntry> parseEntities(CompoundTag root)
     {
-        if (!root.contains("entities", Tag.TAG_LIST))
+        if (!Tags.has(root, "entities", Tag.TAG_LIST))
         {
             return List.of();
         }
 
-        ListTag list = root.getList("entities", Tag.TAG_COMPOUND);
+        ListTag list = Tags.getList(root, "entities", Tag.TAG_COMPOUND);
         List<EntityEntry> result = new ArrayList<>(list.size());
 
         for (int i = 0; i < list.size(); i++)
         {
-            CompoundTag entry = list.getCompound(i);
-            ListTag posList = entry.getList("pos", Tag.TAG_DOUBLE);
+            CompoundTag entry = Tags.getCompound(list, i);
+            ListTag posList = Tags.getList(entry, "pos", Tag.TAG_DOUBLE);
 
-            if (posList.size() < 3 || !entry.contains("nbt", Tag.TAG_COMPOUND))
+            if (posList.size() < 3 || !Tags.has(entry, "nbt", Tag.TAG_COMPOUND))
             {
                 continue;
             }
 
-            Vec3 pos = new Vec3(posList.getDouble(0), posList.getDouble(1), posList.getDouble(2));
+            Vec3 pos = new Vec3(Tags.getDouble(posList, 0), Tags.getDouble(posList, 1), Tags.getDouble(posList, 2));
 
-            result.add(new EntityEntry(pos, entry.getCompound("nbt").copy()));
+            result.add(new EntityEntry(pos, Tags.getCompound(entry, "nbt").copy()));
         }
 
         return result;

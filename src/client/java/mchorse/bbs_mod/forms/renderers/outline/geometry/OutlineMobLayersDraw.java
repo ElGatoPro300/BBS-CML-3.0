@@ -18,8 +18,8 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 import mchorse.bbs_mod.platform.BuiltMesh;
+import mchorse.bbs_mod.platform.TextureBinds;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 
 import org.joml.Matrix4f;
@@ -60,7 +60,7 @@ final class OutlineMobLayersDraw
         }
 
         int bound = DrawLook.getTexture(0);
-        int white = Minecraft.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getId();
+        int white = TextureBinds.idOf(OutlineGeometryPaint.WHITE);
         boolean culling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
         GlState.enableCull();

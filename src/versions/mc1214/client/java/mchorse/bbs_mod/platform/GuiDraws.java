@@ -27,6 +27,12 @@ public final class GuiDraws
         context.drawSpecial(draw::accept);
     }
 
+    /** Draws what the interface still holds, so what comes next goes over it. */
+    public static void flush(GuiGraphics context)
+    {
+        context.flush();
+    }
+
     /** Makes what is drawn next go over everything that was drawn before, however far forward it was. */
     public static void separate(Batcher2D batcher)
     {

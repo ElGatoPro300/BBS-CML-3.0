@@ -67,4 +67,10 @@ public record SceneViewContext(
     {
         return this.tickCounter.getGameTimeDeltaPartialTick(false);
     }
+
+    @Override
+    public float deltaUnfrozen()
+    {
+        return this.tickCounter.getGameTimeDeltaPartialTick(true);
+    }
 }

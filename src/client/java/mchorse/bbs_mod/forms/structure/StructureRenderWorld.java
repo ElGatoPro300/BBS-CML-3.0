@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.structure;
 
 import mchorse.bbs_mod.platform.GameRegistries;
+import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.platform.PlatformHeights;
 
 import net.minecraft.client.Minecraft;
@@ -85,7 +86,7 @@ public class StructureRenderWorld implements BlockAndTintGetter, PlatformHeights
 
         if (biome == null)
         {
-            biome = GameRegistries.value(registry, Biomes.PLAINS.location());
+            biome = GameRegistries.value(registry, Ids.of(Biomes.PLAINS));
         }
 
         if (biome == null)

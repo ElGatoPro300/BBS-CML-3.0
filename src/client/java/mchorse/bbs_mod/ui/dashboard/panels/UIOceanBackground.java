@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.dashboard.panels;
 
+import mchorse.bbs_mod.platform.GuiDraws;
 import mchorse.bbs_mod.platform.GuiFill;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.Area;
@@ -335,7 +336,7 @@ public class UIOceanBackground
         }
 
         fill.draw();
-        context.batcher.getContext().flush();
+        GuiDraws.flush(context.batcher.getContext());
     }
 
     /**
@@ -486,7 +487,7 @@ public class UIOceanBackground
         }
 
         fill.draw();
-        context.batcher.getContext().flush();
+        GuiDraws.flush(context.batcher.getContext());
     }
 
     /**
@@ -573,7 +574,7 @@ public class UIOceanBackground
         }
 
         fill.draw();
-        context.batcher.getContext().flush();
+        GuiDraws.flush(context.batcher.getContext());
     }
 
     private static void pushQuad(GuiFill fill, float x, float y, float w, float h, int cTopLeft, int cTopRight, int cBotLeft, int cBotRight)

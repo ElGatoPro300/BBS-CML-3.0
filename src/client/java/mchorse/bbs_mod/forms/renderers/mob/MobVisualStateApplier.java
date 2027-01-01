@@ -5,6 +5,7 @@ import mchorse.bbs_mod.mixin.client.CatCollarInvoker;
 import mchorse.bbs_mod.mixin.client.CreeperAnimationAccessor;
 import mchorse.bbs_mod.mixin.client.LivingEntityLeaningAccessor;
 import mchorse.bbs_mod.mixin.client.WolfCollarInvoker;
+import mchorse.bbs_mod.platform.ShulkerColors;
 import mchorse.bbs_mod.platform.Stacks;
 import mchorse.bbs_mod.utils.MathUtils;
 
@@ -284,8 +285,8 @@ public final class MobVisualStateApplier
         {
             Optional<DyeColor> prev = shulker.getVariant();
 
-            restore.add(() -> shulker.setVariant(prev));
-            shulker.setVariant(Optional.of(dye));
+            restore.add(() -> ShulkerColors.set(shulker, prev));
+            ShulkerColors.set(shulker, Optional.of(dye));
         }
     }
 

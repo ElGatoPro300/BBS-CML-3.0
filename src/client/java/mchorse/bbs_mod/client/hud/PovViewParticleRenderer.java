@@ -8,6 +8,7 @@ import mchorse.bbs_mod.forms.particles.VanillaParticlePreviewRenderer;
 import mchorse.bbs_mod.forms.particles.VanillaParticleScope;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.platform.Cameras;
 import mchorse.bbs_mod.platform.ModelViews;
 import mchorse.bbs_mod.platform.ProjectionKind;
 import mchorse.bbs_mod.resources.Link;
@@ -72,7 +73,7 @@ public final class PovViewParticleRenderer
             return;
         }
         Minecraft client = Minecraft.getInstance();
-        int light = LevelRenderer.getLightColor(client.level, BlockPos.containing(client.gameRenderer.getMainCamera().getPosition()));
+        int light = LevelRenderer.getLightColor(client.level, BlockPos.containing(Cameras.position(client.gameRenderer.getMainCamera())));
         float fov = (float) Math.max(1D, Math.min(179D, BBSModClient.getCameraController().getFOV()));
         ModelViews.pushIdentity();
         ModelViews.apply();

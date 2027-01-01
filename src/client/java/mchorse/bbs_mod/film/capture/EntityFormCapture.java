@@ -3,6 +3,7 @@ package mchorse.bbs_mod.film.capture;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.mob.MobSaddle;
+import mchorse.bbs_mod.platform.EntityData;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -46,7 +47,7 @@ public final class EntityFormCapture
     /** The NBT of the entity without the state of the moment. */
     public static String lookNbt(Entity target)
     {
-        CompoundTag compound = target.saveWithoutId(new CompoundTag());
+        CompoundTag compound = EntityData.own(target);
 
         MobSaddle.write(target, compound);
 

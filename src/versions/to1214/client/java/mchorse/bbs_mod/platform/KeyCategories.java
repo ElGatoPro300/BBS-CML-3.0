@@ -1,0 +1,19 @@
+package mchorse.bbs_mod.platform;
+
+import mchorse.bbs_mod.BBSMod;
+
+import net.minecraft.client.KeyMapping;
+
+import com.mojang.blaze3d.platform.InputConstants;
+
+/** The group the keys of the mod are shown in. */
+public final class KeyCategories
+{
+    private KeyCategories()
+    {}
+
+    public static KeyMapping binding(String id, InputConstants.Type type, int code)
+    {
+        return new KeyMapping("key." + BBSMod.MOD_ID + "." + id, type, code, "category." + BBSMod.MOD_ID + ".main");
+    }
+}

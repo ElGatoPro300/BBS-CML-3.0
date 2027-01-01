@@ -5,6 +5,7 @@ import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.particles.ManagedVanillaParticle;
 import mchorse.bbs_mod.forms.particles.VanillaParticleEmitter;
+import mchorse.bbs_mod.forms.particles.VanillaParticleScope;
 import mchorse.bbs_mod.settings.values.ui.ValueVideoSettings;
 
 import net.minecraft.world.entity.Entity;
@@ -47,6 +48,14 @@ public record MatteWorld(boolean terrain, boolean entities, boolean players, boo
     public boolean hidesWeather()
     {
         return !this.particles && BBSRendering.getWeather() == null;
+    }
+
+    /** Whether a particle is left out of the picture that is being drawn now. The isolated ones are drawn by their form, which is already hidden when it has to be. */
+    public static boolean hidesNow(ManagedVanillaParticle particle)
+    {
+        MatteWorld world = VanillaParticleScope.active() ? null : current();
+
+        return world != null && world.hides(particle);
     }
 
     /** The particles of a form go with who has the form. */

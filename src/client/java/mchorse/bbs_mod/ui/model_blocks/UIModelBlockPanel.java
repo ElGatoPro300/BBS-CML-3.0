@@ -15,9 +15,11 @@ import mchorse.bbs_mod.collab.permissions.BbsOpDomain;
 import mchorse.bbs_mod.collab.permissions.ReadOnlyOverlay;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.graphics.window.SceneContext;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.network.ClientNetwork;
+import mchorse.bbs_mod.platform.Cameras;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
@@ -58,8 +60,6 @@ import mchorse.bbs_mod.utils.PlayerUtils;
 import mchorse.bbs_mod.utils.RayTracing;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.pose.Transform;
-
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -135,7 +135,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         {
             Minecraft mc = Minecraft.getInstance();
             Camera camera = mc.gameRenderer.getMainCamera();
-            BlockHitResult blockHitResult = RayTracing.rayTrace(mc.level, camera.getPosition(), RayTracing.fromVector3f(this.worldOverlay.getMouseDirection()), 512F);
+            BlockHitResult blockHitResult = RayTracing.rayTrace(mc.level, Cameras.position(camera), RayTracing.fromVector3f(this.worldOverlay.getMouseDirection()), 512F);
 
             if (blockHitResult.getType() != HitResult.Type.MISS)
             {
@@ -827,7 +827,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
     }
 
     @Override
-    public void renderInWorld(WorldRenderContext context)
+    public void renderInWorld(SceneContext context)
     {
         super.renderInWorld(context);
 

@@ -9,10 +9,11 @@ import mchorse.bbs_mod.client.structurepicker.StructurePickerClient;
 import mchorse.bbs_mod.client.structurepicker.StructurePickerHistory;
 import mchorse.bbs_mod.client.structurepicker.StructurePickerSession;
 import mchorse.bbs_mod.client.structurepicker.StructurePickerSession.Tool;
+import mchorse.bbs_mod.graphics.window.SceneContext;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.items.StructurePickerRegion;
 import mchorse.bbs_mod.l10n.keys.IKey;
-import mchorse.bbs_mod.platform.WorldContexts;
+import mchorse.bbs_mod.platform.Cameras;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
@@ -42,8 +43,6 @@ import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
-
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -556,14 +555,14 @@ public class UIStructurePickerMenu extends UIBaseMenu
     }
 
     @Override
-    public void renderInWorld(WorldRenderContext context)
+    public void renderInWorld(SceneContext context)
     {
         if (!BBSRendering.isIrisShadowPass())
         {
             this.preview.getGizmo().captureWorld(
-                context.camera().getPosition(),
+                Cameras.position(context.camera()),
                 context.projectionMatrix(),
-                WorldContexts.view(context)
+                context.view()
             );
         }
     }

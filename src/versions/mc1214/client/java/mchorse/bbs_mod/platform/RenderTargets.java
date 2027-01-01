@@ -1,5 +1,9 @@
 package mchorse.bbs_mod.platform;
 
+import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.ui.utils.UIUtils;
+
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
@@ -43,5 +47,28 @@ public final class RenderTargets
     public static RenderTarget outlines(LevelRenderer renderer)
     {
         return renderer.entityOutlineTarget();
+    }
+
+    /** After a picking, which leaves its own bound. */
+    public static void backToMain(boolean viewport)
+    {
+        Minecraft.getInstance().getMainRenderTarget().bindWrite(viewport);
+    }
+
+    public static int depthOf(RenderTarget target)
+    {
+        return target.getDepthTextureId();
+    }
+
+    public static int idOf(RenderTarget target)
+    {
+        return target.frameBufferId;
+    }
+
+    /** Goes back to the piece of the interface that is being drawn. */
+    public static void backToArea(Area area)
+    {
+        backToMain(false);
+        UIUtils.viewportArea(area);
     }
 }

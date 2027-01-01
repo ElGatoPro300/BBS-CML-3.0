@@ -145,4 +145,14 @@ public final class Tags
     {
         return tag.value();
     }
+
+    public static int[] getIntArray(CompoundTag tag, String key)
+    {
+        return tag.getIntArray(key).orElseGet(() -> new int[0]);
+    }
+
+    public static long[] getLongArray(CompoundTag tag, String key)
+    {
+        return tag.getLongArray(key).orElseGet(() -> new long[0]);
+    }
 }

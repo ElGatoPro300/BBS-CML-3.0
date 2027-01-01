@@ -2,6 +2,7 @@ package mchorse.bbs_mod.mixin.client.iris;
 
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.pov.PovScreenEffects;
+import mchorse.bbs_mod.platform.Cameras;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -56,7 +57,7 @@ public class PovEffectUniformsMixin
         Minecraft client = Minecraft.getInstance();
         if (frame != null && client.level != null)
         {
-            BlockPos position = BlockPos.containing(client.gameRenderer.getMainCamera().getPosition());
+            BlockPos position = BlockPos.containing(Cameras.position(client.gameRenderer.getMainCamera()));
             info.setReturnValue(new Vector2i(client.level.getBrightness(LightLayer.BLOCK, position) * 16,
                 client.level.getBrightness(LightLayer.SKY, position) * 16));
         }

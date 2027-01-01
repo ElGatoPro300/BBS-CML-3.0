@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.graphics.window;
 
 import net.minecraft.client.Camera;
+import net.minecraft.client.renderer.MultiBufferSource;
 
 import org.joml.Matrix4f;
 
@@ -21,5 +22,20 @@ public interface SceneContext
 
     Matrix4f positionMatrix();
 
+    /** From the world, with the camera in its origin, to the screen. */
+    default Matrix4f view()
+    {
+        return this.positionMatrix();
+    }
+
+    MultiBufferSource consumers();
+
+    /** How far the frame is between two ticks. */
     float delta();
+
+    /** The same, that goes on when the ticks are frozen in the versions that can freeze them for some entities only. */
+    default float deltaUnfrozen()
+    {
+        return this.delta();
+    }
 }

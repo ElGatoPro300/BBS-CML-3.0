@@ -2,7 +2,6 @@ package mchorse.bbs_mod.forms.renderers.utils;
 
 import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.rendering.soft.FadedPrograms;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
@@ -16,6 +15,7 @@ import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
+import mchorse.bbs_mod.platform.LightMaps;
 import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.platform.QuadPrograms;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -47,7 +47,7 @@ public record VaoPass(Supplier<ModelVAO> mesh, PoseStack stack, int overlay, flo
             return BBSPrograms::getModel;
         }
 
-        return isShaded(shading) ? QuadPrograms.lit() : FadedPrograms::image;
+        return isShaded(shading) ? QuadPrograms.lit() : QuadPrograms.plain();
     }
 
     public static Supplier<GpuProgram> getPicker(boolean shading)
@@ -85,9 +85,9 @@ public record VaoPass(Supplier<ModelVAO> mesh, PoseStack stack, int overlay, flo
 
             ModelVAO shown = this.mesh.get();
 
-            gameRenderer.lightTexture().turnOnLightLayer();
+            LightMaps.beginLight();
             ModelVAORenderer.render(program.get(), GlintModelPass.isFormUv() ? shown.formUv() : shown, this.stack, 1F, 1F, 1F, 1F, illumination, this.overlay);
-            gameRenderer.lightTexture().turnOffLightLayer();
+            LightMaps.endLight();
         }));
     }
 
@@ -105,8 +105,8 @@ public record VaoPass(Supplier<ModelVAO> mesh, PoseStack stack, int overlay, flo
             GlState.defaultBlendFunc();
         }
 
-        gameRenderer.lightTexture().turnOnLightLayer();
-        gameRenderer.overlayTexture().setupOverlayColor();
+        LightMaps.beginLight();
+        LightMaps.beginOverlay();
 
         GpuProgram program = shader.get();
 
@@ -121,7 +121,7 @@ public record VaoPass(Supplier<ModelVAO> mesh, PoseStack stack, int overlay, flo
             GlState.disableBlend();
         }
 
-        gameRenderer.lightTexture().turnOffLightLayer();
-        gameRenderer.overlayTexture().teardownOverlayColor();
+        LightMaps.endLight();
+        LightMaps.endOverlay();
     }
 }

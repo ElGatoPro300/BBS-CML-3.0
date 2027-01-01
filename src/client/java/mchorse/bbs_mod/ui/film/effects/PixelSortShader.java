@@ -4,6 +4,7 @@ import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
 import mchorse.bbs_mod.camera.clips.effects.EffectsParameters;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.OffscreenTextures;
+import mchorse.bbs_mod.graphics.RenderBackend;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 
@@ -74,7 +75,7 @@ final class PixelSortShader
             source = target.getMainTexture().id;
         }
 
-        Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
+        RenderBackend.bindFramebuffer(Minecraft.getInstance().getMainRenderTarget());
         this.pass.setTexture("u_sampler", 0, source);
         this.pass.set("u_strength", strength);
         this.pass.draw();

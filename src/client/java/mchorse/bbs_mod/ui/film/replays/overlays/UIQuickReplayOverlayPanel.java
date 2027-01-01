@@ -5,6 +5,7 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.platform.GameKeys;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
@@ -221,7 +222,7 @@ public class UIQuickReplayOverlayPanel extends UIOverlayPanel
 
         KeyMapping key = BBSModClient.getKeyOpenQuickReplays();
 
-        if (key != null && context.getKeyAction() == KeyAction.PRESSED && key.matches(context.getKeyCode(), context.getScanCode()))
+        if (key != null && context.getKeyAction() == KeyAction.PRESSED && GameKeys.matches(key, context.getKeyCode(), context.getScanCode()))
         {
             this.pick(this.list.getCurrentFirst());
 

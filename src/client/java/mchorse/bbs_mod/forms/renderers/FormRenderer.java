@@ -45,9 +45,8 @@ import mchorse.bbs_mod.modifiers.trail.CopyPhases;
 import mchorse.bbs_mod.modifiers.trail.CopyReach;
 import mchorse.bbs_mod.modifiers.trail.CopyRenderer;
 import mchorse.bbs_mod.modifiers.trail.TrailLiveState;
-import mchorse.bbs_mod.platform.GuiDraws;
+import mchorse.bbs_mod.platform.FormStage;
 import mchorse.bbs_mod.platform.PlatformFormRenderer;
-import mchorse.bbs_mod.platform.WorldLights;
 import mchorse.bbs_mod.settings.values.core.ValueTransform;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
@@ -65,7 +64,6 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.world.InteractionHand;
 
 import org.joml.Matrix4f;
-import org.joml.Vector3f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 
@@ -110,23 +108,13 @@ public abstract class FormRenderer <T extends Form> extends PlatformFormRenderer
     /** Only the preview of the form: without the cards of its name and its hotkey, for small thumbnails that sit next to the name. */
     public final void renderUIPlain(UIContext context, int x1, int y1, int x2, int y2)
     {
-        GuiDraws.separate(context.batcher);
+        FormStage.draw(context, x1, y1, x2, y2, this.isDeepInUI(), () -> this.renderInUI(context, x1, y1, x2, y2));
+    }
 
-        Vector3f lightA = new Vector3f(0F, 1F, -0.2F).normalize();
-        Vector3f lightB = new Vector3f(-0.85F, 0.85F, 1F).normalize();
-
-        WorldLights.level(lightA, lightB, new Matrix4f());
-
-        try
-        {
-            this.renderInUI(context, x1, y1, x2, y2);
-        }
-        finally
-        {
-            GuiDraws.restoreState();
-        }
-
-        GuiDraws.separate(context.batcher);
+    /** Whether the form is drawn with depth in the interface, and not with its flat pieces. */
+    protected boolean isDeepInUI()
+    {
+        return true;
     }
 
     public final void renderUI(UIContext context, int x1, int y1, int x2, int y2)

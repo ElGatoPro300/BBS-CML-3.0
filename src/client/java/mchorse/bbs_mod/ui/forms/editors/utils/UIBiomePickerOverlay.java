@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.forms.editors.utils;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.platform.ClientCalls;
 import mchorse.bbs_mod.platform.GameRegistries;
 import mchorse.bbs_mod.settings.values.ui.KeyFavorites;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -116,7 +117,7 @@ public final class UIBiomePickerOverlay extends UIOverlayPanel
             int grass = Colors.A100 | (biome.getGrassColor(0D, 0D) & 0xFFFFFF);
             int foliage = Colors.A100 | (biome.getFoliageColor() & 0xFFFFFF);
             int water = Colors.A100 | (biome.getWaterColor() & 0xFFFFFF);
-            int sky = Colors.A100 | (biome.getSkyColor() & 0xFFFFFF);
+            int sky = Colors.A100 | (ClientCalls.skyColor(biome) & 0xFFFFFF);
 
             entries.add(new BiomeEntry(id.toString(), id.getNamespace(), display, grass, foliage, water, sky));
         }

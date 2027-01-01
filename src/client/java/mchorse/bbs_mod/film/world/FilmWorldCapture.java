@@ -2,6 +2,7 @@ package mchorse.bbs_mod.film.world;
 
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.FilmResolution;
+import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.platform.Tags;
 
 import net.minecraft.client.Minecraft;
@@ -75,7 +76,7 @@ public final class FilmWorldCapture
         ClientWorldSnapshotter.Capture capture = ClientWorldSnapshotter.capture(world, samples, anchors, settings);
         FilmResolution size = film.resolution;
         double aspect = size.isConfigured() ? size.width.get() / (double) size.height.get() : 16D / 9D;
-        WorldBaker.Source source = new WorldBaker.Source(world.dimension().location().toString(),
+        WorldBaker.Source source = new WorldBaker.Source(Ids.of(world.dimension()).toString(),
             Tags.dataVersion(), film.getId(), System.currentTimeMillis());
 
         return new Plan(capture.snapshot(), samples, anchors, settings, aspect, source, capture.capped());

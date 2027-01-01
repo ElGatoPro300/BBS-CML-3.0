@@ -55,4 +55,14 @@ public final class EntityData
     {
         player.getFoodData().readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING, player.level().registryAccess(), data));
     }
+
+    /** All it has to say, without the kind of entity it is. */
+    public static CompoundTag own(Entity entity)
+    {
+        TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, entity.registryAccess());
+
+        entity.saveWithoutId(output);
+
+        return output.buildResult();
+    }
 }

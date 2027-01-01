@@ -79,7 +79,7 @@ public final class MotionLinesRenderer
 
         Eye eye = Eye.now();
         boolean shadow = BBSRendering.isIrisShadowPass();
-        int faintest = !shadow ? 0 : (int) Math.ceil(BBSModClient.getShadowCasters().faintest(Programs.entityTranslucent()) * 255F);
+        int faintest = !shadow ? 0 : (int) Math.ceil(BBSModClient.getShadowCasters().faintest(Programs.strip()) * 255F);
 
         for (MotionLines.Group group : lines.groups())
         {
@@ -109,7 +109,7 @@ public final class MotionLinesRenderer
             {
                 if (shadow)
                 {
-                    draw(painted.mesh(), StripPaint.NONE, light, bounds, Programs::entityTranslucent);
+                    draw(painted.mesh(), StripPaint.NONE, light, bounds, Programs::strip);
                 }
                 else
                 {
@@ -152,7 +152,7 @@ public final class MotionLinesRenderer
             return;
         }
 
-        Runnable draw = () -> draw(mesh, paint, light, bounds, Programs::entityTranslucent);
+        Runnable draw = () -> draw(mesh, paint, light, bounds, Programs::strip);
 
         if (mesh.least() >= SoftOpacityPolicy.LIVE_DEPTH_WRITE)
         {

@@ -19,12 +19,6 @@ public final class WorldContexts
     private WorldContexts()
     {}
 
-    /** How the camera is turned. */
-    public static Matrix4f view(WorldRenderContext context)
-    {
-        return context.positionMatrix();
-    }
-
     /** The one of a layer of the chunks, which Fabric does not tell about. */
     public static WorldRenderContext ofLayer(Matrix4f view)
     {

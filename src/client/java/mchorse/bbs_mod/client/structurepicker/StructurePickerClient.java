@@ -1,7 +1,8 @@
 package mchorse.bbs_mod.client.structurepicker;
 
+import mchorse.bbs_mod.platform.WorldEvents;
+
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 
 /** The client side of the structure picker: what is selected, how the mouse changes it, what the buttons do with it, and how it is drawn. */
 public final class StructurePickerClient
@@ -27,7 +28,7 @@ public final class StructurePickerClient
         instance = new StructurePickerClient();
 
         ClientTickEvents.END_CLIENT_TICK.register((client) -> instance.input.tick(client));
-        WorldRenderEvents.LAST.register((context) -> instance.renderer.render(context));
+        WorldEvents.last((context) -> instance.renderer.render(context));
     }
 
     public StructurePickerSession getSession()

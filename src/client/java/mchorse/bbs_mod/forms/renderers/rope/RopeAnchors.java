@@ -21,6 +21,7 @@ import mchorse.bbs_mod.modifiers.rope.RopeGrip;
 import mchorse.bbs_mod.modifiers.rope.RopeHand;
 import mchorse.bbs_mod.modifiers.rope.RopeSettings;
 import mchorse.bbs_mod.modifiers.rope.RopeTable;
+import mchorse.bbs_mod.platform.EntityLinks;
 import mchorse.bbs_mod.platform.ItemPlaces;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 
@@ -408,7 +409,7 @@ final class RopeAnchors
         {
             try (MobAnimationRenderScope posture = new MobAnimationRenderScope(mob, mobForm, transition))
             {
-                Vec3 offset = mob.getLeashOffset(transition);
+                Vec3 offset = EntityLinks.leash(mob, transition);
 
                 point.set((float) offset.x, (float) offset.y, (float) offset.z);
             }

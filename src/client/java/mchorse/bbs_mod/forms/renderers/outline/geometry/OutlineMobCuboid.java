@@ -7,6 +7,7 @@ import mchorse.bbs_mod.mixin.client.ModelPartCuboidAccessor;
 import mchorse.bbs_mod.modifiers.bevel.EdgeAmount;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.modifiers.geometry.mesh.HolePictures;
+import mchorse.bbs_mod.platform.CuboidFaces;
 import mchorse.bbs_mod.utils.AABB;
 
 import net.minecraft.client.model.geom.ModelPart;
@@ -14,6 +15,7 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.joml.Vector3fc;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -124,14 +126,14 @@ final class OutlineMobCuboid
 
         for (ModelPart.Polygon quad : quads)
         {
-            for (ModelPart.Vertex vertex : quad.vertices)
+            for (ModelPart.Vertex vertex : CuboidFaces.corners(quad))
             {
-                box[0] = Math.min(box[0], vertex.pos.x);
-                box[1] = Math.min(box[1], vertex.pos.y);
-                box[2] = Math.min(box[2], vertex.pos.z);
-                box[3] = Math.max(box[3], vertex.pos.x);
-                box[4] = Math.max(box[4], vertex.pos.y);
-                box[5] = Math.max(box[5], vertex.pos.z);
+                box[0] = Math.min(box[0], CuboidFaces.x(vertex));
+                box[1] = Math.min(box[1], CuboidFaces.y(vertex));
+                box[2] = Math.min(box[2], CuboidFaces.z(vertex));
+                box[3] = Math.max(box[3], CuboidFaces.x(vertex));
+                box[4] = Math.max(box[4], CuboidFaces.y(vertex));
+                box[5] = Math.max(box[5], CuboidFaces.z(vertex));
             }
         }
 
@@ -141,21 +143,21 @@ final class OutlineMobCuboid
 
         for (ModelPart.Polygon quad : quads)
         {
-            int axis = Math.abs(quad.normal.x) >= Math.abs(quad.normal.y) && Math.abs(quad.normal.x) >= Math.abs(quad.normal.z) ? 0 : Math.abs(quad.normal.y) >= Math.abs(quad.normal.z) ? 1 : 2;
+            int axis = Math.abs(CuboidFaces.normal(quad).x()) >= Math.abs(CuboidFaces.normal(quad).y()) && Math.abs(CuboidFaces.normal(quad).x()) >= Math.abs(CuboidFaces.normal(quad).z()) ? 0 : Math.abs(CuboidFaces.normal(quad).y()) >= Math.abs(CuboidFaces.normal(quad).z()) ? 1 : 2;
             boolean flat = box[3 + axis] - box[axis] < EPSILON;
             boolean max;
 
             if (flat)
             {
-                max = component(quad.normal, axis) > 0F;
+                max = component(CuboidFaces.normal(quad), axis) > 0F;
             }
             else
             {
                 float at = 0F;
 
-                for (ModelPart.Vertex vertex : quad.vertices)
+                for (ModelPart.Vertex vertex : CuboidFaces.corners(quad))
                 {
-                    at += component(vertex.pos, axis) / quad.vertices.length;
+                    at += component(vertex, axis) / CuboidFaces.corners(quad).length;
                 }
 
                 max = Math.abs(at - box[3 + axis]) < Math.abs(at - box[axis]);
@@ -192,7 +194,7 @@ final class OutlineMobCuboid
                 ModelPart.Vertex match = null;
 
                 /* The vertex of the quad that stands at the corner: the same two coordinates along the face */
-                for (ModelPart.Vertex vertex : own.vertices)
+                for (ModelPart.Vertex vertex : CuboidFaces.corners(own))
                 {
                     boolean same = true;
 
@@ -200,7 +202,7 @@ final class OutlineMobCuboid
                     {
                         if (axis != FACES[face][0])
                         {
-                            same &= Math.abs(component(vertex.pos, axis) - (pick[axis] == 0 ? box[axis] : box[3 + axis])) < EPSILON;
+                            same &= Math.abs(component(vertex, axis) - (pick[axis] == 0 ? box[axis] : box[3 + axis])) < EPSILON;
                         }
                     }
 
@@ -216,8 +218,8 @@ final class OutlineMobCuboid
                 }
                 else
                 {
-                    uv[face][corner][0] = match.u;
-                    uv[face][corner][1] = match.v;
+                    uv[face][corner][0] = CuboidFaces.u(match);
+                    uv[face][corner][1] = CuboidFaces.v(match);
                 }
             }
         }
@@ -281,9 +283,9 @@ final class OutlineMobCuboid
 
         for (ModelPart.Polygon quad : quads)
         {
-            float dx = Math.abs(quad.normal.x);
-            float dy = Math.abs(quad.normal.y);
-            float dz = Math.abs(quad.normal.z);
+            float dx = Math.abs(CuboidFaces.normal(quad).x());
+            float dy = Math.abs(CuboidFaces.normal(quad).y());
+            float dz = Math.abs(CuboidFaces.normal(quad).z());
             int axis = dx >= dy && dx >= dz ? 0 : dy >= dz ? 1 : 2;
 
             if (axis != flat)
@@ -300,7 +302,7 @@ final class OutlineMobCuboid
                 continue;
             }
 
-            int x = Math.abs(high.u - low.u) > 1.0E-6F ? b : c;
+            int x = Math.abs(CuboidFaces.u(high) - CuboidFaces.u(low)) > 1.0E-6F ? b : c;
             int y = x == b ? c : b;
             ModelPart.Vertex[] corners = {
                 vertexAt(quad, x, box[x], y, box[3 + y]), vertexAt(quad, x, box[3 + x], y, box[3 + y]),
@@ -317,8 +319,8 @@ final class OutlineMobCuboid
 
             for (int i = 0; i < 4; i++)
             {
-                uvXY[i * 2] = corners[i].u;
-                uvXY[i * 2 + 1] = corners[i].v;
+                uvXY[i * 2] = CuboidFaces.u(corners[i]);
+                uvXY[i * 2 + 1] = CuboidFaces.v(corners[i]);
             }
 
             /* Column by column: the x of the rectangle along its axis, the y along the other, the z along the thickness, on the plane of the cuboid */
@@ -330,7 +332,7 @@ final class OutlineMobCuboid
             columns[12 + flat] = box[flat] / 16F;
             columns[15] = 1F;
 
-            faces.add(new FlatFace(quadXY, uvXY, new Matrix4f().set(columns), component(quad.normal, flat) < 0F));
+            faces.add(new FlatFace(quadXY, uvXY, new Matrix4f().set(columns), component(CuboidFaces.normal(quad), flat) < 0F));
         }
 
         return faces;
@@ -339,9 +341,9 @@ final class OutlineMobCuboid
     /** @return the vertex of a quad at these two coordinates (on the two axes), or {@code null} */
     private static ModelPart.Vertex vertexAt(ModelPart.Polygon quad, int axisA, float a, int axisB, float b)
     {
-        for (ModelPart.Vertex vertex : quad.vertices)
+        for (ModelPart.Vertex vertex : CuboidFaces.corners(quad))
         {
-            if (Math.abs(component(vertex.pos, axisA) - a) < EPSILON && Math.abs(component(vertex.pos, axisB) - b) < EPSILON)
+            if (Math.abs(component(vertex, axisA) - a) < EPSILON && Math.abs(component(vertex, axisB) - b) < EPSILON)
             {
                 return vertex;
             }
@@ -350,8 +352,13 @@ final class OutlineMobCuboid
         return null;
     }
 
-    private static float component(Vector3f vector, int axis)
+    private static float component(Vector3fc vector, int axis)
     {
-        return axis == 0 ? vector.x : axis == 1 ? vector.y : vector.z;
+        return axis == 0 ? vector.x() : axis == 1 ? vector.y() : vector.z();
+    }
+
+    private static float component(ModelPart.Vertex corner, int axis)
+    {
+        return axis == 0 ? CuboidFaces.x(corner) : axis == 1 ? CuboidFaces.y(corner) : CuboidFaces.z(corner);
     }
 }

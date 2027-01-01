@@ -16,13 +16,13 @@ import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySurface;
 import mchorse.bbs_mod.modifiers.geometry.mesh.HoleOrder;
 import mchorse.bbs_mod.modifiers.geometry.mesh.SheetPicture;
 import mchorse.bbs_mod.platform.BuiltMesh;
+import mchorse.bbs_mod.platform.LightMaps;
 import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.platform.Vertices;
+import mchorse.bbs_mod.platform.WorldLights;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
-
-import net.minecraft.client.Minecraft;
 
 import org.joml.Vector3f;
 
@@ -145,8 +145,9 @@ public final class FluidMeshRenderer
             }
 
             BBSModClient.getTextures().bindTexture(texture);
-            Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightLayer();
-            Minecraft.getInstance().gameRenderer.overlayTexture().setupOverlayColor();
+            LightMaps.beginLight();
+            LightMaps.beginOverlay();
+            WorldLights.entity();
 
             GpuProgram program = shader.get();
             Programs.use(program);

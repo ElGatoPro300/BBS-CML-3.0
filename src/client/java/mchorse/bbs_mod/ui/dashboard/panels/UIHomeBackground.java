@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.dashboard.panels;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.platform.GuiDraws;
 import mchorse.bbs_mod.platform.GuiFill;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.Area;
@@ -254,7 +255,7 @@ public class UIHomeBackground
         pushQuadPoints(fill, area.x, area.ey() - vignetteH, area.ex(), area.ey(), 0, 0, 0x5a000000, 0x5a000000);
 
         fill.draw();
-        context.batcher.getContext().flush();
+        GuiDraws.flush(context.batcher.getContext());
     }
 
     /**
@@ -310,7 +311,7 @@ public class UIHomeBackground
             0.75F * clampedIntensity, 48, 18, true);
 
         fill.draw();
-        context.batcher.getContext().flush();
+        GuiDraws.flush(context.batcher.getContext());
     }
 
     /**
@@ -451,7 +452,7 @@ public class UIHomeBackground
         }
 
         fill.draw();
-        context.batcher.getContext().flush();
+        GuiDraws.flush(context.batcher.getContext());
     }
 
     /**
@@ -478,7 +479,7 @@ public class UIHomeBackground
         pushSmoothRadialGlow(fill, context.mouseX, context.mouseY, 80F, haloColor);
 
         fill.draw();
-        context.batcher.getContext().flush();
+        GuiDraws.flush(context.batcher.getContext());
     }
 
     /**
@@ -728,7 +729,7 @@ public class UIHomeBackground
             }
 
             fill.draw();
-            context.batcher.getContext().flush();
+            GuiDraws.flush(context.batcher.getContext());
         }
     }
 }

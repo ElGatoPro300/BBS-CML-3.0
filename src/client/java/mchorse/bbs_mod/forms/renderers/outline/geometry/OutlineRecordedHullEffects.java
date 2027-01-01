@@ -20,9 +20,8 @@ import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.platform.Programs;
+import mchorse.bbs_mod.platform.TextureBinds;
 import mchorse.bbs_mod.utils.colors.Color;
-
-import net.minecraft.client.Minecraft;
 
 import org.joml.Matrix4f;
 
@@ -214,7 +213,7 @@ final class OutlineRecordedHullEffects
 
         int silhouette = anyMask ? OutlineSilhouette.ofGame(atlas) : 0;
         int texture = anyMask ? (silhouette != 0 ? silhouette : atlas) : 0;
-        int white = Minecraft.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getId();
+        int white = TextureBinds.idOf(OutlineGeometryPaint.WHITE);
         Runnable draw = () -> GlintModelPass.render(table, opacity, GlintFamily.ENTITY, null, stack, texture, light, (selected, tint, lit) ->
         {
             GpuProgram program = selected.get();

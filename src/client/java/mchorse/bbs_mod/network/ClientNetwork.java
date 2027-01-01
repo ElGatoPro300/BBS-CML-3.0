@@ -33,6 +33,7 @@ import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.items.GunProperties;
 import mchorse.bbs_mod.morphing.Morph;
+import mchorse.bbs_mod.platform.ClientCalls;
 import mchorse.bbs_mod.platform.ClientPackets;
 import mchorse.bbs_mod.platform.Players;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
@@ -365,7 +366,7 @@ public class ClientNetwork
 
         client.execute(() ->
         {
-            client.player.setPermissionLevel(cheats ? 4 : 0);
+            ClientCalls.setPermission(client.player, cheats ? 4 : 0);
         });
     }
 

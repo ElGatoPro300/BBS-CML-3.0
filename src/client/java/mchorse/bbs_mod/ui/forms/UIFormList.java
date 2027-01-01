@@ -40,8 +40,6 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import com.mojang.blaze3d.platform.Lighting;
-
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
@@ -586,6 +584,6 @@ public class UIFormList extends UIElement
         this.drag.render(context);
         this.categoryDrag.render(context);
 
-        Lighting.setupForFlatItems();
+        WorldLights.flat();
     }
 }

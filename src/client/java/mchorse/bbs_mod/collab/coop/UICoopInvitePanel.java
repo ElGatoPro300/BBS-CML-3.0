@@ -10,6 +10,7 @@ import mchorse.bbs_mod.collab.ui.UICollabChrome;
 import mchorse.bbs_mod.collab.ui.UICollabPlayerPicker;
 import mchorse.bbs_mod.collab.utils.CollabPlayerCatalog.Entry;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.platform.Players;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -104,8 +105,8 @@ public class UICoopInvitePanel extends UIWindowOverlayPanel
         {
             for (PlayerInfo entry : mc.getConnection().getOnlinePlayers())
             {
-                UUID id = entry.getProfile() == null ? null : entry.getProfile().getId();
-                String name = entry.getProfile() == null ? null : entry.getProfile().getName();
+                UUID id = entry.getProfile() == null ? null : Players.id(entry.getProfile());
+                String name = entry.getProfile() == null ? null : Players.name(entry.getProfile());
 
                 if (id == null || name == null || name.isEmpty() || id.equals(self))
                 {

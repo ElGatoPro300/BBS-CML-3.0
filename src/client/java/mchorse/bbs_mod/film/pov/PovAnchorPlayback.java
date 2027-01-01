@@ -29,6 +29,7 @@ import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.window.SceneRenderBackend;
+import mchorse.bbs_mod.platform.Cameras;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 
@@ -178,9 +179,9 @@ public final class PovAnchorPlayback
         Matrix4f leftFallback = needLeft ? posedArmBase(frame, capture.arm(false), false) : null;
 
         Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
-        double camX = camera.getPosition().x;
-        double camY = camera.getPosition().y;
-        double camZ = camera.getPosition().z;
+        double camX = Cameras.position(camera).x;
+        double camY = Cameras.position(camera).y;
+        double camZ = Cameras.position(camera).z;
         Matrix4f viewRotation = SceneRenderBackend.cameraView(camera, 0F);
         float tickDelta = frame.tick() - (float) Math.floor(frame.tick());
         FilmReplayPlaces places = new FilmReplayPlaces(replays, entities, tickDelta);

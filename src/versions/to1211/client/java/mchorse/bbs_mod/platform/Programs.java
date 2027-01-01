@@ -4,6 +4,7 @@ import mchorse.bbs_mod.graphics.GpuProgram;
 
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.client.renderer.rendertype.RenderType;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -125,5 +126,29 @@ public final class Programs
     public static GpuProgram armorEntityGlint()
     {
         return of(GameRenderer.getRendertypeArmorEntityGlintShader());
+    }
+
+    /** The one a shader pack draws the models of the forms with. */
+    public static GpuProgram packModel()
+    {
+        return entityTranslucentCull();
+    }
+
+    /** The one a layer that starts to draw has. */
+    public static GpuProgram ofLayer(RenderType layer)
+    {
+        return current();
+    }
+
+    /** The one the strips of a movement are drawn with. */
+    public static GpuProgram strip()
+    {
+        return entityTranslucent();
+    }
+
+    /** Whether the shells over an opaque body need its mask under a shader pack: its own pass does not hide every fragment, like the ones of a skin with a cutout layer. */
+    public static boolean masksOpaqueBodies()
+    {
+        return false;
     }
 }

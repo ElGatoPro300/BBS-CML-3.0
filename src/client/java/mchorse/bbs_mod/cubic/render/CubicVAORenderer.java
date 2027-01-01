@@ -4,8 +4,8 @@ import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.data.model.ModelOuterLayers;
+import mchorse.bbs_mod.cubic.render.vao.LimbDraws;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
-import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.outline.OutlineCubeMarking;
 import mchorse.bbs_mod.graphics.GpuProgram;
@@ -21,7 +21,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 
 public class CubicVAORenderer extends CubicCubeRenderer
 {
-    private GpuProgram program;
+    private final LimbDraws draws;
     private ModelInstance model;
     /* Which pieces are drawn: the outer layers, everything else, or all of them when there are no layers */
     private ModelOuterLayers layers;
@@ -31,8 +31,14 @@ public class CubicVAORenderer extends CubicCubeRenderer
     {
         super(light, overlay, stencilMap, shapeKeys);
 
-        this.program = program;
+        this.draws = new LimbDraws(program);
         this.model = model;
+    }
+
+    /** Draws the limbs of the model, which share the program. */
+    public void share(PoseStack stack, Runnable limbs)
+    {
+        this.draws.share(stack, limbs);
     }
 
     /** Restricts the next draws to the outer layers of the model, or to what is not one. */
@@ -70,7 +76,7 @@ public class CubicVAORenderer extends CubicCubeRenderer
             int lit = light;
 
             /* An outline around every cube: the limb goes into the mask cube by cube */
-            if (OutlineCubeMarking.active() && OutlineCubeMarking.limb(group, modelVAO, (first, count) -> ModelVAORenderer.renderRange(this.program, modelVAO, stack, r, g, b, a, lit, this.overlay, first, count)))
+            if (OutlineCubeMarking.active() && OutlineCubeMarking.limb(group, modelVAO, (first, count) -> this.draws.range(modelVAO, stack, r, g, b, a, lit, this.overlay, first, count)))
             {
                 return false;
             }
@@ -94,12 +100,12 @@ public class CubicVAORenderer extends CubicCubeRenderer
 
             if (order != null && order.length == modelVAO.getPieceCount())
             {
-                GlintModelPass.fadedByLimb(group.color.a, () -> ModelVAORenderer.renderOrdered(this.program, modelVAO, stack, r, g, b, a, lit, this.overlay, order));
+                GlintModelPass.fadedByLimb(group.color.a, () -> this.draws.ordered(modelVAO, stack, r, g, b, a, lit, this.overlay, order));
 
                 return false;
             }
 
-            GlintModelPass.fadedByLimb(group.color.a, () -> ModelVAORenderer.render(this.program, modelVAO, stack, r, g, b, a, lit, this.overlay, group.piece));
+            GlintModelPass.fadedByLimb(group.color.a, () -> this.draws.whole(modelVAO, stack, r, g, b, a, lit, this.overlay, group.piece));
         }
 
         return false;
@@ -121,7 +127,7 @@ public class CubicVAORenderer extends CubicCubeRenderer
 
             if (pieces[i] == this.outer && end > first)
             {
-                ModelVAORenderer.renderRange(this.program, limb, stack, r, g, b, a, light, this.overlay, first, end - first);
+                this.draws.range(limb, stack, r, g, b, a, light, this.overlay, first, end - first);
             }
 
             first = end;

@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.platform;
 
+import mchorse.bbs_mod.client.BBSRendering;
+
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -31,4 +33,21 @@ public final class WorldLights
     /** A block entity is about to be drawn by the game, which has its lights already, in the space of the camera. */
     public static void blockEntity()
     {}
+
+    /** The one of the flat items of the interface. */
+    public static void flat()
+    {
+        Lighting.setupForFlatItems();
+    }
+
+    /** The ones of a mesh that the program of the forms lights, which the game keeps set here. */
+    public static void entity()
+    {
+    }
+
+    /** The ones of the world again, after what a preview set. */
+    public static void restored()
+    {
+        BBSRendering.setupMatchingWorldDiffuseLighting();
+    }
 }

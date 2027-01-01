@@ -5,7 +5,9 @@ import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.utils.iris.IrisVertexAttributes;
 
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.joml.Vector3fc;
 
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -15,6 +17,7 @@ import org.lwjgl.opengl.GL30;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Arrays;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public class ModelVAO implements IModelVAO
@@ -32,6 +35,8 @@ public class ModelVAO implements IModelVAO
     private ModelVAO formUv;
     /* The side (0 to 5) each vertex belongs to, for the shells that are colored by side; null for any other VAO */
     private byte[] sides;
+    private final Vector3f minimum = new Vector3f();
+    private final Vector3f maximum = new Vector3f();
     private int colorBuffer;
     private ByteBuffer colorBytes;
     private float[] colorFaces;
@@ -130,12 +135,26 @@ public class ModelVAO implements IModelVAO
         }
     }
 
+    /** Says the corners of the box around the limb. */
+    public void collectBounds(Matrix4f matrix, Consumer<Vector3fc> consumer)
+    {
+        for (int corner = 0; corner < 8; corner++)
+        {
+            consumer.accept(new Vector3f(
+                (corner & 1) == 0 ? this.minimum.x : this.maximum.x,
+                (corner & 2) == 0 ? this.minimum.y : this.maximum.y,
+                (corner & 4) == 0 ? this.minimum.z : this.maximum.z).mulPosition(matrix));
+        }
+    }
+
     public void upload(ModelVAOData data)
     {
         this.delete();
 
         /* Minecraft remembers which one it left bound: with another one it would draw without indices, which the driver may not survive */
         int currentVAO = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+
+        this.measure(data.vertices());
 
         this.vao = GL30.glGenVertexArrays();
         this.vao2 = GL30.glGenVertexArrays();
@@ -195,6 +214,21 @@ public class ModelVAO implements IModelVAO
         GL30.glBindVertexArray(currentVAO);
 
         this.count = data.vertices().length / 3;
+    }
+
+    private void measure(float[] vertices)
+    {
+        this.minimum.set(Float.POSITIVE_INFINITY);
+        this.maximum.set(Float.NEGATIVE_INFINITY);
+
+        Vector3f point = new Vector3f();
+
+        for (int i = 0; i < vertices.length; i += 3)
+        {
+            point.set(vertices[i], vertices[i + 1], vertices[i + 2]);
+            this.minimum.min(point);
+            this.maximum.max(point);
+        }
     }
 
     /** Keeps the data the VAO has now, so it can follow the limb it was made from (see {@link BentVaos} and {@link DeformedVaos}). */

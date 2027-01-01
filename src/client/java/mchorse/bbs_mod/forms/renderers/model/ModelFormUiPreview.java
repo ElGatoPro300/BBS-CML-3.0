@@ -121,7 +121,7 @@ public final class ModelFormUiPreview
             FormPbrBinder.bindTexture(texture, MaterialModifierPlans.tableOf(form), System.identityHashCode(form), "", null);
 
             Supplier<GpuProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
-                ? Programs::entityTranslucentCull
+                ? Programs::packModel
                 : BBSPrograms::getModel;
 
             try (ModelOutlineRenderer.Scope outline = ModelOutlineRenderer.get().begin(form, true, false))

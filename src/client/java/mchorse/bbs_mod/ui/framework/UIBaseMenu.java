@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.collab.coop.CoopSessionClient;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.window.Cursors;
+import mchorse.bbs_mod.graphics.window.SceneContext;
 import mchorse.bbs_mod.platform.GuiDraws;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
@@ -18,8 +19,6 @@ import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.ui.utils.renderers.InputRenderer;
 import mchorse.bbs_mod.utils.colors.Colors;
-
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
 import net.minecraft.client.Minecraft;
 
@@ -415,7 +414,7 @@ public abstract class UIBaseMenu
     public void startRenderFrame(float tickDelta)
     {}
 
-    public void renderInWorld(WorldRenderContext context)
+    public void renderInWorld(SceneContext context)
     {}
 
     public static class UIRootElement extends UIElement implements IViewport

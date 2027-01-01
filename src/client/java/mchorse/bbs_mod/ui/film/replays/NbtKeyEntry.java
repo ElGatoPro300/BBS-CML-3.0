@@ -19,6 +19,7 @@ import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.MobFormRenderer;
 import mchorse.bbs_mod.forms.renderers.mob.MobDataEntries;
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.platform.EntityData;
 import mchorse.bbs_mod.platform.Tags;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -67,7 +68,7 @@ final class NbtKeyEntry
         {
             try
             {
-                flat(entity.saveWithoutId(new CompoundTag())).forEach(written::putIfAbsent);
+                flat(EntityData.own(entity)).forEach(written::putIfAbsent);
             }
             catch (RuntimeException exception)
             {}

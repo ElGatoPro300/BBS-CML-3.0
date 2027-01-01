@@ -15,7 +15,16 @@
         "HumanoidRenderStateMixin",
         "ItemRenderStateMixin",
         "SpecialModelTypesAccessor",
-        "ChromaSkyFogMixin"
+        "ChromaSkyFogMixin",
+        "ScreenWindowInputMixin",
+        "EntityRendererDispatcherInvoker",
+        "InventoryScreenMixin",
+        "CloudsHeightMixin",
+        "RenderLayerMultiPhaseAccessor",
+        "RenderLayerParametersAccessor",
+        "RenderPhaseTextureInvoker",
+        "VertexBufferAccessor",
+        "TextRendererInvoker"
     ],
     "injectors": {
         "defaultRequire": 1
