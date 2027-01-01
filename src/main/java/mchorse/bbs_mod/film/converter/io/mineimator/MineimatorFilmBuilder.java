@@ -116,6 +116,7 @@ public final class MineimatorFilmBuilder
         }
 
         this.hosts.values().forEach(MineimatorHost::choose);
+        MineimatorFollower.untangle(this.hosts.values());
         this.hosts.values().forEach(MineimatorHost::wrap);
 
         for (MineimatorHost host : this.hosts.values())
@@ -161,7 +162,7 @@ public final class MineimatorFilmBuilder
 
         for (MineimatorNode node : this.scene.getNodes())
         {
-            paths.add(node.getConstantTarget(MineimatorValue.PATH_OBJ));
+            paths.addAll(node.getTargets(MineimatorValue.PATH_OBJ));
         }
 
         return paths;

@@ -725,3 +725,20 @@ Measured outside of the game. An actor without constraints costs next to nothing
 - **The pose of a replay that many follow** (`FilmEntities#share`) is collected once for all the actors while the targets are looked for (`FilmReaches`), as it was already while the film is drawn. The one of an actor is forgotten as
   soon as its own targets are found, because they change it.
 - **`BoneSpace`** has what goes from the axes of a bone to the ones of the scene and back, which the curves and the targets use too. `BoneConstraintApplier` only has in which order the constraints go and what each one does.
+
+## 22. More constraints from the projects of Mine-imator (2027-01-01)
+
+Only a whole object that followed another whole object, and the same one in all the film, came with constraints. The rest was right, but as keyframes. Now these come with constraints too:
+
+- **A target that is a part of a model** (to copy the place of a hand): `MineimatorTarget` is a form or one of its bones.
+- **A target and an influence that change** (`MineimatorLink`): they are tracks of the constraint, and nobody to follow is an empty target. So is a path that is followed for a while.
+- **An object that hangs from another one**: the constraint is in the replay and is on the body part. The body part stays where the object starts, as it has no track, and the rest is in the transform of the form, as for an actor.
+- **A path and the copies together**, in the order of the project.
+
+It is still simulated at each frame, and only what is left is recorded. What is new is that it is **played again** with the keyframes that came out, with what it follows a bit off to both sides (`MineimatorRehearsal`): what looks at something that
+passes right by it, or copies a turn of nearly 180 degrees, turns around with the least change. If it ends more than a quarter of a block away at some frame, the object is baked. It also is when following takes more keyframes than the place itself.
+
+Compared out of the game with 2800 random projects (560000 places): 0.25 blocks at worst.
+
+Left as keyframes: the constraints **of the parts of a model** (a head that looks at something), which have no transform after them for what is left; the IK; the axes of a copy that change; a body part of an actor that follows something itself; and the ones
+that follow each other in circles through a body part. Nothing is exported to Mine-imator but keyframes.

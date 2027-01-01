@@ -7,23 +7,17 @@ import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProject;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorRecording;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorValue;
 import mchorse.bbs_mod.film.replays.Replay;
-import mchorse.bbs_mod.film.replays.runtime.ActorHold;
-import mchorse.bbs_mod.film.replays.runtime.AnchorResolver;
-import mchorse.bbs_mod.forms.FormUtils;
-import mchorse.bbs_mod.forms.forms.PathForm;
-import mchorse.bbs_mod.forms.forms.utils.Anchor;
+import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintModifier;
-import mchorse.bbs_mod.modifiers.constraint.ConstraintRequest;
 import mchorse.bbs_mod.modifiers.constraint.CopyLocationModifier;
 import mchorse.bbs_mod.modifiers.constraint.CopyModifier;
 import mchorse.bbs_mod.modifiers.constraint.CopyRotationModifier;
 import mchorse.bbs_mod.modifiers.constraint.CopyScaleModifier;
 import mchorse.bbs_mod.modifiers.constraint.FollowPathModifier;
 import mchorse.bbs_mod.modifiers.constraint.LookAtModifier;
-import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
-import mchorse.bbs_mod.modifiers.instances.InstanceContext;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
+import mchorse.bbs_mod.modifiers.model.LimbTarget;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
+import mchorse.bbs_mod.modifiers.runtime.ModifierHostChain;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
@@ -33,11 +27,16 @@ import org.joml.Vector3d;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Stream;
 
 /**
- * An object that follows a path or takes something from another one, which goes on doing it here with constraints. What they do is
+ * An object that follows a path or takes something from others, which goes on doing it here with constraints: a whole actor or a body part, with
+ * targets and influences that can change. What they do is
  * done at each frame, and only what is left to be where the project says is recorded: that is always right, and little when both do
  * the same.
  */
@@ -46,53 +45,89 @@ final class MineimatorFollower
     private static final double PLACE = 0.0025D;
     /** How far along its path it can be from where it should, in blocks: Mine-imator does not go at an even speed. */
     private static final double ALONG = 0.06D;
-
-    private static final ModifierEnv NOW = new ModifierEnv(0F, ModifierKeyframeContext.FORM_DEFAULTS, null, InstanceContext.ROOT);
+    /** A size of almost nothing has no way back. */
+    private static final double SINGULAR = 1.0E-12D;
 
     private final MineimatorHost host;
-    /** The objects it follows, one for each constraint. Until they have replays, the constraints call them by their place here. */
-    private final List<MineimatorHost> targets = new ArrayList<>();
-    private final List<ConstraintModifier> constraints = new ArrayList<>();
-    /** The path it follows, or {@code null}. */
-    private MineimatorCurve curve;
-    private FollowPathModifier along;
+    /** What it takes, in the order that a project does it. */
+    private final List<MineimatorLink> links = new ArrayList<>();
+    /** The way along a path, or {@code null}. */
+    private MineimatorLink along;
     /** What copies a place, or {@code null}. */
-    private CopyLocationModifier location;
+    private MineimatorLink location;
 
     private MineimatorRecording progress;
     /** Where the actor is before it takes anything, in blocks. */
     private final MineimatorRecording[] base = new MineimatorRecording[3];
+    /** The same for a body part, from what holds it. It has no track, so it is only where it starts. */
+    private Vector3d stand;
     private final MineimatorPlaces left;
+    private final MineimatorRehearsal rehearsal = new MineimatorRehearsal(this.links);
+    /** Whether it could not be worked out at some frame. */
+    private boolean broken;
     private Boolean better;
 
-    /** @return {@code null} when the object follows nothing, or not all the time the same way */
+    /** @return {@code null} when the object follows nothing */
     static MineimatorFollower create(MineimatorHost host, Map<MineimatorNode, MineimatorHost> hosts)
     {
-        if (host.holder != null || host.curve != null)
+        /* What looks up in a body part is the actor, which another constraint could turn */
+        if (host.curve != null || host.holder != null && host.getRoot().follower != null)
         {
             return null;
         }
 
         MineimatorFollower follower = new MineimatorFollower(host);
-        MineimatorHost path = hosts.get(host.node.getConstantTarget(MineimatorValue.PATH_OBJ));
 
-        if (path != null && path.curve != null)
+        follower.along = follower.follow(hosts, new FollowPathModifier(), MineimatorValue.PATH_OBJ, null);
+
+        if (follower.along != null)
         {
-            follower.along = new FollowPathModifier();
-            follower.curve = path.curve;
-            follower.add(path, follower.along);
-            follower.progress = MineimatorRecording.ofNumber(host.node, ALONG / Math.max(ALONG, path.curve.getForm().getCurve().getLength()));
+            double longest = follower.along.getTargets().stream().mapToDouble((target) -> target.host().curve.getForm().getCurve().getLength()).max().orElse(0D);
 
-            return follower;
+            follower.progress = MineimatorRecording.ofNumber(host.node, ALONG / Math.max(ALONG, longest));
         }
 
         /* In the order that a project does them */
         follower.copy(hosts, new CopyRotationModifier(), MineimatorValue.ROT_TARGET, MineimatorValue.COPY_ROT_BLEND, MineimatorValue.COPY_ROT_X);
-        follower.copy(hosts, new CopyLocationModifier(), MineimatorValue.POS_TARGET, MineimatorValue.COPY_POS_BLEND, MineimatorValue.COPY_POS_X);
+        follower.location = follower.copy(hosts, new CopyLocationModifier(), MineimatorValue.POS_TARGET, MineimatorValue.COPY_POS_BLEND, MineimatorValue.COPY_POS_X);
         follower.follow(hosts, new LookAtModifier(), MineimatorValue.LOOK_AT_TARGET, MineimatorValue.LOOK_AT_BLEND);
         follower.copy(hosts, new CopyScaleModifier(), MineimatorValue.SCALE_TARGET, MineimatorValue.COPY_SCALE_BLEND, MineimatorValue.COPY_SCALE_X);
 
-        return follower.targets.isEmpty() ? null : follower;
+        return follower.links.isEmpty() ? null : follower;
+    }
+
+    /**
+     * Forgets what follows in circles through a body part: here none of them would know where the other one is. Two actors can follow each other, as in the project.
+     */
+    static void untangle(Collection<MineimatorHost> hosts)
+    {
+        for (MineimatorHost host : hosts)
+        {
+            if (host.holder != null && host.follower != null && needs(host, host, new HashSet<>()))
+            {
+                host.follower = null;
+            }
+        }
+    }
+
+    /** Whether where a host is depends on another one that follows something. */
+    private static boolean needs(MineimatorHost host, MineimatorHost other, Set<MineimatorHost> seen)
+    {
+        for (MineimatorLink link : host.follower == null ? List.<MineimatorLink>of() : host.follower.links)
+        {
+            for (MineimatorTarget target : link.getTargets())
+            {
+                for (MineimatorHost at = target.host(); at != null; at = at.holder)
+                {
+                    if (at == other || seen.add(at) && needs(at, other, seen))
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
     }
 
     private MineimatorFollower(MineimatorHost host)
@@ -106,37 +141,47 @@ final class MineimatorFollower
         }
     }
 
-    private void add(MineimatorHost target, ConstraintModifier constraint)
+    /** @return {@code null} when there is nothing to follow */
+    private MineimatorLink follow(Map<MineimatorNode, MineimatorHost> hosts, ConstraintModifier constraint, MineimatorValue value, MineimatorValue amount)
     {
-        constraint.targetReplay.set(String.valueOf(this.targets.size()));
-        this.targets.add(target);
-        this.constraints.add(constraint);
-    }
+        List<MineimatorTarget> targets = new ArrayList<>();
 
-    /** @return whether there is something to follow */
-    private boolean follow(Map<MineimatorNode, MineimatorHost> hosts, ConstraintModifier constraint, MineimatorValue target, MineimatorValue amount)
-    {
-        MineimatorHost other = hosts.get(this.host.node.getConstantTarget(target));
-
-        if (other == null || getRoot(other) == this.host || !(this.host.node.getConstant(amount) instanceof Number number))
+        for (MineimatorNode node : this.host.node.getTargets(value))
         {
-            return false;
+            MineimatorTarget target = MineimatorTarget.find(hosts, node);
+
+            if (target != null && !target.host().isHeldBy(this.host) && !this.isOwnActor(target) && (value != MineimatorValue.PATH_OBJ || target.host().curve != null))
+            {
+                targets.add(target);
+            }
         }
 
-        constraint.envelope.set(number.floatValue());
-        this.add(other, constraint);
+        if (targets.isEmpty())
+        {
+            return null;
+        }
 
-        return true;
+        MineimatorLink link = new MineimatorLink(constraint, this.host.node, value, amount, targets);
+
+        this.links.add(link);
+
+        return link;
+    }
+
+    /** A body part has the whole actor it is in for a target only through one of its bones or parts. */
+    private boolean isOwnActor(MineimatorTarget target)
+    {
+        return target.bone() == null && target.host() == this.host.getRoot();
     }
 
     /** @param axes the first of the three values that say in which axes */
-    private void copy(Map<MineimatorNode, MineimatorHost> hosts, CopyModifier constraint, MineimatorValue target, MineimatorValue amount, MineimatorValue axes)
+    private MineimatorLink copy(Map<MineimatorNode, MineimatorHost> hosts, CopyModifier constraint, MineimatorValue target, MineimatorValue amount, MineimatorValue axes)
     {
         Vector3d picked = this.host.node.getConstantVector(axes);
 
-        if (picked == null || !this.follow(hosts, constraint, target, amount))
+        if (picked == null)
         {
-            return;
+            return null;
         }
 
         /* The height is Y here */
@@ -144,18 +189,16 @@ final class MineimatorFollower
         constraint.y.set(picked.z != 0D);
         constraint.z.set(picked.y != 0D);
 
-        if (constraint instanceof CopyLocationModifier copied)
-        {
-            this.location = copied;
-            this.moveLocation(this.getOffset());
-        }
+        return this.follow(hosts, constraint, target, amount);
     }
 
     private void moveLocation(Vector3f offset)
     {
-        this.location.offsetX.set(this.location.offsetX.get() + offset.x);
-        this.location.offsetY.set(this.location.offsetY.get() + offset.y);
-        this.location.offsetZ.set(this.location.offsetZ.get() + offset.z);
+        CopyLocationModifier copied = (CopyLocationModifier) this.location.constraint;
+
+        copied.offsetX.set(copied.offsetX.get() + offset.x);
+        copied.offsetY.set(copied.offsetY.get() + offset.y);
+        copied.offsetZ.set(copied.offsetZ.get() + offset.z);
     }
 
     /** How far from the place it copies it stays, in the axes of the world. */
@@ -183,50 +226,77 @@ final class MineimatorFollower
             return;
         }
 
-        MineimatorHost other = this.targets.get(this.constraints.indexOf(this.location));
-        Vector3d object = MineimatorPlacement.toBlocks(MineimatorPlacement.toFile(other.node.getMatrix())).getTranslation(new Vector3d());
+        MineimatorTarget target = this.location.getTarget();
 
-        this.moveLocation(object.sub(other.getWorld().getTranslation(new Vector3d())).get(new Vector3f()));
-    }
+        this.moveLocation(this.getOffset());
 
-    static MineimatorHost getRoot(MineimatorHost host)
-    {
-        while (host.holder != null)
+        if (target != null)
         {
-            host = host.holder;
+            this.moveLocation(target.getPlace().sub(target.getWorld().getTranslation(new Vector3d())).get(new Vector3f()));
         }
-
-        return host;
     }
 
     void record()
     {
+        this.links.forEach(MineimatorLink::record);
+
         if (this.left.isEmpty())
         {
             this.start();
         }
 
         Matrix4d place = this.host.getWorld();
-        Vector3d start = this.getStart(place);
-        double progress = this.host.node.getPathProgress();
-        Matrix4d followed = new Matrix4d(this.resolve(new Matrix4f().translation(start.get(new Vector3f())), (float) progress));
+        Matrix4d followed = this.rehearsal.add(this.getBase(place), this.getCurve(), this.recordProgress(), new Matrix4d(place));
+
+        this.broken |= !followed.isFinite() || Math.abs(followed.determinant()) < SINGULAR;
+        this.left.add(this.broken ? place : followed.invert().mul(place));
+    }
+
+    private float recordProgress()
+    {
+        if (this.along == null)
+        {
+            return 0F;
+        }
+
+        /* Out of the path it stays as it was, for nothing to move in the track */
+        double progress = this.along.getTarget() == null ? this.progress.getLast() == null ? 0D : this.progress.getLast()[0] : this.host.node.getPathProgress();
+
+        this.progress.add(progress);
+
+        return (float) progress;
+    }
+
+    /** Where it is before it takes anything. */
+    private Matrix4f getBase(Matrix4d place)
+    {
+        /* On a path it is nowhere else */
+        boolean kept = this.along != null && this.along.getTarget() != null && this.base[0].getLast() != null;
+        Vector3d start = kept ? new Vector3d(this.base[0].getLast()[0], this.base[1].getLast()[0], this.base[2].getLast()[0]) : this.getStart(place);
 
         for (int i = 0; i < 3; i++)
         {
             this.base[i].add(start.get(i));
         }
 
-        if (this.progress != null)
+        if (this.host.holder == null)
         {
-            this.progress.add(progress);
+            return new Matrix4f().translation(start.get(new Vector3f()));
         }
 
-        this.left.add(followed.invert().mul(place));
+        Matrix4d hold = this.host.getHold();
+
+        if (this.stand == null)
+        {
+            this.stand = hold.invert(new Matrix4d()).transformPosition(start);
+        }
+
+        return new Matrix4f(hold.translate(this.stand.get(new Vector3f())));
     }
 
     private Vector3d getStart(Matrix4d place)
     {
-        if (this.location == null)
+        if (this.location == null || this.location.getTarget() == null)
         {
             return place.getTranslation(new Vector3d());
         }
@@ -236,44 +306,9 @@ final class MineimatorFollower
         return own.set(own.x, own.z, own.y);
     }
 
-    /** Where what it follows puts it. */
-    private Matrix4f resolve(Matrix4f start, float progress)
+    private MineimatorCurve getCurve()
     {
-        List<ConstraintRequest> requests = new ArrayList<>();
-
-        if (this.curve != null)
-        {
-            this.curve.update();
-            this.along.progress.set(progress);
-        }
-
-        for (ConstraintModifier constraint : this.constraints)
-        {
-            constraint.contributeConstraint(
-                (source, uid, member, influence, places, goal) -> requests.add(new ConstraintRequest(source, Integer.parseInt(uid), member, influence, places, goal)), NOW
-            );
-        }
-
-        return AnchorResolver.resolve(new AnchorResolver.Source()
-        {
-            @Override
-            public AnchorResolver.Node node(int replay)
-            {
-                return new AnchorResolver.Node(new Matrix4f(MineimatorFollower.this.targets.get(replay).getWorld()), new ActorHold(new Anchor()));
-            }
-
-            @Override
-            public Matrix4f attachment(int replay, String path)
-            {
-                return null;
-            }
-
-            @Override
-            public PathForm path(int replay, String attachment)
-            {
-                return MineimatorFollower.this.curve == null ? null : MineimatorFollower.this.curve.getForm();
-            }
-        }, new ActorHold(new Anchor(), requests), start).matrix();
+        return this.along == null || this.along.getTarget() == null ? null : this.along.getTarget().host().curve;
     }
 
     /** Whether to follow takes no more keyframes than to say where it is. */
@@ -283,17 +318,37 @@ final class MineimatorFollower
         {
             int count = Math.max(this.left.getCount(), this.progress == null ? 1 : this.progress.getKeys().size());
 
-            for (int i = 0; this.curve == null && i < 3; i++)
+            for (MineimatorLink link : this.links)
             {
-                int moves = this.base[i].getKeys().size();
-
-                count = Math.max(count, moves);
+                count = Math.max(count, link.getCount());
             }
 
-            this.better = count <= this.host.place.getCount();
+            for (int i = 0; this.movesActor() && i < 3; i++)
+            {
+                count = Math.max(count, this.base[i].getKeys().size());
+            }
+
+            this.better = !this.broken && count <= this.host.place.getCount() && this.isRight();
         }
 
         return this.better;
+    }
+
+    private boolean isRight()
+    {
+        List<List<MineimatorRecording.Key>> base = Stream.of(this.base).map(MineimatorRecording::getKeys).toList();
+        List<MineimatorRecording.Key> progress = this.progress == null ? List.of() : this.progress.getKeys();
+
+        return this.rehearsal.isRight(
+            this.movesActor() ? (frame) -> new Vector3d(this.base[0].at(base.get(0), frame)[0], this.base[1].at(base.get(1), frame)[0], this.base[2].at(base.get(2), frame)[0]) : null,
+            (frame) -> progress.isEmpty() ? 0F : (float) this.progress.at(progress, frame)[0], this.left.play()
+        );
+    }
+
+    /** Whether the actor has to be somewhere by itself. */
+    private boolean movesActor()
+    {
+        return this.host.holder == null && (this.along == null || !this.along.isAlways());
     }
 
     /** Where the form is from the actor. */
@@ -309,13 +364,9 @@ final class MineimatorFollower
      */
     void write(MineimatorProject project, Map<MineimatorHost, Replay> replays, Vector3d origin)
     {
-        Replay replay = replays.get(this.host);
+        Replay replay = replays.get(this.host.getRoot());
 
-        if (this.curve != null)
-        {
-            this.writeProgress(project, replay);
-        }
-        else
+        if (this.movesActor())
         {
             List<KeyframeChannel<Double>> channels = List.of(replay.keyframes.x, replay.keyframes.y, replay.keyframes.z);
 
@@ -328,29 +379,23 @@ final class MineimatorFollower
             }
         }
 
-        for (int i = 0; i < this.constraints.size(); i++)
+        if (this.along != null)
         {
-            ConstraintModifier constraint = this.constraints.get(i);
-            MineimatorHost target = this.targets.get(i);
+            FollowPathModifier path = (FollowPathModifier) this.along.constraint;
 
-            constraint.targetReplay.set(replays.get(getRoot(target)).ensureUid());
-            constraint.targetMember.set(FormUtils.getPath(target.form));
-            replay.contextModifiers.addModifier(constraint);
+            MineimatorLink.write(project, replay, path, path.progress, KeyframeFactories.FLOAT, this.progress, (value) -> (float) value[0], path.progress::set);
         }
-    }
 
-    @SuppressWarnings("unchecked")
-    private void writeProgress(MineimatorProject project, Replay replay)
-    {
-        List<MineimatorRecording.Key> keys = this.progress.getKeys();
-
-        this.along.progress.set((float) keys.get(0).value()[0]);
-
-        if (keys.size() > 1)
+        for (MineimatorLink link : this.links)
         {
-            String path = ModifierKeyframePaths.path(this.along.instanceId.get(), this.along.progress.getId());
+            if (this.host.getOuterForm().getParent() instanceof BodyPart part)
+            {
+                part.transform.get().translate.set(this.stand.get(new Vector3f()));
+                link.constraint.targetFilter.scope.set(ModifierScope.LIMB.id);
+                link.constraint.targetFilter.targets.set(Set.of(ModifierHostChain.of(this.host.getOuterForm()).prefixFrom(0) + LimbTarget.SELF_SEGMENT));
+            }
 
-            MineimatorTracks.write((KeyframeChannel<Float>) replay.modifierKeyframes.getOrCreate(path, KeyframeFactories.FLOAT), project, keys, (value) -> (float) value[0]);
+            link.write(project, replays, replay);
         }
     }
 }

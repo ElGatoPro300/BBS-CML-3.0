@@ -103,6 +103,45 @@ final class MineimatorHost
         return MineimatorPlacement.toBlocks(this.getPlace());
     }
 
+    /** Where a bone of its model is for what hangs from it, in blocks. */
+    Matrix4d getWorld(MineimatorSkeleton.Bone bone)
+    {
+        return MineimatorPlacement.toBlocks(bone.createHold().mulLocal(this.getSway()));
+    }
+
+    /** Where what it hangs from holds it, in blocks. Only for the ones with a holder. */
+    Matrix4d getHold()
+    {
+        return this.bone == null ? MineimatorPlacement.toBlocks(this.holder.createHold()) : this.holder.getWorld(this.bone);
+    }
+
+    /** The one with the replay. */
+    MineimatorHost getRoot()
+    {
+        MineimatorHost host = this;
+
+        while (host.holder != null)
+        {
+            host = host.holder;
+        }
+
+        return host;
+    }
+
+    /** Whether it goes with another one, which can be itself. */
+    boolean isHeldBy(MineimatorHost other)
+    {
+        for (MineimatorHost host = this; host != null; host = host.holder)
+        {
+            if (host == other)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** The recording that is used: the one of what is left of what it follows, or of what a sound does, when it takes less. */
     MineimatorPlaces getPlaces()
     {
@@ -187,7 +226,7 @@ final class MineimatorHost
 
         if (this.holder != null)
         {
-            place.mulLocal(MineimatorPlacement.toBlocks(this.bone == null ? this.holder.createHold() : this.bone.createHold().mulLocal(this.holder.getSway())).invert());
+            place.mulLocal(this.getHold().invert());
         }
         else
         {

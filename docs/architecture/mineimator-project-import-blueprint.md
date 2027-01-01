@@ -109,7 +109,7 @@ Not a gap: our blocky corner is a clean mitre and Mine-imator uses two short seg
 | `MIX_COLOR`, `RGB_ADD`, `HSB_*`, `EMISSIVE`, glow | Color and glow modifiers | Approximate |
 | DOF, bloom, vignette, grain, aberration, color, VHS | `EffectsClip` | Approximate: different units |
 | Point and spot lights | `LightForm` (level and radius only) | Color, cone and shadows |
-| Paths, look-at, copies, visualizer | Path form, links, Sound modifier (ST6); baked when they do not fit | What changes who it follows |
+| Paths, look-at, copies, visualizer | Path form, constraints, Sound modifier (ST6); baked when they do not fit | A constraint of a part of a model (baked) |
 | IK, shake, wave | Baked keyframes | Editability |
 | Volumes, liquid, subsurface, physics, particles, plugins | None | Reported |
 

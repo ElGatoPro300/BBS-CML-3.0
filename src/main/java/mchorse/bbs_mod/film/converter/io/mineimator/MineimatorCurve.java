@@ -128,8 +128,12 @@ final class MineimatorCurve
     /** Puts the points of the form where they are at the frame of the project. */
     void update()
     {
-        double[] points = this.node.getPathPoints();
+        this.show(this.node.getPathPoints());
+    }
 
+    /** @param points what {@link #getNumbers} said at some frame */
+    void show(double[] points)
+    {
         if (points != null)
         {
             this.form.points.set(createPoints(points));

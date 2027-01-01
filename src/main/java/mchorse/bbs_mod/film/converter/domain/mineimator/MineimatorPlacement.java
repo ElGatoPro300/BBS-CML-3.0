@@ -37,6 +37,12 @@ public final class MineimatorPlacement
         return new Matrix4d(matrix).setTranslation(position);
     }
 
+    /** The place, three angles in radians and a scale that a track saves, as a matrix. */
+    static Matrix4d read(double[] value)
+    {
+        return new Matrix4d().translation(value[0], value[1], value[2]).rotateZYX(value[5], value[4], value[3]).scale(value[6], value[7], value[8]);
+    }
+
     /**
      * Writes a place, three angles in radians and a scale.
      *

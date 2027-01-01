@@ -172,6 +172,35 @@ public final class MineimatorRecording
         return own.stream().map((key) -> new Key(key.frame(), key.value(), key.easing())).toList();
     }
 
+    /** What the track will be at a frame with those keyframes, which are in their order. */
+    public double[] at(List<Key> keys, int frame)
+    {
+        int next = 0;
+
+        while (next < keys.size() && keys.get(next).frame() <= frame)
+        {
+            next += 1;
+        }
+
+        Key from = keys.get(Math.max(0, next - 1));
+
+        if (next == 0 || next == keys.size())
+        {
+            return from.value();
+        }
+
+        Key to = keys.get(next);
+        double way = from.easing().at((frame - from.frame()) / (double) (to.frame() - from.frame()));
+        double[] value = from.value().clone();
+
+        for (int i = 0; i < Math.min(value.length, this.shape.hold()); i++)
+        {
+            value[i] += (to.value()[i] - value[i]) * way;
+        }
+
+        return value;
+    }
+
     private static List<MineimatorKeyframe> shift(List<MineimatorKeyframe> keyframes, int from)
     {
         return from == 0 ? keyframes : keyframes.stream().map((keyframe) -> new MineimatorKeyframe(keyframe.frame() - from, Map.of(), keyframe.easing())).toList();

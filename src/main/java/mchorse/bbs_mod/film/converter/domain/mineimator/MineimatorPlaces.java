@@ -3,6 +3,9 @@ package mchorse.bbs_mod.film.converter.domain.mineimator;
 import org.joml.Matrix4d;
 import org.joml.Vector3d;
 
+import java.util.List;
+import java.util.function.IntFunction;
+
 /**
  * Where something is at every frame. What is stretched after a turn is skewed, which one transform cannot say, but a turn inside of
  * another transform always can.
@@ -129,6 +132,20 @@ public final class MineimatorPlaces
     public MineimatorRecording getInside()
     {
         return this.inside;
+    }
+
+    /** Where it will be at each frame with its keyframes. */
+    public IntFunction<Matrix4d> play()
+    {
+        List<MineimatorRecording.Key> outer = (this.straight ? this.whole : this.around).getKeys();
+        List<MineimatorRecording.Key> inner = this.straight ? List.of() : this.inside.getKeys();
+
+        return (frame) ->
+        {
+            Matrix4d place = MineimatorPlacement.read(this.whole.at(outer, frame));
+
+            return inner.isEmpty() ? place : place.mul(MineimatorPlacement.read(this.inside.at(inner, frame)));
+        };
     }
 
     /** The keyframes of the track that has the most. */

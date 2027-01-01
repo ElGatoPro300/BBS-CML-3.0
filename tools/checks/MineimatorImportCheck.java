@@ -1,3 +1,5 @@
+import java.util.ArrayList;
+import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorRecording;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.render.CubicMatrixRenderer;
@@ -143,6 +145,7 @@ public final class MineimatorImportCheck
             .replace("\"inherit\":{\"rotation\":false},", "").replace("\"ROT_Z\":25", "\"ROT_Z\":0"), "file"), true);
         checkOwnScale();
         checkSkew(MineimatorProjectReader.read(PROJECT, "file"));
+        checkPlayed();
         checkDaylight();
         checkLosses();
         checkFrames();
@@ -405,6 +408,49 @@ public final class MineimatorImportCheck
             {
                 require(near(columns[i / 3].get(i % 3), Double.parseDouble(words[i + 2]), 0.001D), "Frame " + words[0] + " of " + words[1] + ": " + matrix);
             }
+        }
+    }
+
+    /** What keyframes say at each frame is what was recorded, also where it changes at once, and whom an object follows at any moment is known. */
+    private static void checkPlayed()
+    {
+        MineimatorProject project = MineimatorProjectReader.read(PROJECT.substring(0, PROJECT.indexOf("{\"id\":\"folder\"")) + """
+            {"id":"a","type":"cube","name":"","temp":"C","parent":"root","parent_tree_index":0,"default_values":{},"keyframes":{"0":{"POS_X":4}}},
+            {"id":"b","type":"cube","name":"","temp":"C","parent":"root","parent_tree_index":1,"default_values":{},"keyframes":{"0":{"POS_Y":8}}},
+            {"id":"c","type":"cube","name":"","temp":"C","parent":"root","parent_tree_index":2,"default_values":{},"keyframes":{
+                "0":{"POS_TARGET":"a","COPY_POS_BLEND":1,"TRANSITION":"easeinquad"},"10":{"POS_TARGET":null,"COPY_POS_BLEND":0.2},"20":{"POS_TARGET":"b","COPY_POS_BLEND":0.7}
+            }}]}
+            """, "file");
+        MineimatorScene scene = new MineimatorScene(project, Map.of(), Map.of());
+        MineimatorNode node = scene.get("c");
+        MineimatorRecording amount = MineimatorRecording.ofNumber(node, 0.001D);
+        MineimatorRecording followed = MineimatorRecording.ofChoice(node);
+        MineimatorPlaces places = MineimatorPlaces.of(node);
+        List<double[]> expected = new ArrayList<>();
+        List<Matrix4d> matrices = new ArrayList<>();
+
+        require(List.copyOf(node.getTargets(MineimatorValue.POS_TARGET)).equals(List.of(scene.get("a"), scene.get("b"))), "All the ones it follows");
+        require(node.getTargets(MineimatorValue.ROT_TARGET).isEmpty(), "It takes the turn of nobody");
+
+        for (int frame = 0; frame <= project.getLastFrame(); frame++)
+        {
+            scene.update(frame);
+
+            double[] value = {node.get(MineimatorValue.COPY_POS_BLEND), node.getTarget(MineimatorValue.POS_TARGET) == null ? -1D : node.getTarget(MineimatorValue.POS_TARGET) == scene.get("a") ? 0D : 1D};
+            Matrix4d matrix = MineimatorPlacement.toBlocks(MineimatorPlacement.toFile(node.getMatrix()));
+
+            amount.add(value[0]);
+            followed.add(value[1]);
+            places.add(new Matrix4d(matrix));
+            expected.add(value);
+            matrices.add(matrix);
+        }
+
+        for (int frame = 0; frame < expected.size(); frame++)
+        {
+            require(near(amount.at(amount.getKeys(), frame)[0], expected.get(frame)[0], 0.002D), "The amount at the frame " + frame);
+            require(followed.at(followed.getKeys(), frame)[0] == expected.get(frame)[1], "Whom it follows at the frame " + frame);
+            require(places.play().apply(frame).equals(matrices.get(frame), 0.01D), "The place at the frame " + frame);
         }
     }
 

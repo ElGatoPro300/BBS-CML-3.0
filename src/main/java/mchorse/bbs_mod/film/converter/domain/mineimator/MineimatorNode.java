@@ -13,6 +13,7 @@ import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -185,7 +186,7 @@ public final class MineimatorNode
     }
 
     /** The object a value points at, or {@code null}. */
-    MineimatorNode getTarget(MineimatorValue value)
+    public MineimatorNode getTarget(MineimatorValue value)
     {
         String id = this.text(value);
 
@@ -514,6 +515,25 @@ public final class MineimatorNode
     public MineimatorNode getConstantTarget(MineimatorValue value)
     {
         return this.getConstant(value) instanceof String id ? this.scene.get(id) : null;
+    }
+
+    /** Every object that a value says at some moment. */
+    public Set<MineimatorNode> getTargets(MineimatorValue value)
+    {
+        Set<MineimatorNode> targets = new LinkedHashSet<>();
+        List<MineimatorNode> nodes = new ArrayList<>(this.layers);
+
+        nodes.add(0, this);
+
+        for (MineimatorNode node : nodes)
+        {
+            List<Object> ids = new ArrayList<>(List.of(node.timeline.defaults().getOrDefault(value, "")));
+
+            node.timeline.keyframes().forEach((keyframe) -> ids.add(node.timeline.get(keyframe, value)));
+            ids.stream().filter(String.class::isInstance).map(this.scene::get).filter(Objects::nonNull).forEach(targets::add);
+        }
+
+        return targets;
     }
 
     /** Three numbers that never change, or {@code null}. */
