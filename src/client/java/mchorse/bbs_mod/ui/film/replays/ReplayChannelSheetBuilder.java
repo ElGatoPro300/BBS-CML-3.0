@@ -147,6 +147,11 @@ public final class ReplayChannelSheetBuilder
 
                 KeyframeChannel<?> channel = (KeyframeChannel<?>) replay.keyframes.get(key);
 
+                if (!ReplayActionTrackLayout.isOffered(key, channel))
+                {
+                    continue;
+                }
+
                 sheets.add(new UIKeyframeSheet(key, L10n.lang("bbs.ui.film.replays.action." + key),
                     ReplayActionTrackLayout.getColor(key), false, channel, null).icon(UIReplaysEditor.getIcon("actions")));
             }

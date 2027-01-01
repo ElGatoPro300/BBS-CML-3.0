@@ -6,6 +6,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
 import mchorse.bbs_mod.platform.Players;
+import mchorse.bbs_mod.platform.Swings;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
@@ -29,6 +30,7 @@ public final class PlayerAnimationChannels
     private final KeyframeChannel<Integer> deathTicks = new KeyframeChannel<>("player_death_ticks", KeyframeFactories.INTEGER);
     private final KeyframeChannel<Float> lean = new KeyframeChannel<>("player_lean", KeyframeFactories.FLOAT);
     private final KeyframeChannel<Float> swing = new KeyframeChannel<>("player_swing", KeyframeFactories.FLOAT);
+    private final KeyframeChannel<Integer> swingDuration = new KeyframeChannel<>("player_swing_duration", KeyframeFactories.INTEGER);
     private final KeyframeChannel<Float> sleepYaw = new KeyframeChannel<>("player_sleep_yaw", KeyframeFactories.FLOAT);
     private final KeyframeChannel<Float> walkDistance = new KeyframeChannel<>("player_walk_distance", KeyframeFactories.FLOAT);
     private final KeyframeChannel<Float> strideDistance = new KeyframeChannel<>("player_stride_distance", KeyframeFactories.FLOAT);
@@ -36,7 +38,7 @@ public final class PlayerAnimationChannels
 
     public List<KeyframeChannel<?>> getChannels()
     {
-        List<KeyframeChannel<?>> channels = new ArrayList<>(List.of(this.pose, this.flags, this.useTicks, this.flightTicks, this.deathTicks, this.lean, this.swing, this.sleepYaw, this.walkDistance, this.strideDistance));
+        List<KeyframeChannel<?>> channels = new ArrayList<>(List.of(this.pose, this.flags, this.useTicks, this.flightTicks, this.deathTicks, this.lean, this.swing, this.swingDuration, this.sleepYaw, this.walkDistance, this.strideDistance));
 
         channels.addAll(this.actions.getChannels());
 
@@ -63,6 +65,12 @@ public final class PlayerAnimationChannels
         this.insert(this.deathTicks, tick, state.deathTicks(), changedOnly);
         this.insert(this.lean, tick, state.leaningPitch(), changedOnly);
         this.insert(this.swing, tick, state.swingProgress(), changedOnly);
+
+        if (Swings.EXIST)
+        {
+            this.insert(this.swingDuration, tick, state.swingDuration(), changedOnly);
+        }
+
         this.insert(this.sleepYaw, tick, state.sleepYaw(), changedOnly);
 
         if (entity instanceof MCEntity adapter && adapter.getMcEntity() instanceof Player player)
@@ -124,7 +132,8 @@ public final class PlayerAnimationChannels
             this.pose.interpolate(tick, "STANDING"), this.flags.interpolate(tick, 0),
             this.useTicks.interpolate(tick, 0), this.flightTicks.interpolate(tick, 0),
             this.deathTicks.interpolate(tick, 0), this.lean.interpolate(tick, 0F),
-            this.swing.interpolate(tick, 0F), this.sleepYaw.interpolate(tick, 0F));
+            this.swing.interpolate(tick, 0F), this.sleepYaw.interpolate(tick, 0F),
+            "", "", Math.max(1, this.swingDuration.interpolate(tick, PlayerAnimationState.SWING_DURATION)));
     }
 
     private <T> void insert(KeyframeChannel<T> channel, int tick, T value, boolean changedOnly)

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.entities;
 
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
+import mchorse.bbs_mod.platform.Swings;
 import mchorse.bbs_mod.platform.UseActions;
 
 import net.minecraft.world.entity.EquipmentSlot;
@@ -11,6 +12,14 @@ public final class PlayerAnimationAdapter
 {
     private PlayerAnimationAdapter()
     {}
+
+    /** @return how the entity swings: WHACK, STAB or NONE */
+    public static String getSwingType(IEntity entity)
+    {
+        String type = entity.getPlayerAnimationState().swingType();
+
+        return type.isEmpty() ? Swings.of(entity.getEquipmentStack(EquipmentSlot.MAINHAND)) : type;
+    }
 
     public static String getUseAction(IEntity entity)
     {

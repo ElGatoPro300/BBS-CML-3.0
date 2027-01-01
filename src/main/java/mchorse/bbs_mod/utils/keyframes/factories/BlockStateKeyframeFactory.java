@@ -2,6 +2,7 @@ package mchorse.bbs_mod.utils.keyframes.factories;
 
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.utils.interps.IInterp;
 
 import net.minecraft.nbt.NbtOps;
@@ -19,18 +20,25 @@ public class BlockStateKeyframeFactory implements IKeyframeFactory<BlockState>
     @Override
     public BlockState fromData(BaseType data)
     {
-        DataResult<Pair<BlockState, Tag>> decode = BlockState.CODEC.decode(NbtOps.INSTANCE, DataStorageUtils.toNbt(data));
+        Tag nbt = data == null ? null : DataStorageUtils.toNbt(data);
+
+        if (nbt == null)
+        {
+            return this.createEmpty();
+        }
+
+        DataResult<Pair<BlockState, Tag>> decode = BlockState.CODEC.decode(NbtOps.INSTANCE, nbt);
         Optional<Pair<BlockState, Tag>> result = decode.result();
 
-        return result.map(Pair::getFirst).orElse(null);
+        return result.map(Pair::getFirst).orElseGet(this::createEmpty);
     }
 
     @Override
     public BaseType toData(BlockState value)
     {
-        Optional<Tag> result = BlockState.CODEC.encodeStart(NbtOps.INSTANCE, value).result();
+        Optional<Tag> result = BlockState.CODEC.encodeStart(NbtOps.INSTANCE, this.copy(value)).result();
 
-        return result.map(DataStorageUtils::fromNbt).orElse(null);
+        return result.map(DataStorageUtils::fromNbt).orElseGet(MapType::new);
     }
 
     @Override
@@ -42,12 +50,12 @@ public class BlockStateKeyframeFactory implements IKeyframeFactory<BlockState>
     @Override
     public BlockState copy(BlockState value)
     {
-        return value;
+        return value == null ? this.createEmpty() : value;
     }
 
     @Override
     public BlockState interpolate(BlockState preA, BlockState a, BlockState b, BlockState postB, IInterp interpolation, float x)
     {
-        return a;
+        return this.copy(a);
     }
 }

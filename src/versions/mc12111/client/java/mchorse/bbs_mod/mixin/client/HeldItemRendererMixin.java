@@ -6,6 +6,7 @@ import mchorse.bbs_mod.film.FirstPersonHandBobbing;
 import mchorse.bbs_mod.film.pov.PovHandPlayback;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.platform.Swings;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -13,6 +14,8 @@ import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.SwingAnimation;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -22,6 +25,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 
@@ -104,6 +108,21 @@ public class HeldItemRendererMixin
                 matrices.popPose();
             }
         }
+    }
+
+    @WrapOperation(method = "renderArmWithItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;getSwingAnimation()Lnet/minecraft/world/item/component/SwingAnimation;"))
+    private SwingAnimation bbs$recordedSwingType(ItemStack stack, Operation<SwingAnimation> original)
+    {
+        SwingAnimation component = original.call(stack);
+        FirstPersonHandBobbing.Sample sample = FirstPersonHandBobbing.find(Minecraft.getInstance().player, 0F);
+
+        if (sample == null || sample.entity().getPlayerAnimationState().swingType().isEmpty())
+        {
+            return component;
+        }
+
+        return new SwingAnimation(Swings.type(sample.entity().getPlayerAnimationState().swingType()),
+            Math.max(1, sample.entity().getPlayerAnimationState().swingDuration()));
     }
 
     @Inject(method = "renderPlayerArm", at = @At("HEAD"), cancellable = true)

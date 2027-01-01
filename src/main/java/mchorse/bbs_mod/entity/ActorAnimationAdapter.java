@@ -71,6 +71,12 @@ public final class ActorAnimationAdapter
         data.putFloat("sleep", state.sleepYaw());
         data.putString("action", state.useAction());
 
+        if (!state.swingType().isEmpty())
+        {
+            data.putString("swing_type", state.swingType());
+            data.putInt("swing_duration", state.swingDuration());
+        }
+
         return data;
     }
 
@@ -78,6 +84,7 @@ public final class ActorAnimationAdapter
     {
         return new PlayerAnimationState(Tags.getString(data, "pose"), Tags.getInt(data, "flags"), Tags.getInt(data, "use"),
             Tags.getInt(data, "flight"), Tags.getInt(data, "death"), Tags.getFloat(data, "lean"), Tags.getFloat(data, "swing"),
-            Tags.getFloat(data, "sleep"), Tags.getString(data, "action"));
+            Tags.getFloat(data, "sleep"), Tags.getString(data, "action"), Tags.getString(data, "swing_type"),
+            data.contains("swing_duration") ? Math.max(1, Tags.getInt(data, "swing_duration")) : PlayerAnimationState.SWING_DURATION);
     }
 }

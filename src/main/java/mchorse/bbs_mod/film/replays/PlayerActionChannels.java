@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.film.replays;
 
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
+import mchorse.bbs_mod.platform.Swings;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
@@ -14,8 +15,11 @@ import java.util.Map;
 public final class PlayerActionChannels
 {
     public static final List<String> POSES = List.of("dying", "sleeping", "elytra", "swimming", "crawling");
-    public static final List<String> ITEMS = List.of("eat", "drink", "block", "bow", "crossbow", "spear", "spyglass", "toot_horn", "brush", "bundle");
-    public static final List<String> USE_ACTIONS = List.of("EAT", "DRINK", "BLOCK", "BOW", "CROSSBOW", "SPEAR", "SPYGLASS", "TOOT_HORN", "BRUSH", "BUNDLE");
+    public static final List<String> ITEMS = List.of("eat", "drink", "block", "bow", "crossbow", "spear", "spyglass", "toot_horn", "brush", "bundle", "spear_charge");
+    public static final List<String> USE_ACTIONS = List.of("EAT", "DRINK", "BLOCK", "BOW", "CROSSBOW", "TRIDENT", "SPYGLASS", "TOOT_HORN", "BRUSH", "BUNDLE", "SPEAR");
+    public static final List<String> SWINGS = List.of("swing_none", "swing_whack", "swing_stab");
+    private static final List<String> SWING_TYPES = List.of("NONE", "WHACK", "STAB");
+    private static final String SPEAR_CHARGE = "spear_charge";
     public static final List<String> FLAGS = List.of("riding", "creative_flying", "riptide", "left_handed", "using_offhand", "swinging_offhand", "touching_water", "crossbow_hold");
     private static final List<Integer> MASKS = List.of(PlayerAnimationState.RIDING, PlayerAnimationState.CREATIVE_FLYING,
         PlayerAnimationState.RIPTIDE, PlayerAnimationState.LEFT_HANDED, PlayerAnimationState.USING_OFFHAND,
@@ -25,7 +29,7 @@ public final class PlayerActionChannels
 
     public PlayerActionChannels()
     {
-        for (List<String> names : List.of(POSES, ITEMS, FLAGS, List.of("attack")))
+        for (List<String> names : List.of(POSES, ITEMS, FLAGS, SWINGS, List.of("attack")))
         {
             for (String name : names)
             {
@@ -56,12 +60,25 @@ public final class PlayerActionChannels
 
         for (int i = 0; i < ITEMS.size(); i++)
         {
+            if (!Swings.EXIST && ITEMS.get(i).equals(SPEAR_CHARGE))
+            {
+                continue;
+            }
+
             this.insert(ITEMS.get(i), tick, state.has(PlayerAnimationState.USING_ITEM) && USE_ACTIONS.get(i).equals(useAction), changedOnly);
         }
 
         for (int i = 0; i < FLAGS.size(); i++)
         {
             this.insert(FLAGS.get(i), tick, i == FLAGS.size() - 1 ? crossbowHold : state.has(MASKS.get(i)), changedOnly);
+        }
+
+        if (!state.swingType().isEmpty())
+        {
+            for (int i = 0; i < SWINGS.size(); i++)
+            {
+                this.insert(SWINGS.get(i), tick, SWING_TYPES.get(i).equals(state.swingType()), changedOnly);
+            }
         }
 
         this.insert("attack", tick, state.swingProgress() > 0F, changedOnly);
@@ -129,16 +146,19 @@ public final class PlayerActionChannels
         boolean flying = pose.equals("FALL_FLYING");
         boolean dead = pose.equals("DYING");
         float swing = state.swingProgress();
+        int swingDuration = Math.max(1, state.swingDuration());
+        String activeSwing = this.active(SWINGS, tick);
+        String swingType = activeSwing.isEmpty() ? state.swingType() : SWING_TYPES.get(SWINGS.indexOf(activeSwing));
 
         if (!this.channels.get("attack").isEmpty())
         {
-            swing = !this.enabled("attack", tick) ? 0F : swing > 0F ? swing : (this.elapsed("attack", tick) % 6) / 6F;
+            swing = !this.enabled("attack", tick) ? 0F : swing > 0F ? swing : (this.elapsed("attack", tick) % swingDuration) / (float) swingDuration;
         }
 
         return new PlayerAnimationState(pose, flags, useTicks,
             flying ? Math.max(1, state.flightTicks() == 0 ? this.elapsed("elytra", tick) : state.flightTicks()) : 0,
             dead ? Math.max(1, state.deathTicks() == 0 ? this.elapsed("dying", tick) : state.deathTicks()) : 0,
-            swimming ? (state.isSwimming() ? state.leaningPitch() : 1F) : state.isSwimming() ? 0F : state.leaningPitch(), swing, state.sleepYaw(), item);
+            swimming ? (state.isSwimming() ? state.leaningPitch() : 1F) : state.isSwimming() ? 0F : state.leaningPitch(), swing, state.sleepYaw(), item, swingType, swingDuration);
     }
 
     private int flag(int flags, int mask, boolean enabled)

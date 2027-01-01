@@ -132,7 +132,7 @@ public class MolangHelper
         }
         return new PlayerAnimationState(state.pose(), state.flags(), state.useTicks(), state.flightTicks(),
             state.deathTicks(), state.leaningPitch(), state.swingProgress(), state.sleepYaw(),
-            PlayerAnimationAdapter.getUseAction(target));
+            PlayerAnimationAdapter.getUseAction(target), state.swingType(), state.swingDuration());
     }
 
 }

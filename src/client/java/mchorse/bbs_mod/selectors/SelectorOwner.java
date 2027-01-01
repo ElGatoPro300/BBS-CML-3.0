@@ -6,7 +6,6 @@ import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.platform.EntityData;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -61,12 +60,23 @@ public class SelectorOwner
     {
         EntitySelectors selectors = BBSModClient.getSelectors();
 
+        /* Without any, the data of every mob would be saved only to be ignored */
+        if (selectors.selectors.stream().noneMatch((selector) -> selector.enabled))
+        {
+            this.form = null;
+            this.lastNbt = null;
+            this.check = 0L;
+            this.nbtCheck = 0;
+
+            return;
+        }
+
         if (this.nbtCheck <= 0)
         {
             this.nbtCheck = 10;
 
             Set<String> keys = createWhitelist();
-            CompoundTag compound = EntityData.own(this.mcEntity);
+            CompoundTag compound = EntitySelectorNbt.capture(this.mcEntity, false);
             CompoundTag newCompound = new CompoundTag();
 
             for (String key : keys)

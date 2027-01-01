@@ -4,7 +4,6 @@ import mchorse.bbs_mod.data.IMapSerializable;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.platform.EntityData;
 import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.platform.Tags;
 import mchorse.bbs_mod.utils.StringUtils;
@@ -46,7 +45,7 @@ public class EntitySelector implements IMapSerializable
 
         if (this.nbt != null)
         {
-            CompoundTag entityCompound = EntityData.own(mcEntity);
+            CompoundTag entityCompound = EntitySelectorNbt.capture(mcEntity, true);
 
             if (!this.compare(this.nbt, entityCompound))
             {

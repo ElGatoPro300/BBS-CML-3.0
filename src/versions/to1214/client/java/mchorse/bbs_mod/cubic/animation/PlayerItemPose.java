@@ -78,7 +78,7 @@ public final class PlayerItemPose
             {
                 case "BLOCK" -> HumanoidModel.ArmPose.BLOCK;
                 case "BOW" -> HumanoidModel.ArmPose.BOW_AND_ARROW;
-                case "SPEAR" -> HumanoidModel.ArmPose.THROW_SPEAR;
+                case "TRIDENT" -> HumanoidModel.ArmPose.THROW_SPEAR;
                 case "CROSSBOW" -> HumanoidModel.ArmPose.CROSSBOW_CHARGE;
                 case "SPYGLASS" -> HumanoidModel.ArmPose.SPYGLASS;
                 case "TOOT_HORN" -> HumanoidModel.ArmPose.TOOT_HORN;

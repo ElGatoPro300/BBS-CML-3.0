@@ -359,7 +359,14 @@ public class Animator implements IAnimator
 
         if (handSwingProgress > 0 && this.prevHandSwing == 0)
         {
-            this.addAction(this.swipe);
+            String swing = PlayerAnimationAdapter.getSwingType(target);
+
+            if (!swing.equals("NONE"))
+            {
+                ActionPlayback stab = this.extraActions.get("stab");
+
+                this.addAction(swing.equals("STAB") && stab != null ? stab : this.swipe);
+            }
         }
 
         this.prevX = target.getX();

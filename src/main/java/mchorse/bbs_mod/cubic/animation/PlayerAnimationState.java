@@ -2,8 +2,11 @@ package mchorse.bbs_mod.cubic.animation;
 
 /** Engine-independent snapshot of vanilla player animation inputs. */
 public record PlayerAnimationState(String pose, int flags, int useTicks, int flightTicks,
-    int deathTicks, float leaningPitch, float swingProgress, float sleepYaw, String useAction)
+    int deathTicks, float leaningPitch, float swingProgress, float sleepYaw, String useAction, String swingType, int swingDuration)
 {
+    /** How many ticks a swing takes when nothing changes it. */
+    public static final int SWING_DURATION = 6;
+
     public static final int USING_ITEM = 1;
     public static final int TOUCHING_WATER = 2;
     public static final int RIDING = 4;
@@ -25,6 +28,12 @@ public record PlayerAnimationState(String pose, int flags, int useTicks, int fli
         }
 
         return previous + difference * transition;
+    }
+
+    public PlayerAnimationState(String pose, int flags, int useTicks, int flightTicks,
+        int deathTicks, float leaningPitch, float swingProgress, float sleepYaw, String useAction)
+    {
+        this(pose, flags, useTicks, flightTicks, deathTicks, leaningPitch, swingProgress, sleepYaw, useAction, "", SWING_DURATION);
     }
 
     public PlayerAnimationState(String pose, int flags, int useTicks, int flightTicks,

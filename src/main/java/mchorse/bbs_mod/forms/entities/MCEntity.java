@@ -4,6 +4,7 @@ import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.platform.Players;
+import mchorse.bbs_mod.platform.Swings;
 import mchorse.bbs_mod.utils.AABB;
 
 import net.minecraft.core.Direction;
@@ -88,7 +89,8 @@ public class MCEntity implements IEntity
 
             return new PlayerAnimationState(living.getPose().name(), flags, living.isUsingItem() ? living.getTicksUsingItem() : 0,
                 living.getFallFlyingTicks(), living.deathTime, living.getSwimAmount(1F),
-                living.attackAnim, direction == null ? 0F : direction.toYRot());
+                living.attackAnim, direction == null ? 0F : direction.toYRot(), "",
+                Swings.recorded(living), Swings.duration(living));
         }
 
         return new PlayerAnimationState(this.mcEntity.getPose().name(), flags, 0, 0, 0, 0F, 0F, 0F);

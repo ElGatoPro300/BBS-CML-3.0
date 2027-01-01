@@ -3,6 +3,7 @@ package mchorse.bbs_mod.cubic.animation;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
+import mchorse.bbs_mod.platform.Swings;
 
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -22,7 +23,7 @@ public final class PlayerItemPose
 
     public static void prepare(HumanoidRenderState biped, IEntity target)
     {
-        biped.swingAnimationType = target.getEquipmentStack(EquipmentSlot.MAINHAND).getSwingAnimation().type();
+        biped.swingAnimationType = Swings.type(PlayerAnimationAdapter.getSwingType(target));
         HumanoidModel.ArmPose main = getArmPose(target, InteractionHand.MAIN_HAND);
         HumanoidModel.ArmPose off = getArmPose(target, InteractionHand.OFF_HAND);
 
