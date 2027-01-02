@@ -5,6 +5,7 @@ import mchorse.bbs_mod.camera.controller.CameraController;
 import mchorse.bbs_mod.camera.controller.ICameraController;
 import mchorse.bbs_mod.camera.controller.PlayCameraController;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.renderer.ChromaSkyRenderer;
 import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
 import mchorse.bbs_mod.film.Films;
 import mchorse.bbs_mod.film.FirstPersonHandBobbing;
@@ -169,6 +170,7 @@ public class GameRendererMixin implements ModelOutlineRenderer.Host, ModelGlowRe
         world.prepareCullFrustum(camera.getPosition(), view, projection);
         RenderSystem.setProjectionMatrix(projection, VertexSorting.DISTANCE_TO_ORIGIN);
         original.call(world, ticks, outline, camera, game, lightmap, view, projection);
+        ChromaSkyRenderer.fillBehindPack();
     }
 
     @Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;renderLevel(Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V", shift = At.Shift.AFTER))

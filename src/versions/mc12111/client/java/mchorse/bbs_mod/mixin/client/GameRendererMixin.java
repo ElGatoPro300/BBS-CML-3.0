@@ -6,6 +6,7 @@ import mchorse.bbs_mod.camera.controller.ICameraController;
 import mchorse.bbs_mod.camera.controller.PlayCameraController;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.render.FormRenderCommands;
+import mchorse.bbs_mod.client.renderer.ChromaSkyRenderer;
 import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
 import mchorse.bbs_mod.film.Films;
 import mchorse.bbs_mod.film.FirstPersonHandBobbing;
@@ -271,6 +272,7 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
         }
 
         original.call(world, allocator, ticks, outline, camera, view, projection, culling, fog, fogColor, sky);
+        ChromaSkyRenderer.fillBehindPack();
     }
 
     @Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/CommandEncoder;clearDepthTexture(Lcom/mojang/blaze3d/textures/GpuTexture;D)V"))

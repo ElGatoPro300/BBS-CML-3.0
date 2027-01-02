@@ -7,6 +7,7 @@ import mchorse.bbs_mod.camera.controller.PlayCameraController;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.ReplayHudQueue;
 import mchorse.bbs_mod.client.render.FormRenderCommands;
+import mchorse.bbs_mod.client.renderer.ChromaSkyRenderer;
 import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
 import mchorse.bbs_mod.film.Films;
 import mchorse.bbs_mod.film.FirstPersonHandBobbing;
@@ -369,6 +370,7 @@ public abstract class GameRendererMixin implements ModelGlowRenderer.Host, Model
         }
 
         original.call(world, allocator, outline, camera, fog, sky);
+        ChromaSkyRenderer.fillBehindPack();
     }
 
     @Inject(method = "render3dHud", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/commands/CommandEncoder;clearDepthTexture(Lcom/mojang/renderpearl/api/textures/GpuTexture;D)V"))

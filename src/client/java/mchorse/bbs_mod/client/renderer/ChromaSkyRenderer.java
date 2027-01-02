@@ -2,11 +2,16 @@ package mchorse.bbs_mod.client.renderer;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.ModelViews;
 import mchorse.bbs_mod.platform.Programs;
+import mchorse.bbs_mod.platform.ProjectionKind;
+import mchorse.bbs_mod.platform.RenderTargets;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import org.joml.Matrix4f;
@@ -17,7 +22,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
-/** Camera-facing chroma fallback for packs that generate their own sky. */
+/** The chroma sky with the packs that draw a sky of their own over the one of the game. */
 public final class ChromaSkyRenderer
 {
     public static Color getActiveColor()
@@ -48,6 +53,48 @@ public final class ChromaSkyRenderer
                 width, height, 0F, -width, height, 0F, color.r, color.g, color.b, 1F);
             Programs.use(Programs::positionColor);
             Meshes.draw(builder);
+        }
+    }
+
+    /**
+     * Puts the colour where the frame that a pack has just composed has nothing in front: the pack drew its own sky there.
+     * It is a wall as far as the depth goes, so what was drawn in the world, the hand too, keeps its place.
+     */
+    public static void fillBehindPack()
+    {
+        if (!BBSRendering.isChromaSkyEnabled() || !BBSRendering.isIrisShadersEnabled())
+        {
+            return;
+        }
+
+        Color color = getActiveColor();
+
+        try (RenderPassState state = new RenderPassState(); RenderPassState.Depth depth = new RenderPassState.Depth())
+        {
+            RenderTargets.bindMain();
+            depth.prepare();
+            GlState.disableBlend();
+            GlState.disableCull();
+            DrawLook.setColor(1F, 1F, 1F, 1F);
+            DrawLook.saveProjection();
+            ProjectionKind.ORTHOGRAPHIC.set(DepthConvention.ortho(new Matrix4f(), -1F, 1F, -1F, 1F, 0F, 1F));
+            ModelViews.pushIdentity();
+            ModelViews.apply();
+
+            try
+            {
+                BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+
+                Draw.fillQuad(builder, new PoseStack(), -1F, -1F, -1F, 1F, -1F, -1F, 1F, 1F, -1F, -1F, 1F, -1F, color.r, color.g, color.b, 1F);
+                Programs.use(Programs::positionColor);
+                Meshes.draw(builder);
+            }
+            finally
+            {
+                ModelViews.pop();
+                ModelViews.apply();
+                DrawLook.restoreProjection();
+            }
         }
     }
 

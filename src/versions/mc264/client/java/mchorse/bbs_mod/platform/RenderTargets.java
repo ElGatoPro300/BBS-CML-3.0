@@ -5,6 +5,8 @@ import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.RenderBackend;
 import mchorse.bbs_mod.ui.utils.Area;
 
+import net.minecraft.client.Minecraft;
+
 import com.mojang.blaze3d.GpuFormat;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
@@ -14,6 +16,12 @@ public final class RenderTargets
 {
     private RenderTargets()
     {}
+
+    /** What is drawn next goes to the target of the game. */
+    public static void bindMain()
+    {
+        Framebuffer.bindMinecraft(Minecraft.getInstance().getMainRenderTarget());
+    }
 
     public static TextureTarget create(int width, int height)
     {

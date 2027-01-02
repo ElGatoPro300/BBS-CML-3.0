@@ -498,6 +498,20 @@
       "d31b7158ce63"
     ]
   },
+  "mixin-place ShadowRendererMixin.bbs$hideChromaTerrain": {
+    "reason": "Iris reads it in renderShadows in 26.2 and in renderShadowPass since 26.3; each version has one of the two places, and the mixin fails at start if it has none",
+    "seen": [
+      "aa4b0dd9859e",
+      "d92f918b8755"
+    ]
+  },
+  "mixin-place ShadowRendererMixin.bbs$hideChromaWater": {
+    "reason": "Iris reads it in renderShadows in 26.2 and in renderShadowPass since 26.3; each version has one of the two places, and the mixin fails at start if it has none",
+    "seen": [
+      "2d1f6c17c448",
+      "aa4b0dd9859e"
+    ]
+  },
   "state-left mchorse/bbs_mod/cubic/render/vao/ModelVAORenderer": {
     "reason": "Only while OutlineBodyMask draws, which puts the whole mask back itself",
     "seen": [

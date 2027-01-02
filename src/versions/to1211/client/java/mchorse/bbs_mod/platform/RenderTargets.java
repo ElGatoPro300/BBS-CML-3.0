@@ -22,6 +22,12 @@ public final class RenderTargets
         return false;
     }
 
+    /** What is drawn next goes to the target of the game. */
+    public static void bindMain()
+    {
+        Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
+    }
+
     public static TextureTarget create(int width, int height)
     {
         return new TextureTarget(width, height, true, Minecraft.ON_OSX);

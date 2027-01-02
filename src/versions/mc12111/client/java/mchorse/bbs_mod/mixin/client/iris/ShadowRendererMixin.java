@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.mixin.client.iris;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.BaseFilmController;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.graphics.RenderPassState;
@@ -25,6 +26,8 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 
@@ -67,5 +70,18 @@ public class ShadowRendererMixin
             }
             FormUtilsClient.getProvider().endBatch();
         }
+    }
+
+    /** The terrain that the chroma sky hides casts no shadow: the pack draws it apart from the one that is seen. */
+    @ModifyExpressionValue(method = "renderShadows", at = @At(value = "FIELD", target = "Lnet/irisshaders/iris/shadows/ShadowRenderer;shouldRenderTerrain:Z"), remap = false)
+    private boolean bbs$hideChromaTerrain(boolean shown)
+    {
+        return shown && (!BBSRendering.isChromaSkyEnabled() || BBSRendering.isChromaSkyTerrain());
+    }
+
+    @ModifyExpressionValue(method = "renderShadows", at = @At(value = "FIELD", target = "Lnet/irisshaders/iris/shadows/ShadowRenderer;shouldRenderTranslucent:Z"), remap = false)
+    private boolean bbs$hideChromaWater(boolean shown)
+    {
+        return this.bbs$hideChromaTerrain(shown);
     }
 }
