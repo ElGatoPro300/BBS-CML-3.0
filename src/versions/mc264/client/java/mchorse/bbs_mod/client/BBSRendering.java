@@ -313,11 +313,6 @@ public class BBSRendering
         framebufferController.scheduleAfterNextExportFrame(action);
     }
 
-    public static void onRenderChunkLayer(Matrix4f positionMatrix)
-    {
-        BBSRenderingWorldPass.onRenderChunkLayer(positionMatrix, effectsRenderer);
-    }
-
     public static void renderHud(GuiGraphicsExtractor drawContext, float tickDelta)
     {
         BBSRenderingWorldPass.renderHud(drawContext, tickDelta);

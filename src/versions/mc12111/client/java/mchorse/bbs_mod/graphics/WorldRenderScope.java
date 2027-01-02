@@ -42,6 +42,12 @@ public final class WorldRenderScope implements AutoCloseable
         {
             Framebuffer.bindMinecraft(Minecraft.getInstance().getMainRenderTarget());
         }
+
+        /* The draws of the mod take these from whatever drew last, and without terrain that may be something that writes no depth */
+        GlState.enableDepthTest();
+        GlState.writeDepth(true);
+        GlState.colorMask(true, true, true, true);
+        DepthConvention.depthCloserOrEqual();
     }
 
     @Override

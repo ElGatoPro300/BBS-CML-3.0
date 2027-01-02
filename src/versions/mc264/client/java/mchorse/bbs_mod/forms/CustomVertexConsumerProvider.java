@@ -10,12 +10,13 @@ import mchorse.bbs_mod.client.rendering.holes.PlacedFormats;
 import mchorse.bbs_mod.client.rendering.holes.PlacedLayer;
 import mchorse.bbs_mod.client.rendering.soft.FadedPrograms;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
-import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.SurfaceBlend;
+import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintContext;
 import mchorse.bbs_mod.effects.glint.render.GlintLayers;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.mob.DiscardingVertexConsumer;
+import mchorse.bbs_mod.forms.renderers.mob.MobPackColorPass;
 import mchorse.bbs_mod.forms.renderers.mob.MobPickingDraw;
 import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
 import mchorse.bbs_mod.forms.renderers.mob.MobQuadSorter;
@@ -182,14 +183,16 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
             return source;
         }
 
-        RenderPipeline program = source.getVertexFormat().contains("Color") ? this.pipelineOverride : null;
+        boolean colored = source.getVertexFormat().contains("Color");
+        RenderPipeline program = colored ? this.pipelineOverride : null;
+        /* With a shader pack the redraws keep the program of the layer, which the pack draws with its own */
+        SurfaceBlend surface = program != null || colored && VanillaFormColorPass.usesPack() ? MobPackColorPass.redrawingBlend() : null;
 
-        if (program == null && this.depthWriteOverride == null && this.colorWriteOverride == null && this.depthTestOverride == null && !this.blendOverride)
+        if (program == null && surface == null && this.depthWriteOverride == null && this.colorWriteOverride == null && this.depthTestOverride == null && !this.blendOverride)
         {
             return source;
         }
 
-        SurfaceBlend surface = program == null ? null : ModelSurfaceColorPass.redrawingBlend();
         boolean halo = surface == SurfaceBlend.HALO;
         boolean haloDepth = surface == SurfaceBlend.HALO_DEPTH;
 

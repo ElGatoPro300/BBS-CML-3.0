@@ -8,7 +8,9 @@ import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.effects.color.render.ColorLayerUniformScope;
 import mchorse.bbs_mod.effects.color.render.ColorMaskUniformScope;
 import mchorse.bbs_mod.effects.color.render.ColorWorldView;
+import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.PackEmission;
+import mchorse.bbs_mod.effects.color.render.SurfaceBlend;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintLayers;
 import mchorse.bbs_mod.graphics.DepthConvention;
@@ -40,6 +42,9 @@ import java.util.Set;
  */
 public final class MobPackColorPass implements AutoCloseable
 {
+    /** How the redraw in progress goes over the mob. */
+    private static SurfaceBlend redrawingBlend;
+
     private final ColorPassPlan plan;
     private final ColorBounds bounds;
     private final Matrix4f rootView;
@@ -53,6 +58,8 @@ public final class MobPackColorPass implements AutoCloseable
     private final SoftFade fade = BBSModClient.getSoftTransparency().getFade();
     /** The fade there was before a redraw opened its own. */
     private float previousFade;
+    /** How the redraw there was before this one goes over the mob. */
+    private SurfaceBlend previousBlend;
     private final Set<Integer> programs = new HashSet<>();
     private final List<ColorMaskUniformScope> masks = new ArrayList<>();
     private final List<ColorLayerUniformScope> layers = new ArrayList<>();
@@ -75,6 +82,12 @@ public final class MobPackColorPass implements AutoCloseable
     public static boolean isActive()
     {
         return VanillaFormColorPass.usesPack() && !BBSRendering.isIrisShadowPass();
+    }
+
+    /** @return how the redraw in progress goes over the form, for the versions where the blend of a layer is in its pipeline: the one of the pass, or the one of a flat form or a text */
+    public static SurfaceBlend redrawingBlend()
+    {
+        return redrawingBlend == null ? ModelSurfaceColorPass.redrawingBlend() : redrawingBlend;
     }
 
     private MobPackColorPass(ColorPassPlan plan, ColorBounds bounds, PoseStack root, ColorEffects effects, SurfaceColor surface, int mode, boolean redraw, int blendSource, int blendDestination, float gain)
@@ -113,6 +126,8 @@ public final class MobPackColorPass implements AutoCloseable
         MobPackColorPass pass = new MobPackColorPass(layers, bounds, root, new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), surface, mode, true, blendSource, blendDestination, gain);
 
         pass.previousFade = pass.fade.open(surface.intensity());
+        pass.previousBlend = redrawingBlend;
+        redrawingBlend = mode == 3 ? SurfaceBlend.COVER : surface.intensity() > 0F ? SurfaceBlend.ADD : SurfaceBlend.DARKEN;
 
         return pass;
     }
@@ -199,6 +214,7 @@ public final class MobPackColorPass implements AutoCloseable
         if (this.redraw)
         {
             this.fade.close(this.previousFade);
+            redrawingBlend = this.previousBlend;
         }
 
         if (this.gain != 1F)

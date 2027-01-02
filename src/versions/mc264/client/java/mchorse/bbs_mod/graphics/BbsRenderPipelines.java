@@ -47,8 +47,9 @@ public final class BbsRenderPipelines
         new GuiParameters(GuiRenderPipelineVariant.DEFAULT)
     );
 
-    public static final RenderPipeline ENTITY_CUTOUT = RenderPipelines.entity(
-        new EntityParameters(EntityRenderPipelineVariant.CUTOUT, null)
+    /** The one of a closed surface: {@code CUTOUT} draws both sides, whatever the state says. */
+    public static final RenderPipeline ENTITY_CUTOUT_CULL = RenderPipelines.entity(
+        new EntityParameters(EntityRenderPipelineVariant.CUTOUT_CULL, null)
     );
 
     public static final RenderPipeline ENTITY_TRANSLUCENT = RenderPipelines.entity(

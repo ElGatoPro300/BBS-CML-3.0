@@ -53,7 +53,6 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.BlockPos;
 
 import org.joml.Matrix3f;
-import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.platform.Lighting;
@@ -214,10 +213,6 @@ final class BBSRenderingWorldPass
             ModelGlowRenderer.get().finishWorld();
             ModelOutlineRenderer.get().finishWorld();
         }
-    }
-
-    static void onRenderChunkLayer(Matrix4f positionMatrix, UIEffectsRenderer effectsRenderer)
-    {
     }
 
     static void renderHud(GuiGraphicsExtractor drawContext, float tickDelta)
@@ -458,7 +453,7 @@ final class BBSRenderingWorldPass
         {
             BoatMaskQueue.flush();
 
-            /* Under Iris, onRenderChunkLayer bakes camera rotation into MatrixStack while
+            /* Under Iris, the matrices of the replays carry the camera rotation while
              * RenderSystem's ModelView is identity; flush queued replay shadows/layers before
              * returning to WorldRenderer so they are not double-rotated later. */
             boolean flushIrisEntities = BBSRendering.isIrisShadersEnabled() && !BBSRendering.isIrisShadowPass();

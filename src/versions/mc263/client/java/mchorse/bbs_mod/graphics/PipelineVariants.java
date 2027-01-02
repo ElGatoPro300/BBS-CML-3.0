@@ -16,6 +16,7 @@ import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.BlendFactor;
 import com.mojang.blaze3d.platform.CompareOp;
 import com.mojang.blaze3d.shaders.ShaderType;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -66,7 +67,7 @@ public final class PipelineVariants
                     depth == null ? 0F : depth.depthBiasScaleFactor(), depth == null ? 0F : depth.depthBiasConstant());
             ColorTargetState color = contract.getColorTargetStates().get(0);
             RenderPipeline.Builder builder = copy(contract, Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, SCOPED_PATH + CACHE.size()))
-                .withVertexBinding(0, source.getVertexFormat()).withPrimitiveTopology(source.getPrimitiveTopology())
+                .withVertexBinding(0, formatOf(source)).withPrimitiveTopology(source.getPrimitiveTopology())
                 .withDepthStencilState(Optional.ofNullable(scopedDepth))
                 .withCull(source.isCull())
                 .withColorTargetState(new ColorTargetState(blend
@@ -95,11 +96,17 @@ public final class PipelineVariants
             && !BBSModClient.getSoftTransparency().getPostComposite().isFlushing();
     }
 
+    /** @return the format of the vertices of a pipeline, the same with a shader pack and without it: a variant that is made with one is used without it too */
+    public static VertexFormat formatOf(RenderPipeline pipeline)
+    {
+        return BBSRendering.isIrisLoaded() ? IrisFormPipelines.formatOf(pipeline) : pipeline.getVertexFormat();
+    }
+
     public static RenderPipeline.Builder copy(RenderPipeline source, Identifier location)
     {
         RenderPipeline.Builder builder = RenderPipelineUtils.withUniforms(source).withLocation(location)
             .withVertexShader(source.getShaders().get(ShaderType.VERTEX)).withFragmentShader(source.getShaders().get(ShaderType.FRAGMENT))
-            .withVertexBinding(0, source.getVertexFormat()).withPrimitiveTopology(source.getPrimitiveTopology())
+            .withVertexBinding(0, formatOf(source)).withPrimitiveTopology(source.getPrimitiveTopology())
             .withDepthStencilState(Optional.ofNullable(source.getDepthStencilState()))
             .withColorTargetState(source.getColorTargetStates().get(0)).withCull(source.isCull())
             .withPolygonMode(source.getPolygonMode());

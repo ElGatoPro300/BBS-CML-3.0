@@ -4,6 +4,7 @@ import mchorse.bbs_mod.mixin.client.iris.IrisPipelinesAccessor;
 
 import net.irisshaders.iris.pipeline.IrisPipelines;
 import net.irisshaders.iris.pipeline.programs.ShaderKey;
+import net.irisshaders.iris.vertices.ImmediateState;
 import net.irisshaders.iris.vertices.IrisVertexFormats;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
@@ -19,6 +20,23 @@ public class IrisFormPipelines
     public static boolean isTextFormat(VertexFormat format)
     {
         return format == IrisVertexFormats.GLYPH;
+    }
+
+    /** @return the format that a pipeline was made with: with a shader pack, Iris gives a longer one in its place, that is of no use without the pack */
+    public static VertexFormat formatOf(RenderPipeline pipeline)
+    {
+        boolean extended = ImmediateState.renderWithExtendedVertexFormat;
+
+        ImmediateState.renderWithExtendedVertexFormat = false;
+
+        try
+        {
+            return pipeline.getVertexFormat();
+        }
+        finally
+        {
+            ImmediateState.renderWithExtendedVertexFormat = extended;
+        }
     }
 
     public static void register(RenderPipeline pipeline, RenderPipeline source)

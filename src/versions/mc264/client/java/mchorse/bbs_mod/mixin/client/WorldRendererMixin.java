@@ -267,11 +267,11 @@ public class WorldRendererMixin
         }
     }
 
-    /** The sky is a small dome around the camera: a parallel view would show a piece of it as a wall. */
+    /** The sky is a small dome around the camera: a parallel view would show a piece of it as a wall. Shader packs draw their own sky, and nobody else covers the upper part of it. */
     @Unique
     private boolean bbs$hasSky()
     {
-        return !BBSRendering.isChromaSkyEnabled() && !this.bbs$isFlatView() && !this.bbs$hasSkyPicture();
+        return (!BBSRendering.isChromaSkyEnabled() || BBSRendering.isIrisShadersEnabled()) && !this.bbs$isFlatView() && !this.bbs$hasSkyPicture();
     }
 
     /** Shader packs draw their own sky. */

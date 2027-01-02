@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.GpuUniform;
+import mchorse.bbs_mod.utils.iris.IrisUtils;
 
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -169,6 +170,17 @@ public final class Programs
     /** The one a layer that starts to draw has. */
     public static GpuProgram ofLayer(RenderType layer)
     {
+        if (BBSRendering.isIrisWorldShadersEnabled() && !BBSRendering.isRenderingIsolatedContent())
+        {
+            /* A shader pack draws the layers of the game with its own programs, each one with the one of its pipeline */
+            GpuProgram pack = IrisUtils.getProgram(layer.pipeline());
+
+            if (pack != null)
+            {
+                return pack;
+            }
+        }
+
         return BBSRendering.getImmediateProgram(layer.pipeline());
     }
 

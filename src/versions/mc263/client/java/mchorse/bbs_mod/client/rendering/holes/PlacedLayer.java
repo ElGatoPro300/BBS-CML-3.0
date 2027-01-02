@@ -63,7 +63,7 @@ public final class PlacedLayer
     private static RenderPipeline copy(RenderPipeline source)
     {
         RenderPipeline pipeline = RenderPipelines.register(PipelineVariants.copy(source, Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/placed_" + PIPELINES.size()))
-            .withVertexBinding(0, PlacedFormats.of(source.getVertexFormat())).withPrimitiveTopology(source.getPrimitiveTopology()).build());
+            .withVertexBinding(0, PlacedFormats.of(PipelineVariants.formatOf(source))).withPrimitiveTopology(source.getPrimitiveTopology()).build());
 
         if (BBSRendering.isIrisLoaded())
         {

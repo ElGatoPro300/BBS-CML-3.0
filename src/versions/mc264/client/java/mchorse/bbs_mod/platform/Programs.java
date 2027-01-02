@@ -103,7 +103,7 @@ public final class Programs
 
     public static GpuProgram entityCutout()
     {
-        return get(BbsRenderPipelines.ENTITY_CUTOUT);
+        return get(BbsRenderPipelines.ENTITY_CUTOUT_CULL);
     }
 
     public static GpuProgram entityTranslucent()

@@ -44,7 +44,6 @@ import mchorse.bbs_mod.utils.iris.ShaderCurves;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
-import net.fabricmc.fabric.impl.client.rendering.level.LevelRenderContextImpl;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -53,7 +52,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 
 import org.joml.Matrix3f;
-import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
@@ -216,22 +214,6 @@ final class BBSRenderingWorldPass
             Framebuffer.bindMinecraft(Minecraft.getInstance().getMainRenderTarget());
             ModelGlowRenderer.get().finishWorld();
             ModelOutlineRenderer.get().finishWorld();
-        }
-    }
-
-    static void onRenderChunkLayer(Matrix4f positionMatrix, UIEffectsRenderer effectsRenderer)
-    {
-        LevelRenderContextImpl worldRenderContext = new LevelRenderContextImpl();
-        Minecraft mc = Minecraft.getInstance();
-
-        worldRenderContext.prepare(
-            mc.gameRenderer, mc.levelRenderer, null, null, null, mc.renderBuffers().bufferSource()
-        );
-        worldRenderContext.setPoseStack(new PoseStack());
-
-        if (BBSRendering.isIrisShadersEnabled())
-        {
-            renderCoolStuff(worldRenderContext, effectsRenderer);
         }
     }
 
@@ -467,7 +449,7 @@ final class BBSRenderingWorldPass
         {
             BoatMaskQueue.flush();
 
-            /* Under Iris, onRenderChunkLayer bakes camera rotation into MatrixStack while
+            /* Under Iris, the matrices of the replays carry the camera rotation while
              * RenderSystem's ModelView is identity; flush queued replay shadows/layers before
              * returning to WorldRenderer so they are not double-rotated later. */
             boolean flushIrisEntities = BBSRendering.isIrisShadersEnabled() && !BBSRendering.isIrisShadowPass();

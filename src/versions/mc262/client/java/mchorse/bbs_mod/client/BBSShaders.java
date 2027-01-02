@@ -10,6 +10,7 @@ import mchorse.bbs_mod.graphics.RenderPipelineUtils;
 import mchorse.bbs_mod.modifiers.color.ColorLimits;
 import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.utils.iris.IrisFormPipelines;
+import mchorse.bbs_mod.utils.iris.IrisTextProgram;
 
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -570,7 +571,13 @@ public class BBSShaders
 
         RenderPipeline cached = PIPELINES.get(program);
 
-        return cached != null ? cached : modelPipeline;
+        if (cached != null)
+        {
+            return cached;
+        }
+
+        /* The pack gives the one of the texts by its name, with no pipeline asked for it before */
+        return BBSRendering.isIrisLoaded() && program == Programs.vanilla(IrisTextProgram.get()) ? RenderPipelines.TEXT : modelPipeline;
     }
 
     public static VertexFormat formatOf(GlProgram program)

@@ -15,6 +15,7 @@ import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.CompareOp;
 import com.mojang.blaze3d.platform.DestFactor;
 import com.mojang.blaze3d.platform.SourceFactor;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -64,7 +65,7 @@ public final class PipelineVariants
                     depth == null ? 0F : depth.depthBiasScaleFactor(), depth == null ? 0F : depth.depthBiasConstant());
             ColorTargetState color = contract.getColorTargetState();
             RenderPipeline.Builder builder = copy(contract, Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/scoped_" + CACHE.size()))
-                .withVertexFormat(source.getVertexFormat(), source.getVertexFormatMode())
+                .withVertexFormat(formatOf(source), source.getVertexFormatMode())
                 .withDepthStencilState(Optional.ofNullable(scopedDepth))
                 .withCull(source.isCull())
                 .withColorTargetState(new ColorTargetState(blend
@@ -74,7 +75,7 @@ public final class PipelineVariants
             RenderPipeline pipeline = RenderPipelines.register(builder.build());
 
             /* The attributes of a program are the ones of a vertex format: only with the same one it can be shared */
-            if (contract.getVertexFormat() == source.getVertexFormat())
+            if (formatOf(contract) == formatOf(source))
             {
                 CONTRACTS.put(pipeline, contractOf(contract));
             }
@@ -94,11 +95,17 @@ public final class PipelineVariants
         return CONTRACTS.getOrDefault(pipeline, pipeline);
     }
 
+    /** @return the format of the vertices of a pipeline, the same with a shader pack and without it: a variant that is made with one is used without it too */
+    public static VertexFormat formatOf(RenderPipeline pipeline)
+    {
+        return BBSRendering.isIrisLoaded() ? IrisFormPipelines.formatOf(pipeline) : pipeline.getVertexFormat();
+    }
+
     public static RenderPipeline.Builder copy(RenderPipeline source, Identifier location)
     {
         RenderPipeline.Builder builder = RenderPipeline.builder().withLocation(location)
             .withVertexShader(source.getVertexShader()).withFragmentShader(source.getFragmentShader())
-            .withVertexFormat(source.getVertexFormat(), source.getVertexFormatMode())
+            .withVertexFormat(formatOf(source), source.getVertexFormatMode())
             .withDepthStencilState(Optional.ofNullable(source.getDepthStencilState()))
             .withColorTargetState(source.getColorTargetState()).withCull(source.isCull())
             .withPolygonMode(source.getPolygonMode());

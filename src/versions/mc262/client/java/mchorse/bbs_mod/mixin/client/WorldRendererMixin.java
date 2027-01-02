@@ -120,7 +120,8 @@ public class WorldRendererMixin
     @Inject(method = "addSkyPass", at = @At("HEAD"), cancellable = true)
     public void onRenderSky(FrameGraphBuilder frameGraphBuilder, CameraRenderState cameraState, GpuBufferSlice fogBuffer, CallbackInfo info)
     {
-        if (BBSRendering.isChromaSkyEnabled())
+        /* Shader packs draw their own sky, and here nobody else covers the upper part of it */
+        if (BBSRendering.isChromaSkyEnabled() && !BBSRendering.isIrisShadersEnabled())
         {
             Color color = ChromaSkyRenderer.getActiveColor();
             FramePass pass = frameGraphBuilder.addPass("bbs_chroma_sky");
