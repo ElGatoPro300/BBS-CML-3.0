@@ -111,6 +111,14 @@ impl CheckKind {
     }
 }
 
+/// Where the checks of the chosen version leave their files, so the ones of two versions can run together.
+fn checks_dir(root: &Path) -> Result<PathBuf> {
+    let folder = build_dir(root)?.join("checks");
+    fs::create_dir_all(&folder)?;
+
+    Ok(folder)
+}
+
 pub fn run(
     root: &Path,
     name: Option<&str>,
@@ -290,7 +298,7 @@ fn run_check_captured(root: &Path, name: &str, kind: &CheckKind) -> Result<(bool
                         .unwrap_or(false)
                 })
                 .context("gson jar not found")?;
-            let output = root.join("build/shared-library-check");
+            let output = checks_dir(root)?.join("shared-library");
             fs::create_dir_all(&output)?;
             let source = root.join("src/main/java/mchorse/bbs_mod/storage");
             let mut files: Vec<PathBuf> = [
@@ -381,7 +389,7 @@ pub fn run_fixture(
     }
 
     let target = target(root)?;
-    let output = root.join("build").join(name);
+    let output = checks_dir(root)?.join(name);
     let classes = output.join("classes");
     fs::create_dir_all(&classes)?;
 
@@ -533,7 +541,7 @@ fn run_color_effects(root: &Path, gpu: bool) -> Result<u8> {
         .collect::<Vec<_>>()
         .join(PATH_SEP);
     /* Longer than a command line can be on Windows */
-    let args = root.join("build/color-effects.args");
+    let args = checks_dir(root)?.join("color-effects.args");
     fs::write(&args, format!("-cp\n\"{classpath}\"\n"))?;
 
     /* The shaders are not the same in all the versions */
@@ -570,7 +578,7 @@ fn run_shared_library(root: &Path) -> Result<u8> {
         })
         .context("gson jar not found")?;
 
-    let output = root.join("build/shared-library-check");
+    let output = checks_dir(root)?.join("shared-library");
     fs::create_dir_all(&output)?;
     let source = root.join("src/main/java/mchorse/bbs_mod/storage");
     let mut files: Vec<PathBuf> = [
