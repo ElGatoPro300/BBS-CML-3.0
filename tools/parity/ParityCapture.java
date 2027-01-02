@@ -8,6 +8,9 @@ import mchorse.bbs_mod.mcp.server.FrameWaiter;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -20,6 +23,8 @@ import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 /** Opens the films that {@code bbs-tools parity images} asks for, saves a picture of each tick and closes the game. */
 public class ParityCapture implements BBSAddonMod
@@ -117,7 +122,7 @@ public class ParityCapture implements BBSAddonMod
     {
         this.command("time set 6000");
         this.command("weather clear");
-        this.command("execute as @e[type=!player] run data merge entity @s {NoAI:1b}");
+        this.clearMobs();
         ClientThreadCall.run(() -> FilmEditorApi.setTick(tick));
         this.frames.await(SETTLE_FRAMES);
     }
@@ -131,6 +136,35 @@ public class ParityCapture implements BBSAddonMod
         {
             server.execute(() -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), command));
         }
+    }
+
+    /** The world is a copy, and its animals walk as they want. */
+    private void clearMobs()
+    {
+        IntegratedServer server = Minecraft.getInstance().getSingleplayerServer();
+
+        if (server == null)
+        {
+            return;
+        }
+
+        server.execute(() ->
+        {
+            List<Entity> mobs = new ArrayList<>();
+
+            for (ServerLevel level : server.getAllLevels())
+            {
+                for (Entity entity : level.getAllEntities())
+                {
+                    if (entity instanceof Mob)
+                    {
+                        mobs.add(entity);
+                    }
+                }
+            }
+
+            mobs.forEach(Entity::discard);
+        });
     }
 
     private void report(Path output, Throwable error)

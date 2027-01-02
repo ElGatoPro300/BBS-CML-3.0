@@ -182,6 +182,9 @@ fn options(root: &Path, game: &Path) -> Result<()> {
     ] {
         lines.insert(key.into(), value.into());
     }
+    /* The clouds end with the world in 1.21.1, and have a distance of their own in the later versions */
+    let distance = lines.get("renderDistance").cloned().unwrap_or_else(|| "12".into());
+    lines.insert("cloudRange".into(), distance);
     let text: String = lines.iter().map(|(a, b)| format!("{a}:{b}\n")).collect();
     Ok(fs::write(game.join("options.txt"), text)?)
 }
