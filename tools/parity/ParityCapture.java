@@ -1,0 +1,158 @@
+import mchorse.bbs_mod.api.AddonContext;
+import mchorse.bbs_mod.api.BBSAddonMod;
+import mchorse.bbs_mod.api.client.editor.FilmEditorApi;
+import mchorse.bbs_mod.api.client.editor.ViewportCaptureApi;
+import mchorse.bbs_mod.mcp.server.ClientThreadCall;
+import mchorse.bbs_mod.mcp.server.FrameWaiter;
+
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.server.IntegratedServer;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/** Opens the films that {@code bbs-tools parity images} asks for, saves a picture of each tick and closes the game. */
+public class ParityCapture implements BBSAddonMod
+{
+    private static final long WORLD_TIMEOUT_MS = 240_000L;
+    private static final long OPEN_MS = 6_000L;
+    private static final long WARM_MS = 1_200L;
+    private static final int SETTLE_FRAMES = 20;
+    /** What is not the same in both is random, and not of the version */
+    private static final int PASSES = 2;
+
+    private final FrameWaiter frames = new FrameWaiter();
+
+    @Override
+    public void initialize(AddonContext context)
+    {
+        this.frames.register();
+
+        Thread thread = new Thread(this::run, "BBS parity capture");
+
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private void run()
+    {
+        Path output = null;
+
+        try
+        {
+            Path job = FabricLoader.getInstance().getGameDir().resolve("parity.json");
+            JsonObject options = JsonParser.parseString(Files.readString(job, StandardCharsets.UTF_8)).getAsJsonObject();
+
+            output = Path.of(options.get("output").getAsString());
+            this.waitForWorld();
+
+            for (JsonElement film : options.getAsJsonArray("films"))
+            {
+                this.capture(film.getAsString(), options.getAsJsonArray("ticks"), options.get("size").getAsInt(), output);
+            }
+        }
+        catch (Throwable error)
+        {
+            this.report(output, error);
+        }
+
+        Minecraft.getInstance().execute(Minecraft.getInstance()::stop);
+    }
+
+    private void waitForWorld() throws InterruptedException
+    {
+        long end = System.currentTimeMillis() + WORLD_TIMEOUT_MS;
+
+        while (Minecraft.getInstance() == null || Minecraft.getInstance().level == null || Minecraft.getInstance().player == null)
+        {
+            if (System.currentTimeMillis() > end)
+            {
+                throw new IllegalStateException("The world did not open: the game may be asking something before it");
+            }
+
+            Thread.sleep(200L);
+        }
+
+        Thread.sleep(OPEN_MS);
+    }
+
+    private void capture(String film, JsonArray ticks, int size, Path output) throws InterruptedException, IOException
+    {
+        ClientThreadCall.await(() -> FilmEditorApi.openFilm(film));
+        Thread.sleep(OPEN_MS);
+
+        /* Once to load the chunks, the models and the textures of every place */
+        for (JsonElement tick : ticks)
+        {
+            this.show(tick.getAsInt());
+            Thread.sleep(WARM_MS);
+        }
+
+        for (int pass = 0; pass < PASSES; pass++)
+        {
+            for (JsonElement tick : ticks)
+            {
+                this.show(tick.getAsInt());
+
+                byte[] png = ClientThreadCall.await(() -> ViewportCaptureApi.capture(size));
+                Path file = output.resolve(film).resolve(tick.getAsInt() + "-" + pass + ".png");
+
+                Files.createDirectories(file.getParent());
+                Files.write(file, png);
+            }
+        }
+    }
+
+    private void show(int tick) throws InterruptedException
+    {
+        this.command("time set 6000");
+        this.command("weather clear");
+        this.command("execute as @e[type=!player] run data merge entity @s {NoAI:1b}");
+        ClientThreadCall.run(() -> FilmEditorApi.setTick(tick));
+        this.frames.await(SETTLE_FRAMES);
+    }
+
+    /** So that the world is the same in every version, whatever goes on in it. */
+    private void command(String command)
+    {
+        IntegratedServer server = Minecraft.getInstance().getSingleplayerServer();
+
+        if (server != null)
+        {
+            server.execute(() -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), command));
+        }
+    }
+
+    private void report(Path output, Throwable error)
+    {
+        StringWriter text = new StringWriter();
+
+        error.printStackTrace(new PrintWriter(text));
+        System.err.println(text);
+
+        if (output == null)
+        {
+            return;
+        }
+
+        try
+        {
+            Files.createDirectories(output);
+            Files.writeString(output.resolve("error.txt"), text.toString(), StandardCharsets.UTF_8);
+        }
+        catch (IOException exception)
+        {
+            exception.printStackTrace();
+        }
+    }
+}

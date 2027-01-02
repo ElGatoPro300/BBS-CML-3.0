@@ -101,9 +101,20 @@ Verify with code checks only: compile and run `bbs-tools check <name>` (`tools/t
 
 ### Rust developer tools (`tools/`)
 
-Developer CLI utilities (`organize-imports`, `organize-lang`, `check`, `check-fixture`, `build-addon-example`, `neoforge-launch`, `actions-stuff`) live in the Rust crate at `tools/Cargo.toml` (`bbs-tools`). Build once with `cargo build --release --manifest-path tools/Cargo.toml` and invoke `tools/target/release/bbs-tools` (or `bbs-tools.exe` on Windows).
+Developer CLI utilities (`organize-imports`, `organize-lang`, `check`, `check-fixture`, `build-addon-example`, `neoforge-launch`, `parity`, `actions-stuff`) live in the Rust crate at `tools/Cargo.toml` (`bbs-tools`). Build once with `cargo build --release --manifest-path tools/Cargo.toml` and invoke `tools/target/release/bbs-tools` (or `bbs-tools.exe` on Windows).
 
 - **Missing Rust toolchain (All AI Assistants):** If `cargo` / `rustc` is not found in `PATH` (nor in `~/.cargo/bin`), **do not** install it silently and do not fall back to recreating Python scripts. Ask the user whether they want you to install Rust for them or if they prefer to install it manually.
+
+### Parity between versions (`bbs-tools parity`)
+
+What a version lost or does wrong compared with 1.21.1, the reference. The first three read the compiled classes of every built version (`./gradlew buildAll`; a build with only `-Pmc` clears the classes of the version before) and do not open the game. Run them after a change in `src/versions`:
+
+- `parity mixins`: each mixin finds its place in the game of each version, and none is empty or unlisted.
+- `parity state`: OpenGL from another thread, and state that is set directly while the game remembers another one (from then on it skips its own calls). Use the `rebind…` methods of `GlState` for what can have been bound directly.
+- `parity draws`: what 1.21.1 uses and nothing calls in another version. `--only <class>` shows everything that a class does differently.
+- `parity images --world <folder of run/saves> --film <ids> --ticks 0,20,40`: opens a copy of the world in each version, and leaves in `build/parity/differences` each tick beside the one of 1.21.1. **It opens the game: ask the user first.**
+
+A finding that is right is written down with `--accept <place> --reason "<why>"` (in `tools/parity/reviewed.json`), and comes back when what was found changes. Never accept one without having read both versions.
 
 ### Removed checks
 

@@ -388,11 +388,6 @@ pub fn run_fixture(
         return Ok(if status.success() { 0 } else { 1 });
     }
 
-    let target = target(root)?;
-    let output = checks_dir(root)?.join(name);
-    let classes = output.join("classes");
-    fs::create_dir_all(&classes)?;
-
     let checks_dir = root.join("tools/checks");
     let mut sources: Vec<PathBuf> = fs::read_dir(&checks_dir)?
         .filter_map(|e| e.ok())
@@ -404,6 +399,27 @@ pub fn run_fixture(
         })
         .collect();
     sources.sort();
+    let arguments = match game_dir {
+        Some(folder) => {
+            let resolved = folder.canonicalize().unwrap_or_else(|_| folder.to_path_buf());
+            fs::create_dir_all(&resolved)?;
+            Some(format!("--gameDir '{}'", normalize_slashes(&resolved)))
+        }
+        None => None,
+    };
+    Ok(u8::from(!start_client(root, name, &sources, arguments.as_deref())?))
+}
+
+/// Opens the game of the chosen version with an addon made of these sources, and waits until it closes.
+pub fn start_client(root: &Path, name: &str, sources: &[PathBuf], arguments: Option<&str>) -> Result<bool> {
+    let classpath = workspace_classpath(root)?;
+    let target = target(root)?;
+    let output = checks_dir(root)?.join(name);
+    let classes = output.join("classes");
+    if classes.exists() {
+        fs::remove_dir_all(&classes)?;
+    }
+    fs::create_dir_all(&classes)?;
 
     let mut cmd_lines = vec![
         "--release".to_string(),
@@ -415,7 +431,7 @@ pub fn run_fixture(
         "-d".to_string(),
         classes.to_string_lossy().to_string(),
     ];
-    for s in &sources {
+    for s in sources {
         cmd_lines.push(s.to_string_lossy().to_string());
     }
 
@@ -432,11 +448,11 @@ pub fn run_fixture(
         .current_dir(root)
         .status()?;
     if !status.success() {
-        return Ok(1);
+        return Ok(false);
     }
 
     let mut hasher = Sha256::new();
-    for s in &sources {
+    for s in sources {
         hasher.update(fs::read(s)?);
     }
     let digest = format!("{:x}", hasher.finalize());
@@ -459,12 +475,7 @@ pub fn run_fixture(
     let mut class_files = BTreeSet::new();
     for entry in WalkDir::new(&classes).into_iter().filter_map(|e| e.ok()) {
         if entry.file_type().is_file() {
-            let fname = entry.file_name().to_str().unwrap_or("");
-            if fname.ends_with(".class")
-                && (fname.starts_with(name) || SHARED_SOURCES.iter().any(|shared| fname.starts_with(shared)))
-            {
-                class_files.insert(entry.into_path());
-            }
+            class_files.insert(entry.into_path());
         }
     }
 
@@ -496,13 +507,12 @@ pub fn run_fixture(
         .arg(format!("-Pmc={}", target.version))
         .current_dir(root)
         .env("JAVA_TOOL_OPTIONS", new_opts);
-    if let Some(gd) = game_dir {
-        let resolved = gd.canonicalize().unwrap_or_else(|_| gd.to_path_buf());
-        fs::create_dir_all(&resolved)?;
-        cmd.arg(format!("--args=--gameDir '{}'", normalize_slashes(&resolved)));
+    /* Each version has its own cache, as in buildAll: with the same one, a build clears the classes of the one before */
+    cmd.arg("--project-cache-dir").arg(root.join(".gradle/targets").join(&target.version));
+    if let Some(arguments) = arguments {
+        cmd.arg(format!("--args={arguments}"));
     }
-    let status = cmd.status()?;
-    Ok(if status.success() { 0 } else { 1 })
+    Ok(cmd.status()?.success())
 }
 
 fn run_color_effects(root: &Path, gpu: bool) -> Result<u8> {

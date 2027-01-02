@@ -7,6 +7,7 @@ mod lint;
 mod neoforge_launch;
 mod organize_imports;
 mod organize_lang;
+mod parity;
 mod shaders;
 
 use std::path::PathBuf;
@@ -146,6 +147,11 @@ enum Commands {
         #[arg(long)]
         java: Option<String>,
     },
+    /// Compare the Minecraft versions with each other (every built one, or the one of --mc)
+    Parity {
+        #[command(subcommand)]
+        action: parity::ParityCmd,
+    },
     /// Actions & Stuff pack tools (replaces import_actions_stuff.py & adapt_actions_stuff*.py)
     ActionsStuff {
         #[command(subcommand)]
@@ -245,6 +251,7 @@ fn main() -> ExitCode {
             version,
             java,
         } => neoforge_launch::run(&profile, version.as_deref(), java.as_deref()),
+        Commands::Parity { action } => parity::run(&root, action),
         Commands::ActionsStuff { action } => actions_stuff::run(action),
     };
 

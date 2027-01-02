@@ -1,0 +1,578 @@
+{
+  "draws mchorse/bbs_mod/mixin/client/RenderLayerMixin": {
+    "reason": "The game of this version has no such place: another mixin or adapter does it",
+    "seen": [
+      "b66c0ea62f35",
+      "c736bdcd951a"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/bobj/BOBJSkinning.normalPalette": {
+    "reason": "26.4 only has Vulkan, and this was for OpenGL",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/client/BBSPrograms.getImageOverlayProgram": {
+    "reason": "It is drawn with a pipeline that has the same program",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/client/BBSPrograms.getPickerPreviewProgram": {
+    "reason": "It is drawn with a pipeline that has the same program",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/client/BBSPrograms.getPovHandDepth": {
+    "reason": "It is drawn with a pipeline that has the same program",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/client/BBSPrograms.getSoftArmorGlint": {
+    "reason": "It is drawn with a pipeline that has the same program",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/client/BBSPrograms.getSubtitlesProgram": {
+    "reason": "It is drawn with a pipeline that has the same program",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/client/BBSPrograms.getUiSharpBilinear": {
+    "reason": "It is drawn with a pipeline that has the same program",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/client/BBSPrograms.getUiTextSharp": {
+    "reason": "It is drawn with a pipeline that has the same program",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/client/BBSRendering.onRenderChunkLayer": {
+    "reason": "The same is done from another place of this version",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/client/BBSRenderingWorldPass.prepareVanillaEntityLighting": {
+    "reason": "The same is done from another place of this version",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/client/rendering/holes/HoleSources.of": {
+    "reason": "The same is done from another place of this version",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/client/rendering/shadow/ShadowCasters.onProgramBound": {
+    "reason": "26.4 only has Vulkan, and this was for OpenGL",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/cubic/animation/PlayerAnimationEntity.getAnimationTarget": {
+    "reason": "The same is done from another place of this version",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/cubic/animation/PlayerAnimationEntity.getTransition": {
+    "reason": "The same is done from another place of this version",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/cubic/render/vao/BOBJModelVAO.supportsGpuSkinning": {
+    "reason": "26.4 only has Vulkan, and this was for OpenGL",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/cubic/render/vao/ModelVAO.measure": {
+    "reason": "26.4 only has Vulkan, and this was for OpenGL",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/forms/entities/MCEntity.setRenderingInUI": {
+    "reason": "The same is done from another place of this version",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/forms/particles/VanillaParticleEmitter.renderSeed": {
+    "reason": "The particles of this version take nothing random while they are drawn",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/forms/particles/VanillaParticleScope.applyTransparency": {
+    "reason": "ParticleLayers gives the translucent layer instead",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/forms/particles/VanillaParticleScope.random": {
+    "reason": "The particles of this version take nothing random while they are drawn",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/forms/renderers/emission/FramebufferEmission.setNoDiffuse": {
+    "reason": "The same is done from another place of this version",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/forms/renderers/mob/MobMotionSync.lookYaw": {
+    "reason": "The hitboxes of this version are drawn by a debug renderer of the world, which never sees the mob of a form",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/forms/renderers/mob/MobMotionSync.standsForWorldEntity": {
+    "reason": "The hitboxes of this version are drawn by a debug renderer of the world, which never sees the mob of a form",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/forms/renderers/mob/MobPoseRenderContext.copiedTransform": {
+    "reason": "ModelPart.copyFrom is not in this version",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/graphics/DrawLook.getGlintAlpha": {
+    "reason": "Part of the adapter of the drawing, which this version does in another way",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/graphics/DrawLook.getLights": {
+    "reason": "Part of the adapter of the drawing, which this version does in another way",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/graphics/DrawLook.getLineWidth": {
+    "reason": "Part of the adapter of the drawing, which this version does in another way",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/graphics/DrawLook.resetTextureMatrix": {
+    "reason": "Part of the adapter of the drawing, which this version does in another way",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/graphics/DrawLook.restoreProjection": {
+    "reason": "Part of the adapter of the drawing, which this version does in another way",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/graphics/DrawLook.saveProjection": {
+    "reason": "Part of the adapter of the drawing, which this version does in another way",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/graphics/DrawLook.setGlintAlpha": {
+    "reason": "Part of the adapter of the drawing, which this version does in another way",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/graphics/DrawLook.setLights": {
+    "reason": "Part of the adapter of the drawing, which this version does in another way",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/graphics/DrawLook.setLineWidth": {
+    "reason": "Part of the adapter of the drawing, which this version does in another way",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/graphics/DrawLook.setTextureMatrix": {
+    "reason": "Part of the adapter of the drawing, which this version does in another way",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/graphics/GlState.enableScissor": {
+    "reason": "Part of the adapter of the drawing, which this version does in another way",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/graphics/GpuProgram.bbs$bind": {
+    "reason": "Part of the adapter of the drawing, which this version does in another way",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/graphics/GpuProgram.bbs$unbind": {
+    "reason": "Part of the adapter of the drawing, which this version does in another way",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/graphics/GpuProgram.bbs$uniform": {
+    "reason": "Part of the adapter of the drawing, which this version does in another way",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/graphics/RenderBackend.bindShader": {
+    "reason": "Part of the adapter of the drawing, which this version does in another way",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/graphics/RenderBackend.depthFunc": {
+    "reason": "Part of the adapter of the drawing, which this version does in another way",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/graphics/RenderBackend.depthMask": {
+    "reason": "Part of the adapter of the drawing, which this version does in another way",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/graphics/RenderBackend.perspective": {
+    "reason": "Part of the adapter of the drawing, which this version does in another way",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/graphics/Renderbuffer.bind": {
+    "reason": "Part of the adapter of the drawing, which this version does in another way",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/graphics/Renderbuffer.unbind": {
+    "reason": "Part of the adapter of the drawing, which this version does in another way",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/graphics/window/NativeWindowSurface$Scope.close": {
+    "reason": "Part of the adapter of the drawing, which this version does in another way",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/graphics/window/NativeWindowSurface.activate": {
+    "reason": "Part of the adapter of the drawing, which this version does in another way",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/graphics/window/NativeWindowSurface.swap": {
+    "reason": "Part of the adapter of the drawing, which this version does in another way",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/modifiers/geometry/mesh/SkinnedHoles$Told.isWhole": {
+    "reason": "26.4 only has Vulkan, and this was for OpenGL",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/ui/film/effects/SwirlShader.delete": {
+    "reason": "26.4 only has Vulkan, and this was for OpenGL",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/ui/film/views/SceneViewContext.worldRenderer": {
+    "reason": "The same is done from another place of this version",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/ui/framework/elements/utils/Batcher2D.fillTexturedBox": {
+    "reason": "It is drawn with a pipeline that has the same program",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/ui/framework/elements/utils/UISharpText.draw": {
+    "reason": "It is drawn with a pipeline that has the same program",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-lost mchorse/bbs_mod/utils/Direction.values": {
+    "reason": "The same is done from another place of this version",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
+  "draws-missing mchorse/bbs_mod/cubic/render/vao/BOBJGpuSkinning": {
+    "reason": "26.4 only has Vulkan, and this was for OpenGL",
+    "seen": [
+      "407fd12952ab"
+    ]
+  },
+  "draws-missing mchorse/bbs_mod/effects/color/render/ColorMaskTextures": {
+    "reason": "26.4 only has Vulkan, and this was for OpenGL",
+    "seen": [
+      "407fd12952ab"
+    ]
+  },
+  "draws-missing mchorse/bbs_mod/effects/color/render/SpareTextureUnit": {
+    "reason": "26.4 only has Vulkan, and this was for OpenGL",
+    "seen": [
+      "407fd12952ab"
+    ]
+  },
+  "draws-missing mchorse/bbs_mod/forms/particles/IsolatedParticleRenderer": {
+    "reason": "ParticleLayers gives the translucent layer instead",
+    "seen": [
+      "407fd12952ab"
+    ]
+  },
+  "draws-missing mchorse/bbs_mod/graphics/GpuProgram": {
+    "reason": "Part of the adapter of the drawing, which this version does in another way",
+    "seen": [
+      "407fd12952ab"
+    ]
+  },
+  "draws-missing mchorse/bbs_mod/graphics/texture/tween/TextureUploadState": {
+    "reason": "Part of the adapter of the drawing, which this version does in another way",
+    "seen": [
+      "407fd12952ab"
+    ]
+  },
+  "draws-missing mchorse/bbs_mod/mixin/WorldChunkMixin": {
+    "reason": "The game of this version has no such place: another mixin or adapter does it",
+    "seen": [
+      "407fd12952ab"
+    ]
+  },
+  "draws-missing mchorse/bbs_mod/mixin/client/CloudsHeightMixin": {
+    "reason": "The game of this version has no such place: another mixin or adapter does it",
+    "seen": [
+      "407fd12952ab"
+    ]
+  },
+  "draws-missing mchorse/bbs_mod/mixin/client/EntityRendererDispatcherInvoker": {
+    "reason": "The hitboxes of this version are drawn by a debug renderer of the world, which never sees the mob of a form",
+    "seen": [
+      "407fd12952ab"
+    ]
+  },
+  "draws-missing mchorse/bbs_mod/mixin/client/EntityWaterAccessor": {
+    "reason": "The game of this version has no such place: another mixin or adapter does it",
+    "seen": [
+      "407fd12952ab"
+    ]
+  },
+  "draws-missing mchorse/bbs_mod/mixin/client/GlStateManagerMixin": {
+    "reason": "The game of this version has no such place: another mixin or adapter does it",
+    "seen": [
+      "407fd12952ab"
+    ]
+  },
+  "draws-missing mchorse/bbs_mod/mixin/client/InventoryScreenMixin": {
+    "reason": "The game of this version has no such place: another mixin or adapter does it",
+    "seen": [
+      "407fd12952ab"
+    ]
+  },
+  "draws-missing mchorse/bbs_mod/mixin/client/IsolatedParticleMathMixin": {
+    "reason": "The game of this version has no such place: another mixin or adapter does it",
+    "seen": [
+      "407fd12952ab"
+    ]
+  },
+  "draws-missing mchorse/bbs_mod/mixin/client/PovEffectCaptureAccessor": {
+    "reason": "The game of this version has no such place: another mixin or adapter does it",
+    "seen": [
+      "407fd12952ab"
+    ]
+  },
+  "draws-missing mchorse/bbs_mod/mixin/client/PovGuiScreenMixin": {
+    "reason": "The game of this version has no such place: another mixin or adapter does it",
+    "seen": [
+      "407fd12952ab"
+    ]
+  },
+  "draws-missing mchorse/bbs_mod/mixin/client/RenderLayerMixin": {
+    "reason": "The game of this version has no such place: another mixin or adapter does it",
+    "seen": [
+      "407fd12952ab"
+    ]
+  },
+  "draws-missing mchorse/bbs_mod/mixin/client/RenderLayerMultiPhaseAccessor": {
+    "reason": "The game of this version has no such place: another mixin or adapter does it",
+    "seen": [
+      "407fd12952ab"
+    ]
+  },
+  "draws-missing mchorse/bbs_mod/mixin/client/RenderLayerParametersAccessor": {
+    "reason": "The game of this version has no such place: another mixin or adapter does it",
+    "seen": [
+      "407fd12952ab"
+    ]
+  },
+  "draws-missing mchorse/bbs_mod/mixin/client/RenderPhaseTextureInvoker": {
+    "reason": "The game of this version has no such place: another mixin or adapter does it",
+    "seen": [
+      "407fd12952ab"
+    ]
+  },
+  "draws-missing mchorse/bbs_mod/mixin/client/ScreenWindowInputMixin": {
+    "reason": "The game of this version has no such place: another mixin or adapter does it",
+    "seen": [
+      "407fd12952ab"
+    ]
+  },
+  "draws-missing mchorse/bbs_mod/mixin/client/ShaderProgramHolesMixin": {
+    "reason": "The game of this version has no such place: another mixin or adapter does it",
+    "seen": [
+      "407fd12952ab"
+    ]
+  },
+  "draws-missing mchorse/bbs_mod/mixin/client/ShaderProgramMixin": {
+    "reason": "The game of this version has no such place: another mixin or adapter does it",
+    "seen": [
+      "407fd12952ab"
+    ]
+  },
+  "draws-missing mchorse/bbs_mod/mixin/client/ShaderProgramWindowAccessor": {
+    "reason": "The game of this version has no such place: another mixin or adapter does it",
+    "seen": [
+      "407fd12952ab"
+    ]
+  },
+  "draws-missing mchorse/bbs_mod/mixin/client/TextRendererInvoker": {
+    "reason": "The game of this version has no such place: another mixin or adapter does it",
+    "seen": [
+      "407fd12952ab"
+    ]
+  },
+  "draws-missing mchorse/bbs_mod/mixin/client/VertexBufferAccessor": {
+    "reason": "The game of this version has no such place: another mixin or adapter does it",
+    "seen": [
+      "407fd12952ab"
+    ]
+  },
+  "draws-missing mchorse/bbs_mod/ui/framework/input/WindowsTouchHook": {
+    "reason": "The game of this version has no such place: another mixin or adapter does it",
+    "seen": [
+      "407fd12952ab"
+    ]
+  },
+  "draws-missing mchorse/bbs_mod/ui/framework/input/XInputMotors": {
+    "reason": "The game of this version has no such place: another mixin or adapter does it",
+    "seen": [
+      "407fd12952ab"
+    ]
+  },
+  "mixin-doubt WeatherRenderingMixin.bbs$matteWeather": {
+    "reason": "The first render is the one that draws the weather, which is the one wanted",
+    "seen": [
+      "d31b7158ce63"
+    ]
+  },
+  "state-left mchorse/bbs_mod/cubic/render/vao/ModelVAORenderer": {
+    "reason": "Only while OutlineBodyMask draws, which puts the whole mask back itself",
+    "seen": [
+      "a8c42c88e682"
+    ]
+  },
+  "state-left mchorse/bbs_mod/film/pov/depth/PovHandDepthPass": {
+    "reason": "Inside a RenderPassState, which puts back both the real one and the remembered one",
+    "seen": [
+      "098f8094a160"
+    ]
+  },
+  "state-left mchorse/bbs_mod/film/thumbnails/FilmThumbnailCapture": {
+    "reason": "Inside a RenderPassState, which puts back both the real one and the remembered one",
+    "seen": [
+      "bba95df112ab"
+    ]
+  },
+  "state-left mchorse/bbs_mod/forms/renderers/outline/geometry/OutlineMobMask": {
+    "reason": "The game is told the whole mask right before, and it is put back after the layer",
+    "seen": [
+      "a8c42c88e682"
+    ]
+  },
+  "state-left mchorse/bbs_mod/graphics/RenderPassState": {
+    "reason": "It is the one that puts the state back",
+    "seen": [
+      "098f8094a160"
+    ]
+  },
+  "state-left mchorse/bbs_mod/ui/model_blocks/ItemEditorGizmo": {
+    "reason": "Inside a RenderPassState, which puts back both the real one and the remembered one",
+    "seen": [
+      "bba95df112ab"
+    ]
+  },
+  "state-left mchorse/bbs_mod/ui/utils/GizmoGeometryPass": {
+    "reason": "Directly on purpose, after the pipeline of the game, and the game is told the final values",
+    "seen": [
+      "054936407991",
+      "a8c42c88e682",
+      "d1eab58c3d7b"
+    ]
+  },
+  "state-left mchorse/bbs_mod/ui/utils/GizmoSphereHighlight": {
+    "reason": "Directly on purpose, after the pipeline of the game, and the game is told the final values",
+    "seen": [
+      "054936407991"
+    ]
+  },
+  "state-left mchorse/bbs_mod/ui/windows/DetachedWindowPresenter": {
+    "reason": "It has an OpenGL context of its own, which the game does not remember",
+    "seen": [
+      "8e834b256b94",
+      "bba95df112ab",
+      "f7a2f0dcc976"
+    ]
+  },
+  "thread-gl mchorse/bbs_mod/cubic/render/vao/BOBJGpuSkinning": {
+    "reason": "A model that was just read in the worker has no buffers yet, so nothing is deleted there",
+    "seen": [
+      "2198123a58e2"
+    ]
+  },
+  "thread-gl mchorse/bbs_mod/cubic/render/vao/BOBJMeshBuffers": {
+    "reason": "A model that was just read in the worker has no buffers yet, so nothing is deleted there",
+    "seen": [
+      "555ee79cf005"
+    ]
+  },
+  "thread-gl mchorse/bbs_mod/cubic/render/vao/ModelVAO": {
+    "reason": "A model that was just read in the worker has no buffers yet, so nothing is deleted there",
+    "seen": [
+      "51de9000ec32"
+    ]
+  },
+  "thread-gl mchorse/bbs_mod/ui/windows/DetachedWindowPresenter": {
+    "reason": "It has an OpenGL context of its own, which the game does not remember",
+    "seen": [
+      "981661fb12ea",
+      "e84a11999dd2"
+    ]
+  }
+}

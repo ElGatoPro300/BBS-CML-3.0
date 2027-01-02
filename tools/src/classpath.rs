@@ -39,10 +39,15 @@ pub fn choose_minecraft(version: Option<String>) {
     let _ = CHOSEN.set(version);
 }
 
+/// The version that --mc says, or nothing when the run does not say one.
+pub fn chosen() -> Option<String> {
+    CHOSEN.get().cloned().flatten()
+}
+
 pub fn target(root: &Path) -> Result<Target> {
-    let version = match CHOSEN.get() {
-        Some(Some(version)) => version.clone(),
-        _ => fs::read_to_string(root.join("gradle.properties"))?
+    let version = match chosen() {
+        Some(version) => version,
+        None => fs::read_to_string(root.join("gradle.properties"))?
             .lines()
             .find_map(|line| line.strip_prefix("minecraft_version="))
             .map(|version| version.trim().to_string())
@@ -148,9 +153,12 @@ fn read_libraries(file: &Path) -> Option<Vec<PathBuf>> {
 
 /// The JARs of the client of the chosen version. Loom's own lists are left from the last version that wrote them.
 pub fn libraries(root: &Path) -> Result<Vec<PathBuf>> {
+    libraries_of(root, &target(root)?.version)
+}
+
+pub fn libraries_of(root: &Path, version: &str) -> Result<Vec<PathBuf>> {
     let _asking = ASKING.lock().unwrap_or_else(|e| e.into_inner());
 
-    let version = target(root)?.version;
     let mut key = DefaultHasher::new();
     for name in [
         "build.gradle",
