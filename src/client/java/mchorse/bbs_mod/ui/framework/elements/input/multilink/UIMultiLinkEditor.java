@@ -299,8 +299,8 @@ public class UIMultiLinkEditor extends UICanvasEditor
                 {
                     shader = BBSPrograms.getMultilinkProgram();
 
-                    GpuUniform size = shader.bbs$uniform("Size");
-                    GpuUniform filters = shader.bbs$uniform("Filters");
+                    GpuUniform size = GpuUniform.of(shader, "Size");
+                    GpuUniform filters = GpuUniform.of(shader, "Filters");
 
                     if (size != null) size.set((float) ow, (float) oh);
                     if (filters != null) filters.setMat2x2((float) child.pixelate, child.erase ? 1F : 0F, 0F, 0F);

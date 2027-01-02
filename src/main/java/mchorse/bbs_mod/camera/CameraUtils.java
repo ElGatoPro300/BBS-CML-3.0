@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.camera;
 
+import mchorse.bbs_mod.platform.ClipRay;
+
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
@@ -60,15 +62,24 @@ public class CameraUtils
     public static Vector3f getMouseRay(Matrix4f projection, Matrix4f view, float ndcX, float ndcY, Vector3f originOffset)
     {
         Matrix4f inverse = new Matrix4f(projection).mul(view).invert();
-        Vector4f near = new Vector4f(ndcX, ndcY, -1F, 1F);
-        Vector4f far = new Vector4f(ndcX, ndcY, 1F, 1F);
+        Vector4f near = ClipRay.near(inverse, ndcX, ndcY);
+        Vector4f far = ClipRay.far(inverse, ndcX, ndcY, near);
 
-        inverse.transform(near);
         near.div(near.w);
-        inverse.transform(far);
-        far.div(far.w);
 
-        Vector3f direction = new Vector3f(far.x - near.x, far.y - near.y, far.z - near.z).normalize();
+        Vector3f direction;
+
+        /* A projection that has no end gives the direction itself */
+        if (Math.abs(far.w) <= ClipRay.ENDLESS)
+        {
+            direction = new Vector3f(far.x, far.y, far.z).normalize();
+        }
+        else
+        {
+            far.div(far.w);
+            direction = new Vector3f(far.x - near.x, far.y - near.y, far.z - near.z).normalize();
+        }
+
         Vector4f forward = new Matrix4f(view).invert().transform(new Vector4f(0F, 0F, -1F, 0F));
 
         /* NDC depth order depends on the projection's depth convention (classic or reverse-Z),

@@ -131,8 +131,8 @@ public class UIImageRenderer
 
                 if (program != null)
                 {
-                    GpuUniform blendModeUniform = program.bbs$uniform("BlendMode");
-                    GpuUniform premultipliedUniform = program.bbs$uniform("Premultiplied");
+                    GpuUniform blendModeUniform = GpuUniform.of(program, "BlendMode");
+                    GpuUniform premultipliedUniform = GpuUniform.of(program, "Premultiplied");
 
                     if (premultipliedUniform != null)
                     {

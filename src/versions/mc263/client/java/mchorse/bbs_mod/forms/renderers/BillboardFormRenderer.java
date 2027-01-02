@@ -12,6 +12,7 @@ import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
 import mchorse.bbs_mod.forms.renderers.utils.TexturedQuadPass;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -32,7 +33,6 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -145,7 +145,7 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
             {
                 /* Iris can leave culling disabled: the opposite normal of the coincident back face would darken the icon. */
                 GL11.glCullFace(GL11.GL_BACK);
-                GlStateManager._enableCull();
+                GlState.enableCull();
             }
 
             this.renderModel(format, shader, context.stack, context.overlay, light, context.color, context.getTransition(), context.ui || inventory, context.isPicking(), context::faceCamera);
@@ -156,11 +156,11 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
 
             if (culling)
             {
-                GlStateManager._enableCull();
+                GlState.enableCull();
             }
             else
             {
-                GlStateManager._disableCull();
+                GlState.disableCull();
             }
         }
     }

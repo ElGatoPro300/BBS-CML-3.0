@@ -1,13 +1,13 @@
 package mchorse.bbs_mod.ui.eastereggs.events;
 
 import mchorse.bbs_mod.eastereggs.events.KonamiConfettiState;
+import mchorse.bbs_mod.platform.ClientSounds;
 import mchorse.bbs_mod.ui.eastereggs.IEasterEggOverlay;
 import mchorse.bbs_mod.ui.framework.UIRenderingContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
 
 /**
@@ -80,6 +80,6 @@ public class KonamiConfettiOverlay implements IEasterEggOverlay
             return;
         }
 
-        mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.PLAYER_LEVELUP, 1.35F, 0.7F));
+        mc.getSoundManager().play(ClientSounds.ui(SoundEvents.PLAYER_LEVELUP, 1.35F, 0.7F));
     }
 }

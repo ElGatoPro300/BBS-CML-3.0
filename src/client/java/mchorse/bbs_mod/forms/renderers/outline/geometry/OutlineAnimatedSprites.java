@@ -1,13 +1,13 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.graphics.texture.TextureReads;
 import mchorse.bbs_mod.mixin.client.SpriteAtlasTextureAccessor;
 import mchorse.bbs_mod.mixin.client.SpriteContentsAccessor;
 import mchorse.bbs_mod.platform.NativeImages;
 import mchorse.bbs_mod.platform.SpriteFrames;
 import mchorse.bbs_mod.platform.TextureBinds;
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -15,7 +15,6 @@ import net.minecraft.resources.Identifier;
 
 import com.mojang.blaze3d.platform.NativeImage;
 
-import org.lwjgl.opengl.GL11;
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
@@ -105,9 +104,9 @@ final class OutlineAnimatedSprites
     /** @return the sprite of the atlas of the blocks that holds the middle of the rectangle, or {@code null} */
     private static TextureAtlasSprite spriteAt(float[] uvXY)
     {
-        AbstractTexture texture = Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS);
+        TextureAtlas texture = TextureBinds.blocks();
 
-        if (!(texture instanceof TextureAtlas))
+        if (texture == null)
         {
             return null;
         }
@@ -201,26 +200,28 @@ final class OutlineAnimatedSprites
             return 0;
         }
 
-        int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         ByteBuffer whole = null;
         ByteBuffer data = null;
 
         try
         {
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, atlas);
-
-            int atlasWidth = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH);
-            int atlasHeight = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
+            int[] size = TextureReads.size(atlas);
+            int atlasWidth = size == null ? 0 : size[0];
+            int atlasHeight = size == null ? 0 : size[1];
 
             if (atlasWidth <= 0 || atlasHeight <= 0)
             {
                 return 0;
             }
 
-            whole = MemoryUtil.memAlloc(atlasWidth * atlasHeight * 4);
-            data = MemoryUtil.memAlloc(width * height * 4);
+            whole = TextureReads.pixels(atlas);
 
-            GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, whole);
+            if (whole == null)
+            {
+                return 0;
+            }
+
+            data = MemoryUtil.memAlloc(width * height * 4);
 
             int x0 = Math.round(sprite.getU0() * atlasWidth);
             int y0 = Math.round(sprite.getV0() * atlasHeight);
@@ -247,8 +248,6 @@ final class OutlineAnimatedSprites
         }
         finally
         {
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, previous);
-
             if (whole != null)
             {
                 MemoryUtil.memFree(whole);
@@ -268,7 +267,7 @@ final class OutlineAnimatedSprites
         {
             if (id != 0)
             {
-                GL11.glDeleteTextures(id);
+                GlState.deleteTexture(id);
             }
         }
 

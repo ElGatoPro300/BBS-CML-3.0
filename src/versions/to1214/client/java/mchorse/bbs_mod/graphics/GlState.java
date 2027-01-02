@@ -57,6 +57,12 @@ public final class GlState
         RenderSystem.depthMask(write);
     }
 
+    /** Writes the depth or not whatever the program says, until {@link #depthMask} is set. In these versions a program says nothing. */
+    public static void writeDepth(boolean write)
+    {
+        depthMask(write);
+    }
+
     public static void enableCull()
     {
         RenderSystem.enableCull();
@@ -85,6 +91,19 @@ public final class GlState
     public static void disablePolygonOffset()
     {
         RenderSystem.disablePolygonOffset();
+    }
+
+    /** Turns it on or off without forgetting its place. */
+    public static void switchScissor(boolean on)
+    {
+        if (on)
+        {
+            GlStateManager._enableScissorTest();
+        }
+        else
+        {
+            GlStateManager._disableScissorTest();
+        }
     }
 
     public static void enableScissor(int x, int y, int width, int height)

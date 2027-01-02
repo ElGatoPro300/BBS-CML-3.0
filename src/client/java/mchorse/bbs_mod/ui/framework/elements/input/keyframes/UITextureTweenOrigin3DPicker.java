@@ -39,8 +39,6 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
-import org.lwjgl.opengl.GL11;
-
 import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -550,17 +548,17 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
         Programs.use(Programs::positionColor);
 
         /* Pass 1: occluded ghost behind model geometry so the user can distinguish front vs back. */
-        GL11.glDepthMask(false);
-        GL11.glDepthFunc(DepthConvention.FARTHER);
+        GlState.depthMask(false);
+        GlState.depthFunc(DepthConvention.FARTHER);
         drawDiamond(view, wx, wy, wz, coreRadius, r, g, b, 0.32F);
         drawGuideRings(view, wx, wy, wz, ringRadius, r, g, b, 0.24F);
 
         /* Pass 2: crisp visible marker in front of model geometry. */
-        GL11.glDepthFunc(DepthConvention.CLOSER_OR_EQUAL);
+        GlState.depthFunc(DepthConvention.CLOSER_OR_EQUAL);
         drawDiamond(view, wx, wy, wz, coreRadius, r, g, b, 0.95F);
         drawDiamond(view, wx, wy, wz, coreRadius * 0.55F, 1F, 1F, 1F, 0.95F);
         drawGuideRings(view, wx, wy, wz, ringRadius, r, g, b, 0.85F);
-        GL11.glDepthMask(true);
+        GlState.depthMask(true);
     }
 
     private void renderHoverMarker3D(Matrix4f view, ModelBindingGeometry.Bounds bounds, Vector3f hitPoint)
@@ -569,10 +567,10 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
         float radius = Math.max(0.02F, maxExtent * 0.022F);
 
         Programs.use(Programs::positionColor);
-        GL11.glDepthMask(false);
-        GL11.glDepthFunc(DepthConvention.CLOSER_OR_EQUAL);
+        GlState.depthMask(false);
+        GlState.depthFunc(DepthConvention.CLOSER_OR_EQUAL);
         drawDiamond(view, hitPoint.x, hitPoint.y, hitPoint.z, radius, 0.45F, 0.92F, 1F, 0.78F);
-        GL11.glDepthMask(true);
+        GlState.depthMask(true);
     }
 
     private void renderOverlayChrome(UIContext context)

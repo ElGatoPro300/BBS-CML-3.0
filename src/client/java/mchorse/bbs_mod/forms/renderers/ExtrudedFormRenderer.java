@@ -20,6 +20,7 @@ import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
 import mchorse.bbs_mod.forms.renderers.utils.VaoPass;
 import mchorse.bbs_mod.graphics.DepthConvention;
+import mchorse.bbs_mod.graphics.DrawState;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -87,7 +88,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         stack.last().normal().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
 
         /* The matrix of the card mirrors Y, which turns the winding of the faces: with the culling some versions of the game leave on, only the back ones showed */
-        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean cull = DrawState.isCull();
 
         GlState.disableCull();
         DepthConvention.depthCloserOrEqual();
@@ -145,7 +146,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         boolean shading = this.form.shading.get();
         Supplier<GpuProgram> shader = this.getShader(context, VaoPass.getProgram(context, shading), VaoPass.getPicker(shading));
 
-        this.renderModel(shader, context.stack, context.overlay, context.light, context.color, context.getTransition(), context.ui, context.stencilMap != null, context::faceCamera);
+        this.renderModel(shader, context.stack, context.overlay, context.light, context.color, context.getTransition(), isInterface(context), context.stencilMap != null, context::faceCamera);
     }
 
     @Override
@@ -262,7 +263,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
                 SoftFlatDraw.deferPostComposite(ui, picking, true, () -> 1.0E30D, () -> VanillaFormColorPass.forcingNativePrograms(() ->
                 {
                     GlState.colorMask(false, false, false, false);
-                    GlState.depthMask(true);
+                    GlState.writeDepth(true);
 
                     try
                     {

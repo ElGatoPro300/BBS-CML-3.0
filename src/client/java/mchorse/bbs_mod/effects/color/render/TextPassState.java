@@ -1,9 +1,7 @@
 package mchorse.bbs_mod.effects.color.render;
 
+import mchorse.bbs_mod.graphics.DrawState;
 import mchorse.bbs_mod.graphics.GlState;
-
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL14;
 
 /**
  * The blending and depth state a colour pass sets for a redraw (a glow adds light, a darkening multiplies it). The text
@@ -18,13 +16,10 @@ public final class TextPassState
     /** @return what puts back the state of the pass that is running now */
     public static Runnable capture()
     {
-        boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
-        int srcRgb = GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB);
-        int dstRgb = GL11.glGetInteger(GL14.GL_BLEND_DST_RGB);
-        int srcAlpha = GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA);
-        int dstAlpha = GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA);
-        boolean depthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
-        int depthFunc = GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
+        boolean blend = DrawState.isBlend();
+        DrawState.Blend function = DrawState.blend();
+        boolean depthMask = DrawState.isDepthWrite();
+        int depthFunc = DrawState.depthFunc();
 
         return () ->
         {
@@ -37,7 +32,7 @@ public final class TextPassState
                 GlState.disableBlend();
             }
 
-            GlState.blendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha);
+            function.restore();
             GlState.depthMask(depthMask);
             GlState.depthFunc(depthFunc);
         };

@@ -13,6 +13,7 @@ import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.DrawState;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -42,9 +43,6 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
-
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL14;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -106,7 +104,7 @@ public final class OutlineFlatPass
         /* The passes of the field draw into their own buffers with the state they find: the glint that asks for this sheet has set the blend of its own, which keeps the alpha
          * of the buffer (the coverage) at what it was cleared to: the field is made with the plain state, and the one of the caller is put back */
         OutlineGlState saved = OutlineGlState.capture();
-        int[] blend = {GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA), GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA)};
+        DrawState.Blend blend = DrawState.blend();
         Prepared prepared;
 
         try
@@ -120,7 +118,7 @@ public final class OutlineFlatPass
         finally
         {
             saved.restore();
-            GlState.blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
+            blend.restore();
         }
 
         int texture = DrawLook.getTexture(0);

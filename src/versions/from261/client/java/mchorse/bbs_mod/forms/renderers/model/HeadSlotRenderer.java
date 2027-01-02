@@ -16,6 +16,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
@@ -42,7 +43,6 @@ import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.level.block.AbstractSkullBlock;
 import net.minecraft.world.level.block.SkullBlock;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
@@ -101,7 +101,7 @@ public final class HeadSlotRenderer
 
         consumers.deforming(stream, () -> SoftItemDraw.run(target, itemStack, color.a, ui, stack, (placed) -> GlintLayers.fadedBy(color.a, () ->
         {
-            CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlStateManager._enableBlend());
+            CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlState.enableBlend());
 
             try
             {
@@ -126,7 +126,7 @@ public final class HeadSlotRenderer
         })));
 
         stack.popPose();
-        GlStateManager._enableDepthTest();
+        GlState.enableDepthTest();
     }
 
     /**
@@ -153,7 +153,7 @@ public final class HeadSlotRenderer
 
         consumers.deforming(stream, () -> SoftItemDraw.run(target, itemStack, color.a, ui, stack, (placed) ->
         {
-            CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlStateManager._enableBlend());
+            CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlState.enableBlend());
 
             try
             {
@@ -169,7 +169,7 @@ public final class HeadSlotRenderer
         }));
 
         stack.popPose();
-        GlStateManager._enableDepthTest();
+        GlState.enableDepthTest();
 
         return true;
     }

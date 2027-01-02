@@ -25,6 +25,7 @@ import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.DrawState;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -48,8 +49,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-
-import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -161,6 +160,7 @@ public final class OutlineGeometryRenderer
         {
             /* The emission with the own colors of the layers ends with them: what the program of the outline draws next (the depth pass of the shells) writes none */
             OutlineGeometryPaint.emissionOff(BBSPrograms.getOutlineGeometry());
+            unmask(mask);
             saved.restore();
         }
     }
@@ -202,7 +202,7 @@ public final class OutlineGeometryRenderer
         GlState.disableBlend();
         GlState.enableDepthTest();
         DepthConvention.depthCloserOrEqual();
-        GlState.depthMask(true);
+        GlState.writeDepth(true);
         GlState.colorMask(false, false, false, false);
         GlState.enableCull();
 
@@ -215,7 +215,17 @@ public final class OutlineGeometryRenderer
             GlState.colorMask(true, true, true, true);
             /* Inside a framebuffer form the extra attachments stay closed for what is not the program of the model (see FramebufferEmission) */
             FramebufferEmission.afterDraw();
+            unmask(mask);
             saved.restore();
+        }
+    }
+
+    /** What the program of the outline draws next is not hidden by this body. */
+    private static void unmask(int mask)
+    {
+        if (mask != 0)
+        {
+            OutlineGeometryPaint.mask(BBSPrograms.getOutlineGeometry(), false);
         }
     }
 
@@ -445,11 +455,11 @@ public final class OutlineGeometryRenderer
 
         /* The shells of the cubes are inverted boxes: the faces that show are the far ones, with the culling of a draw (the back faces). A redraw inside the passes of the faces of a soft form (the far
          * faces first) came with the culling of the front faces and drew the near side of the shell: the glint over the outline was on other faces, in another place. The hull of a BOBJ mesh sets its own */
-        int cullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
+        boolean cullFace = DrawState.isFrontCulled();
 
         if (instance.model instanceof Model)
         {
-            GL11.glCullFace(GL11.GL_BACK);
+            DrawState.cullFront(false);
         }
 
         if (redraw == Redraw.FIRST)
@@ -466,7 +476,7 @@ public final class OutlineGeometryRenderer
 
         if (late)
         {
-            OutlineMobEffects.late(shader.bbs$id(), 1);
+            OutlineMobEffects.late(shader, 1);
         }
 
         try
@@ -505,10 +515,10 @@ public final class OutlineGeometryRenderer
         {
             if (late)
             {
-                OutlineMobEffects.late(shader.bbs$id(), 0);
+                OutlineMobEffects.late(shader, 0);
             }
 
-            GL11.glCullFace(cullFace);
+            DrawState.cullFront(cullFace);
             DrawLook.setTexture(0, bound);
             saved.restore();
         }

@@ -135,7 +135,7 @@ public final class OutlineImmediateLayers
         GlState.defaultBlendFunc();
         GlState.enableDepthTest();
         DepthConvention.depthCloserOrEqual();
-        GlState.depthMask(writeDepth);
+        GlState.writeDepth(writeDepth);
         GlState.enableCull();
 
         if (pack)
@@ -145,7 +145,7 @@ public final class OutlineImmediateLayers
 
         try
         {
-            GpuUniform view = program.bbs$uniform("ViewRotationMat");
+            GpuUniform view = GpuUniform.of(program, "ViewRotationMat");
 
             if (!pack && view != null)
             {
@@ -226,12 +226,12 @@ public final class OutlineImmediateLayers
         GlState.defaultBlendFunc();
         GlState.enableDepthTest();
         DepthConvention.depthCloserOrEqual();
-        GlState.depthMask(writeDepth);
+        GlState.writeDepth(writeDepth);
         GlState.enableCull();
 
         try
         {
-            GpuUniform view = program.bbs$uniform("ViewRotationMat");
+            GpuUniform view = GpuUniform.of(program, "ViewRotationMat");
 
             if (!pack && view != null)
             {

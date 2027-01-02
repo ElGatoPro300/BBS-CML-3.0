@@ -16,6 +16,11 @@ public record GpuUniform(Uniform uniform)
         return uniform == null ? null : new GpuUniform(uniform);
     }
 
+    public static GpuUniform of(GpuProgram program, String name)
+    {
+        return program.bbs$uniform(name);
+    }
+
     public void set(float a)
     {
         this.uniform.set(a);

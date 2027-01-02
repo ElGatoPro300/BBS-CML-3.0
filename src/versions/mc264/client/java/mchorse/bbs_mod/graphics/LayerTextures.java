@@ -1,0 +1,99 @@
+package mchorse.bbs_mod.graphics;
+
+import mchorse.bbs_mod.mixin.client.RenderLayerAccessor;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.rendertype.PreparedRenderType;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.texture.TextureHandle;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.GpuSampler;
+import com.mojang.blaze3d.textures.GpuTextureView;
+
+import java.util.List;
+import java.util.function.IntUnaryOperator;
+
+/**
+ * Binds the textures a vanilla {@link RenderType} declares when BBS draws its
+ * geometry immediately instead of through the layer's own render pass.
+ */
+public final class LayerTextures
+{
+    private static final String SAMPLER_PREFIX = "Sampler";
+
+    public static List<PreparedRenderType.Texture> of(RenderType layer)
+    {
+        Minecraft mc = Minecraft.getInstance();
+        RenderSetup setup = ((RenderLayerAccessor) (Object) layer).bbs$getRenderSetup();
+
+        return setup.prepareTextures(mc.getTextureManager(), RenderSystem.getSamplerCache(),
+            mc.gameRenderer.overlayTexture().getTextureView(), mc.gameRenderer.lightmap());
+    }
+
+    private static void bind(List<PreparedRenderType.Texture> textures, boolean samplers, IntUnaryOperator units)
+    {
+        for (PreparedRenderType.Texture texture : textures)
+        {
+            int index = unitOf(texture.name());
+            int unit = index < 0 ? -1 : units.applyAsInt(index);
+
+            if (unit < 0 || texture.textureView() == null)
+            {
+                continue;
+            }
+
+            ShaderDrawScope.setBoundTexture(unit, new TextureHandle()
+            {
+                @Override
+                public GpuTextureView textureView()
+                {
+                    return texture.textureView();
+                }
+
+                @Override
+                public GpuSampler sampler()
+                {
+                    return texture.sampler();
+                }
+            });
+
+            continue;
+        }
+    }
+
+    /** Binds only the layer's Sampler0 texture, leaving sampler objects to the caller's draw scope. */
+    public static void bindSampler0(RenderType layer)
+    {
+        for (PreparedRenderType.Texture texture : of(layer))
+        {
+            if (unitOf(texture.name()) == 0)
+            {
+                bind(List.of(texture), false, IntUnaryOperator.identity());
+
+                return;
+            }
+        }
+    }
+
+    private static int unitOf(String name)
+    {
+        if (!name.startsWith(SAMPLER_PREFIX))
+        {
+            return -1;
+        }
+
+        try
+        {
+            return Integer.parseInt(name.substring(SAMPLER_PREFIX.length()));
+        }
+        catch (NumberFormatException e)
+        {
+            return -1;
+        }
+    }
+
+    private LayerTextures()
+    {}
+}

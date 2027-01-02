@@ -3,8 +3,10 @@ package mchorse.bbs_mod.film.pov;
 import mchorse.bbs_mod.film.replays.pov.PovRecording;
 import mchorse.bbs_mod.film.replays.pov.actions.PovMenuButton;
 import mchorse.bbs_mod.film.replays.pov.actions.PovMenuClip;
+import mchorse.bbs_mod.graphics.window.MousePosition;
 import mchorse.bbs_mod.mixin.client.PovDeathScreenAccessor;
 import mchorse.bbs_mod.platform.GameClient;
+import mchorse.bbs_mod.platform.Widgets;
 import mchorse.bbs_mod.utils.clips.Clips;
 
 import net.minecraft.client.Minecraft;
@@ -26,7 +28,7 @@ public final class PovMenuCapture
     {
         PovRecording.write(button.text, tick, PovClientText.capture(widget.getMessage()));
         PovRecording.write(button.active, tick, widget.active);
-        PovRecording.write(button.visible, tick, widget.visible);
+        PovRecording.write(button.visible, tick, Widgets.isVisible(widget));
         PovRecording.write(button.x, tick, (double) widget.getX());
         PovRecording.write(button.y, tick, (double) widget.getY());
         PovRecording.write(button.width, tick, (double) widget.getWidth());
@@ -88,8 +90,8 @@ public final class PovMenuCapture
         PovRecording.write(this.clip.shade, local, type.equals("sleep")
             ? PovMenuClip.sleepOpacity(sleep) : 1F);
         PovRecording.write(this.clip.cursorVisible, local, screen != null);
-        PovRecording.write(this.clip.cursorX, local, client.mouseHandler.xpos() / Math.max(1D, client.getWindow().getScreenWidth()));
-        PovRecording.write(this.clip.cursorY, local, client.mouseHandler.ypos() / Math.max(1D, client.getWindow().getScreenHeight()));
+        PovRecording.write(this.clip.cursorX, local, MousePosition.x() / Math.max(1D, client.getWindow().getScreenWidth()));
+        PovRecording.write(this.clip.cursorY, local, MousePosition.y() / Math.max(1D, client.getWindow().getScreenHeight()));
         if (screen != null)
         {
             PovRecording.write(this.clip.heading, local, PovClientText.capture(screen.getTitle()));

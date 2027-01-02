@@ -21,6 +21,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineRecordedHulls;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineRecordedMesh;
 import mchorse.bbs_mod.forms.renderers.utils.VaoPass;
 import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.DrawState;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -35,8 +36,6 @@ import mchorse.bbs_mod.utils.colors.Color;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import org.lwjgl.opengl.GL11;
 
 import java.lang.ref.Cleaner;
 import java.util.function.DoubleSupplier;
@@ -263,7 +262,7 @@ final class PathShapeRenderer
     /** @param live whether it is drawn now and not from a queue */
     private void draw(VaoPass pass, PathMesh mesh, Runnable body, ColorBounds bounds, float opacity, float formOpacity, int light, boolean live)
     {
-        boolean culling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean culling = DrawState.isCull();
 
         /* The two faces of a band are almost in the same place; one that is mirrored shows its inside */
         if (pass.stack().last().pose().determinant() > 0F)

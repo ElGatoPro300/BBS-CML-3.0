@@ -9,6 +9,12 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface MouseAccessor
 {
     @Accessor("xpos")
+    public double bbs$getX();
+
+    @Accessor("ypos")
+    public double bbs$getY();
+
+    @Accessor("xpos")
     public void bbs$setX(double x);
 
     @Accessor("ypos")

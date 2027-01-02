@@ -11,6 +11,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatField;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineRecordedHulls;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.graphics.FormLighting;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.PipelineVariants;
 import mchorse.bbs_mod.graphics.ProjectionCache;
@@ -46,7 +47,6 @@ import org.joml.Vector4f;
 
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.Lighting;
@@ -333,12 +333,12 @@ public class BBSRendering
 
     public static void restoreGuiRenderState()
     {
-        GlStateManager._colorMask(15);
-        GlStateManager._depthMask(true);
-        GlStateManager._enableBlend();
-        GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
-        GlStateManager._disableCull();
-        GlStateManager._depthFunc(GL11.GL_ALWAYS);
+        GlState.colorMask(15);
+        GlState.depthMask(true);
+        GlState.enableBlend();
+        GlState.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        GlState.disableCull();
+        GlState.depthFunc(GL11.GL_ALWAYS);
         GL11.glPolygonOffset(0F, 0F);
         GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
     }
@@ -659,8 +659,8 @@ public class BBSRendering
 
     public static void clearTextureUnit0()
     {
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-        GlStateManager._bindTexture(0);
+        GlState.activeTexture(GL13.GL_TEXTURE0);
+        GlState.bindTexture(0);
     }
 
     public static void setupGuiEntityDiffuseLighting()
@@ -820,6 +820,6 @@ public class BBSRendering
     public static void colorMask(boolean red, boolean green, boolean blue, boolean alpha)
     {
         int mask = (red ? 1 : 0) | (green ? 2 : 0) | (blue ? 4 : 0) | (alpha ? 8 : 0);
-        GlStateManager._colorMask(mask);
+        GlState.colorMask(mask);
     }
 }

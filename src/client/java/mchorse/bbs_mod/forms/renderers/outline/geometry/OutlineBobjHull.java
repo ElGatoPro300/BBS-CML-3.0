@@ -3,14 +3,13 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
+import mchorse.bbs_mod.graphics.DrawState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.geometry.mesh.SkinnedCut;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.resources.Link;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import org.lwjgl.opengl.GL11;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -69,9 +68,9 @@ public final class OutlineBobjHull
         OutlineBobjShells.Shell shell = shells.shell(width);
         List<OutlineBobjShells.Part> parts = shells.parts();
         List<BOBJBone> armature = this.model.getArmature().orderedBones;
-        int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
+        boolean cull = DrawState.isFrontCulled();
 
-        GL11.glCullFace(GL11.GL_FRONT);
+        DrawState.cullFront(true);
 
         boolean byUv = painted != null && faces == null && painted.byTexture();
 
@@ -174,7 +173,7 @@ public final class OutlineBobjHull
                 shell.vao.clearFaceColors();
             }
 
-            GL11.glCullFace(cull);
+            DrawState.cullFront(cull);
         }
     }
 

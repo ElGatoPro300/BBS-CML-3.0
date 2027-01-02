@@ -1,11 +1,10 @@
 package mchorse.bbs_mod.forms.renderers.model;
 
+import mchorse.bbs_mod.graphics.DrawState;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.rendering.soft.SoftFaceMode;
 
 import org.joml.Matrix4f;
-
-import org.lwjgl.opengl.GL11;
 
 /**
  * Replays a soft mesh draw with the faces the policy asks for. Back faces are
@@ -36,7 +35,7 @@ public final class SoftFaceReplay
     /** One draw with the culling of the model, as the live path does it. */
     static void runPlain(boolean culling, Runnable draw)
     {
-        boolean cullWasEnabled = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean cullWasEnabled = DrawState.isCull();
 
         if (culling)
         {
@@ -83,35 +82,32 @@ public final class SoftFaceReplay
 
     private static void cull(boolean back, boolean front, boolean sorted, boolean flipWinding, Runnable draw)
     {
-        boolean cullWasEnabled = GL11.glIsEnabled(GL11.GL_CULL_FACE);
-        int savedCullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
-        int savedFrontFace = GL11.glGetInteger(GL11.GL_FRONT_FACE);
+        boolean cullWasEnabled = DrawState.isCull();
+        DrawState.Faces savedFaces = DrawState.faces();
         boolean savedSorting = sorting;
 
         sorting = sorted;
 
         GlState.enableCull();
-        GL11.glFrontFace(flipWinding ? GL11.GL_CW : GL11.GL_CCW);
 
         try
         {
             if (back)
             {
-                GL11.glCullFace(GL11.GL_FRONT);
+                DrawState.cullFront(true, flipWinding);
                 draw.run();
             }
 
             if (front)
             {
-                GL11.glCullFace(GL11.GL_BACK);
+                DrawState.cullFront(false, flipWinding);
                 draw.run();
             }
         }
         finally
         {
             sorting = savedSorting;
-            GL11.glCullFace(savedCullFace);
-            GL11.glFrontFace(savedFrontFace);
+            savedFaces.restore();
 
             if (cullWasEnabled)
             {

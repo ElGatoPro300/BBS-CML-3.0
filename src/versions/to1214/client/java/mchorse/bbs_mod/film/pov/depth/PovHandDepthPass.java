@@ -6,6 +6,7 @@ import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.FullscreenPass;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.graphics.GpuUniform;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
@@ -39,10 +40,10 @@ final class PovHandDepthPass
         DrawLook.setTexture(2, scene.texture().id);
         DrawLook.setTexture(3, hands.texture().id);
         DrawLook.setTexture(4, observed.texture().id);
-        shader.bbs$uniform("Stage").set(stage);
-        shader.bbs$uniform("Mode").set(mode);
-        shader.bbs$uniform("ClipScale").set(iris ? 0.125F : 1F);
-        shader.bbs$uniform("PriorHands").set(priorHands ? 1 : 0);
+        GpuUniform.of(shader, "Stage").set(stage);
+        GpuUniform.of(shader, "Mode").set(mode);
+        GpuUniform.of(shader, "ClipScale").set(iris ? 0.125F : 1F);
+        GpuUniform.of(shader, "PriorHands").set(priorHands ? 1 : 0);
         FullscreenPass.draw(shader);
     }
 

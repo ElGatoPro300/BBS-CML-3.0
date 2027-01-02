@@ -5,6 +5,7 @@ import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.states.AnimationState;
 import mchorse.bbs_mod.network.ServerNetwork;
+import mchorse.bbs_mod.platform.CommandNodes;
 import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.platform.Structures;
 
@@ -15,12 +16,11 @@ import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.commands.arguments.coordinates.Coordinates;
 import net.minecraft.commands.arguments.coordinates.Vec3Argument;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
-import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 import net.minecraft.world.phys.Vec3;
 
 import com.mojang.brigadier.arguments.BoolArgumentType;
@@ -55,7 +55,7 @@ public final class WorldCommands
         LiteralArgumentBuilder<CommandSourceStack> modelBlock = Commands.literal("model_block");
         RequiredArgumentBuilder<CommandSourceStack, Coordinates> coords = Commands.argument("coords", BlockPosArgument.blockPos());
         RequiredArgumentBuilder<CommandSourceStack, String> state = Commands.argument("state", StringArgumentType.string())
-            .suggests((ctx, builder) ->
+            .suggests(CommandNodes.suggestions((ctx, builder) ->
             {
                 BlockPos pos = BlockPosArgument.getBlockPos(ctx, "coords");
                 BlockEntity blockEntity = ctx.getSource().getLevel().getBlockEntity(pos);
@@ -76,7 +76,7 @@ public final class WorldCommands
                 }
 
                 return builder.buildFuture();
-            });
+            }));
 
         modelBlock.then(Commands.literal("play_state")
             .then(coords.then(state.executes(WorldCommands::playModelBlockState))));
@@ -148,12 +148,11 @@ public final class WorldCommands
         BlockPos to = BlockPosArgument.getBlockPos(source, "to");
 
         ServerLevel world = source.getSource().getLevel();
-        StructureTemplateManager structureTemplateManager = world.getStructureManager();
-        StructureTemplate structureTemplate;
+        Identifier id;
 
         try
         {
-            structureTemplate = structureTemplateManager.getOrCreate(Ids.parse(name));
+            id = Ids.parse(name);
         }
         catch (IdentifierException e)
         {
@@ -164,19 +163,7 @@ public final class WorldCommands
         BlockPos max = new BlockPos(Math.max(from.getX(), to.getX()), Math.max(from.getY(), to.getY()), Math.max(from.getZ(), to.getZ()));
         BlockPos size = max.subtract(min).offset(1, 1, 1);
 
-        Structures.capture(structureTemplate, world, min, size, true);
-
-        try
-        {
-            if (structureTemplateManager.save(Ids.parse(name)))
-            {
-                return 1;
-            }
-        }
-        catch (IdentifierException e)
-        {}
-
-        return 0;
+        return Structures.save(world, id, min, size, true) ? 1 : 0;
     }
 
     private static int createExplosion(CommandContext<CommandSourceStack> ctx)

@@ -518,7 +518,7 @@ public abstract class FormRenderer <T extends Form> extends PlatformFormRenderer
     @Override
     protected void setupTarget(FormRenderingContext context, GpuProgram program)
     {
-        GpuUniform target = program.bbs$uniform("Target");
+        GpuUniform target = GpuUniform.of(program, "Target");
 
         if (target != null)
         {

@@ -181,14 +181,14 @@ final class GizmoSphereHighlight
         }
 
         GpuProgram previewProgram = BBSPrograms.getPickerPreviewProgram();
-        GpuUniform target = previewProgram.bbs$uniform("Target");
+        GpuUniform target = GpuUniform.of(previewProgram, "Target");
 
         if (target != null)
         {
             target.set(Gizmo.STENCIL_TRACKBALL);
         }
 
-        GpuUniform highlight = previewProgram.bbs$uniform("HighlightColor");
+        GpuUniform highlight = GpuUniform.of(previewProgram, "HighlightColor");
 
         if (highlight != null)
         {

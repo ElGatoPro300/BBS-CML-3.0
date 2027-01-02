@@ -4,6 +4,7 @@ import mchorse.bbs_mod.film.replays.pov.PovRecording;
 import mchorse.bbs_mod.film.replays.pov.actions.PovChatClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovChatSuggestions;
 import mchorse.bbs_mod.film.replays.pov.actions.PovText;
+import mchorse.bbs_mod.graphics.window.MousePosition;
 import mchorse.bbs_mod.mixin.client.PovChatInputAccessor;
 import mchorse.bbs_mod.mixin.client.PovChatSuggestionsAccessor;
 import mchorse.bbs_mod.mixin.client.PovChatSuggestorAccessor;
@@ -58,8 +59,8 @@ public final class PovChatAssistanceCapture
             selected = window.bbs$getPovSelection() - first;
             Rect2i area = window.bbs$getPovArea();
             Minecraft client = Minecraft.getInstance();
-            int x = (int) (client.mouseHandler.xpos() * screen.width / client.getWindow().getScreenWidth());
-            int y = (int) (client.mouseHandler.ypos() * screen.height / client.getWindow().getScreenHeight());
+            int x = (int) (MousePosition.x() * screen.width / client.getWindow().getScreenWidth());
+            int y = (int) (MousePosition.y() * screen.height / client.getWindow().getScreenHeight());
             if (area.contains(x, y)) hovered = offset - first + (y - area.getY()) / 12;
             offset -= first;
         }

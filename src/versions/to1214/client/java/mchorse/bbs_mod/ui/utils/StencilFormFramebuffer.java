@@ -80,14 +80,14 @@ public class StencilFormFramebuffer
     {
         Texture texture = this.getFramebuffer().getMainTexture();
         GpuProgram program = BBSPrograms.getPickerPreviewProgram();
-        GpuUniform target = program.bbs$uniform("Target");
+        GpuUniform target = GpuUniform.of(program, "Target");
 
         if (target != null)
         {
             target.set(index);
         }
 
-        GpuUniform highlight = program.bbs$uniform("HighlightColor");
+        GpuUniform highlight = GpuUniform.of(program, "HighlightColor");
 
         if (highlight != null)
         {

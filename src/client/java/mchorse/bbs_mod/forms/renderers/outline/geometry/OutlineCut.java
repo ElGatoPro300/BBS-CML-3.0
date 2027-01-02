@@ -52,7 +52,7 @@ record OutlineCut(int texture, int mode, float opacity)
     void apply(GpuProgram program)
     {
         GpuUniform use = uniform(program);
-        GpuUniform shown = program.bbs$uniform("MaskedOpacity");
+        GpuUniform shown = GpuUniform.of(program, "MaskedOpacity");
 
         if (use == null)
         {
@@ -102,7 +102,7 @@ record OutlineCut(int texture, int mode, float opacity)
     {
         String name = Programs.bodyMask(program);
 
-        return name == null ? null : program.bbs$uniform(name);
+        return name == null ? null : GpuUniform.of(program, name);
     }
 
     record Scope(GpuProgram program, PackBodyMask pack, boolean own, int previous) implements AutoCloseable

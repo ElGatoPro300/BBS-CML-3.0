@@ -12,6 +12,7 @@ import mchorse.bbs_mod.forms.renderers.PackColorPasses;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineStructureNotices;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -33,7 +34,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 
@@ -165,7 +165,7 @@ public class StructureBlockEntities
                 {
                     if (layer.format() == DefaultVertexFormat.ENTITY)
                     {
-                        GlStateManager._enableBlend();
+                        GlState.enableBlend();
                     }
                 });
             }

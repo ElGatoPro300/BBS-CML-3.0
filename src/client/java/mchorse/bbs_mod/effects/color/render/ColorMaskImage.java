@@ -2,11 +2,10 @@ package mchorse.bbs_mod.effects.color.render;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.graphics.texture.TextureReads;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskVolume;
 import mchorse.bbs_mod.resources.Link;
 
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL13;
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
@@ -82,16 +81,15 @@ public final class ColorMaskImage implements ColorMaskVolume.TextureWeight
             return null;
         }
 
-        ByteBuffer buffer = MemoryUtil.memAlloc(width * height * 4);
-        int active = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
-        int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        ByteBuffer buffer = TextureReads.pixels(texture.id);
+
+        if (buffer == null)
+        {
+            return null;
+        }
 
         try
         {
-            GL11.glBindTexture(texture.target, texture.id);
-            GL11.glGetTexImage(texture.target, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, buffer);
-            GL11.glBindTexture(texture.target, previous);
-
             byte[] weights = new byte[width * height];
 
             for (int i = 0; i < weights.length; i++)
@@ -108,7 +106,6 @@ public final class ColorMaskImage implements ColorMaskVolume.TextureWeight
         }
         finally
         {
-            GL13.glActiveTexture(active);
             MemoryUtil.memFree(buffer);
         }
     }

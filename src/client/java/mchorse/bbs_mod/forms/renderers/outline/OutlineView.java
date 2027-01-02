@@ -3,16 +3,17 @@ package mchorse.bbs_mod.forms.renderers.outline;
 import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.DrawState;
 import mchorse.bbs_mod.graphics.FullscreenPass;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.graphics.GpuUniform;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.modifiers.outline.OutlineScreenGradient;
 import mchorse.bbs_mod.platform.TextureBinds;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL30;
 
 /** A frame's mask, visibility filter and final composition, independent of model traversal. */
 final class OutlineView implements AutoCloseable
@@ -170,7 +171,7 @@ final class OutlineView implements AutoCloseable
             GlState.disableBlend();
             GlState.disableCull();
             GlState.colorMask(true, true, true, true);
-            GL11.glDisable(GL11.GL_STENCIL_TEST);
+            DrawState.plain();
 
             /* The film preview of a shader pack shows the target squeezed on one axis, and the outline is longer there by what the squeeze takes */
             float[] stretch = BBSRendering.getPreviewStretch(this.targets.width, this.targets.height);
@@ -183,17 +184,17 @@ final class OutlineView implements AutoCloseable
             DrawLook.setTexture(1, this.targets.mask.textures.get(2).id);
             DrawLook.setTexture(2, this.targets.sceneDepth.id);
             DrawLook.setTexture(3, this.targets.tilesNear.getMainTexture().id);
-            horizontal.bbs$uniform("Radius").set((int) Math.ceil(this.radius));
-            horizontal.bbs$uniform("SceneSampleRadius").set(this.sceneSampleRadius);
+            GpuUniform.of(horizontal, "Radius").set((int) Math.ceil(this.radius));
+            GpuUniform.of(horizontal, "SceneSampleRadius").set(this.sceneSampleRadius);
             /* Without marks nothing reads them: any texture fills the slot */
             int cubes = this.cubes ? this.targets.cubes.id : this.targets.mask.textures.get(0).id;
 
             DrawLook.setTexture(4, cubes);
-            horizontal.bbs$uniform("Cubes").set(this.cubes ? 1 : 0);
-            horizontal.bbs$uniform("Stretch").set(stretch[0], stretch[1]);
+            GpuUniform.of(horizontal, "Cubes").set(this.cubes ? 1 : 0);
+            GpuUniform.of(horizontal, "Stretch").set(stretch[0], stretch[1]);
             FullscreenPass.draw(horizontal);
 
-            GlState.bindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, state.draw);
+            state.restoreTarget();
             state.restoreViewport();
             GlState.enableBlend();
             GlState.defaultBlendFunc();
@@ -207,11 +208,11 @@ final class OutlineView implements AutoCloseable
             DrawLook.setTexture(5, this.targets.tilesNear.getMainTexture().id);
             /* Without a gradient nothing reads the table: any texture fills the slot */
             DrawLook.setTexture(6, this.gradients.isEmpty() ? this.targets.mask.textures.get(0).id : this.gradients.upload());
-            composite.bbs$uniform("Radius").set((int) Math.ceil(this.radius));
+            GpuUniform.of(composite, "Radius").set((int) Math.ceil(this.radius));
             DrawLook.setTexture(7, cubes);
-            composite.bbs$uniform("Cubes").set(this.cubes ? 1 : 0);
-            composite.bbs$uniform("Stretch").set(stretch[0], stretch[1]);
-            composite.bbs$uniform("Seconds").set(Float.isNaN(this.rainbowSeconds) ? seconds : this.rainbowSeconds);
+            GpuUniform.of(composite, "Cubes").set(this.cubes ? 1 : 0);
+            GpuUniform.of(composite, "Stretch").set(stretch[0], stretch[1]);
+            GpuUniform.of(composite, "Seconds").set(Float.isNaN(this.rainbowSeconds) ? seconds : this.rainbowSeconds);
             FullscreenPass.draw(composite);
         }
     }
@@ -231,14 +232,14 @@ final class OutlineView implements AutoCloseable
 
         this.targets.tiles.apply();
         DrawLook.setTexture(0, this.targets.mask.textures.get(1).id);
-        tiles.bbs$uniform("Pass").set(0);
-        tiles.bbs$uniform("TileReach").set(Math.max(1, (reachX + OutlineTargets.TILE - 1) / OutlineTargets.TILE),
+        GpuUniform.of(tiles, "Pass").set(0);
+        GpuUniform.of(tiles, "TileReach").set(Math.max(1, (reachX + OutlineTargets.TILE - 1) / OutlineTargets.TILE),
             Math.max(1, (reachY + OutlineTargets.TILE - 1) / OutlineTargets.TILE));
         FullscreenPass.draw(tiles);
 
         this.targets.tilesNear.apply();
         DrawLook.setTexture(0, this.targets.tiles.getMainTexture().id);
-        tiles.bbs$uniform("Pass").set(1);
+        GpuUniform.of(tiles, "Pass").set(1);
         FullscreenPass.draw(tiles);
     }
 

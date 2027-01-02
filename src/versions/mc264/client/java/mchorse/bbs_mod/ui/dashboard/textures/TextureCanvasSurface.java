@@ -1,0 +1,113 @@
+package mchorse.bbs_mod.ui.dashboard.textures;
+
+import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.textures.PixelRegion;
+import mchorse.bbs_mod.textures.TextureProject;
+import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.resources.Pixels;
+
+import com.mojang.blaze3d.textures.FilterMode;
+
+/** Owns the native composite and GPU texture; uploads only invalidated pixels. */
+public final class TextureCanvasSurface
+{
+    private Pixels pixels;
+    private Texture texture;
+    private PixelRegion dirty;
+    private long generation;
+
+    public long generation()
+    {
+        return this.generation;
+    }
+
+    public Pixels pixels()
+    {
+        return this.pixels;
+    }
+
+    public Texture texture()
+    {
+        return this.texture;
+    }
+
+    public void invalidate(PixelRegion region)
+    {
+        if (this.dirty == null)
+        {
+            this.dirty = region;
+        }
+        else
+        {
+            int x = Math.min(this.dirty.x(), region.x());
+            int y = Math.min(this.dirty.y(), region.y());
+            int right = Math.max(this.dirty.x() + this.dirty.width(), region.x() + region.width());
+            int bottom = Math.max(this.dirty.y() + this.dirty.height(), region.y() + region.height());
+            this.dirty = new PixelRegion(x, y, right - x, bottom - y);
+        }
+    }
+
+    public void update(TextureProject project)
+    {
+        int width = project.width.get();
+        int height = project.height.get();
+        boolean allocate = this.pixels == null || width != this.pixels.width || height != this.pixels.height;
+
+        if (allocate)
+        {
+            this.close();
+            this.pixels = Pixels.fromSize(width, height);
+            this.dirty = new PixelRegion(0, 0, width, height);
+        }
+
+        if (this.dirty == null)
+        {
+            return;
+        }
+
+        PixelRegion region = PixelRegion.between(this.dirty.x(), this.dirty.y(),
+            this.dirty.x() + this.dirty.width() - 1, this.dirty.y() + this.dirty.height() - 1, width, height);
+        Color color = new Color();
+
+        for (int y = region.y(); y < region.y() + region.height(); y++)
+        {
+            for (int x = region.x(); x < region.x() + region.width(); x++)
+            {
+                this.pixels.setColor(x, y, color.set(project.composite(x + y * width), true));
+            }
+        }
+
+        if (allocate)
+        {
+            this.texture = new Texture();
+            this.texture.setFilter(FilterMode.NEAREST);
+            this.pixels.rewindBuffer();
+            this.texture.updateTexture(this.pixels);
+        }
+        else if (region.width() > 0 && region.height() > 0)
+        {
+            this.pixels.rewindBuffer();
+            this.texture.updateTexture(this.pixels);
+        }
+
+        this.dirty = null;
+        this.generation++;
+    }
+
+    public void close()
+    {
+        if (this.texture != null)
+        {
+            this.texture.delete();
+            this.texture = null;
+        }
+
+        if (this.pixels != null)
+        {
+            this.pixels.delete();
+            this.pixels = null;
+        }
+
+        this.dirty = null;
+    }
+}

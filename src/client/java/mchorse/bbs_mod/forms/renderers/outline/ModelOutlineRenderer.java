@@ -415,7 +415,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
     public void withBodyMask(int silhouette, Runnable draw)
     {
         GpuProgram mask = BBSPrograms.getOutlineMask();
-        GpuUniform uniform = silhouette != 0 && mask != null ? mask.bbs$uniform("UseMask") : null;
+        GpuUniform uniform = silhouette != 0 && mask != null ? GpuUniform.of(mask, "UseMask") : null;
 
         if (uniform == null)
         {
@@ -518,7 +518,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
             return;
         }
 
-        GpuUniform cube = mask.bbs$uniform("OutlineCube");
+        GpuUniform cube = GpuUniform.of(mask, "OutlineCube");
 
         cube.set((float) marks.base(), entry.cubes.opacity(), 1F);
 

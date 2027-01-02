@@ -9,15 +9,13 @@ import mchorse.bbs_mod.effects.color.render.MobColorLimbs;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.platform.PackUniforms;
 import mchorse.bbs_mod.platform.Programs;
 
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL20;
 
 /**
  * The color effects of the form that the shader runs before lighting (tint, paint, grade, each with its masks) over the shells of the outline of a mob. The program of the
@@ -62,30 +60,13 @@ final class OutlineMobEffects
 
         Programs.send(program);
 
-        return new Scope(mask, layers, program.bbs$id());
+        return new Scope(mask, layers, program);
     }
 
     /** Sets {@code bbsFxLate} of a program of a pack (the effects run on the whole color, after the color of the vertices) and puts it back; a program of ours has no such uniform. */
-    static void late(int program, int value)
+    static void late(GpuProgram program, int value)
     {
-        int location = GL20.glGetUniformLocation(program, "bbsFxLate");
-
-        if (location < 0)
-        {
-            return;
-        }
-
-        int current = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
-
-        try
-        {
-            GL20.glUseProgram(program);
-            GL20.glUniform1i(location, value);
-        }
-        finally
-        {
-            GL20.glUseProgram(current);
-        }
+        PackUniforms.set(program, "bbsFxLate", value);
     }
 
     /** The two sets of uniforms of an effect, put back together. */
@@ -93,9 +74,9 @@ final class OutlineMobEffects
     {
         private final ColorMaskUniformScope mask;
         private final ColorLayerUniformScope layers;
-        private final int program;
+        private final GpuProgram program;
 
-        private Scope(ColorMaskUniformScope mask, ColorLayerUniformScope layers, int program)
+        private Scope(ColorMaskUniformScope mask, ColorLayerUniformScope layers, GpuProgram program)
         {
             this.mask = mask;
             this.layers = layers;

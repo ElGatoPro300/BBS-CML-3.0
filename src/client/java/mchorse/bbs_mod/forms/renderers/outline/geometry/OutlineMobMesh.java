@@ -7,6 +7,7 @@ import mchorse.bbs_mod.client.rendering.holes.Spots;
 import mchorse.bbs_mod.cubic.round.CubeRounding;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.DrawState;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryQuads;
@@ -31,7 +32,6 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL14;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -307,11 +307,8 @@ final class OutlineMobMesh
     {
         OutlineTextureMode mode = style.textureMode();
         float[] plain = {1F, 1F, 1F, alpha};
-        int[] blend = {GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA), GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA)};
-        float[] blendColor = new float[4];
-        boolean mask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
-
-        GL11.glGetFloatv(0x8005, blendColor);
+        DrawState.Blend blend = DrawState.blend();
+        boolean mask = DrawState.isDepthWrite();
 
         try
         {
@@ -351,8 +348,7 @@ final class OutlineMobMesh
             }
             else
             {
-                GL14.glBlendColor(0F, 0F, 0F, style.textureMix());
-                GlState.blendFuncSeparate(GL14.GL_CONSTANT_ALPHA, GL14.GL_ONE_MINUS_CONSTANT_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
+                plain[3] = DrawState.mix(style.textureMix(), alpha);
             }
 
             DrawLook.setTexture(0, image);
@@ -360,8 +356,7 @@ final class OutlineMobMesh
         }
         finally
         {
-            GlState.blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
-            GL14.glBlendColor(blendColor[0], blendColor[1], blendColor[2], blendColor[3]);
+            blend.restore();
             GlState.depthMask(mask);
         }
     }

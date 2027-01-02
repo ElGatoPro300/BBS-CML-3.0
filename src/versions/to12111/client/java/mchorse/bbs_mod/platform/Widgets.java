@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.platform;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.toasts.TutorialToast;
 
@@ -18,5 +19,10 @@ public final class Widgets
     public static void draw(TutorialToast.Icons icon, GuiGraphicsExtractor context, int x, int y)
     {
         icon.render(context, x, y);
+    }
+
+    public static boolean isVisible(AbstractWidget widget)
+    {
+        return widget.visible;
     }
 }

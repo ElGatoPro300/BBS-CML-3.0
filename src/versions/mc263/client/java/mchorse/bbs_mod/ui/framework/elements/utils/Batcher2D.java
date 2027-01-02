@@ -6,6 +6,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.hud.HudGuiRenderer;
 import mchorse.bbs_mod.client.renderer.LightTexture;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.GuiQuadMesh;
 import mchorse.bbs_mod.graphics.GuiShadowMesh;
@@ -50,7 +51,6 @@ import org.joml.Matrix3x2fStack;
 import org.joml.Matrix3x2fc;
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.ColorTargetState;
 import com.mojang.blaze3d.pipeline.DepthStencilState;
@@ -1079,7 +1079,7 @@ public class Batcher2D
         ScreenRectangle clip = this.context.scissorStack.peek();
         if (clip == null)
         {
-            GlStateManager._disableScissorTest();
+            GlState.disableScissor();
             RenderSystem.disableScissorForRenderTypeDraws();
         }
         else
@@ -1089,8 +1089,8 @@ public class Batcher2D
             int y = client.getWindow().getHeight() - (int) (clip.bottom() * scale);
             int width = (int) (clip.width() * scale);
             int height = (int) (clip.height() * scale);
-            GlStateManager._enableScissorTest();
-            GlStateManager._scissorBox(x, y, width, height);
+            GlState.switchScissor(true);
+            GlState.scissorBox(x, y, width, height);
             RenderSystem.enableScissorForRenderTypeDraws(x, y, width, height);
         }
     }

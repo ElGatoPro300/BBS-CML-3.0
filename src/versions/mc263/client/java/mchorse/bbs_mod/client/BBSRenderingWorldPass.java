@@ -18,6 +18,7 @@ import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.FormLighting;
 import mchorse.bbs_mod.graphics.Framebuffer;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.RenderBackend;
 import mchorse.bbs_mod.graphics.RenderPassState;
@@ -55,7 +56,6 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.logging.LogUtils;
@@ -337,12 +337,12 @@ final class BBSRenderingWorldPass
 
     static void restoreWorldRenderState()
     {
-        GlStateManager._depthMask(true);
-        GlStateManager._colorMask(15);
-        GlStateManager._enableBlend();
-        GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        GlState.depthMask(true);
+        GlState.colorMask(15);
+        GlState.enableBlend();
+        GlState.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
         ShaderDrawScope.setColor(1F, 1F, 1F, 1F);
-        GlStateManager._enableDepthTest();
+        GlState.enableDepthTest();
         DepthConvention.depthCloserOrEqual();
         GL11.glPolygonOffset(0F, 0F);
         GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
@@ -403,8 +403,8 @@ final class BBSRenderingWorldPass
     {
         /* Depth state is whatever the last engine pass left (with chroma terrain hidden, possibly
          * the previous frame's UI at GL_ALWAYS); replays must depth test against each other. */
-        GlStateManager._enableDepthTest();
-        GlStateManager._depthMask(true);
+        GlState.enableDepthTest();
+        GlState.depthMask(true);
         DepthConvention.depthCloserOrEqual();
 
         if (worldRenderContext.poseStack() == null && worldRenderContext instanceof LevelRenderContextImpl impl)

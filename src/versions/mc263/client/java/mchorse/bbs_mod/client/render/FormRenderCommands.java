@@ -9,6 +9,7 @@ import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.Framebuffer;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.OffscreenTarget;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.WorldRenderScope;
@@ -23,7 +24,6 @@ import net.minecraft.world.item.ItemDisplayContext;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -172,18 +172,18 @@ public final class FormRenderCommands implements AutoCloseable
         }
         else
         {
-            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, framebuffer);
-            GlStateManager._viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
+            GlState.bindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, framebuffer);
+            GlState.viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
         }
 
         if (scissor.enabled())
         {
-            GlStateManager._enableScissorTest();
-            GlStateManager._scissorBox(scissor.x(), scissor.y(), scissor.width(), scissor.height());
+            GlState.switchScissor(true);
+            GlState.scissorBox(scissor.x(), scissor.y(), scissor.width(), scissor.height());
         }
         else
         {
-            GlStateManager._disableScissorTest();
+            GlState.disableScissor();
         }
     }
 

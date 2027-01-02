@@ -2,6 +2,7 @@ package mchorse.bbs_mod.collab.permissions;
 
 import mchorse.bbs_mod.collab.locks.AssetTombstones;
 import mchorse.bbs_mod.collab.utils.AssetPaths;
+import mchorse.bbs_mod.platform.CommandNodes;
 import mchorse.bbs_mod.platform.Operators;
 
 import net.minecraft.commands.CommandSourceStack;
@@ -22,8 +23,7 @@ public final class CollabModelCommands
 
     public static LiteralArgumentBuilder<CommandSourceStack> buildNode()
     {
-        return Commands.literal("assets")
-            .requires(CollabModelCommands::canRestore)
+        return CommandNodes.visibleTo(Commands.literal("assets"), CollabModelCommands::canRestore)
             .then(Commands.literal("restore")
                 .then(Commands.argument("model", StringArgumentType.greedyString())
                     .executes((context) -> restore(context.getSource(), StringArgumentType.getString(context, "model")))));
@@ -37,6 +37,11 @@ public final class CollabModelCommands
 
     private static int restore(CommandSourceStack source, String modelId)
     {
+        if (!canRestore(source))
+        {
+            return 0;
+        }
+
         if (!AssetPaths.isSafeRelative(modelId))
         {
             source.sendFailure(Component.translatable(INVALID_KEY, modelId));

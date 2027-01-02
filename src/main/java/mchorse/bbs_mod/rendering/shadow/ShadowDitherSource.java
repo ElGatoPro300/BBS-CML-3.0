@@ -48,12 +48,12 @@ public final class ShadowDitherSource
     /** Declares the uniform right after the {@code #version} line (or at the top when there is none). */
     public static String withUniform(String source)
     {
-        if (source.contains(UNIFORM))
+        if (ShadowDitherUniform.isDeclared(source))
         {
             return source;
         }
 
-        String declaration = "uniform float " + UNIFORM + ";\n";
+        String declaration = ShadowDitherUniform.DECLARATION;
         int version = source.indexOf("#version");
 
         if (version < 0)

@@ -2,6 +2,7 @@ package mchorse.bbs_mod.mixin.client.iris;
 
 import mchorse.bbs_mod.utils.iris.QueueMap;
 import mchorse.bbs_mod.utils.iris.ShaderCurves;
+import mchorse.bbs_mod.utils.iris.ShadowDitherProcessor;
 
 import net.irisshaders.iris.Iris;
 
@@ -28,12 +29,14 @@ public class IrisMixin
     private static void onLoadExternalShaderpack(String name, CallbackInfoReturnable<Boolean> info)
     {
         ShaderCurves.reset();
+        ShadowDitherProcessor.reset();
     }
 
     @Inject(method = "setShadersDisabled", at = @At("HEAD"), remap = false)
     private static void onLoadExternalShaderpack(CallbackInfo info)
     {
         ShaderCurves.reset();
+        ShadowDitherProcessor.reset();
     }
 
     @Inject(method = "loadExternalShaderpack", at = @At(value = "RETURN", ordinal = 9), remap = false)

@@ -7,13 +7,12 @@ import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.effects.glint.render.GlintAlphaMask;
 import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.DrawState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import org.lwjgl.opengl.GL11;
 
 import java.util.function.UnaryOperator;
 
@@ -95,7 +94,7 @@ final class OutlineMeshShellDraw
         ModelVAO vao = follow.apply(shell.vao());
         OutlineGradientPaint.Vertices painted = faces == null ? painter : null;
         boolean byUv = painted != null && painted.byTexture();
-        int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
+        boolean cull = DrawState.isFrontCulled();
 
         if (faces != null)
         {
@@ -110,7 +109,7 @@ final class OutlineMeshShellDraw
             vao.useVertexColors(OutlineGradientPaint.vertexColors(painted, vao.getPositions()));
         }
 
-        GL11.glCullFace(GL11.GL_FRONT);
+        DrawState.cullFront(true);
 
         try
         {
@@ -118,7 +117,7 @@ final class OutlineMeshShellDraw
         }
         finally
         {
-            GL11.glCullFace(cull);
+            DrawState.cullFront(cull);
 
             if (byUv)
             {

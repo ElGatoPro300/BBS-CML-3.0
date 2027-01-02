@@ -4,7 +4,6 @@ import net.irisshaders.iris.pipeline.transform.PatchShaderType;
 
 import org.slf4j.LoggerFactory;
 
-import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -13,7 +12,6 @@ import java.util.stream.Stream;
 import io.github.douira.glsl_transformer.ast.node.expression.ReferenceExpression;
 import io.github.douira.glsl_transformer.ast.node.expression.unary.FunctionCallExpression;
 import io.github.douira.glsl_transformer.ast.print.ASTPrinter;
-import io.github.douira.glsl_transformer.ast.transform.ASTInjectionPoint;
 import io.github.douira.glsl_transformer.ast.transform.SingleASTTransformer;
 
 /** Wraps only normal/specular sampler reads; every other entity draw retains the original result. */
@@ -41,7 +39,7 @@ public final class MaterialShaderTransformer
         SingleASTTransformer<?> parser = new SingleASTTransformer<>();
         parser.setTransformation((unit, root) ->
         {
-            if (root.identifierIndex.has("bbsMaterialActive")) return;
+            if (root.identifierIndex.has("bbsMaterialNormal")) return;
             List<FunctionCallExpression> calls = root.nodeIndex.getStream(FunctionCallExpression.class).filter(MaterialShaderTransformer::supported).toList();
             if (calls.isEmpty()) return;
 
@@ -52,18 +50,16 @@ public final class MaterialShaderTransformer
             }
 
             String helpers = """
-                uniform bool bbsMaterialActive;
-                uniform vec2 bbsMaterialIntensity;
                 vec4 bbsMaterialNormal(vec4 value) {
-                    if (bbsMaterialActive) value.xy = mix(vec2(0.5), value.xy, bbsMaterialIntensity.x);
+                    if (%1$s) value.xy = mix(vec2(0.5), value.xy, bbsMaterialIntensity.x);
                     return value;
                 }
                 vec4 bbsMaterialSpecular(vec4 value) {
-                    if (bbsMaterialActive) value.rg = clamp(value.rg * bbsMaterialIntensity.y, 0.0, 1.0);
+                    if (%1$s) value.rg = clamp(value.rg * bbsMaterialIntensity.y, 0.0, 1.0);
                     return value;
                 }
-                """;
-            unit.injectNodes(ASTInjectionPoint.BEFORE_DECLARATIONS, new ArrayList<>(parser.parseTranslationUnit(root, helpers).getChildren()));
+                """.formatted(MaterialUniforms.ACTIVE);
+            MaterialUniforms.inject(parser, unit, root, helpers);
         });
         return parser.transform(source);
     }

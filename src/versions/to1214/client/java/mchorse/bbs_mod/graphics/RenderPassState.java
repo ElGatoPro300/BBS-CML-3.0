@@ -118,6 +118,12 @@ public final class RenderPassState implements AutoCloseable
         this.restore();
     }
 
+    /** Goes back to the framebuffer that was drawn to, and leaves the rest. */
+    public void restoreTarget()
+    {
+        GlState.bindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.draw);
+    }
+
     public void restore()
     {
         GlState.bindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.draw);

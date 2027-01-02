@@ -6,16 +6,16 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.DrawState;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.FramebufferPool;
 import mchorse.bbs_mod.graphics.FullscreenPass;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.graphics.GpuUniform;
 import mchorse.bbs_mod.graphics.RenderPassState;
 
-import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL30;
 
 /** Grades albedo before the existing model shader; Iris still owns lighting and shadows. */
 public final class ModelColorEffectsPass
@@ -43,7 +43,6 @@ public final class ModelColorEffectsPass
             int source = DrawLook.getTexture(0);
 
             GlState.activeTexture(GL13.GL_TEXTURE0);
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, source);
             GlState.bindTexture(source);
             ColorTextureSampling sampling = new ColorTextureSampling();
 
@@ -84,18 +83,14 @@ public final class ModelColorEffectsPass
         GlState.disableBlend();
         GlState.disableCull();
         GlState.colorMask(true, true, true, true);
-        GL11.glDisable(GL11.GL_STENCIL_TEST);
-        GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
-        GL11.glDisable(GL30.GL_FRAMEBUFFER_SRGB);
-        GL11.glDisable(GL11.GL_DITHER);
+        DrawState.exact();
         DrawLook.setTexture(0, source);
         GlState.activeTexture(GL13.GL_TEXTURE0);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, source);
         GlState.bindTexture(source);
-        shader.bbs$uniform("Adjustments").setMat2x2(effects.brightness(), effects.contrast(), effects.hue() / 360F, effects.saturation());
+        GpuUniform.of(shader, "Adjustments").setMat2x2(effects.brightness(), effects.contrast(), effects.hue() / 360F, effects.saturation());
         SurfaceColor tint = mode == 0 ? effects.paint() : surface;
-        shader.bbs$uniform("SurfaceTint").setMat2x2(tint.red(), tint.green(), tint.blue(), tint.intensity());
-        shader.bbs$uniform("SurfaceMode").set(mode);
+        GpuUniform.of(shader, "SurfaceTint").setMat2x2(tint.red(), tint.green(), tint.blue(), tint.intensity());
+        GpuUniform.of(shader, "SurfaceMode").set(mode);
         FullscreenPass.draw(shader);
         GlState.activeTexture(GL13.GL_TEXTURE0);
         sampling.apply(target.getMainTexture());

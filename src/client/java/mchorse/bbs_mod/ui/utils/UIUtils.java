@@ -3,16 +3,15 @@ package mchorse.bbs_mod.ui.utils;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.graphics.DrawState;
 import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.platform.ClientSounds;
 import mchorse.bbs_mod.ui.framework.UIScreenScale;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.utils.OS;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
-
-import org.lwjgl.opengl.GL30;
 
 import java.io.File;
 import java.io.IOException;
@@ -99,11 +98,7 @@ public class UIUtils
 
     public static int[] currentViewport()
     {
-        int[] viewport = new int[4];
-
-        GL30.glGetIntegerv(GL30.GL_VIEWPORT, viewport);
-
-        return viewport;
+        return DrawState.viewport();
     }
 
     public static void restoreViewport(int[] viewport)
@@ -173,11 +168,11 @@ public class UIUtils
     {
         if (BBSSettings.clickSound.get())
         {
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(BBSMod.CLICK, pitch));
+            Minecraft.getInstance().getSoundManager().play(ClientSounds.ui(BBSMod.CLICK, pitch));
         }
         else
         {
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, pitch));
+            Minecraft.getInstance().getSoundManager().play(ClientSounds.ui(SoundEvents.UI_BUTTON_CLICK, pitch));
         }
     }
 }

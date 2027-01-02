@@ -7,7 +7,7 @@ import mchorse.bbs_mod.commands.MorphCommands;
 import mchorse.bbs_mod.commands.SkinCommands;
 import mchorse.bbs_mod.commands.SystemCommands;
 import mchorse.bbs_mod.commands.WorldCommands;
-import mchorse.bbs_mod.platform.Operators;
+import mchorse.bbs_mod.platform.CommandNodes;
 
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
@@ -25,9 +25,8 @@ public final class BBSCommands
 {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext registryAccess, Commands.CommandSelection environment)
     {
-        Predicate<CommandSourceStack> hasPermissions = (source) -> Operators.allows(source, 2);
-        LiteralArgumentBuilder<CommandSourceStack> bbs = Commands.literal("bbs")
-            .requires((source) -> true);
+        Predicate<CommandSourceStack> hasPermissions = CommandNodes.allows(2);
+        LiteralArgumentBuilder<CommandSourceStack> bbs = Commands.literal("bbs");
 
         bbs.then(MorphCommands.buildNode(hasPermissions));
         bbs.then(FilmCommands.buildNode(hasPermissions));

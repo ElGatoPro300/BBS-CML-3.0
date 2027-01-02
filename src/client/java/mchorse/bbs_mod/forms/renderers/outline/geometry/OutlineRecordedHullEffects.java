@@ -12,6 +12,7 @@ import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.DrawState;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -27,8 +28,6 @@ import mchorse.bbs_mod.utils.colors.Color;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import org.lwjgl.opengl.GL11;
 
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -155,14 +154,14 @@ final class OutlineRecordedHullEffects
 
             OutlineGlState saved = OutlineGlState.capture();
             int bound = DrawLook.getTexture(0);
-            int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
+            boolean cull = DrawState.isFrontCulled();
 
             GlState.enableCull();
-            GL11.glCullFace(GL11.GL_FRONT);
+            DrawState.cullFront(true);
             GlState.enableDepthTest();
             DepthConvention.depthCloserOrEqual();
 
-            boolean offset = GL11.glIsEnabled(GL11.GL_POLYGON_OFFSET_FILL);
+            boolean offset = DrawState.isPolygonOffset();
 
             GlState.enablePolygonOffset();
             DepthConvention.polygonOffset(-1F, -128F);
@@ -188,7 +187,7 @@ final class OutlineRecordedHullEffects
                 }
 
                 DepthConvention.polygonOffset(0F, 0F);
-                GL11.glCullFace(cull);
+                DrawState.cullFront(cull);
                 DrawLook.setTexture(0, bound);
                 saved.restore();
             }
@@ -225,10 +224,10 @@ final class OutlineRecordedHullEffects
             }
 
             OutlineGlState saved = OutlineGlState.capture();
-            int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
+            boolean cull = DrawState.isFrontCulled();
 
             GlState.enableCull();
-            GL11.glCullFace(GL11.GL_FRONT);
+            DrawState.cullFront(true);
             GlState.enableDepthTest();
             DepthConvention.depthCloserOrEqual();
             GlState.depthMask(false);
@@ -260,7 +259,7 @@ final class OutlineRecordedHullEffects
             }
             finally
             {
-                GL11.glCullFace(cull);
+                DrawState.cullFront(cull);
                 saved.restore();
             }
         });

@@ -241,7 +241,7 @@ public class StructureGpuBuffer
     private static void turnNormals(Matrix3f matrix)
     {
         GpuProgram program = Programs.current();
-        GpuUniform normals = program == null ? null : program.bbs$uniform("NormalMat");
+        GpuUniform normals = program == null ? null : GpuUniform.of(program, "NormalMat");
 
         if (normals != null)
         {
@@ -383,7 +383,7 @@ public class StructureGpuBuffer
 
         if (shader != null)
         {
-            GpuUniform chunkOffset = shader.bbs$uniform("ChunkOffset");
+            GpuUniform chunkOffset = GpuUniform.of(shader, "ChunkOffset");
 
             if (chunkOffset != null)
             {

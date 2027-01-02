@@ -3,13 +3,13 @@ package mchorse.bbs_mod.film.capture;
 import mchorse.bbs_mod.mixin.client.SoundManagerAccessor;
 import mchorse.bbs_mod.mixin.client.SoundSystemAccessor;
 import mchorse.bbs_mod.platform.ClientCalls;
+import mchorse.bbs_mod.platform.ClientSounds;
 import mchorse.bbs_mod.platform.GameRegistries;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.Sound;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundEngine;
-import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.client.sounds.WeighedSoundEvents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
@@ -162,7 +162,7 @@ final class RollingSoundCapture
             WeighedSoundEvents set = client.getSoundManager().getSoundEvent(id);
             Sound sound = set == null ? null : set.getSound(RandomSource.create(0L));
 
-            if (sound == null || sound == SoundManager.EMPTY_SOUND)
+            if (ClientSounds.isNone(sound))
             {
                 return FALLBACK_PERIOD;
             }

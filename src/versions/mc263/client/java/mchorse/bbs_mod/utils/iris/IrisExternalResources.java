@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.utils.iris;
 
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 
 import net.irisshaders.iris.gl.buffer.ShaderStorageBuffer;
@@ -10,7 +11,6 @@ import net.irisshaders.iris.samplers.PackSamplers;
 import net.irisshaders.iris.samplers.ProgramSamplers;
 
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
-import com.mojang.blaze3d.opengl.GlStateManager;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL;
@@ -586,17 +586,17 @@ public final class IrisExternalResources
                 if (previousProgram < 0)
                 {
                     previousProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
-                    GlStateManager._glUseProgram(program);
+                    GlState.useProgram(program);
                 }
 
-                GlStateManager._glUniform1i(location, parked);
+                GL20.glUniform1i(location, parked);
             }
         }
         finally
         {
             if (previousProgram >= 0)
             {
-                GlStateManager._glUseProgram(previousProgram);
+                GlState.useProgram(previousProgram);
             }
         }
     }

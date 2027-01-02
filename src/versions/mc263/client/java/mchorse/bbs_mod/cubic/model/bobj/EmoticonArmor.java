@@ -12,6 +12,7 @@ import mchorse.bbs_mod.effects.glint.render.GlintContext;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.renderers.model.BobjPoseSnapshot;
 import mchorse.bbs_mod.forms.renderers.model.SoftFaceReplay;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
@@ -36,7 +37,6 @@ import net.minecraft.world.item.equipment.EquipmentAssets;
 import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.item.equipment.trim.ArmorTrim;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.opengl.GlTexture;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -60,12 +60,12 @@ public final class EmoticonArmor
     {
         try (RenderPassState state = new RenderPassState())
         {
-            GlStateManager._enableBlend();
-            GlStateManager._blendFuncSeparate(770, 771, 1, 0);
+            GlState.enableBlend();
+            GlState.blendFuncSeparate(770, 771, 1, 0);
 
             if (alpha * vao.updateVertexAlpha() < 0.99F)
             {
-                GlStateManager._depthMask(false);
+                GlState.depthMask(false);
             }
 
             this.bindTexture(texture.textureLocation());
@@ -218,8 +218,8 @@ public final class EmoticonArmor
         vao.armature.setupMatrices();
         vao.updateMesh(null);
 
-        GlStateManager._enableBlend();
-        GlStateManager._blendFuncSeparate(770, 771, 1, 0);
+        GlState.enableBlend();
+        GlState.blendFuncSeparate(770, 771, 1, 0);
 
         try (IrisArmorHooks.Scope scope = IrisArmorHooks.beginEquippedItem(target, equipped))
         {
@@ -248,7 +248,7 @@ public final class EmoticonArmor
         finally
         {
             ShaderDrawScope.setShaderTexture(0, original);
-            GlStateManager._disableBlend();
+            GlState.disableBlend();
         }
     }
 
@@ -266,7 +266,7 @@ public final class EmoticonArmor
     {
         if (Minecraft.getInstance().getTextureManager().getTexture(texture).getTextureView().texture() instanceof GlTexture glTexture)
         {
-            GlStateManager._bindTexture(glTexture.glId());
+            GlState.bindTexture(glTexture.glId());
         }
     }
 }

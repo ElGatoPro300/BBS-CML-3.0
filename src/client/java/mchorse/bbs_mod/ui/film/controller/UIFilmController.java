@@ -16,6 +16,7 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.graphics.window.MousePosition;
 import mchorse.bbs_mod.graphics.window.SceneContext;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
@@ -707,8 +708,8 @@ public class UIFilmController extends UIElement
         }
 
         MouseHandler mouse = Minecraft.getInstance().mouseHandler;
-        int x = (int) mouse.xpos();
-        int y = (int) mouse.ypos();
+        int x = (int) MousePosition.x();
+        int y = (int) MousePosition.y();
 
         this.actorControl.handleControlMouse(x, y);
 

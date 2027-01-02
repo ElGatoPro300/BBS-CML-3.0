@@ -149,7 +149,7 @@ public final class FluidMeshRenderer
             LightMaps.beginOverlay();
             WorldLights.entity();
 
-            GpuProgram program = shader.get();
+            GpuProgram program = sphere ? Programs.closed(shader.get()) : shader.get();
             Programs.use(program);
             GlState.enableDepthTest();
 

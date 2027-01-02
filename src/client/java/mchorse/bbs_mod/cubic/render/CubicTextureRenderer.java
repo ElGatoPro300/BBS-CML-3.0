@@ -7,6 +7,7 @@ import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.OutlineCubeMarking;
 import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.DrawState;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
@@ -21,8 +22,6 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
-
-import org.lwjgl.opengl.GL11;
 
 import java.util.Map;
 import java.util.function.Supplier;
@@ -74,7 +73,7 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
 
         MaterialDrawSettings.Entry material = this.materials.get(materialName);
         MaterialCulling culling = this.materials.table() == null ? MaterialCulling.MODEL : this.materials.table().resolveCulling(materialName, group.id);
-        boolean previousCulling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean previousCulling = DrawState.isCull();
 
         /* What the file of the model says about the group, when the Material modifier says nothing */
         if (culling == MaterialCulling.MODEL && group.doubleSided)

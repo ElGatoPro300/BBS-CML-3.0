@@ -1,0 +1,75 @@
+package mchorse.bbs_mod.utils.iris;
+
+import mchorse.bbs_mod.graphics.texture.GpuTextureRegistry;
+
+import net.minecraft.client.renderer.texture.TextureHandle;
+
+import com.mojang.blaze3d.textures.GpuSampler;
+import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.blaze3d.textures.GpuTextureView;
+
+/** Non-owning bridge from BBS texture IDs to the texture objects used by Iris. */
+public abstract class IrisRawTexture implements TextureHandle, AutoCloseable
+{
+    private TextureHandle borrowed;
+    private int borrowedId = -1;
+
+    public abstract int getGlId();
+
+    public GpuTexture resolveTexture()
+    {
+        GpuTextureView view = this.textureView();
+
+        return view != null ? view.texture() : null;
+    }
+
+    private void refresh()
+    {
+        int id = this.getGlId();
+
+        if (this.borrowed != null && this.borrowedId == id)
+        {
+            return;
+        }
+
+        this.borrowedId = id;
+        this.borrowed = null;
+
+        if (id <= 0)
+        {
+            return;
+        }
+
+        TextureHandle registered = GpuTextureRegistry.getHandle(id);
+
+        if (registered != null)
+        {
+            this.borrowed = registered;
+
+            return;
+        }
+    }
+
+    @Override
+    public GpuTextureView textureView()
+    {
+        this.refresh();
+
+        return this.borrowed == null ? null : this.borrowed.textureView();
+    }
+
+    @Override
+    public GpuSampler sampler()
+    {
+        this.refresh();
+
+        return this.borrowed == null ? null : this.borrowed.sampler();
+    }
+
+    @Override
+    public void close()
+    {
+        this.borrowed = null;
+        this.borrowedId = -1;
+    }
+}

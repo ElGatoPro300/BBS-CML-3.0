@@ -25,6 +25,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGradientAnchor;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.DepthConvention;
+import mchorse.bbs_mod.graphics.DrawState;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
@@ -50,8 +51,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import org.lwjgl.opengl.GL11;
 
 import java.util.List;
 import java.util.Map;
@@ -95,7 +94,7 @@ public final class ModelFormDrawPipeline
      */
     public void renderModel(IEntity target, Supplier<GpuProgram> program, PoseStack stack, ModelInstance model, int light, int overlay, Color color, float formOpacity, Map<String, Float> poseAlphas, boolean ui, StencilMap stencilMap, float transition, Predicate<String> equipment)
     {
-        boolean previousCulling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean previousCulling = DrawState.isCull();
 
         try
         {

@@ -188,7 +188,7 @@ public final class PovAnchorPlayback
         try (RenderPassState state = new RenderPassState())
         {
             GlState.enableDepthTest();
-            GlState.depthMask(true);
+            GlState.writeDepth(true);
             DepthConvention.depthCloserOrEqual();
 
             for (int i = 0; i < replays.size(); i++)

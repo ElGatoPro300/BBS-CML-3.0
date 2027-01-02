@@ -13,6 +13,7 @@ import mchorse.bbs_mod.forms.FormCategories;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderer;
+import mchorse.bbs_mod.graphics.DrawState;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.FramebufferPool;
 import mchorse.bbs_mod.graphics.GlState;
@@ -200,9 +201,7 @@ public final class ModelPreviewCache
 
             context.batcher.flush();
 
-            float[] clearColor = new float[4];
-
-            GL11.glGetFloatv(GL11.GL_COLOR_CLEAR_VALUE, clearColor);
+            float[] clearColor = DrawState.clearColor();
 
             try (RenderPassState state = new RenderPassState())
             {

@@ -192,7 +192,7 @@ final class OutlineMobGlow
         {
             program = own;
 
-            GpuUniform view = program.bbs$uniform("ViewRotationMat");
+            GpuUniform view = GpuUniform.of(program, "ViewRotationMat");
 
             if (view != null)
             {

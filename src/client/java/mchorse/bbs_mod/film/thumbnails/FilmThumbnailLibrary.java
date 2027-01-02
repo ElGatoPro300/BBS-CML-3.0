@@ -2,6 +2,7 @@ package mchorse.bbs_mod.film.thumbnails;
 
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.graphics.texture.TextureUploadState;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
 import net.minecraft.client.Minecraft;
@@ -22,11 +23,7 @@ public final class FilmThumbnailLibrary
 
     private static Texture upload(FilmThumbnailCodec.ImageData image)
     {
-        int alignment = GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT);
-        int rowLength = GL11.glGetInteger(GL11.GL_UNPACK_ROW_LENGTH);
-        int skipPixels = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_PIXELS);
-        int skipRows = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_ROWS);
-        try (RenderPassState state = new RenderPassState())
+        try (TextureUploadState upload = new TextureUploadState(); RenderPassState state = new RenderPassState())
         {
             ByteBuffer bytes = MemoryUtil.memAlloc(image.rgba().length);
             bytes.put(image.rgba()).flip();
@@ -34,13 +31,6 @@ public final class FilmThumbnailLibrary
             texture.setFilter(GL11.GL_LINEAR);
             texture.uploadTexture(new Pixels(bytes, image.width(), image.height()));
             return texture;
-        }
-        finally
-        {
-            GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, alignment);
-            GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, rowLength);
-            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, skipPixels);
-            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, skipRows);
         }
     }
 

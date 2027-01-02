@@ -14,13 +14,13 @@ import mchorse.bbs_mod.modifiers.color.mask.ColorMaskShape;
 import mchorse.bbs_mod.particles.emitter.Particle;
 import mchorse.bbs_mod.particles.emitter.ParticleColorAdjust;
 import mchorse.bbs_mod.particles.emitter.ParticleEmitter;
+import mchorse.bbs_mod.platform.PackUniforms;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
 import org.joml.Matrix3f;
 import org.joml.Vector3d;
 
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL20;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -428,25 +428,7 @@ public final class ParticleColorPass implements ParticleColorAdjust
 
     private void setUniform(String name, int value)
     {
-        int program = this.maskedProgram.bbs$id();
-        int location = GL20.glGetUniformLocation(program, name);
-
-        if (location < 0)
-        {
-            return;
-        }
-
-        int previous = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
-
-        try
-        {
-            GL20.glUseProgram(program);
-            GL20.glUniform1i(location, value);
-        }
-        finally
-        {
-            GL20.glUseProgram(previous);
-        }
+        PackUniforms.set(this.maskedProgram, name, value);
     }
 
     @Override

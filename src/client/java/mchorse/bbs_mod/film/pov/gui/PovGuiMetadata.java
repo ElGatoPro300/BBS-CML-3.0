@@ -10,6 +10,7 @@ import mchorse.bbs_mod.platform.Menus;
 import mchorse.bbs_mod.platform.RecipeBooks;
 import mchorse.bbs_mod.platform.ScreenTicks;
 import mchorse.bbs_mod.platform.Tags;
+import mchorse.bbs_mod.platform.TradeScroll;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
@@ -70,7 +71,7 @@ public final class PovGuiMetadata
             data.putBoolean("leveled", handler.showProgressBar());
             data.putBoolean("refresh", handler.canRestock());
             data.putInt("trade", ((PovMerchantScreenAccessor) merchant).bbs$getPovTrade());
-            data.putInt("trade_scroll", ((PovMerchantScreenAccessor) merchant).bbs$getPovTradeScroll());
+            data.putInt("trade_scroll", TradeScroll.get(merchant));
         }
         PovGuiMountAdapter.capture(screen, data);
         return data.toString();
@@ -126,7 +127,7 @@ public final class PovGuiMetadata
             int index = Tags.getInt(data, "trade");
             handler.setSelectionHint(index);
             ((PovMerchantScreenAccessor) merchant).bbs$setPovTrade(index);
-            ((PovMerchantScreenAccessor) merchant).bbs$setPovTradeScroll(Tags.getInt(data, "trade_scroll"));
+            TradeScroll.set(merchant, Tags.getInt(data, "trade_scroll"));
         }
         applyFields(screen, data);
     }

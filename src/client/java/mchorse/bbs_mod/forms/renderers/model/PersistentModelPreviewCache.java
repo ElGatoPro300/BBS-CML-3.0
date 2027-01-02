@@ -8,6 +8,7 @@ import mchorse.bbs_mod.forms.FormAssetCollector;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.graphics.texture.TextureUploadState;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.storage.AtomicFiles;
 import mchorse.bbs_mod.utils.resources.Pixels;
@@ -490,9 +491,8 @@ public final class PersistentModelPreviewCache
         buffer.put(image.rgba()).flip();
 
         Pixels pixels = new Pixels(buffer, image.width(), image.height(), 4);
-        int alignment = GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT);
 
-        try (RenderPassState state = new RenderPassState())
+        try (TextureUploadState upload = new TextureUploadState(); RenderPassState state = new RenderPassState())
         {
             Texture texture = new Texture();
 
@@ -501,10 +501,6 @@ public final class PersistentModelPreviewCache
             texture.unbind();
 
             return texture;
-        }
-        finally
-        {
-            GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, alignment);
         }
     }
 

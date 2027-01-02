@@ -21,9 +21,6 @@ import mchorse.bbs_mod.camera.controller.CameraController;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.font.BBSFontManager;
 import mchorse.bbs_mod.client.lighting.BBSDynamicLights;
-import mchorse.bbs_mod.client.renderer.ModelBlockEntityRenderer;
-import mchorse.bbs_mod.client.renderer.entity.ActorEntityRenderer;
-import mchorse.bbs_mod.client.renderer.entity.GunProjectileEntityRenderer;
 import mchorse.bbs_mod.client.renderer.item.GunItemRenderer;
 import mchorse.bbs_mod.client.renderer.item.ModelBlockItemRenderer;
 import mchorse.bbs_mod.client.rendering.shadow.ShadowCasters;
@@ -57,6 +54,7 @@ import mchorse.bbs_mod.platform.FrameTime;
 import mchorse.bbs_mod.platform.GameKeys;
 import mchorse.bbs_mod.platform.KeyCategories;
 import mchorse.bbs_mod.platform.PlatformItemRenderer;
+import mchorse.bbs_mod.platform.PlatformRenderers;
 import mchorse.bbs_mod.platform.Screens;
 import mchorse.bbs_mod.platform.WorldEvents;
 import mchorse.bbs_mod.resources.AssetProvider;
@@ -93,11 +91,9 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.core.Holder;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
@@ -575,9 +571,7 @@ public class BBSModClient implements ClientModInitializer
         softTransparency.getScheduler().register();
         ClientNetwork.setup();
 
-        EntityRendererRegistry.register(BBSMod.ACTOR_ENTITY, ActorEntityRenderer::new);
-        EntityRendererRegistry.register(BBSMod.GUN_PROJECTILE_ENTITY, GunProjectileEntityRenderer::new);
-        BlockEntityRenderers.register(BBSMod.MODEL_BLOCK_ENTITY, ModelBlockEntityRenderer::new);
+        PlatformRenderers.register();
         PlatformItemRenderer.register(BBSMod.MODEL_BLOCK_ITEM, "model_block", modelBlockItemRenderer);
         PlatformItemRenderer.register(BBSMod.GUN_ITEM, "gun", gunItemRenderer);
 

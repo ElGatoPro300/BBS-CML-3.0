@@ -7,6 +7,7 @@ import mchorse.bbs_mod.modifiers.rope.FishState;
 import mchorse.bbs_mod.modifiers.rope.FishingHabitat;
 import mchorse.bbs_mod.modifiers.rope.FishingMotion;
 import mchorse.bbs_mod.modifiers.rope.FishingParticles;
+import mchorse.bbs_mod.platform.FluidSources;
 import mchorse.bbs_mod.utils.MathUtils;
 
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -17,7 +18,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 
@@ -131,13 +131,8 @@ final class FishingEmission
     static boolean lets(ClientLevel world, FishingHabitat habitat, double x, double y, double z)
     {
         BlockState state = world.getBlockState(BlockPos.containing(x, y, z));
-        Fluid fluid = state.getFluidState().getType();
+        Fluid fluid = FluidSources.of(state.getFluidState().getType());
         String block = state.isAir() ? "minecraft:air" : BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
-
-        if (fluid instanceof FlowingFluid flowing)
-        {
-            fluid = flowing.getSource();
-        }
 
         return habitat.lets(block, state.getFluidState().isEmpty() ? "" : BuiltInRegistries.FLUID.getKey(fluid).toString());
     }

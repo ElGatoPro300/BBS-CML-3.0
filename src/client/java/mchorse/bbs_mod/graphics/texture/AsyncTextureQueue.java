@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.graphics.texture;
 
-import mchorse.bbs_mod.platform.TextureBinds;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
@@ -212,27 +211,13 @@ final class AsyncTextureQueue
 
     private static Texture uploadTexture(Link link, int filter, Pixels pixels, TextureManager manager)
     {
-        int previousBinding = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        int alignment = GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT);
-        int rowLength = GL11.glGetInteger(GL11.GL_UNPACK_ROW_LENGTH);
-        int skipPixels = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_PIXELS);
-        int skipRows = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_ROWS);
-
-        try
+        try (TextureUploadState state = new TextureUploadState())
         {
             Texture texture = Texture.textureFromPixels(pixels, filter);
 
             manager.textures.put(link, texture);
 
             return texture;
-        }
-        finally
-        {
-            GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, alignment);
-            GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, rowLength);
-            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, skipPixels);
-            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, skipRows);
-            TextureBinds.bind(GL11.GL_TEXTURE_2D, TextureBinds.alive(previousBinding));
         }
     }
 

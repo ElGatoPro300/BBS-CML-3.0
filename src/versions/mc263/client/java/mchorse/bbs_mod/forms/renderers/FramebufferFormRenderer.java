@@ -27,6 +27,7 @@ import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.FormLighting;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.FramebufferPool;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.PipelineSnippets;
 import mchorse.bbs_mod.graphics.RenderPassState;
@@ -64,7 +65,6 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.ProjectionType;
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.ColorTargetState;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
@@ -280,7 +280,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
                 .inUI());
 
             stack.popPose();
-            GlStateManager._depthFunc(GL11.GL_ALWAYS);
+            GlState.depthFunc(GL11.GL_ALWAYS);
         }
     }
 
@@ -383,11 +383,11 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         {
             if (savedCullEnabled)
             {
-                GlStateManager._enableCull();
+                GlState.enableCull();
             }
             else
             {
-                GlStateManager._disableCull();
+                GlState.disableCull();
             }
 
             GL11.glCullFace(savedCullFace);
@@ -704,12 +704,12 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             RenderSystem.getModelViewStack().identity();
 
             framebuffer.apply();
-            GlStateManager._disableScissorTest();
+            GlState.disableScissor();
             RenderSystem.disableScissorForRenderTypeDraws();
-            GlStateManager._colorMask(15);
+            GlState.colorMask(15);
             /* Clear uses the indexed mask even if Minecraft cached the scalar mask as open. */
             GL11.glColorMask(true, true, true, true);
-            GlStateManager._depthMask(true);
+            GlState.depthMask(true);
             GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
             DepthConvention.clearDepthAttachment();
 
@@ -729,9 +729,9 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
                 context.light = LightTexture.FULL_BRIGHT;
             }
 
-            GlStateManager._enableBlend();
+            GlState.enableBlend();
             GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
-            GlStateManager._enableDepthTest();
+            GlState.enableDepthTest();
             DepthConvention.depthCloserOrEqual();
         }
 

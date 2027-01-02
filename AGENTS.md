@@ -79,7 +79,9 @@ One branch builds every version (the plan and its status are in [`docs/architect
 - What changes between versions goes in a small adapter of the package `mchorse.bbs_mod.platform`, with a class of the same name in each folder. The shared code calls the adapter and never asks for the version. Look there before using a class of the game that is not the same in all of them.
 - The depth is compared, cleared and offset with `DepthConvention`: it is reversed since 26.2.
 - Keys and mouse buttons are the ones of `InputCodes`, never the constants of GLFW: 26.3 uses SDL.
-- The values of a program are set with `bbs$uniform`, never with its location: in 26.3 they are in blocks.
+- The values of a program are set with `GpuUniform.of(program, name)`, which is `null` when it does not have it, never with its location: since 26.3 they are in blocks. A new value is declared in `BBSUniforms` too.
+- 26.4 only has Vulkan: shared code never calls OpenGL (`GL11.gl…`), and its build fails if it does. Its numbers (`GL11.GL_ONE`) are fine. The state is read with `DrawState`, textures are bound with `TextureBinds` and their pixels read with `TextureReads`.
+- `GlState.depthMask(true)` gives the depth back to what the program says. What has to write it always uses `GlState.writeDepth(true)`.
 - A text that says something else in one version goes in `strings/version/<language>.json` of its folder, in every language.
 - Shared code is Java 17: no `List.getFirst()` or anything newer.
 - Vertices are written with `Vertices`, in the order of their format, and each one ends with `Vertices.end`. Without it 1.21.1 still draws and 1.20.x breaks.

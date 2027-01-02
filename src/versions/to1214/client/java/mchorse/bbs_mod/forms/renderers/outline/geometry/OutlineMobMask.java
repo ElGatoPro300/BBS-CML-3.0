@@ -201,7 +201,7 @@ final class OutlineMobMask
 
     private static void prepare(GpuProgram program)
     {
-        GpuUniform view = program.bbs$uniform("ViewRotationMat");
+        GpuUniform view = GpuUniform.of(program, "ViewRotationMat");
 
         if (view != null)
         {

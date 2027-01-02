@@ -1,0 +1,602 @@
+package mchorse.bbs_mod.cubic.render.vao;
+
+import mchorse.bbs_mod.client.rendering.holes.Holes;
+
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
+
+import com.mojang.blaze3d.vertex.VertexFormat;
+
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+
+public class ModelVAO implements IModelVAO
+{
+    private final Vector3f minimum = new Vector3f();
+    private final Vector3f maximum = new Vector3f();
+    private int count;
+    /* Vertex ranges of the pieces of the limb (a cube each, then the meshes together) and their centers, in limb space. */
+    private int[] pieceFirst = new int[0];
+    private int[] pieceCount = new int[0];
+    private float[] pieceCenters = new float[0];
+    /* The geometry with its positions as UV (the Form mapping of the glint under a shader pack), made on first use for the VAOs that keep their data */
+    private Supplier<ModelVAOData> formUvSource;
+    private ModelVAO formUv;
+    /* The side (0 to 5) each vertex belongs to, for the shells that are colored by side; null for any other VAO */
+    private byte[] sides;
+    /* The positions of the vertices, for the shells whose colors depend on where a vertex is; null for any other VAO */
+    private float[] positions;
+    /** The walls of a shell (a flat bone), drawn after it with the visibility of each wall by the side it is seen from; see {@link #getPlanes()}. */
+    private ModelVAO walls;
+    private float[] planes;
+
+    private ModelVAOData cpuData;
+    private byte[] cpuVertexColors;
+    private float[] cpuUvOverride;
+    /* The packed vertices kept on the GPU; the version goes up when the arrays are written in place */
+    private RetainedModelMesh retained;
+    private int retainedVersion;
+    /* The middle of the UV of the face of each vertex (quad midpoint for cube faces, triangle centroid for meshes) */
+    private float[] cpuMidTexCoords;
+    /* Where each vertex is on the picture of the holes of the limb, and what they are in the next draw; null when it has none */
+    private int[] spots;
+    private Holes holes;
+    /* The data of a VAO made from a limb, and its versions bent with it */
+    private ModelVAOData data;
+    private BentVaos bent;
+    private DeformedVaos deformed;
+
+    /**
+     * Computes per-face center UVs for Iris's {@code mc_midTexCoord} attribute.
+     * Detects paired cube quad triangles {@code (0,1,2) + (0,2,3)} so both halves share one exact
+     * quad midpoint (avoiding POM diagonal seams); falls back to triangle centroid for meshes.
+     */
+    private static float[] computeMidTexCoords(float[] vertices, float[] texCoords)
+    {
+        int vertexCount = texCoords.length / 2;
+        float[] mid = new float[texCoords.length];
+
+        for (int v = 0; v + 2 < vertexCount; )
+        {
+            if (v + 5 < vertexCount && sameVertex(vertices, v, v + 3) && sameVertex(vertices, v + 2, v + 4))
+            {
+                float mu = (texCoords[v * 2] + texCoords[(v + 1) * 2] + texCoords[(v + 2) * 2] + texCoords[(v + 5) * 2]) * 0.25F;
+                float mv = (texCoords[v * 2 + 1] + texCoords[(v + 1) * 2 + 1] + texCoords[(v + 2) * 2 + 1] + texCoords[(v + 5) * 2 + 1]) * 0.25F;
+
+                for (int k = 0; k < 6; k++)
+                {
+                    mid[(v + k) * 2] = mu;
+                    mid[(v + k) * 2 + 1] = mv;
+                }
+
+                v += 6;
+            }
+            else
+            {
+                float mu = (texCoords[v * 2] + texCoords[(v + 1) * 2] + texCoords[(v + 2) * 2]) / 3F;
+                float mv = (texCoords[v * 2 + 1] + texCoords[(v + 1) * 2 + 1] + texCoords[(v + 2) * 2 + 1]) / 3F;
+
+                for (int k = 0; k < 3; k++)
+                {
+                    mid[(v + k) * 2] = mu;
+                    mid[(v + k) * 2 + 1] = mv;
+                }
+
+                v += 3;
+            }
+        }
+
+        return mid;
+    }
+
+    private static boolean sameVertex(float[] vertices, int a, int b)
+    {
+        int ia = a * 3;
+        int ib = b * 3;
+
+        if (ia + 2 >= vertices.length || ib + 2 >= vertices.length)
+        {
+            return false;
+        }
+
+        return vertices[ia] == vertices[ib] && vertices[ia + 1] == vertices[ib + 1] && vertices[ia + 2] == vertices[ib + 2];
+    }
+
+    public ModelVAO(ModelVAOData data)
+    {
+        this.upload(data);
+    }
+
+    public ModelVAOData getCpuData()
+    {
+        return this.cpuData;
+    }
+
+    public void delete()
+    {
+        if (this.walls != null)
+        {
+            this.walls.delete();
+            this.walls = null;
+        }
+
+        this.count = 0;
+        this.cpuVertexColors = null;
+        this.cpuUvOverride = null;
+        this.cpuMidTexCoords = null;
+        this.spots = null;
+        this.holes = null;
+
+        if (this.retained != null)
+        {
+            this.retained.close();
+            this.retained = null;
+        }
+
+        if (this.bent != null)
+        {
+            this.bent.delete();
+            this.bent = null;
+        }
+
+        if (this.deformed != null)
+        {
+            this.deformed.delete();
+            this.deformed = null;
+        }
+
+        if (this.formUv != null)
+        {
+            this.formUv.delete();
+            this.formUv = null;
+        }
+    }
+
+    /** Says the corners of the box around the limb. */
+    public void collectBounds(Matrix4f matrix, Consumer<Vector3fc> consumer)
+    {
+        for (int corner = 0; corner < 8; corner++)
+        {
+            consumer.accept(new Vector3f(
+                (corner & 1) == 0 ? this.minimum.x : this.maximum.x,
+                (corner & 2) == 0 ? this.minimum.y : this.maximum.y,
+                (corner & 4) == 0 ? this.minimum.z : this.maximum.z).mulPosition(matrix));
+        }
+    }
+
+    public void upload(ModelVAOData data)
+    {
+        this.delete();
+        this.cpuData = data;
+        this.cpuMidTexCoords = data.texCoords() != null ? computeMidTexCoords(data.vertices(), data.texCoords()) : null;
+        this.minimum.set(Float.POSITIVE_INFINITY);
+        this.maximum.set(Float.NEGATIVE_INFINITY);
+        Vector3f point = new Vector3f();
+        for (int i = 0; i < data.vertices().length; i += 3)
+        {
+            point.set(data.vertices()[i], data.vertices()[i + 1], data.vertices()[i + 2]);
+            this.minimum.min(point);
+            this.maximum.max(point);
+        }
+        this.count = data.vertices().length / 3;
+    }
+
+    private void measure(float[] vertices)
+    {
+        this.minimum.set(Float.POSITIVE_INFINITY);
+        this.maximum.set(Float.NEGATIVE_INFINITY);
+
+        Vector3f point = new Vector3f();
+
+        for (int i = 0; i < vertices.length; i += 3)
+        {
+            point.set(vertices[i], vertices[i + 1], vertices[i + 2]);
+            this.minimum.min(point);
+            this.maximum.max(point);
+        }
+    }
+
+    /** Keeps the data the VAO has now, so it can follow the limb it was made from (see {@link BentVaos} and {@link DeformedVaos}). */
+    public ModelVAO setData(ModelVAOData data)
+    {
+        if (this.bent != null)
+        {
+            this.bent.delete();
+        }
+
+        if (this.deformed != null)
+        {
+            this.deformed.delete();
+        }
+
+        this.data = data;
+
+        return this;
+    }
+
+    /** Whether it can also be drawn with its positions as UV, see {@link #formUv()}. */
+    boolean hasFormUv()
+    {
+        return this.formUvSource != null;
+    }
+
+    ModelVAOData getData()
+    {
+        return this.data;
+    }
+
+    BentVaos getBent()
+    {
+        if (this.bent == null)
+        {
+            this.bent = new BentVaos(this);
+        }
+
+        return this.bent;
+    }
+
+    DeformedVaos getDeformed()
+    {
+        if (this.deformed == null)
+        {
+            this.deformed = new DeformedVaos(this);
+        }
+
+        return this.deformed;
+    }
+
+    /** Keeps the positions of the vertices (three floats each), so a color can be given to a vertex by where it is. */
+    public ModelVAO setPositions(float[] positions)
+    {
+        this.positions = positions;
+
+        return this;
+    }
+
+    /** Gives the shell its walls: a VAO of its own, made of pieces (see {@link #setPieces}), each with a plane (see {@link #setPlanes}). */
+    public ModelVAO setWalls(ModelVAO walls)
+    {
+        this.walls = walls;
+
+        return this;
+    }
+
+    /** @return the walls of the shell, or {@code null} */
+    public ModelVAO getWalls()
+    {
+        return this.walls;
+    }
+
+    /**
+     * Gives every piece of the walls the plane of the face of the flat bone it was made for, four floats each ({@code n . x = d}): a wall is seen from the side across that face (the
+     * silhouette it follows is the one of the texture on that side), so the piece is drawn only while the viewer is on that side.
+     */
+    public ModelVAO setPlanes(float[] planes)
+    {
+        this.planes = planes;
+
+        return this;
+    }
+
+    /** @return the planes of the pieces, or {@code null} */
+    public float[] getPlanes()
+    {
+        return this.planes;
+    }
+
+    /** @return the positions the VAO was made from, or {@code null} when it keeps none */
+    public float[] getPositions()
+    {
+        return this.positions;
+    }
+
+    /**
+     * Gives every vertex its own color (four bytes each, red to alpha) in place of the one color a draw sets, for a program that only
+     * reads the color of the vertices. Stays on until {@link #clearFaceColors()}. Does nothing for colors of another length.
+     */
+    public void useVertexColors(byte[] rgba)
+    {
+        if (rgba == null || rgba.length != this.count * 4)
+        {
+            return;
+        }
+
+        this.cpuVertexColors = rgba.clone();
+    }
+
+    /** @return the side of every vertex, or {@code null} */
+    public byte[] getSides()
+    {
+        return this.sides;
+    }
+
+    /** Tells which side (0 to 5, the order of the faces of a cube) every vertex belongs to, one entry per vertex. */
+    public ModelVAO setSides(byte[] sides)
+    {
+        this.sides = sides;
+
+        return this;
+    }
+
+    /**
+     * Gives every vertex the color of its side (four floats a side, red to alpha, 0 to 1) in place of the one color a draw sets, which
+     * is what a program that only reads the color of the vertices (the vanilla ones of a shader pack) needs for a shell colored by
+     * side. Stays on until {@link #clearFaceColors()}. Does nothing for a VAO without sides.
+     */
+    public void useFaceColors(float[] faces)
+    {
+        if (this.sides == null || this.sides.length != this.count)
+        {
+            return;
+        }
+
+        byte[] colors = new byte[this.count * 4];
+
+        for (int i = 0; i < this.count; i++)
+        {
+            int side = this.sides[i] * 4;
+
+            for (int channel = 0; channel < 4; channel++)
+            {
+                colors[i * 4 + channel] = (byte) Math.round(Math.max(0F, Math.min(1F, faces[side + channel])) * 255F);
+            }
+        }
+
+        this.cpuVertexColors = colors;
+    }
+
+    /** Gives every vertex its own UV (two floats each) in place of the ones it was made with. Stays on until {@link #clearVertexUv()}. */
+    public void useVertexUv(float[] uv)
+    {
+        if (uv == null || uv.length != this.count * 2)
+        {
+            return;
+        }
+
+        this.cpuUvOverride = uv.clone();
+    }
+
+    /** Goes back to the UV the VAO was made with. */
+    public void clearVertexUv()
+    {
+        this.cpuUvOverride = null;
+    }
+
+    /** Goes back to the one color a draw sets. */
+    public void clearFaceColors()
+    {
+        this.cpuVertexColors = null;
+    }
+
+    /**
+     * Replaces the positions and the normals of the VAO, for a mesh that changes every frame. When there are more or fewer vertices, the rest of what it has of
+     * each vertex has to be replaced too.
+     */
+    public void updateGeometry(float[] vertices, float[] normals)
+    {
+        if (this.cpuData != null)
+        {
+            this.cpuData = new ModelVAOData(vertices, normals, this.cpuData.tangents(), this.cpuData.texCoords());
+        }
+
+        /* The callers fill the same arrays again every frame */
+        this.retainedVersion++;
+
+        if (vertices.length / 3 != this.count)
+        {
+            this.count = vertices.length / 3;
+            this.cpuVertexColors = null;
+            this.cpuUvOverride = null;
+        }
+    }
+
+    /** Same, with the tangents of the new shape. */
+    public void updateGeometry(float[] vertices, float[] normals, float[] tangents)
+    {
+        this.updateGeometry(vertices, normals);
+
+        if (this.cpuData != null)
+        {
+            this.cpuData = new ModelVAOData(vertices, normals, tangents, this.cpuData.texCoords());
+        }
+    }
+
+    /**
+     * Gives it the holes of the next draws, which are left out when a program that knows them draws it ({@link Holes}).
+     *
+     * @param spots where each vertex is on their picture, or {@code null} for no holes
+     */
+    public void setHoles(Holes holes, int[] spots)
+    {
+        this.holes = spots == null ? null : holes;
+        this.spots = spots;
+    }
+
+    public Holes getHoles()
+    {
+        return this.holes;
+    }
+
+    /** Replaces the UV of the vertices (two floats each). */
+    public void setTexCoords(float[] texCoords)
+    {
+        if (this.cpuData != null)
+        {
+            this.cpuData = new ModelVAOData(this.cpuData.vertices(), this.cpuData.normals(), this.cpuData.tangents(), texCoords);
+        }
+
+        /* The callers can fill the same array again */
+        this.retainedVersion++;
+    }
+
+    /** Replaces the middle of the UV of the face of each vertex (two floats each), for faces that are cut into more triangles. */
+    public void setMidTexCoords(float[] midTexCoords)
+    {
+        this.cpuMidTexCoords = midTexCoords;
+        this.retainedVersion++;
+    }
+
+    /** Keeps the data this VAO was made from, so {@link #formUv()} can make the variant with the Form mapping of the glint. */
+    public ModelVAO keepFormUvSource(ModelVAOData data)
+    {
+        return this.keepFormUvSource(data::withFormUv);
+    }
+
+    /** @param source gives the variant itself, when somebody asks for it */
+    ModelVAO keepFormUvSource(Supplier<ModelVAOData> source)
+    {
+        this.formUvSource = source;
+
+        if (this.formUv != null)
+        {
+            this.formUv.delete();
+            this.formUv = null;
+        }
+
+        return this;
+    }
+
+    /** @return the VAO with the positions as UV (the Form mapping of the glint), or this one when it keeps no data */
+    public ModelVAO formUv()
+    {
+        if (this.formUvSource == null)
+        {
+            return this;
+        }
+
+        if (this.formUv == null)
+        {
+            this.formUv = new ModelVAO(this.formUvSource.get());
+        }
+
+        this.formUv.setHoles(this.holes, this.spots);
+
+        return this.formUv;
+    }
+
+    public void setPieces(int[] first, int[] count, float[] centers)
+    {
+        this.pieceFirst = first;
+        this.pieceCount = count;
+        this.pieceCenters = centers;
+    }
+
+    public int getVertexCount()
+    {
+        return this.count;
+    }
+
+    /** @return the first vertex of a piece, or 0 when there is no such piece */
+    int getPieceFirst(int piece)
+    {
+        return piece < this.pieceFirst.length ? this.pieceFirst[piece] : 0;
+    }
+
+    /** @return the vertices up to the end of a piece, or 0 when there is no such piece */
+    public int getPieceEnd(int piece)
+    {
+        return piece < this.pieceFirst.length ? this.pieceFirst[piece] + this.pieceCount[piece] : 0;
+    }
+
+    /** @return the piece a vertex is in, or 0 when the VAO has none */
+    int getPieceOf(int vertex)
+    {
+        for (int i = 0; i < this.pieceFirst.length; i++)
+        {
+            if (vertex >= this.pieceFirst[i] && vertex < this.pieceFirst[i] + this.pieceCount[i])
+            {
+                return i;
+            }
+        }
+
+        return 0;
+    }
+
+    public int getPieceCount()
+    {
+        return this.pieceFirst.length;
+    }
+
+    /** Writes the center of a piece, in the space of the limb, into {@code out}. */
+    public Vector3f getPieceCenter(int piece, Vector3f out)
+    {
+        return out.set(this.pieceCenters[piece * 3], this.pieceCenters[piece * 3 + 1], this.pieceCenters[piece * 3 + 2]);
+    }
+
+    @Override
+    public void render(VertexFormat format, float r, float g, float b, float a, int light, int overlay)
+    {
+        this.render(format, r, g, b, a, light, overlay, -1);
+    }
+
+    /** @param piece the piece to draw, or -1 for the whole limb */
+    public void render(VertexFormat format, float r, float g, float b, float a, int light, int overlay, int piece)
+    {
+        if (piece >= 0 && piece < this.pieceFirst.length)
+        {
+            this.renderRange(format, r, g, b, a, light, overlay, this.pieceFirst[piece], this.pieceCount[piece]);
+        }
+        else
+        {
+            this.renderRange(format, r, g, b, a, light, overlay, 0, this.count);
+        }
+    }
+
+    /** Draws a run of vertices, whatever the pieces are: the hull of a mesh joins the pieces that are drawn alike into one draw. */
+    public void renderRange(VertexFormat format, float r, float g, float b, float a, int light, int overlay, int first, int count)
+    {
+        this.draw(format, r, g, b, a, light, overlay, first, count, null);
+    }
+
+    /** Draws all the pieces in some order, in one draw. */
+    public void renderOrdered(VertexFormat format, float r, float g, float b, float a, int light, int overlay, int[] order)
+    {
+        int total = 0;
+
+        for (int piece : order)
+        {
+            total += this.pieceCount[piece];
+        }
+
+        int[] vertices = new int[total];
+        int index = 0;
+
+        for (int piece : order)
+        {
+            for (int i = 0; i < this.pieceCount[piece]; i++)
+            {
+                vertices[index] = this.pieceFirst[piece] + i;
+                index += 1;
+            }
+        }
+
+        this.draw(format, r, g, b, a, light, overlay, 0, this.count, vertices);
+    }
+
+    /** @param vertices the vertices to draw, three for each triangle, or {@code null} for the run as it comes */
+    private void draw(VertexFormat format, float r, float g, float b, float a, int light, int overlay, int first, int count, int[] vertices)
+    {
+        if (this.cpuData != null)
+        {
+            float[] uv = this.cpuUvOverride != null ? this.cpuUvOverride : this.cpuData.texCoords();
+
+            if (this.retained == null)
+            {
+                this.retained = new RetainedModelMesh();
+            }
+
+            RenderPearlModelMesh.MeshArrays arrays = new RenderPearlModelMesh.MeshArrays(this.cpuData.vertices(), this.cpuData.normals(), uv, this.cpuVertexColors, null, null, this.cpuMidTexCoords);
+
+            if (this.holes != null && this.holes.areDrawn())
+            {
+                arrays = arrays.withSpots(this.spots, Holes.areInLight(this.holes.pipeline()));
+            }
+
+            RenderPearlModelMesh.drawTriangles(
+                arrays, this.retained, this.retainedVersion, format, null, null,
+                r, g, b, a, light, overlay, first, count, vertices
+            );
+        }
+    }
+}

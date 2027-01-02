@@ -1,8 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.graphics.texture.Texture;
-
-import org.lwjgl.opengl.GL11;
+import mchorse.bbs_mod.graphics.texture.TextureReads;
 
 /**
  * The texels a flat outline is cut to: a texture of the mod or one of the game (a mob), by its GL id and size. The field of the silhouette reads nothing else of it.
@@ -33,15 +32,8 @@ public final class OutlineFlatImage
             return null;
         }
 
-        int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        int[] size = TextureReads.size(id);
 
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, id);
-
-        int width = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH);
-        int height = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
-
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, previous);
-
-        return width <= 0 || height <= 0 ? null : new OutlineFlatImage(id, width, height);
+        return size == null ? null : new OutlineFlatImage(id, size[0], size[1]);
     }
 }

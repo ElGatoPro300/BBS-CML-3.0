@@ -123,6 +123,12 @@ public final class Programs
         return get(RenderPipelines.ENTITY_TRANSLUCENT_CULL);
     }
 
+    /** The same for a closed surface, whose far side is not drawn: here the state says it. */
+    public static GpuProgram closed(GpuProgram program)
+    {
+        return program;
+    }
+
     public static GpuProgram itemEntityTranslucentCull()
     {
         return get(RenderPipelines.ITEM_TRANSLUCENT);

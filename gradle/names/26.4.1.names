@@ -1,0 +1,29 @@
+# The names that 26.4 changes over the ones of 26.3 (see gradle/source-names.gradle)
+com.mojang.renderpearl.api.pipeline.RenderPipeline -> com.mojang.blaze3d.pipeline.RenderPipeline
+com.mojang.renderpearl.api.vertex.VertexFormat -> com.mojang.blaze3d.vertex.VertexFormat
+com.mojang.renderpearl.api.vertex.VertexFormatElement -> com.mojang.blaze3d.vertex.VertexFormatElement
+net.minecraft.client.renderer.RenderPipelines -> net.minecraft.client.renderer.pipeline.RenderPipelines
+com.mojang.blaze3d.systems.ScissorState -> com.mojang.renderpearl.util.ScissorState
+com.mojang.brigadier.arguments.StringArgumentType -> net.minecraft.commands.arguments.StringArgument
+com.mojang.brigadier.arguments.BoolArgumentType -> net.minecraft.commands.arguments.BooleanArgument
+com.mojang.brigadier.arguments.IntegerArgumentType -> net.minecraft.commands.arguments.IntegerArgument
+com.mojang.brigadier.arguments.FloatArgumentType -> net.minecraft.commands.arguments.FloatArgument
+net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext -> net.fabricmc.fabric.api.client.rendering.v1.level.AbstractLevelRenderContext
+mchorse.bbs_mod.graphics.GpuProgram -> com.mojang.blaze3d.pipeline.RenderPipeline
+net.minecraft.client.renderer.texture.AbstractTexture -> net.minecraft.client.renderer.texture.TextureHandle
+
+~ Mth.clamp( -> Math.clamp(
+~ Fluids.WATER.getSource(false) -> Fluids.WATER.getSource()
+~ RenderPipelines.GUI_TEXTURED -> net.minecraft.client.gui.GuiPipeline.TEXTURED
+~ RenderPipelines.GUI -> net.minecraft.client.gui.GuiPipeline.DEFAULT
+~ RenderPipelines.GUI_TEXTURED_SNIPPET -> mchorse.bbs_mod.graphics.BbsRenderPipelines.GUI_TEXTURED_SNIPPET
+~ RenderPipelines.ENTITY_CUTOUT -> mchorse.bbs_mod.graphics.BbsRenderPipelines.ENTITY_CUTOUT
+~ RenderPipelines.ENTITY_TRANSLUCENT -> mchorse.bbs_mod.graphics.BbsRenderPipelines.ENTITY_TRANSLUCENT
+~ RenderPipelines.ENTITY_TRANSLUCENT_CULL -> mchorse.bbs_mod.graphics.BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL
+~ RenderPipelines.ITEM_TRANSLUCENT -> mchorse.bbs_mod.graphics.BbsRenderPipelines.ITEM_TRANSLUCENT
+~ RenderPipelines.LINES -> mchorse.bbs_mod.graphics.BbsRenderPipelines.LINES
+~ RenderPipelines.TEXT -> mchorse.bbs_mod.graphics.BbsRenderPipelines.TEXT
+~ text.visit( -> text.visitUnbounded(
+~ layer.pipeline() -> mchorse.bbs_mod.graphics.RenderPipelineUtils.pipeline(layer)
+~ RenderPipelines.register( -> mchorse.bbs_mod.graphics.BbsRenderPipelines.register(
+~ RenderPipelines.ENTITY_TRANSLUCENT_EMISSIVE -> mchorse.bbs_mod.graphics.BbsRenderPipelines.ENTITY_TRANSLUCENT_EMISSIVE

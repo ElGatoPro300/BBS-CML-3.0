@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.effects.color.render;
 
 import mchorse.bbs_mod.graphics.DepthConvention;
+import mchorse.bbs_mod.graphics.DrawState;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.OffscreenTextures;
@@ -46,7 +47,7 @@ final class GlowTargets implements AutoCloseable
         GlState.disableScissor();
         GlState.colorMask(true, true, true, true);
         GlState.depthMask(true);
-        GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
+        DrawState.clear(0);
         if (this.depth)
         {
             DepthConvention.clearDepthAttachment();

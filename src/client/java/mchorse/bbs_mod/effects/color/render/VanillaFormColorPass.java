@@ -177,6 +177,12 @@ public final class VanillaFormColorPass
         ModelSurfaceColorPass.render(plan, bounds, false, root, packProgram, color, light, draw);
     }
 
+    /** @return whether the game keeps its own program */
+    public static boolean isPlain(Supplier<GpuProgram> program)
+    {
+        return program == PLAIN;
+    }
+
     /** @return the shader to set for a draw, or {@code null} when vanilla keeps its own */
     public static GpuProgram shaderOf(Supplier<GpuProgram> program)
     {

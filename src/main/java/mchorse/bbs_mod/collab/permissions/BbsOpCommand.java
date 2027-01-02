@@ -1,11 +1,11 @@
 package mchorse.bbs_mod.collab.permissions;
 
+import mchorse.bbs_mod.platform.CommandNodes;
 import mchorse.bbs_mod.platform.Operators;
 import mchorse.bbs_mod.platform.Players;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.selector.EntitySelector;
 import net.minecraft.network.chat.Component;
@@ -24,7 +24,7 @@ import java.util.Collection;
  */
 public final class BbsOpCommand
 {
-    private static final SuggestionProvider<CommandSourceStack> DOMAIN_SUGGESTIONS = (ctx, builder) ->
+    private static final SuggestionProvider<CommandSourceStack> DOMAIN_SUGGESTIONS = CommandNodes.suggestions((ctx, builder) ->
     {
         for (BbsOpDomain domain : BbsOpDomain.values())
         {
@@ -32,10 +32,20 @@ public final class BbsOpCommand
         }
 
         return builder.buildFuture();
-    };
+    });
 
-    private static final SuggestionProvider<CommandSourceStack> MODE_SUGGESTIONS = (ctx, builder) ->
-        SharedSuggestionProvider.suggest(new String[]{"allow", "deny", "reset"}, builder);
+    private static final SuggestionProvider<CommandSourceStack> MODE_SUGGESTIONS = CommandNodes.suggestions((ctx, builder) ->
+    {
+        for (String mode : new String[] {"allow", "deny", "reset"})
+        {
+            if (mode.startsWith(builder.getRemainingLowerCase()))
+            {
+                builder.suggest(mode);
+            }
+        }
+
+        return builder.buildFuture();
+    });
 
     public static LiteralArgumentBuilder<CommandSourceStack> buildNode()
     {
@@ -69,8 +79,7 @@ public final class BbsOpCommand
 
         target.then(grant);
 
-        return Commands.literal("op")
-            .requires(BbsOpCommand::canUseBbsOp)
+        return CommandNodes.visibleTo(Commands.literal("op"), BbsOpCommand::canUseBbsOp)
             .then(target);
     }
 
@@ -93,6 +102,11 @@ public final class BbsOpCommand
 
     private static int queryLevels(CommandSourceStack source, Collection<ServerPlayer> players)
     {
+        if (!canUseBbsOp(source))
+        {
+            return 0;
+        }
+
         for (ServerPlayer player : players)
         {
             int level = BbsOpManager.getLevel(player);
@@ -106,6 +120,11 @@ public final class BbsOpCommand
 
     private static int setLevels(CommandSourceStack source, Collection<ServerPlayer> players, int level)
     {
+        if (!canUseBbsOp(source))
+        {
+            return 0;
+        }
+
         for (ServerPlayer player : players)
         {
             BbsOpManager.setLevel(source.getServer(), player.getUUID(), level);
@@ -120,6 +139,11 @@ public final class BbsOpCommand
 
     private static int resetGrants(CommandSourceStack source, Collection<ServerPlayer> players)
     {
+        if (!canUseBbsOp(source))
+        {
+            return 0;
+        }
+
         for (ServerPlayer player : players)
         {
             BbsOpManager.resetGrants(source.getServer(), player.getUUID());
@@ -134,6 +158,11 @@ public final class BbsOpCommand
 
     private static int setGrant(CommandSourceStack source, Collection<ServerPlayer> players, String domainId, String mode)
     {
+        if (!canUseBbsOp(source))
+        {
+            return 0;
+        }
+
         BbsOpDomain domain = BbsOpDomain.byId(domainId);
 
         if (domain == null)

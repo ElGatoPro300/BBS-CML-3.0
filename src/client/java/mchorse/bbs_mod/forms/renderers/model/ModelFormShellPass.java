@@ -253,7 +253,7 @@ final class ModelFormShellPass
     static void withBodyMask(Supplier<GpuProgram> selected, int mask, Runnable draw)
     {
         GpuProgram program = mask != 0 ? selected.get() : null;
-        GpuUniform uniform = program == null ? null : program.bbs$uniform("UseBodyMask");
+        GpuUniform uniform = program == null ? null : GpuUniform.of(program, "UseBodyMask");
 
         if (uniform == null)
         {

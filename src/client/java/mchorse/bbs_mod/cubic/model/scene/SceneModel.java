@@ -14,6 +14,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.renderers.model.SoftFaceReplay;
 import mchorse.bbs_mod.forms.renderers.outline.OutlineCubeMarking;
 import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.DrawState;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -33,8 +34,6 @@ import org.joml.Matrix4f;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-
-import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -308,7 +307,7 @@ public final class SceneModel extends BOBJModel
     {
         if (this.vaos.isEmpty()) return;
         int texture = DrawLook.getTexture(0);
-        boolean culling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean culling = DrawState.isCull();
         /* The marks of a pick or of an outline, the glint and the shadows do not blend a part over another */
         boolean blends = picking == null && !GlintModelPass.isDrawingLayer() && !GlintModelPass.isDrawing(shader) && !OutlineCubeMarking.active() && !BBSRendering.isIrisShadowPass();
         List<Part> translucent = new ArrayList<>();

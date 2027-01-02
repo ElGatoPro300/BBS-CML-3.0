@@ -18,6 +18,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
 import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.DrawState;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -44,8 +45,6 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import org.lwjgl.opengl.GL11;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -367,12 +366,12 @@ public final class OutlineRecordedHulls
     {
         Drawn shell = Drawn.of(handle, layer, stack);
         int bound = DrawLook.getTexture(0);
-        int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
-        boolean culling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean cull = DrawState.isFrontCulled();
+        boolean culling = DrawState.isCull();
 
         DrawLook.setTexture(0, layer.style().alphaMask() ? handle.image.getAsInt() : TextureBinds.idOf(OutlineGeometryPaint.WHITE));
         GlState.enableCull();
-        GL11.glCullFace(GL11.GL_FRONT);
+        DrawState.cullFront(true);
 
         try
         {
@@ -380,7 +379,7 @@ public final class OutlineRecordedHulls
         }
         finally
         {
-            GL11.glCullFace(cull);
+            DrawState.cullFront(cull);
 
             if (!culling)
             {
@@ -462,11 +461,11 @@ public final class OutlineRecordedHulls
         boolean cut = !solid || layers.stream().anyMatch((layer) -> OutlineGeometryPaint.overBody(layer.style()) < 1F);
         int whole = cut ? OutlineGroupShells.premask(depth) : 0;
         int mask = whole != 0 ? whole : bodyHidden || opacity < OPAQUE || handle.hull.isSeeThrough() ? maskOf(handle, stack, depth) : 0;
-        int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
+        boolean cull = DrawState.isFrontCulled();
         Matrix4f base = new Matrix4f(stack.last().pose());
         int atlas = handle.image.getAsInt();
 
-        GL11.glCullFace(GL11.GL_FRONT);
+        DrawState.cullFront(true);
 
         try
         {
@@ -498,7 +497,7 @@ public final class OutlineRecordedHulls
         }
         finally
         {
-            GL11.glCullFace(cull);
+            DrawState.cullFront(cull);
 
             if (mask != 0)
             {

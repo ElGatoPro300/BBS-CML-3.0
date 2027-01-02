@@ -3,6 +3,7 @@ package mchorse.bbs_mod.cubic.render.vao;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.ProgramBindings;
@@ -12,7 +13,6 @@ import mchorse.bbs_mod.platform.Programs;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
@@ -47,16 +47,16 @@ public class ModelVAORenderer
     public static int getTexture()
     {
         int active = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        GlState.activeTexture(GL13.GL_TEXTURE0);
         int texture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        GlStateManager._activeTexture(active);
+        GlState.activeTexture(active);
         return texture;
     }
 
     public static void bindTexture(int texture)
     {
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-        GlStateManager._bindTexture(texture);
+        GlState.activeTexture(GL13.GL_TEXTURE0);
+        GlState.bindTexture(texture);
         BBSRendering.syncIrisAlbedo(texture);
     }
 

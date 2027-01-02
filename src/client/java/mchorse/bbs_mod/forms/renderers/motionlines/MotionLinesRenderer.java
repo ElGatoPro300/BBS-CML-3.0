@@ -13,6 +13,7 @@ import mchorse.bbs_mod.forms.renderers.strip.RenderStrip;
 import mchorse.bbs_mod.forms.renderers.strip.StripDraw;
 import mchorse.bbs_mod.forms.renderers.strip.StripPaint;
 import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.DrawState;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -27,8 +28,6 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-
-import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -159,7 +158,7 @@ public final class MotionLinesRenderer
         }
         else if (!SoftFlatDraw.tryDeferTranslucent(0F, ui, false, distance, draw))
         {
-            boolean depth = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
+            boolean depth = DrawState.isDepthWrite();
 
             /* The far end is not seen, and would hide what is drawn behind it later */
             GlState.depthMask(false);

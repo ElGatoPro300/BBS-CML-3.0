@@ -14,4 +14,10 @@ public abstract class PlatformFormRenderer
     {
         this.setupTarget(context, Programs.of(program));
     }
+
+    /** Whether a form is drawn with what the interface needs, where nothing waits to be drawn later. */
+    protected static boolean isInterface(FormRenderingContext context)
+    {
+        return context.ui;
+    }
 }

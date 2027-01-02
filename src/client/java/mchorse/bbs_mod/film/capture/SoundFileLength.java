@@ -1,8 +1,9 @@
 package mchorse.bbs_mod.film.capture;
 
+import mchorse.bbs_mod.platform.ClientSounds;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.Sound;
-import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.client.sounds.WeighedSoundEvents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
@@ -32,7 +33,7 @@ public final class SoundFileLength
     /** @return the seconds the file of a sound lasts at its own speed, or 0 when it cannot be read */
     public static double secondsOf(Sound sound)
     {
-        if (sound == null || sound == SoundManager.EMPTY_SOUND)
+        if (ClientSounds.isNone(sound))
         {
             return 0D;
         }

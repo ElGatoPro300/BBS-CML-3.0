@@ -263,13 +263,13 @@ final class OutlineCaptureGroup
 
         void uniforms(GpuProgram shader, float depthSampleRadius, float opacity, int id)
         {
-            shader.bbs$uniform("OutlineColor").setMat2x2(this.color.r, this.color.g, this.color.b, this.color.a * opacity);
-            shader.bbs$uniform("OutlineStyle").setMat2x2((float) id, this.thickness, this.speed, this.scale);
-            shader.bbs$uniform("OutlineCube").set(0F, 0F, 0F);
-            shader.bbs$uniform("DepthSampleRadius").set(depthSampleRadius);
+            GpuUniform.of(shader, "OutlineColor").setMat2x2(this.color.r, this.color.g, this.color.b, this.color.a * opacity);
+            GpuUniform.of(shader, "OutlineStyle").setMat2x2((float) id, this.thickness, this.speed, this.scale);
+            GpuUniform.of(shader, "OutlineCube").set(0F, 0F, 0F);
+            GpuUniform.of(shader, "DepthSampleRadius").set(depthSampleRadius);
 
             /* A contour with an opacity of its own is made from the whole silhouette: the alpha of what is captured (an invisible body) does not cut it */
-            GpuUniform solid = shader.bbs$uniform("SolidAlpha");
+            GpuUniform solid = GpuUniform.of(shader, "SolidAlpha");
 
             if (solid != null)
             {

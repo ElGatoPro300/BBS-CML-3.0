@@ -26,6 +26,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatContour;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatPass;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
 import mchorse.bbs_mod.graphics.DepthConvention;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.RenderPassState;
@@ -49,7 +50,6 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
@@ -166,8 +166,8 @@ public final class TexturedQuadPass
             /* Depth stamp before post-composite draws (e.g. label glint) so a soft quad still occludes what is behind it. */
             SoftFlatDraw.deferPostComposite(ui, picking, true, () -> 1.0E30D, () -> VanillaFormColorPass.forcingNativePrograms(() ->
             {
-                GlStateManager._colorMask(0);
-                GlStateManager._depthMask(true);
+                GlState.colorMask(0);
+                GlState.depthMask(true);
 
                 try
                 {
@@ -176,8 +176,8 @@ public final class TexturedQuadPass
                 }
                 finally
                 {
-                    GlStateManager._colorMask(15);
-                    GlStateManager._depthMask(false);
+                    GlState.colorMask(15);
+                    GlState.depthMask(false);
                 }
             }));
         }
@@ -330,19 +330,19 @@ public final class TexturedQuadPass
 
         emission.setFilter(GL11.GL_NEAREST);
         emission.setParameter(GL30.GL_TEXTURE_MAX_LEVEL, 0);
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-        GlStateManager._bindTexture(emission.id);
+        GlState.activeTexture(GL13.GL_TEXTURE0);
+        GlState.bindTexture(emission.id);
         ShaderDrawScope.setShaderTexture(0, emission.id);
 
         try (RenderPassState state = new RenderPassState(); PackEmission boost = boosted ? new PackEmission(program, 1F) : null)
         {
-            GlStateManager._enableBlend();
-            GlStateManager._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE);
-            GlStateManager._enableDepthTest();
+            GlState.enableBlend();
+            GlState.blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE);
+            GlState.enableDepthTest();
             DepthConvention.depthCloserOrEqual();
-            GlStateManager._depthMask(false);
-            GlStateManager._enableCull();
-            GlStateManager._enablePolygonOffset();
+            GlState.depthMask(false);
+            GlState.enableCull();
+            GlState.enablePolygonOffset();
             DepthConvention.polygonOffset(-1F, -1F);
 
             draw(buildQuad(DefaultVertexFormat.ENTITY, matrices, new Color().set(1F, 1F, 1F, opacity), shown, OverlayTexture.NO_OVERLAY, LightTexture.FULL_BRIGHT, frontNz), program, true, shown, OverlayTexture.NO_OVERLAY);
@@ -367,8 +367,8 @@ public final class TexturedQuadPass
     {
         Texture texture = spec.texture();
 
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-        GlStateManager._bindTexture(texture.id);
+        GlState.activeTexture(GL13.GL_TEXTURE0);
+        GlState.bindTexture(texture.id);
         BBSModClient.getTextures().bindTexture(texture);
 
         if (spec.framebufferMode())
@@ -418,8 +418,8 @@ public final class TexturedQuadPass
 
         if (!spec.framebufferMode())
         {
-            GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-            GlStateManager._bindTexture(texture.id);
+            GlState.activeTexture(GL13.GL_TEXTURE0);
+            GlState.bindTexture(texture.id);
             texture.setFilterMipmap(spec.linear(), spec.mipmap());
         }
 
@@ -449,18 +449,18 @@ public final class TexturedQuadPass
         {
             if (spec.cullFaces() || glow || color.a < SoftOpacityPolicy.LIVE_DEPTH_WRITE)
             {
-                GlStateManager._enableCull();
+                GlState.enableCull();
             }
             else
             {
-                GlStateManager._disableCull();
+                GlState.disableCull();
             }
         }
         else
         {
             /* buildQuad emits both FRONT (+Z normal) and BACK (-Z normal) at z = 0; without culling
              * (as in 1.21.11 GUI item passes) BACK overwrites FRONT and renders the quad dark. */
-            GlStateManager._enableCull();
+            GlState.enableCull();
         }
 
         GpuProgram program = shader.get();
@@ -473,12 +473,12 @@ public final class TexturedQuadPass
 
                 if (!glow)
                 {
-                    GlStateManager._blendFuncSeparate(770, 771, 1, 0);
+                    GlState.blendFuncSeparate(770, 771, 1, 0);
                 }
 
                 if (!capture)
                 {
-                    GlStateManager._enableBlend();
+                    GlState.enableBlend();
                 }
 
                 /* A framebuffer form being filled: the program of the model writes the attachments of the PBR of the image (see FramebufferEmission) */
@@ -499,16 +499,16 @@ public final class TexturedQuadPass
 
             if (previousCull)
             {
-                GlStateManager._enableCull();
+                GlState.enableCull();
             }
             else
             {
-                GlStateManager._disableCull();
+                GlState.disableCull();
             }
 
             if (!spec.framebufferMode())
             {
-                GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+                GlState.activeTexture(GL13.GL_TEXTURE0);
                 texture.setFilterMipmap(false, false);
             }
         }

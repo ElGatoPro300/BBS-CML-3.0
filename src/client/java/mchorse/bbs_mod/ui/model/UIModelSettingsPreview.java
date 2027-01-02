@@ -13,6 +13,7 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GpuUniform;
 import mchorse.bbs_mod.models.editor.ModelSettings;
 import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.resources.Link;
@@ -214,10 +215,10 @@ public final class UIModelSettingsPreview extends UIFormRenderer
         {
             return;
         }
-        if (!this.preview.isVAORendered() && BBSPrograms.getModel().bbs$uniform("NormalMat") != null)
+        if (!this.preview.isVAORendered() && GpuUniform.of(BBSPrograms.getModel(), "NormalMat") != null)
         {
             /* CPU vertices already carry normals transformed into the preview's view space. */
-            BBSPrograms.getModel().bbs$uniform("NormalMat").set(new Matrix3f());
+            GpuUniform.of(BBSPrograms.getModel(), "NormalMat").set(new Matrix3f());
         }
         if (!this.firstPerson)
         {

@@ -4,6 +4,8 @@
   "plugin": "mchorse.bbs_mod.mixin.client.BBSClientMixinPlugin",
   "compatibilityLevel": "JAVA_${java}",
   "client": [
+        "EntityWaterAccessor",
+        "GlStateManagerMixin",
     "AtmosphericFogModifierMixin",
     "BillboardParticleColorMixin",
     "BillboardParticleRendererFormMixin",

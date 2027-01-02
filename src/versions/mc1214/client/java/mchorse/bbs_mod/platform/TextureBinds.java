@@ -94,6 +94,12 @@ public final class TextureBinds
         }
     }
 
+    /** @return the one of the blocks, or {@code null} while there is none */
+    public static TextureAtlas blocks()
+    {
+        return Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS) instanceof TextureAtlas atlas ? atlas : null;
+    }
+
     public static boolean isAtlas(Identifier atlas, int texture)
     {
         TextureAtlas found = Minecraft.getInstance().getModelManager().getAtlas(atlas);

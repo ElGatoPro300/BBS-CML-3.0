@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.framework.elements.input.drag;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.graphics.window.MousePosition;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.film.views.SceneInteractionScope;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
@@ -649,12 +650,12 @@ public class TransformGesture implements DragContext
 
                 if (rawX <= border)
                 {
-                    Window.moveCursor(w - borderPadding, (int) mc.mouseHandler.ypos());
+                    Window.moveCursor(w - borderPadding, (int) MousePosition.y());
                     wrapX = context.menu.width - (int) (borderPadding / fx);
                 }
                 else
                 {
-                    Window.moveCursor(borderPadding, (int) mc.mouseHandler.ypos());
+                    Window.moveCursor(borderPadding, (int) MousePosition.y());
                     wrapX = (int) (borderPadding / fx);
                 }
 

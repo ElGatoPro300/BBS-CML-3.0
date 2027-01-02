@@ -4,9 +4,11 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.Identifier;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
@@ -90,6 +92,12 @@ public final class TextureBinds
     public static int ofLayer(RenderType layer)
     {
         return ShaderDrawScope.getLayerTextureId(layer);
+    }
+
+    /** @return the one of the blocks, or {@code null} while there is none */
+    public static TextureAtlas blocks()
+    {
+        return Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS) instanceof TextureAtlas atlas ? atlas : null;
     }
 
     public static boolean isAtlas(Identifier atlas, int texture)

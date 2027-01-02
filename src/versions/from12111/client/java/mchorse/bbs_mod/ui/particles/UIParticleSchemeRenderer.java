@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.particles;
 
 import mchorse.bbs_mod.forms.renderers.ParticleFormRenderer;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.particles.ParticleScheme;
 import mchorse.bbs_mod.particles.components.expiration.ParticleComponentKillPlane;
@@ -20,7 +21,6 @@ import org.joml.Matrix3x2fc;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -80,11 +80,11 @@ public class UIParticleSchemeRenderer extends UIModelRenderer
         stack.setIdentity();
         Poses.mul(stack, new Matrix4f(InverseView.get()).invert());
 
-        GlStateManager._enableBlend();
-        GlStateManager._enableDepthTest();
+        GlState.enableBlend();
+        GlState.enableDepthTest();
         this.emitter.render(DefaultVertexFormat.PARTICLE, Programs.lazy(ParticleFormRenderer.PARTICLE_PIPELINE), stack, OverlayTexture.NO_OVERLAY, this.clock.getTransition());
-        GlStateManager._disableDepthTest();
-        GlStateManager._disableBlend();
+        GlState.disableDepthTest();
+        GlState.disableBlend();
 
         stack.popPose();
 
@@ -123,9 +123,9 @@ public class UIParticleSchemeRenderer extends UIModelRenderer
         this.calculate(1, 1, a, b, c, d);
         builder.addVertex(matrix, this.vector.x, this.vector.y, this.vector.z).setColor(0, 1, 0, alpha);
 
-        GlStateManager._disableCull();
+        GlState.disableCull();
         Draw.flush(builder);
-        GlStateManager._enableCull();
+        GlState.enableCull();
     }
 
     private void calculate(float i, float j, float a, float b, float c, float d)

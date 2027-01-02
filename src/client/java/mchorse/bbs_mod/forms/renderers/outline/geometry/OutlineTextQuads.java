@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGrid.Quad;
+import mchorse.bbs_mod.graphics.texture.TextureReads;
 import mchorse.bbs_mod.platform.TextureBinds;
 import mchorse.bbs_mod.platform.VertexSink;
 
@@ -9,7 +10,6 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
-import org.lwjgl.opengl.GL11;
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
@@ -190,14 +190,10 @@ public final class OutlineTextQuads
                     return new Alpha(0, 0, new byte[0]);
                 }
 
-                ByteBuffer buffer = MemoryUtil.memAlloc(image.width * image.height * 4);
-                int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+                ByteBuffer buffer = TextureReads.pixels(id);
 
                 try
                 {
-                    GL11.glBindTexture(GL11.GL_TEXTURE_2D, id);
-                    GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, buffer);
-
                     byte[] values = new byte[image.width * image.height];
 
                     for (int i = 0; i < values.length; i++)
@@ -209,7 +205,6 @@ public final class OutlineTextQuads
                 }
                 finally
                 {
-                    GL11.glBindTexture(GL11.GL_TEXTURE_2D, previous);
                     MemoryUtil.memFree(buffer);
                 }
             });

@@ -4,6 +4,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.graphics.GpuUniform;
 
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -122,6 +123,12 @@ public final class Programs
         return get(RenderPipelines.ITEM_ENTITY_TRANSLUCENT_CULL);
     }
 
+    /** The same for a closed surface, whose far side is not drawn: here the state says it. */
+    public static GpuProgram closed(GpuProgram program)
+    {
+        return program;
+    }
+
     public static GpuProgram itemEntityTranslucentCull()
     {
         return get(RenderPipelines.ITEM_ENTITY_TRANSLUCENT_CULL);
@@ -174,12 +181,12 @@ public final class Programs
     /** @return the name of the value that says how a program uses the mask of the body, or {@code null} when it does not read it */
     public static String bodyMask(GpuProgram program)
     {
-        if (program.bbs$uniform("UseMask") != null)
+        if (GpuUniform.of(program, "UseMask") != null)
         {
             return "UseMask";
         }
 
-        return program.bbs$uniform("UseBodyMask") != null ? "UseBodyMask" : null;
+        return GpuUniform.of(program, "UseBodyMask") != null ? "UseBodyMask" : null;
     }
 
     /** Nothing to do: each program already has the values that were set for it. */

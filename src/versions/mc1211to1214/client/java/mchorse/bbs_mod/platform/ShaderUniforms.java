@@ -18,7 +18,7 @@ public final class ShaderUniforms
     /** The one that undoes the turn of the camera, or {@code null} when the program does not have it. */
     public static GpuUniform viewRotation(GpuProgram program)
     {
-        return program.bbs$uniform("ViewRotationMat");
+        return GpuUniform.of(program, "ViewRotationMat");
     }
 
     /** Gives a program what the game gives it before each draw. */

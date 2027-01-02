@@ -7,6 +7,7 @@ import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.graphics.GpuUniform;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintLayer;
 import mchorse.bbs_mod.modifiers.glint.GlintMapping;
@@ -227,9 +228,9 @@ public final class GlintAtlasPass
         DrawLook.setTexture(0, glint);
         DrawLook.setTexture(1, mask);
 
-        if (program.bbs$uniform("NormalMat") != null)
+        if (GpuUniform.of(program, "NormalMat") != null)
         {
-            program.bbs$uniform("NormalMat").set(new Matrix3f());
+            GpuUniform.of(program, "NormalMat").set(new Matrix3f());
         }
     }
 }

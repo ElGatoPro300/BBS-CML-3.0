@@ -267,8 +267,8 @@ public final class UISubtitleRenderer
         bounds(overlay, matrix, fw, fh, width, height);
         ProjectionKind.ORTHOGRAPHIC.set(DepthConvention.ortho(new Matrix4f(), 0F, width, height, 0F, -10000F, 10000F));
         GpuProgram program = BBSPrograms.getSubtitlesProgram();
-        GpuUniform blur = program.bbs$uniform("Blur");
-        GpuUniform size = program.bbs$uniform("TextureSize");
+        GpuUniform blur = GpuUniform.of(program, "Blur");
+        GpuUniform size = GpuUniform.of(program, "TextureSize");
         if (blur != null)
         {
             blur.set(Math.min(MAX_BLUR, subtitle.shadow * rasterScale / subtitle.size), subtitle.shadowOpaque ? 1F : 0F);

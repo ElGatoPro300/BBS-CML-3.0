@@ -40,10 +40,9 @@ public class StructureSaver
 
         try
         {
-            StructureTemplate template = new StructureTemplate();
+            StructureTemplate template = Structures.capture(world, min(from, to), size(from, to), true);
             CompoundTag nbt = new CompoundTag();
 
-            Structures.capture(template, world, min(from, to), size(from, to), true);
             template.save(nbt);
 
             NbtUtils.addCurrentDataVersion(nbt);

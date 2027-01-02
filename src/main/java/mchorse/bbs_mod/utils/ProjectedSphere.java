@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.utils;
 
+import mchorse.bbs_mod.platform.ClipRay;
+
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
@@ -25,15 +27,27 @@ public final class ProjectedSphere
             return false;
         }
 
-        Vector3f near = inverse.transformProject(new Vector3f(ndcX, ndcY, -1F));
-        Vector3f far = inverse.transformProject(new Vector3f(ndcX, ndcY, 1F));
+        Vector4f from = ClipRay.near(inverse, ndcX, ndcY);
+        Vector4f to = ClipRay.far(inverse, ndcX, ndcY, from);
+        boolean endless = Math.abs(to.w) <= ClipRay.ENDLESS;
+        Vector3f near = new Vector3f(from.x, from.y, from.z).div(from.w);
+        Vector3f direction = new Vector3f(to.x, to.y, to.z);
 
-        if (!near.isFinite() || !far.isFinite())
+        /* What has no end only says which way it goes, and the sign of the near one says which one that is */
+        if (endless)
+        {
+            direction.mul(Math.signum(from.w));
+        }
+        else
+        {
+            direction.div(to.w).sub(near);
+        }
+
+        if (!near.isFinite() || !direction.isFinite())
         {
             return false;
         }
 
-        Vector3f direction = far.sub(near);
         double lengthSquared = direction.lengthSquared();
 
         if (lengthSquared <= 0D)
@@ -41,8 +55,9 @@ public final class ProjectedSphere
             return false;
         }
 
-        double t = MathUtils.clamp(-((double) near.x * direction.x + (double) near.y * direction.y
-            + (double) near.z * direction.z) / lengthSquared, 0D, 1D);
+        double closest = -((double) near.x * direction.x + (double) near.y * direction.y
+            + (double) near.z * direction.z) / lengthSquared;
+        double t = endless ? Math.max(0D, closest) : MathUtils.clamp(closest, 0D, 1D);
         double x = near.x + t * direction.x;
         double y = near.y + t * direction.y;
         double z = near.z + t * direction.z;

@@ -11,6 +11,7 @@ import mchorse.bbs_mod.effects.color.render.MaskedModelColorPass;
 import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.DrawState;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -30,7 +31,6 @@ import org.joml.Vector4f;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL14;
 
 /**
  * Paints one layer of an outline on a shell that something else draws: the color (solid, gradient, rainbow, the sides of the Faces mode), the image and its six modes, the two passes of
@@ -270,10 +270,9 @@ final class OutlineLayerPaint
         this.paintLayer(stack, shell, meshed, style.withoutTexture(), inflate, opacity);
 
         OutlineGlState saved = OutlineGlState.capture();
-        int[] blend = {GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA), GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA)};
-        float[] color = new float[4];
+        DrawState.Blend blend = DrawState.blend();
+        float mixed = opacity;
 
-        GL11.glGetFloatv(0x8005, color);
         GlState.enableBlend();
 
         if (style.textureMode() == OutlineTextureMode.ADD)
@@ -286,22 +285,20 @@ final class OutlineLayerPaint
         }
         else
         {
-            GL14.glBlendColor(0F, 0F, 0F, style.textureMix());
-            GlState.blendFuncSeparate(GL14.GL_CONSTANT_ALPHA, GL14.GL_ONE_MINUS_CONSTANT_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
+            mixed = DrawState.mix(style.textureMix(), opacity);
         }
 
         this.multiplying = true;
 
         try
         {
-            this.paintLayer(stack, shell, meshed, style.textureOnly(), inflate, opacity);
+            this.paintLayer(stack, shell, meshed, style.textureOnly(), inflate, mixed);
         }
         finally
         {
             this.multiplying = false;
             saved.restore();
-            GlState.blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
-            GL14.glBlendColor(color[0], color[1], color[2], color[3]);
+            blend.restore();
         }
     }
 
@@ -314,7 +311,7 @@ final class OutlineLayerPaint
         this.paintLayer(stack, shell, meshed, style.withoutColors(), inflate, opacity);
 
         OutlineGlState saved = OutlineGlState.capture();
-        int[] blend = {GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA), GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA)};
+        DrawState.Blend blend = DrawState.blend();
 
         GlState.enableBlend();
         GlState.blendFuncSeparate(GL11.GL_DST_COLOR, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ONE);
@@ -328,7 +325,7 @@ final class OutlineLayerPaint
         {
             this.multiplying = false;
             saved.restore();
-            GlState.blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
+            blend.restore();
         }
     }
 

@@ -2,6 +2,7 @@ package mchorse.bbs_mod.utils.iris;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.mixin.client.GlProgramAccessor;
@@ -42,7 +43,6 @@ import org.joml.Vector4f;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlSampler;
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.opengl.GlTexture;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
@@ -243,7 +243,7 @@ public final class IrisShaderBridge
             IrisRenderSystem.bindSamplerToUnit(handle.albedoUnit, preserveUnit0Sampler ? unit0Sampler : 0);
         }
 
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        GlState.activeTexture(GL13.GL_TEXTURE0);
         AttachmentState savedAttachments = applyAttachmentState(parent, accessor, handle);
         recordActiveDraw(shader, parent, handle, framebuffer, savedAttachments);
 
@@ -278,10 +278,10 @@ public final class IrisShaderBridge
         {
             int previousActive = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
 
-            GlStateManager._activeTexture(GL13.GL_TEXTURE0 + handle.albedoUnit);
-            GlStateManager._bindTexture(glId);
+            GlState.activeTexture(GL13.GL_TEXTURE0 + handle.albedoUnit);
+            GlState.bindTexture(glId);
             IrisRenderSystem.bindSamplerToUnit(handle.albedoUnit, 0);
-            GlStateManager._activeTexture(previousActive);
+            GlState.activeTexture(previousActive);
         }
 
         ExtendedShaderAccessor accessor = (ExtendedShaderAccessor) (Object) handle.extendedShader;
@@ -310,10 +310,10 @@ public final class IrisShaderBridge
         {
             int active = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
 
-            GlStateManager._activeTexture(GL13.GL_TEXTURE0 + handle.albedoUnit);
-            GlStateManager._bindTexture(gl.glId());
+            GlState.activeTexture(GL13.GL_TEXTURE0 + handle.albedoUnit);
+            GlState.bindTexture(gl.glId());
             IrisRenderSystem.bindSamplerToUnit(handle.albedoUnit, sampler instanceof GlSampler glSampler ? glSampler.getId() : 0);
-            GlStateManager._activeTexture(active);
+            GlState.activeTexture(active);
         }
 
         ExtendedShaderAccessor accessor = (ExtendedShaderAccessor) (Object) handle.extendedShader;
@@ -438,9 +438,9 @@ public final class IrisShaderBridge
         int unit = map.getInt(name);
         int active = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
 
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0 + unit);
-        GlStateManager._bindTexture(gl.glId());
-        GlStateManager._activeTexture(active);
+        GlState.activeTexture(GL13.GL_TEXTURE0 + unit);
+        GlState.bindTexture(gl.glId());
+        GlState.activeTexture(active);
     }
 
     private static Map<String, Object> buildDrawResources(GpuTextureView albedoView, Matrix4f modelView, GpuBufferSlice dynamicTransforms, ShaderResourceLayout layout)
@@ -564,7 +564,7 @@ public final class IrisShaderBridge
         ColorAttachmentPlan plan = targets.getAttachmentPlan(handle.phase, name);
         ColorAttachmentPlan.Program programPlan = plan == null ? null : plan.program(name);
 
-        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, fbo);
+        GlState.bindFramebuffer(GL30.GL_FRAMEBUFFER, fbo);
 
         if (programPlan != null)
         {
@@ -630,7 +630,7 @@ public final class IrisShaderBridge
             boolean writes = written == null || written.get(i);
             int targetMask = baseMask == 0 || !writes ? 0 : (i == 0 ? baseMask : 15);
 
-            GlStateManager._colorMask(i, targetMask);
+            GlState.colorMask(i, targetMask);
 
             boolean integerFormat = loc >= 0 && loc < colorViews.size()
                 && colorViews.get(loc) != null
@@ -652,11 +652,11 @@ public final class IrisShaderBridge
 
             if (targetBlend == null)
             {
-                GlStateManager._disableBlend(i);
+                GlState.disableBlend(i);
             }
             else
             {
-                GlStateManager._enableBlend(i);
+                GlState.enableBlend(i);
                 GlPipelineState.blendFunction(i, targetBlend);
             }
         }
@@ -718,17 +718,17 @@ public final class IrisShaderBridge
 
         for (int i = 0; i < state.colorMasks.length; i++)
         {
-            GlStateManager._colorMask(i, state.colorMasks[i]);
+            GlState.colorMask(i, state.colorMasks[i]);
 
             if (state.blendEnabled[i])
             {
-                GlStateManager._enableBlend(i);
+                GlState.enableBlend(i);
 
                 if (state.blendModes[i] != null)
                 {
                     if (i == 0)
                     {
-                        GlStateManager._blendFuncSeparate(
+                        GlState.blendFuncSeparate(
                             state.blendModes[i].srcRgb(), state.blendModes[i].dstRgb(),
                             state.blendModes[i].srcAlpha(), state.blendModes[i].dstAlpha()
                         );
@@ -741,7 +741,7 @@ public final class IrisShaderBridge
             }
             else
             {
-                GlStateManager._disableBlend(i);
+                GlState.disableBlend(i);
             }
         }
     }

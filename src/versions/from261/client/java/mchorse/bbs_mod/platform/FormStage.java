@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.Framebuffer;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.mixin.client.GameRendererAccessor;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -67,6 +68,8 @@ public final class FormStage
 
         try (RenderPassState state = new RenderPassState())
         {
+            GlState.enableDepthTest();
+            DepthConvention.depthCloserOrEqual();
             BBSRendering.setupGuiEntityDiffuseLighting();
             form.run();
         }

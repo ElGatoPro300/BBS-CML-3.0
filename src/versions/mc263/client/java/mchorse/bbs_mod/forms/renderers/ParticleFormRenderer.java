@@ -18,6 +18,7 @@ import mchorse.bbs_mod.forms.ITickable;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ParticleForm;
 import mchorse.bbs_mod.graphics.DepthConvention;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.PipelineSnippets;
@@ -50,7 +51,6 @@ import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.ColorTargetState;
 import com.mojang.blaze3d.pipeline.DepthStencilState;
@@ -456,7 +456,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             emitter.cZ = eye.z;
 
             /* The quads are the ones the pack drew, so the depth test is pulled toward the camera a little, or it would stipple */
-            GlStateManager._enablePolygonOffset();
+            GlState.enablePolygonOffset();
             DepthConvention.polygonOffset(-1F, -1F);
 
             this.colorPass.set(colors, bounds);
@@ -493,7 +493,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
                 this.colorPass.clearShader();
 
                 DepthConvention.polygonOffset(0F, 0F);
-                GlStateManager._disablePolygonOffset();
+                GlState.disablePolygonOffset();
             }
         });
     }
@@ -532,7 +532,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             emitter.colorAdjust = null;
             emitter.glintPass = true;
 
-            GlStateManager._enablePolygonOffset();
+            GlState.enablePolygonOffset();
             DepthConvention.polygonOffset(-1F, -1F);
 
             try
@@ -546,7 +546,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
                 emitter.hold = null;
 
                 DepthConvention.polygonOffset(0F, 0F);
-                GlStateManager._disablePolygonOffset();
+                GlState.disablePolygonOffset();
             }
         });
     }
@@ -574,7 +574,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
 
         if (offset)
         {
-            GlStateManager._enablePolygonOffset();
+            GlState.enablePolygonOffset();
             DepthConvention.polygonOffset(-1F, -1F);
         }
 
@@ -590,7 +590,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             if (offset)
             {
                 DepthConvention.polygonOffset(0F, 0F);
-                GlStateManager._disablePolygonOffset();
+                GlState.disablePolygonOffset();
             }
         }
     }

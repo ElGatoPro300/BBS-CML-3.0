@@ -9,6 +9,7 @@ import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
 import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.DrawState;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -23,8 +24,6 @@ import mchorse.bbs_mod.platform.TextureBinds;
 
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
-
-import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -60,7 +59,7 @@ final class OutlineMobLayersDraw
 
         int bound = DrawLook.getTexture(0);
         int white = TextureBinds.idOf(OutlineGeometryPaint.WHITE);
-        boolean culling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean culling = DrawState.isCull();
 
         GlState.enableCull();
 

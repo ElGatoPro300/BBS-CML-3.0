@@ -35,6 +35,7 @@ import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.graphics.GpuUniform;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
@@ -725,9 +726,9 @@ public final class MobEffectDraw
     {
         GpuProgram model = BBSPrograms.getModel();
 
-        if (model.bbs$uniform("NormalMat") != null)
+        if (GpuUniform.of(model, "NormalMat") != null)
         {
-            model.bbs$uniform("NormalMat").set(new Matrix3f());
+            GpuUniform.of(model, "NormalMat").set(new Matrix3f());
         }
 
         this.drawShaded(draw, consumers, bound, program, sorted, () -> model, draw.tint() == null ? Color.white() : draw.tint(), draw.light());

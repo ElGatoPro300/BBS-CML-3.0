@@ -3,13 +3,12 @@ package mchorse.bbs_mod.cubic.render;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.renderers.model.SoftFaceReplay;
 import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.DrawState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import org.lwjgl.opengl.GL11;
 
 /**
  * The outer layer of a skin (sleeves, hat) can be translucent and it writes depth: what is drawn behind it later is missing. The base
@@ -24,7 +23,7 @@ public final class OuterLayerPasses
     public static boolean needed(MaterialDrawSettings materials, boolean translucent)
     {
         /* With culling the draw has one side of the faces already, and one chosen per material takes the place of the one of these passes */
-        if (GL11.glIsEnabled(GL11.GL_CULL_FACE) || BBSRendering.isIrisShadowPass() || materials != null && materials.table() != null && materials.table().hasCulling())
+        if (DrawState.isCull() || BBSRendering.isIrisShadowPass() || materials != null && materials.table() != null && materials.table().hasCulling())
         {
             return false;
         }

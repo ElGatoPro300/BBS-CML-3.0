@@ -18,7 +18,7 @@ final class MobPbrIntensity implements AutoCloseable
 {
     private final float normal;
     private final float specular;
-    private final Set<Integer> programs = new HashSet<>();
+    private final Set<GpuProgram> programs = new HashSet<>();
     private final Deque<MaterialUniformScope> scopes = new ArrayDeque<>();
 
     MobPbrIntensity(MobForm form)
@@ -29,7 +29,7 @@ final class MobPbrIntensity implements AutoCloseable
 
     void apply(GpuProgram program)
     {
-        if (program != null && this.programs.add(program.bbs$id()))
+        if (program != null && this.programs.add(program))
         {
             this.scopes.push(new MaterialUniformScope(program, this.normal, this.specular));
         }

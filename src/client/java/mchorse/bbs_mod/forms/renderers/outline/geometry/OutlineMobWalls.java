@@ -5,6 +5,7 @@ import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.graphics.texture.TextureReads;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySheet;
 import mchorse.bbs_mod.platform.BuiltMesh;
 import mchorse.bbs_mod.platform.LightMaps;
@@ -22,7 +23,6 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
-import org.lwjgl.opengl.GL11;
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
@@ -322,14 +322,10 @@ final class OutlineMobWalls
             return kept;
         }
 
-        ByteBuffer buffer = MemoryUtil.memAlloc(image.width * image.height * 4);
-        int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        ByteBuffer buffer = TextureReads.pixels(image.id);
 
         try
         {
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, image.id);
-            GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, buffer);
-
             byte[] values = new byte[image.width * image.height];
 
             for (int i = 0; i < values.length; i++)
@@ -350,7 +346,6 @@ final class OutlineMobWalls
         }
         finally
         {
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, previous);
             MemoryUtil.memFree(buffer);
         }
     }

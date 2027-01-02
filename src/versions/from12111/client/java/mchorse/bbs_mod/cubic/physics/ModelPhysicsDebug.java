@@ -9,6 +9,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.utils.FormBone;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.settings.values.ui.ValueDebugElement;
 import mchorse.bbs_mod.settings.values.ui.ValuePhysicsDebug;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
@@ -17,7 +18,6 @@ import mchorse.bbs_mod.utils.MathUtils;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -63,11 +63,11 @@ public final class ModelPhysicsDebug
 
         if (config.xray.get())
         {
-            GlStateManager._disableDepthTest();
+            GlState.disableDepthTest();
         }
 
-        GlStateManager._disableCull();
-        GlStateManager._enableBlend();
+        GlState.disableCull();
+        GlState.enableBlend();
 
         stack.pushPose();
 
@@ -104,8 +104,8 @@ public final class ModelPhysicsDebug
 
         stack.popPose();
 
-        GlStateManager._enableCull();
-        GlStateManager._enableDepthTest();
+        GlState.enableCull();
+        GlState.enableDepthTest();
     }
 
     private static Map<String, PivotFrame> collectFrames(IModel model, ModelPhysicsCache.Compiled compiled)
@@ -149,10 +149,10 @@ public final class ModelPhysicsDebug
 
         if (config.xray.get())
         {
-            GlStateManager._disableDepthTest();
+            GlState.disableDepthTest();
         }
 
-        GlStateManager._disableCull();
+        GlState.disableCull();
 
         stack.pushPose();
 
@@ -191,8 +191,8 @@ public final class ModelPhysicsDebug
 
         stack.popPose();
 
-        GlStateManager._enableCull();
-        GlStateManager._enableDepthTest();
+        GlState.enableCull();
+        GlState.enableDepthTest();
     }
 
     private static void pickMarker(BufferBuilder builder, PoseStack stack, StencilMap stencilMap, Form form, ValueDebugElement element, Vector3f p, float unit, String bone)

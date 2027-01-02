@@ -6,7 +6,7 @@ import mchorse.bbs_mod.data.DataToString;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.mixin.LevelPropertiesAccessor;
 import mchorse.bbs_mod.network.ServerNetwork;
-import mchorse.bbs_mod.platform.Operators;
+import mchorse.bbs_mod.platform.CommandNodes;
 import mchorse.bbs_mod.platform.WorldSettings;
 import mchorse.bbs_mod.settings.Settings;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
@@ -45,10 +45,10 @@ public final class SystemCommands
     private static LiteralArgumentBuilder<CommandSourceStack> buildConfigNode()
     {
         return Commands.literal("config")
-            .requires((source) -> Operators.allows(source, 4))
+            .requires(CommandNodes.allows(4))
             .then(Commands.literal("set")
                 .then(Commands.argument("option", StringArgumentType.word())
-                    .suggests((ctx, builder) ->
+                    .suggests(CommandNodes.suggestions((ctx, builder) ->
                     {
                         Settings settings = BBSMod.getSettings().modules.get("bbs");
 
@@ -69,7 +69,7 @@ public final class SystemCommands
                         }
 
                         return builder.buildFuture();
-                    })
+                    }))
                     .then(Commands.argument("value", StringArgumentType.greedyString())
                         .executes(SystemCommands::setConfigOption))));
     }

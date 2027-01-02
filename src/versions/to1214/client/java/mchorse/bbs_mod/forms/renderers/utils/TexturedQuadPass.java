@@ -28,6 +28,7 @@ import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.graphics.GpuUniform;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.bevel.BevelGrounds;
@@ -426,17 +427,17 @@ public final class TexturedQuadPass
          * the last model it drew (a preview of the UI turned by the cursor), nor read the Unlit of the last framebuffer it filled */
         GpuProgram drawn = Programs.current();
 
-        if (drawn != null && drawn.bbs$uniform("NormalMat") != null)
+        if (drawn != null && GpuUniform.of(drawn, "NormalMat") != null)
         {
-            drawn.bbs$uniform("NormalMat").set(new Matrix3f());
+            GpuUniform.of(drawn, "NormalMat").set(new Matrix3f());
         }
 
-        if (drawn != null && drawn.bbs$uniform("Unlit") != null)
+        if (drawn != null && GpuUniform.of(drawn, "Unlit") != null)
         {
             /* The image drawn into the buffer of a framebuffer form under a pack is flat albedo: the pack lights the quad that shows the buffer, so the lightmap and the diffuse must not be applied here too */
             boolean flat = drawn == BBSPrograms.getModel() && FramebufferEmission.inFill() && BBSRendering.isFramebufferContentUnlit();
 
-            drawn.bbs$uniform("Unlit").set(flat ? 1F : 0F);
+            GpuUniform.of(drawn, "Unlit").set(flat ? 1F : 0F);
         }
 
         if (!spec.framebufferMode())

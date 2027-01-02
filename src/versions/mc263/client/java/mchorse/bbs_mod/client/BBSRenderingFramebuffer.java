@@ -3,6 +3,7 @@ package mchorse.bbs_mod.client;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.Framebuffer;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
@@ -21,7 +22,6 @@ import mchorse.bbs_mod.utils.VideoRecorder;
 
 import net.minecraft.client.Minecraft;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.MainTarget;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.Window;
@@ -236,12 +236,12 @@ final class BBSRenderingFramebuffer
                     try
                     {
                         /* Render passes may leave another target bound for reading, including the previous GUI frame. */
-                        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, Framebuffer.getMinecraftId(source));
+                        GlState.bindFramebuffer(GL30.GL_READ_FRAMEBUFFER, Framebuffer.getMinecraftId(source));
                         GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, textureWidth, textureHeight);
                     }
                     finally
                     {
-                        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
+                        GlState.bindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
                     }
                 }
 

@@ -814,7 +814,7 @@ public final class GlintModelPass
 
     private static void set(GpuProgram program, String name, Matrix3f value)
     {
-        GpuUniform uniform = program.bbs$uniform(name);
+        GpuUniform uniform = GpuUniform.of(program, name);
 
         if (uniform != null)
         {
@@ -824,7 +824,7 @@ public final class GlintModelPass
 
     private static void set(GpuProgram program, String name, Matrix4f value)
     {
-        GpuUniform uniform = program.bbs$uniform(name);
+        GpuUniform uniform = GpuUniform.of(program, name);
 
         if (uniform != null)
         {
@@ -834,7 +834,7 @@ public final class GlintModelPass
 
     private static void set(GpuProgram program, String name, int value)
     {
-        GpuUniform uniform = program.bbs$uniform(name);
+        GpuUniform uniform = GpuUniform.of(program, name);
 
         if (uniform != null)
         {
@@ -844,7 +844,7 @@ public final class GlintModelPass
 
     private static void set(GpuProgram program, String name, float value)
     {
-        GpuUniform uniform = program.bbs$uniform(name);
+        GpuUniform uniform = GpuUniform.of(program, name);
 
         if (uniform != null)
         {

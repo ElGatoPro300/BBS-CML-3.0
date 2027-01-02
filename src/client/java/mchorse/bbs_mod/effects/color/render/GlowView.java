@@ -54,7 +54,7 @@ final class GlowView implements AutoCloseable
                 this.targets.buffer.bind();
                 state.prepareMask(width, height);
                 GlState.activeTexture(GL13.GL_TEXTURE0);
-                GL11.glBindTexture(GL11.GL_TEXTURE_2D, source);
+                GlState.bindTexture(source);
                 GpuProgram shader = shaders.capture();
                 Matrix4f rootView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(root.last().pose());
                 Color radiance = color.copy();
@@ -94,11 +94,12 @@ final class GlowView implements AutoCloseable
         GlState.depthFunc(GL11.GL_ALWAYS);
         render.run();
 
-        GlState.depthMask(true);
+        GlState.writeDepth(true);
         DepthConvention.depthCloserOrEqual();
         GlState.colorMask(false, false, false, false);
         render.run();
         GlState.colorMask(true, true, true, true);
+        GlState.depthMask(true);
     }
 
     @Override

@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.graphics.GpuUniform;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.ColorTexturePasses;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -56,7 +57,7 @@ public final class MaskedModelColorPass
     /** @return whether a program can take a redraw of mode 2 or 3 (a glow or a luminous paint): the native ones and the packs that are patched for it */
     public static boolean supportsRedraw(GpuProgram shader)
     {
-        return ColorMaskUniformScope.supports(shader) && shader.bbs$uniform("bbsSurfaceMode") != null;
+        return ColorMaskUniformScope.supports(shader) && GpuUniform.of(shader, "bbsSurfaceMode") != null;
     }
 
     private static void render(ColorEffects effects, SurfaceColor surface, int mode, ColorPassPlan plan, ColorBounds bounds,
@@ -79,12 +80,12 @@ public final class MaskedModelColorPass
         if (shader == BBSPrograms.getModel())
         {
             /* CPU geometry already transforms normals; VAO draws replace this with their own matrix. */
-            shader.bbs$uniform("NormalMat").set(new Matrix3f());
+            GpuUniform.of(shader, "NormalMat").set(new Matrix3f());
         }
 
         if (!ColorMaskUniformScope.supports(shader)
             || (!plan.isEmpty() && !ColorLayerUniformScope.supports(shader))
-            || (mode != 0 && shader.bbs$uniform("bbsSurfaceMode") == null))
+            || (mode != 0 && GpuUniform.of(shader, "bbsSurfaceMode") == null))
         {
             /* A shader that cannot take the layers still gets the effects that need no mask, as a grade of the texture */
             if (!redraw)

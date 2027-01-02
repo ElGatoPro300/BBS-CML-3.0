@@ -2,6 +2,7 @@ package mchorse.bbs_mod.commands;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.network.ServerNetwork;
+import mchorse.bbs_mod.platform.CommandNodes;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -25,7 +26,7 @@ import java.util.function.Predicate;
  */
 public final class FilmCommands
 {
-    private static final SuggestionProvider<CommandSourceStack> FILM_SUGGESTIONS = (ctx, builder) ->
+    private static final SuggestionProvider<CommandSourceStack> FILM_SUGGESTIONS = CommandNodes.suggestions((ctx, builder) ->
     {
         for (String key : BBSMod.getFilms().getKeys())
         {
@@ -37,7 +38,7 @@ public final class FilmCommands
         }
 
         return builder.buildFuture();
-    };
+    });
 
     public static LiteralArgumentBuilder<CommandSourceStack> buildNode(Predicate<CommandSourceStack> hasPermissions)
     {

@@ -16,7 +16,9 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.DrawState;
 import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.graphics.GpuUniform;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.platform.LightMaps;
@@ -51,8 +53,6 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-
-import org.lwjgl.opengl.GL11;
 
 /** Private CPU preview, cube ray picking, selection outlines and shared gizmo integration. */
 final class UIModelGeometryViewport implements GizmoViewport
@@ -241,9 +241,9 @@ final class UIModelGeometryViewport implements GizmoViewport
         }
         GlState.enableDepthTest();
         DepthConvention.depthCloserOrEqual();
-        if (BBSPrograms.getModel().bbs$uniform("NormalMat") != null)
+        if (GpuUniform.of(BBSPrograms.getModel(), "NormalMat") != null)
         {
-            BBSPrograms.getModel().bbs$uniform("NormalMat").set(new Matrix3f());
+            GpuUniform.of(BBSPrograms.getModel(), "NormalMat").set(new Matrix3f());
         }
         GameRenderer renderer = Minecraft.getInstance().gameRenderer;
         LightMaps.beginLight();
@@ -288,10 +288,10 @@ final class UIModelGeometryViewport implements GizmoViewport
         Gizmo.INSTANCE.render(stack);
         if (this.getGizmoArea().isInside(context))
         {
-            boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+            boolean scissor = DrawState.isScissor();
             try
             {
-                GL11.glDisable(GL11.GL_SCISSOR_TEST);
+                GlState.switchScissor(false);
                 this.stencil.setup(Link.bbs("model_geometry_gizmo"));
                 this.stencil.resizeGUI(this.getGizmoArea().w, this.getGizmoArea().h);
                 this.stencil.apply();
@@ -302,10 +302,7 @@ final class UIModelGeometryViewport implements GizmoViewport
             finally
             {
                 RenderTargets.backToArea(this.getGizmoArea());
-                if (scissor)
-                {
-                    GL11.glEnable(GL11.GL_SCISSOR_TEST);
-                }
+                GlState.switchScissor(scissor);
             }
         }
         else

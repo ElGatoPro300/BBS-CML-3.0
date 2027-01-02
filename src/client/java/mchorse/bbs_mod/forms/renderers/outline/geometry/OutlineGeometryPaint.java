@@ -570,7 +570,7 @@ final class OutlineGeometryPaint
 
     private static void setInt(GpuProgram program, String name, int value)
     {
-        GpuUniform uniform = program.bbs$uniform(name);
+        GpuUniform uniform = GpuUniform.of(program, name);
 
         if (uniform != null)
         {
@@ -580,7 +580,7 @@ final class OutlineGeometryPaint
 
     private static void setFloat(GpuProgram program, String name, float value)
     {
-        GpuUniform uniform = program.bbs$uniform(name);
+        GpuUniform uniform = GpuUniform.of(program, name);
 
         if (uniform != null)
         {
@@ -590,7 +590,7 @@ final class OutlineGeometryPaint
 
     private static void setQuad(GpuProgram program, String name, float x, float y, float z, float w)
     {
-        GpuUniform uniform = program.bbs$uniform(name);
+        GpuUniform uniform = GpuUniform.of(program, name);
 
         if (uniform != null)
         {
@@ -600,7 +600,7 @@ final class OutlineGeometryPaint
 
     private static void setMatrix(GpuProgram program, String name, Matrix4f matrix)
     {
-        GpuUniform uniform = program.bbs$uniform(name);
+        GpuUniform uniform = GpuUniform.of(program, name);
 
         if (uniform != null)
         {
@@ -610,7 +610,7 @@ final class OutlineGeometryPaint
 
     private static void setColor(GpuProgram program, String name, float r, float g, float b, float a)
     {
-        GpuUniform uniform = program.bbs$uniform(name);
+        GpuUniform uniform = GpuUniform.of(program, name);
 
         if (uniform != null)
         {

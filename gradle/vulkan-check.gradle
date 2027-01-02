@@ -1,0 +1,68 @@
+/*
+ * The versions with "vulkan" in gradle/minecraft-targets.json have no OpenGL: a call to it closes the game. This looks for them in
+ * the compiled classes. The numbers of OpenGL (GL11.GL_SRC_ALPHA) are fine: the compiler writes their value.
+ */
+class OpenGlCalls
+{
+	static final List PACKAGES = ['org/lwjgl/opengl/', 'com/mojang/renderpearl/backend/opengl/']
+
+	/** The methods and fields of OpenGL that a class uses, read from its constant pool */
+	static Set of(File file)
+	{
+		def names = [:]
+		def classes = [:]
+		def pairs = [:]
+		def members = []
+
+		file.withDataInputStream { input ->
+			input.skipBytes(8)
+
+			int count = input.readUnsignedShort()
+
+			for (int i = 1; i < count; i++)
+			{
+				int tag = input.readUnsignedByte()
+
+				switch (tag)
+				{
+					case 1: names[i] = input.readUTF(); break
+					case 7: classes[i] = input.readUnsignedShort(); break
+					case 8: case 16: case 19: case 20: input.skipBytes(2); break
+					case 9: case 10: case 11: members << [input.readUnsignedShort(), input.readUnsignedShort()]; break
+					case 12: pairs[i] = input.readUnsignedShort(); input.skipBytes(2); break
+					case 15: input.skipBytes(3); break
+					case 5: case 6: input.skipBytes(8); i++; break
+					default: input.skipBytes(4)
+				}
+			}
+		}
+
+		return members.collect { [names[classes[it[0]]], names[pairs[it[1]]]] }
+			.findAll { member -> PACKAGES.any { member[0].startsWith(it) } }
+			.collect { it[0].tokenize('/').last() + '.' + it[1] } as Set
+	}
+}
+
+tasks.withType(JavaCompile).configureEach { task ->
+	task.doLast {
+		def problems = []
+		def folder = task.destinationDirectory.get().asFile
+
+		folder.eachFileRecurse(groovy.io.FileType.FILES) { found ->
+			if (found.name.endsWith('.class'))
+			{
+				def calls = OpenGlCalls.of(found)
+
+				if (!calls.empty)
+				{
+					problems << "${folder.toPath().relativize(found.toPath())}: ${calls.join(', ')}"
+				}
+			}
+		}
+
+		if (!problems.empty)
+		{
+			throw new GradleException('OpenGL in a version that only has Vulkan:\n  ' + problems.join('\n  '))
+		}
+	}
+}

@@ -1,10 +1,9 @@
 package mchorse.bbs_mod.client.rendering.shadow;
 
 import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.platform.PackUniforms;
 import mchorse.bbs_mod.rendering.shadow.ShadowDitherSource;
 import mchorse.bbs_mod.utils.iris.ShadowDitherProcessor;
-
-import org.lwjgl.opengl.GL20;
 
 /**
  * Tells the shader pack shadow programs whether the fragment being drawn comes
@@ -24,11 +23,13 @@ public class ShadowCasters
     public void enter()
     {
         this.depth += 1;
+        PackUniforms.share(ShadowDitherSource.UNIFORM, 1F);
     }
 
     public void exit()
     {
         this.depth = Math.max(0, this.depth - 1);
+        PackUniforms.share(ShadowDitherSource.UNIFORM, this.isActive() ? 1F : 0F);
     }
 
     public boolean isActive()
@@ -49,7 +50,7 @@ public class ShadowCasters
 
     private boolean dithers(GpuProgram program)
     {
-        return this.isActive() && program != null && ShadowDitherProcessor.isEnabled() && GL20.glGetUniformLocation(program.bbs$id(), ShadowDitherSource.UNIFORM) >= 0;
+        return this.isActive() && program != null && ShadowDitherProcessor.isEnabled() && ShadowDitherProcessor.hasPatched() && PackUniforms.has(program, ShadowDitherSource.UNIFORM);
     }
 
     /** Called right after a program is bound in the shadow pass; programs without the uniform are skipped. */
@@ -61,11 +62,6 @@ public class ShadowCasters
             return;
         }
 
-        int location = GL20.glGetUniformLocation(program, ShadowDitherSource.UNIFORM);
-
-        if (location >= 0)
-        {
-            GL20.glUniform1f(location, this.isActive() ? 1F : 0F);
-        }
+        PackUniforms.setBound(program, ShadowDitherSource.UNIFORM, this.isActive() ? 1F : 0F);
     }
 }

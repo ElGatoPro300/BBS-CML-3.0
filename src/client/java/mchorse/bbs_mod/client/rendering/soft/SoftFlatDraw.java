@@ -3,6 +3,7 @@ package mchorse.bbs_mod.client.rendering.soft;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.graphics.DrawState;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.geometry.ShapedStack;
@@ -17,8 +18,6 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import org.lwjgl.opengl.GL11;
 
 import java.util.function.Consumer;
 import java.util.function.DoubleSupplier;
@@ -50,7 +49,7 @@ public final class SoftFlatDraw
         }
 
         SoftTextureState textures = SoftTextureState.capture();
-        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean cull = DrawState.isCull();
         SoftDrawSpec spec = new SoftDrawSpec(
             SoftSortKey.of(0D, distanceSq.getAsDouble()),
             depthWrite && SoftOpacityPolicy.writesDepth(alpha)
@@ -75,7 +74,7 @@ public final class SoftFlatDraw
         }
 
         SoftTextureState textures = SoftTextureState.capture();
-        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean cull = DrawState.isCull();
         SoftDrawSpec spec = new SoftDrawSpec(SoftSortKey.of(0D, distanceSq.getAsDouble()), SoftOpacityPolicy.writesDepth(alpha)).withAlpha(alpha);
 
         soft.getQueue().submit(spec, replaying(textures, cull, draw));
@@ -94,7 +93,7 @@ public final class SoftFlatDraw
         }
 
         SoftTextureState textures = SoftTextureState.capture();
-        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean cull = DrawState.isCull();
 
         soft.getQueue().submit(new SoftDrawSpec(key, depthWrite && SoftOpacityPolicy.writesDepth(alpha)).withAlpha(alpha), replaying(textures, cull, draw));
 
@@ -125,7 +124,7 @@ public final class SoftFlatDraw
         }
 
         SoftTextureState textures = SoftTextureState.capture();
-        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean cull = DrawState.isCull();
         SoftDrawSpec spec = new SoftDrawSpec(SoftSortKey.of(0D, distanceSq.getAsDouble()), depthWrite && SoftOpacityPolicy.writesDepth(alpha), depthTest, opaqueDepth).withAlpha(alpha);
 
         soft.getPostComposite().submit(spec, replaying(textures, cull, draw));
@@ -150,7 +149,7 @@ public final class SoftFlatDraw
         }
 
         SoftTextureState textures = SoftTextureState.capture();
-        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean cull = DrawState.isCull();
 
         soft.getPostComposite().submit(new SoftDrawSpec(SoftSortKey.of(0D, distanceSq.getAsDouble()), false, depthTest), replaying(textures, cull, draw));
 
@@ -181,7 +180,7 @@ public final class SoftFlatDraw
     private static boolean submit(SoftDrawQueue queue, float alpha, SoftSlices slices, Consumer<SoftRange> color, Runnable end)
     {
         SoftTextureState textures = SoftTextureState.capture();
-        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean cull = DrawState.isCull();
 
         for (int i = 0; i < slices.count(); i++)
         {
@@ -245,7 +244,7 @@ public final class SoftFlatDraw
 
     private static void replay(SoftTextureState textures, boolean cull, Runnable draw)
     {
-        boolean previousCull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean previousCull = DrawState.isCull();
 
         textures.apply();
         setCull(cull);

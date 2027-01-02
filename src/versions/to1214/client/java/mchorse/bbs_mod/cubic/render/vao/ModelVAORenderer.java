@@ -105,7 +105,7 @@ public class ModelVAORenderer
          * the BBS mod's model.json shader is being used instead that provides NormalMat
          * uniform.
          */
-        GpuUniform normalUniform = shader.bbs$uniform("NormalMat");
+        GpuUniform normalUniform = GpuUniform.of(shader, "NormalMat");
 
         if (normalUniform != null)
         {
@@ -121,7 +121,7 @@ public class ModelVAORenderer
 
         MeshUniforms.setLook(shader);
 
-        GpuUniform unlit = shader.bbs$uniform("Unlit");
+        GpuUniform unlit = GpuUniform.of(shader, "Unlit");
 
         if (unlit != null)
         {

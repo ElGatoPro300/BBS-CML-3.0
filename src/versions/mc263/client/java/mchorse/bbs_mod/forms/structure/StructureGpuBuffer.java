@@ -7,6 +7,7 @@ import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.FormLighting;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.RenderPassState;
@@ -23,7 +24,6 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -337,16 +337,16 @@ public class StructureGpuBuffer
                 holes.begin(program, OverlayTexture.NO_OVERLAY);
             }
 
-            GlStateManager._depthMask(pipeline.getDepthStencilState() != null && pipeline.getDepthStencilState().writeDepth());
+            GlState.depthMask(pipeline.getDepthStencilState() != null && pipeline.getDepthStencilState().writeDepth());
 
             if (pipeline.getColorTargetStates().get(0).blendFunction().isPresent())
             {
-                GlStateManager._enableBlend();
-                GlStateManager._blendFuncSeparate(770, 771, 1, 771);
+                GlState.enableBlend();
+                GlState.blendFuncSeparate(770, 771, 1, 771);
             }
             else
             {
-                GlStateManager._disableBlend();
+                GlState.disableBlend();
             }
         });
     }
@@ -387,16 +387,16 @@ public class StructureGpuBuffer
 
         try (RenderPassState state = new RenderPassState())
         {
-            GlStateManager._enableDepthTest();
+            GlState.enableDepthTest();
             DepthConvention.depthCloserOrEqual();
 
             if (layer.pipeline().isCull())
             {
-                GlStateManager._enableCull();
+                GlState.enableCull();
             }
             else
             {
-                GlStateManager._disableCull();
+                GlState.disableCull();
             }
 
             prepare.run();

@@ -54,7 +54,7 @@ public final class LabelBackground
     public static void drawHoled(BuiltMesh built, HoleBatch batch)
     {
         GpuProgram program = BBSPrograms.getFlatImage();
-        GpuUniform least = program.bbs$uniform("LeastAlpha");
+        GpuUniform least = GpuUniform.of(program, "LeastAlpha");
 
         DrawLook.setTexture(0, WHITE);
         Programs.use(BBSPrograms::getFlatImage);

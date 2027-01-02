@@ -54,7 +54,7 @@ public final class OutlineCubeMarking
      */
     static void during(GpuProgram mask, IntUnaryOperator marks, OutlineCubeLines cubes, Runnable draw)
     {
-        uniform = mask.bbs$uniform("OutlineCube");
+        uniform = GpuUniform.of(mask, "OutlineCube");
         reserve = marks;
         lines = cubes;
 

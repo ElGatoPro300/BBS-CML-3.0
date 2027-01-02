@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.framework.elements.overlay;
 
 import mchorse.bbs_mod.audio.SoundCatalog;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.platform.ClientSounds;
 import mchorse.bbs_mod.platform.GameRegistries;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -15,7 +16,6 @@ import mchorse.bbs_mod.utils.NaturalOrderComparator;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -79,7 +79,7 @@ public final class UISoundEventOverlayPanel extends UIOverlayPanel
 
         if (mc != null && mc.getSoundManager() != null)
         {
-            mc.getSoundManager().play(SimpleSoundInstance.forUI(event, Math.max(0.1F, pitch), Math.max(0.05F, volume)));
+            mc.getSoundManager().play(ClientSounds.ui(event, Math.max(0.1F, pitch), Math.max(0.05F, volume)));
         }
     }
 
@@ -304,7 +304,7 @@ public final class UISoundEventOverlayPanel extends UIOverlayPanel
 
         if (event != null)
         {
-            this.activePreview = SimpleSoundInstance.forUI(event, this.previewPitch, 1F);
+            this.activePreview = ClientSounds.ui(event, this.previewPitch, 1F);
             mc.getSoundManager().play(this.activePreview);
         }
     }

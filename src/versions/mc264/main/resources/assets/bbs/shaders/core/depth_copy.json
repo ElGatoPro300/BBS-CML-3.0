@@ -1,0 +1,8 @@
+{
+    "vertex": "outline_screen",
+    "fragment": "depth_copy",
+    "attributes": ["Position", "UV0"],
+    "samplers": [
+        {"name": "Sampler0"}
+    ]
+}

@@ -19,6 +19,7 @@ import mchorse.bbs_mod.forms.renderers.mob.MobQuadSorter;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.PipelineVariants;
 import mchorse.bbs_mod.graphics.RenderPassState;
@@ -37,7 +38,6 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.resources.model.ModelBakery;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.MeshData;
@@ -162,7 +162,7 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
     {
         if (this.drawState != null && (!BBSRendering.isIrisWorldShadersEnabled() || BBSRendering.isRenderingIsolatedContent()))
         {
-            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.drawState.draw);
+            GlState.bindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.drawState.draw);
             this.drawState.restoreViewport();
         }
     }
@@ -553,7 +553,7 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
                         HoleBatch.begin(layer, HoleBatch.programOf(pipeline), pipeline != source);
                     }
 
-                    GlStateManager._colorMask(pipeline.getColorTargetStates().get(0).writeMask());
+                    GlState.colorMask(pipeline.getColorTargetStates().get(0).writeMask());
                     this.drawFaded(layer, buffer, pipeline);
                 }
                 finally
@@ -617,7 +617,7 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
             /* Force back the depth func because it seems like stuff rendered by a vertex
              * consumer is resetting the depth func to GL_LESS, and since this vertex consumer
              * is designed  */
-            GlStateManager._depthFunc(GL11.GL_ALWAYS);
+            GlState.depthFunc(GL11.GL_ALWAYS);
         }
     }
 }

@@ -122,7 +122,7 @@ public final class OutlineGradientPaint
         for (int i = 0; i < count; i++)
         {
             OutlineGradient.Stop stop = gradient.stops().get(i);
-            GpuUniform color = program.bbs$uniform("GradientColor" + i);
+            GpuUniform color = GpuUniform.of(program, "GradientColor" + i);
 
             positions[i] = stop.position();
 
@@ -135,7 +135,7 @@ public final class OutlineGradientPaint
         set(program, "GradientPos0", positions[0], positions[1], positions[2], positions[3]);
         set(program, "GradientPos1", positions[4], positions[5], positions[6], positions[7]);
 
-        GpuUniform number = program.bbs$uniform("GradientCount");
+        GpuUniform number = GpuUniform.of(program, "GradientCount");
 
         if (number != null)
         {
@@ -149,7 +149,7 @@ public final class OutlineGradientPaint
 
     private static void set(GpuProgram program, String name, float x, float y, float z, float w)
     {
-        GpuUniform uniform = program.bbs$uniform(name);
+        GpuUniform uniform = GpuUniform.of(program, name);
 
         if (uniform != null)
         {

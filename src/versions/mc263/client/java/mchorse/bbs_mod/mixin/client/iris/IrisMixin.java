@@ -4,6 +4,7 @@ import mchorse.bbs_mod.utils.iris.IrisExternalResources;
 import mchorse.bbs_mod.utils.iris.IrisUtils;
 import mchorse.bbs_mod.utils.iris.QueueMap;
 import mchorse.bbs_mod.utils.iris.ShaderCurves;
+import mchorse.bbs_mod.utils.iris.ShadowDitherProcessor;
 
 import net.irisshaders.iris.Iris;
 
@@ -32,6 +33,7 @@ public class IrisMixin
         IrisExternalResources.reset();
         IrisUtils.setShaderProperties(null);
         ShaderCurves.reset();
+        ShadowDitherProcessor.reset();
     }
 
     @Inject(method = "setShadersDisabled", at = @At("HEAD"), remap = false)
@@ -40,6 +42,7 @@ public class IrisMixin
         IrisExternalResources.reset();
         IrisUtils.setShaderProperties(null);
         ShaderCurves.reset();
+        ShadowDitherProcessor.reset();
     }
 
     @Inject(method = "loadExternalShaderpack", at = @At("RETURN"), remap = false)

@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.soft.SoftTextureState;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.DrawState;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.platform.LightMaps;
 import mchorse.bbs_mod.platform.ModelViews;
@@ -16,9 +17,6 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL14;
 
 import java.util.function.UnaryOperator;
 
@@ -207,6 +205,9 @@ record SoftReplay(SoftTextureState textures, SoftFaceMode faces, boolean flipWin
     {
         this.prepare();
 
+        boolean depth = DrawState.isDepthWrite();
+
+        GlState.writeDepth(true);
         GlState.colorMask(false, false, false, false);
 
         try
@@ -215,17 +216,18 @@ record SoftReplay(SoftTextureState textures, SoftFaceMode faces, boolean flipWin
         }
         finally
         {
+            GlState.depthMask(depth);
             GlState.colorMask(true, true, true, true);
         }
     }
 
     /** The matrices and the state of depth and blend that the queue gave the entry: put back before the second pass of a form drawn once per pass. */
-    private record PassState(Matrix4f modelView, Matrix4f projection, ProjectionKind kind, boolean depthMask, int depthFunc, boolean blend, int[] blendFunc)
+    private record PassState(Matrix4f modelView, Matrix4f projection, ProjectionKind kind, boolean depthMask, int depthFunc, boolean blend, DrawState.Blend blendFunc)
     {
         static PassState capture()
         {
-            return new PassState(new Matrix4f(RenderSystem.getModelViewMatrix()), new Matrix4f(DrawLook.getProjection()), ProjectionKind.current(), GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK), GL11.glGetInteger(GL11.GL_DEPTH_FUNC),
-                GL11.glIsEnabled(GL11.GL_BLEND), new int[] {GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA), GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA)});
+            return new PassState(new Matrix4f(RenderSystem.getModelViewMatrix()), new Matrix4f(DrawLook.getProjection()), ProjectionKind.current(), DrawState.isDepthWrite(), DrawState.depthFunc(),
+                DrawState.isBlend(), DrawState.blend());
         }
 
         void restore()
@@ -245,7 +247,7 @@ record SoftReplay(SoftTextureState textures, SoftFaceMode faces, boolean flipWin
                 GlState.disableBlend();
             }
 
-            GlState.blendFuncSeparate(this.blendFunc[0], this.blendFunc[1], this.blendFunc[2], this.blendFunc[3]);
+            this.blendFunc.restore();
         }
     }
 

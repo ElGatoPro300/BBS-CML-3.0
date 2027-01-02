@@ -1,0 +1,4 @@
+accessible field net/minecraft/client/renderer/special/SpecialModelRenderers ID_MAPPER Lnet/minecraft/util/ExtraCodecs$LateBoundIdMapper;
+accessible class com/mojang/blaze3d/opengl/GlDevice
+accessible method com/mojang/blaze3d/opengl/GlDevice directStateAccess ()Lcom/mojang/blaze3d/opengl/DirectStateAccess;
+accessible class com/mojang/blaze3d/opengl/GlCommandEncoder
