@@ -41,7 +41,7 @@ public final class ArmorHinge
     public void apply(BOBJLoader.CompiledData data, float[] positions, float[] normals)
     {
         if (this.upper == null || this.lower == null) return;
-        float factor = Math.max(0F, Math.min(1F, (this.lower.transform.rotate.x + (float) Math.PI / 2F) / (float) Math.PI));
+        float factor = Math.max(0F, Math.min(1F, (this.lower.getFold() + (float) Math.PI / 2F) / (float) Math.PI));
         this.side(data, positions, normals, this.front, factor);
         this.side(data, positions, normals, this.back, 1F - factor);
     }

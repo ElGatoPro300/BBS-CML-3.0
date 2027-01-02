@@ -231,6 +231,22 @@ public class BOBJBone implements RigBone
         return this.transform.createRotation();
     }
 
+    /**
+     * How much the bone folds to the front or to the back of the one above, in radians, for the joints that are cut by their fold. What the IK and the
+     * constraints turn is in {@link #orient} and not in the pose: there it is where the length of the bone goes, so a turn about itself does not count.
+     */
+    public float getFold()
+    {
+        if (this.orient == null)
+        {
+            return this.transform.rotate.x;
+        }
+
+        Vector3f along = this.orient.transform(new Vector3f(0F, 1F, 0F));
+
+        return (float) Math.atan2(along.z, along.y);
+    }
+
     @Override
     public Quaternionf getOrient()
     {
