@@ -79,6 +79,14 @@ const CHECKS: &[(&str, CheckKind)] = &[
     ("render_layers", CheckKind::RemapClient("tools/checks/RenderLayersCheck.java")),
     ("ropes", CheckKind::Remap("tools/checks/RopeCheck.java")),
     ("rule_time", CheckKind::Remap("tools/checks/RuleTimeCheck.java")),
+    (
+        "saved_block_states",
+        /* Without the loader of the mods, the older games do not pass the verification of Java */
+        CheckKind::RemapJvm(
+            "tools/checks/SavedBlockStatesCheck.java",
+            &["-XX:+UnlockDiagnosticVMOptions", "-XX:-BytecodeVerificationRemote"],
+        ),
+    ),
     ("shared_library", CheckKind::SharedLibrary),
     ("texture_composition", CheckKind::Fixture("TextureCompositionCheck")),
     ("variables_resolver", CheckKind::Remap("tools/checks/VariablesResolverCheck.java")),

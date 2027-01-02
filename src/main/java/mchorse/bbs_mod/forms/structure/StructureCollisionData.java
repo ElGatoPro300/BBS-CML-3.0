@@ -2,17 +2,16 @@ package mchorse.bbs_mod.forms.structure;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.forms.forms.utils.BlockGridLayout;
-import mchorse.bbs_mod.platform.GameRegistries;
 import mchorse.bbs_mod.platform.NbtFiles;
 import mchorse.bbs_mod.platform.Tags;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.utils.SavedBlockStates;
 import mchorse.bbs_mod.utils.StructureSaver;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Blocks;
@@ -213,7 +212,7 @@ public final class StructureCollisionData
 
         for (int i = 0; i < palette.length; i++)
         {
-            palette[i] = NbtUtils.readBlockState(GameRegistries.blocks(), Tags.getCompound(paletteNbt, i));
+            palette[i] = SavedBlockStates.readPalette(Tags.getCompound(paletteNbt, i));
         }
 
         Set<Long> fullCubes = new HashSet<>();

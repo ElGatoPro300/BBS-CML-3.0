@@ -1,11 +1,10 @@
 package mchorse.bbs_mod.film.pov;
 
 import mchorse.bbs_mod.platform.GameRegistries;
-import mchorse.bbs_mod.platform.Results;
 import mchorse.bbs_mod.platform.Tags;
+import mchorse.bbs_mod.utils.SavedBlockStates;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -14,7 +13,7 @@ public final class PovClientBlocks
 {
     public static String capture(BlockState block)
     {
-        return Results.orThrow(BlockState.CODEC.encodeStart(NbtOps.INSTANCE, block)).toString();
+        return SavedBlockStates.write(block).orElseThrow().toString();
     }
 
     public static BlockState resolve(String snapshot)
@@ -23,7 +22,7 @@ public final class PovClientBlocks
         {
             if (snapshot.startsWith("{"))
             {
-                return BlockState.CODEC.parse(NbtOps.INSTANCE, Tags.parse(snapshot)).result().orElse(Blocks.STONE.defaultBlockState());
+                return SavedBlockStates.read(Tags.parse(snapshot)).orElse(Blocks.STONE.defaultBlockState());
             }
             Identifier id = Identifier.tryParse(snapshot);
             if (id != null && BuiltInRegistries.BLOCK.containsKey(id))

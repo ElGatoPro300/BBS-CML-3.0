@@ -3,17 +3,12 @@ package mchorse.bbs_mod.utils.keyframes.factories;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.utils.SavedBlockStates;
 import mchorse.bbs_mod.utils.interps.IInterp;
 
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-
-import com.mojang.datafixers.util.Pair;
-import com.mojang.serialization.DataResult;
-
-import java.util.Optional;
 
 public class BlockStateKeyframeFactory implements IKeyframeFactory<BlockState>
 {
@@ -27,18 +22,13 @@ public class BlockStateKeyframeFactory implements IKeyframeFactory<BlockState>
             return this.createEmpty();
         }
 
-        DataResult<Pair<BlockState, Tag>> decode = BlockState.CODEC.decode(NbtOps.INSTANCE, nbt);
-        Optional<Pair<BlockState, Tag>> result = decode.result();
-
-        return result.map(Pair::getFirst).orElseGet(this::createEmpty);
+        return SavedBlockStates.read(nbt).orElseGet(this::createEmpty);
     }
 
     @Override
     public BaseType toData(BlockState value)
     {
-        Optional<Tag> result = BlockState.CODEC.encodeStart(NbtOps.INSTANCE, this.copy(value)).result();
-
-        return result.map(DataStorageUtils::fromNbt).orElseGet(MapType::new);
+        return SavedBlockStates.write(this.copy(value)).map(DataStorageUtils::fromNbt).orElseGet(MapType::new);
     }
 
     @Override
