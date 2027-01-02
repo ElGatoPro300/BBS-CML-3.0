@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.framework;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.discord.DiscordPresenceManager;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.window.SceneContext;
@@ -14,6 +15,7 @@ import mchorse.bbs_mod.mixin.client.GameRendererAccessor;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.utils.IFileDropListener;
 import mchorse.bbs_mod.ui.utils.UIUtils;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.FFMpegUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 
@@ -31,8 +33,6 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.io.File;
 import java.nio.file.Path;
@@ -200,7 +200,7 @@ public class UIScreen extends Screen implements IFileDropListener
     @Override
     public boolean keyReleased(KeyEvent input)
     {
-        return this.menu.handleKey(input.key(), input.scancode(), GLFW.GLFW_RELEASE, input.modifiers());
+        return this.menu.handleKey(input.key(), input.scancode(), InputCodes.RELEASE, input.modifiers());
     }
 
     @Override
@@ -252,7 +252,7 @@ public class UIScreen extends Screen implements IFileDropListener
             try
             {
                 Framebuffer.bindMinecraft(this.minecraft.getMainRenderTarget());
-                BBSRendering.setProjectionMatrix(new Matrix4f().setOrtho(0F, this.menu.width, this.menu.height, 0F, -1000F, 1000F), ProjectionType.ORTHOGRAPHIC);
+                BBSRendering.setProjectionMatrix(DepthConvention.ortho(new Matrix4f(), 0F, this.menu.width, this.menu.height, 0F, -1000F, 1000F), ProjectionType.ORTHOGRAPHIC);
                 RenderSystem.setShaderFog(((GameRendererAccessor) this.minecraft.gameRenderer).bbs$getFogRenderer().getBuffer(FogRenderer.FogMode.NONE));
                 this.menu.renderMenu(this.context, this.pendingMouseX, this.pendingMouseY);
                 this.menu.context.render.executeRunnables();

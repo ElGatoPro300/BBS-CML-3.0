@@ -21,6 +21,7 @@ import mchorse.bbs_mod.ui.film.replays.overlays.UIQuickReplayOverlayPanel;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.model_blocks.UIModelBlockEditorMenu;
 import mchorse.bbs_mod.ui.structurepicker.UIStructurePickerMenu;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.CollectionUtils;
 
 import net.minecraft.client.Minecraft;
@@ -28,8 +29,6 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
-
-import org.lwjgl.glfw.GLFW;
 
 /**
  * Client-side global keybind actions and in-world hotkey triggers for {@link BBSModClient}.
@@ -41,7 +40,7 @@ final class ClientKeyActions
 
     static void onEndKey(int key, int action)
     {
-        if (action != GLFW.GLFW_PRESS)
+        if (action != InputCodes.PRESS)
         {
             return;
         }

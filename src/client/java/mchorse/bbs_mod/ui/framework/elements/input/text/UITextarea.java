@@ -14,13 +14,12 @@ import mchorse.bbs_mod.ui.framework.elements.utils.ITextColoring;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Scroll;
 import mchorse.bbs_mod.ui.utils.ScrollDirection;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.undo.UndoManager;
 
 import org.joml.Vector2d;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -590,7 +589,7 @@ public class UITextarea <T extends TextLine> extends UIElement implements IFocus
             return false;
         }
 
-        if (context.isPressed(GLFW.GLFW_KEY_ESCAPE))
+        if (context.isPressed(InputCodes.KEY_ESCAPE))
         {
             context.unfocus();
 

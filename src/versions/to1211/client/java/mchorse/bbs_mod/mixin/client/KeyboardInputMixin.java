@@ -9,6 +9,7 @@ import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.input.GamepadMotion;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.KeyboardInput;
@@ -18,8 +19,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-
-import org.lwjgl.glfw.GLFW;
 
 @Mixin(KeyboardInput.class)
 public class KeyboardInputMixin
@@ -71,14 +70,14 @@ public class KeyboardInputMixin
             filmPanel.getController().isControlling() &&
             ClientNetwork.isIsBBSModOnServer()
         ) {
-            input.up = Window.isKeyPressed(GLFW.GLFW_KEY_W);
-            input.down = Window.isKeyPressed(GLFW.GLFW_KEY_S);
-            input.left = Window.isKeyPressed(GLFW.GLFW_KEY_A);
-            input.right = Window.isKeyPressed(GLFW.GLFW_KEY_D);
+            input.up = Window.isKeyPressed(InputCodes.KEY_W);
+            input.down = Window.isKeyPressed(InputCodes.KEY_S);
+            input.left = Window.isKeyPressed(InputCodes.KEY_A);
+            input.right = Window.isKeyPressed(InputCodes.KEY_D);
             input.forwardImpulse = getMovementMultiplier(input.up, input.down);
             input.leftImpulse = getMovementMultiplier(input.left, input.right);
-            input.jumping = Window.isKeyPressed(GLFW.GLFW_KEY_SPACE);
-            input.shiftKeyDown = Window.isKeyPressed(GLFW.GLFW_KEY_LEFT_SHIFT);
+            input.jumping = Window.isKeyPressed(InputCodes.KEY_SPACE);
+            input.shiftKeyDown = Window.isKeyPressed(InputCodes.KEY_LEFT_SHIFT);
 
             GamepadMotion motion = BBSModClient.getGamepad().getMotion();
 

@@ -11,6 +11,7 @@ import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
@@ -31,8 +32,6 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import org.lwjgl.opengl.GL11;
 
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -393,13 +392,13 @@ public final class OutlineTextGeometry
     private static void pull()
     {
         GlState.enablePolygonOffset();
-        GlState.polygonOffset(-PULL_SLOPE, -FramebufferEmission.pull(PULL_UNITS));
+        DepthConvention.polygonOffset(-PULL_SLOPE, -FramebufferEmission.pull(PULL_UNITS));
     }
 
     private static void unpull()
     {
         GlState.disablePolygonOffset();
-        GlState.polygonOffset(0F, 0F);
+        DepthConvention.polygonOffset(0F, 0F);
     }
 
     /** One layer of a redraw: its sheet and walls in the color of the layer times the tint and the brightness of the pass, at full light. */
@@ -492,7 +491,7 @@ public final class OutlineTextGeometry
         /* The glint of a mob tests the depth the color wrote for an equal one; another program rounds the position of a vertex differently, and the layers of the sheet are a
          * sixteenth of a pixel apart, so an exact test shows the glint at random pixels and of both layers. It tests less or equal, pulled a little toward the viewer */
         GlState.enableDepthTest();
-        GlState.depthFunc(GL11.GL_LEQUAL);
+        DepthConvention.depthCloserOrEqual();
         pull();
 
         try

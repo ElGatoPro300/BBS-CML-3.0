@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
@@ -18,8 +19,6 @@ import mchorse.bbs_mod.platform.Programs;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
-
-import org.lwjgl.opengl.GL11;
 
 import java.util.Collections;
 import java.util.List;
@@ -135,7 +134,7 @@ public final class OutlineImmediateLayers
         GlState.enableBlend();
         GlState.defaultBlendFunc();
         GlState.enableDepthTest();
-        GlState.depthFunc(GL11.GL_LEQUAL);
+        DepthConvention.depthCloserOrEqual();
         GlState.depthMask(writeDepth);
         GlState.enableCull();
 
@@ -226,7 +225,7 @@ public final class OutlineImmediateLayers
         GlState.enableBlend();
         GlState.defaultBlendFunc();
         GlState.enableDepthTest();
-        GlState.depthFunc(GL11.GL_LEQUAL);
+        DepthConvention.depthCloserOrEqual();
         GlState.depthMask(writeDepth);
         GlState.enableCull();
 

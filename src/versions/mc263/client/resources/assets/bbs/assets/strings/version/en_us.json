@@ -1,0 +1,4 @@
+{
+    "bbs.config.appearance.touch_mode-comment": "Lets you use your fingers in the main and detached windows: long press for right click, and drag to scroll the lists. On a touch screen two fingers also zoom and move",
+    "keybinds.config.gamepad.vibration-comment": "Strength of the gamepad vibration, 0 turns it off"
+}

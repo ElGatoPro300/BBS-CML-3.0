@@ -24,6 +24,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGradientAnchor;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
@@ -327,7 +328,7 @@ public final class ModelFormDrawPipeline
     private static void cutHole(Runnable draw)
     {
         GlState.colorMask(false, false, false, false);
-        GlState.polygonOffset(-1F, -1F);
+        DepthConvention.polygonOffset(-1F, -1F);
         GlState.enablePolygonOffset();
 
         try
@@ -337,7 +338,7 @@ public final class ModelFormDrawPipeline
         finally
         {
             GlState.disablePolygonOffset();
-            GlState.polygonOffset(0F, 0F);
+            DepthConvention.polygonOffset(0F, 0F);
             GlState.colorMask(true, true, true, true);
         }
     }

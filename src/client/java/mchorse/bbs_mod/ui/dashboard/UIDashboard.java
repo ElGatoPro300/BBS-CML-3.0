@@ -48,6 +48,7 @@ import mchorse.bbs_mod.ui.utils.UIChalkboard;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -55,8 +56,6 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -472,12 +471,12 @@ public class UIDashboard extends UIBaseMenu
     @Override
     public boolean handleKey(int key, int scanCode, int action, int mods)
     {
-        if (action == GLFW.GLFW_PRESS && !this.context.isFocused())
+        if (action == InputCodes.PRESS && !this.context.isFocused())
         {
             this.easterEggs.onKeyPressed(key);
         }
 
-        if (key == GLFW.GLFW_KEY_ESCAPE && action == GLFW.GLFW_PRESS
+        if (key == InputCodes.KEY_ESCAPE && action == InputCodes.PRESS
             && this.panels.panel instanceof UIFilmPanel filmPanel && filmPanel.getFlightLook().escape())
         {
             return true;

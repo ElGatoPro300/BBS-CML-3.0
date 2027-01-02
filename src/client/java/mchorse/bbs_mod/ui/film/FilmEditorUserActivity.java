@@ -8,6 +8,7 @@ import mchorse.bbs_mod.platform.GameKeys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.input.GamepadSettings;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.ui.utils.keys.KeyAction;
 
 import net.minecraft.client.Minecraft;
@@ -15,8 +16,6 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.Vec3;
 
 import org.joml.Vector3d;
-
-import org.lwjgl.glfw.GLFW;
 
 /**
  * Tracks whether the user is actively editing (not AFK) for the film's {@code time_spent_active} counter.
@@ -175,24 +174,22 @@ public final class FilmEditorUserActivity
             return true;
         }
 
-        long handle = GameKeys.window();
-
-        for (int b = 0; b <= GLFW.GLFW_MOUSE_BUTTON_LAST; b++)
+        for (int b = 0; b <= InputCodes.MOUSE_BUTTON_LAST; b++)
         {
-            if (GLFW.glfwGetMouseButton(handle, b) == GLFW.GLFW_PRESS)
+            if (GameKeys.isMouseDown(b))
             {
                 return true;
             }
         }
 
-        if (context.getKeyAction() != KeyAction.RELEASED && context.getKeyCode() != GLFW.GLFW_KEY_UNKNOWN)
+        if (context.getKeyAction() != KeyAction.RELEASED && context.getKeyCode() != InputCodes.KEY_UNKNOWN)
         {
             return true;
         }
 
-        for (int key = GLFW.GLFW_KEY_SPACE; key <= GLFW.GLFW_KEY_LAST; key++)
+        for (int key = InputCodes.KEY_SPACE; key <= InputCodes.KEY_LAST; key++)
         {
-            if (key != GLFW.GLFW_KEY_UNKNOWN && GameKeys.isDown(key))
+            if (key != InputCodes.KEY_UNKNOWN && GameKeys.isDown(key))
             {
                 return true;
             }

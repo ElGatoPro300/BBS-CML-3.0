@@ -171,6 +171,21 @@ public final class Programs
         return BBSRendering.getEntityTranslucentProgram();
     }
 
+    /** @return the name of the value that says how a program uses the mask of the body, or {@code null} when it does not read it */
+    public static String bodyMask(GpuProgram program)
+    {
+        if (program.bbs$uniform("UseMask") != null)
+        {
+            return "UseMask";
+        }
+
+        return program.bbs$uniform("UseBodyMask") != null ? "UseBodyMask" : null;
+    }
+
+    /** Nothing to do: each program already has the values that were set for it. */
+    public static void send(GpuProgram program)
+    {}
+
     /** Whether the shells over an opaque body need its mask under a shader pack: its own pass does not hide every fragment, like the ones of a skin with a cutout layer. */
     public static boolean masksOpaqueBodies()
     {

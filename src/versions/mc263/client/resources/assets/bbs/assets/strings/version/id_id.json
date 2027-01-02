@@ -1,0 +1,4 @@
+{
+    "bbs.config.appearance.touch_mode-comment": "Memungkinkan penggunaan jari di jendela utama dan jendela terpisah: tekan lama untuk klik kanan dan seret untuk menggulir daftar. Di layar sentuh, dua jari juga bisa memperbesar dan menggeser",
+    "keybinds.config.gamepad.vibration-comment": "Kekuatan getaran gamepad, 0 mematikannya"
+}

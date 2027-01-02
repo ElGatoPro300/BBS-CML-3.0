@@ -11,6 +11,7 @@ import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.PackBodyMask;
 import mchorse.bbs_mod.forms.renderers.model.ModelPoseSnapshot;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
@@ -625,7 +626,7 @@ public final class GlintModelPass
             facing();
             bindGlintTexture(style, family);
             GlStateManager._blendFuncSeparate(GL11.GL_SRC_COLOR, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
-            GlStateManager._depthFunc(beforeBody || modelRoute || SoftArmorPolicy.isSoft(opacity) ? GL11.GL_LEQUAL : GL11.GL_EQUAL);
+            GlStateManager._depthFunc(beforeBody || modelRoute || SoftArmorPolicy.isSoft(opacity) ? DepthConvention.CLOSER_OR_EQUAL : GL11.GL_EQUAL);
             ShaderDrawScope.setTextureMatrix(GlintUniforms.matrix(sized, family, mirroringFormUv && !form && !explicitUv && style.mapping() == GlintMapping.FORM));
 
             formUv = form && !(mask != null && mask.makesFormMapping());
@@ -701,7 +702,7 @@ public final class GlintModelPass
             bindGlintTexture(style, family);
             ShaderDrawScope.setShaderTexture(1, modelTexture);
             blend(style.blend(), true);
-            GlStateManager._depthFunc(GL11.GL_LEQUAL);
+            DepthConvention.depthCloserOrEqual();
             ShaderDrawScope.setTextureMatrix(GlintUniforms.matrix(style, family));
 
             Matrix4f viewToForm = viewToFormOverride != null ? viewToFormOverride : new Matrix4f(BBSRendering.getModelViewMatrix()).mul(root.last().pose()).invert();
@@ -738,7 +739,7 @@ public final class GlintModelPass
             /* The glint tests less or equal against the depth the body wrote with another program, which rounds a vertex differently: on a flat bone (two coplanar faces) that left the glint at
              * random pixels, as a z-fighting. A little pull toward the viewer, as the glint of a label has, makes it pass where the body is */
             GlStateManager._enablePolygonOffset();
-            GlStateManager._polygonOffset(-OWN_PULL_SLOPE, -OWN_PULL_UNITS);
+            DepthConvention.polygonOffset(-OWN_PULL_SLOPE, -OWN_PULL_UNITS);
 
             try
             {
@@ -747,7 +748,7 @@ public final class GlintModelPass
             finally
             {
                 GlStateManager._disablePolygonOffset();
-                GlStateManager._polygonOffset(0F, 0F);
+                DepthConvention.polygonOffset(0F, 0F);
                 ownExplicitUv = false;
 
                 set(program, "ExplicitUv", 0);

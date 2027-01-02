@@ -3,6 +3,9 @@ package mchorse.bbs_mod.graphics;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL30;
+
 /** The state the next draws are made with. The values are the numbers of OpenGL. It goes through the game, which remembers what is set. */
 public final class GlState
 {
@@ -127,6 +130,22 @@ public final class GlState
     public static void useProgram(int program)
     {
         GlStateManager._glUseProgram(program);
+    }
+
+    /** @param attachment the one of the framebuffer, as the rest of these */
+    public static void colorMask(int attachment, boolean red, boolean green, boolean blue, boolean alpha)
+    {
+        GL30.glColorMaski(attachment, red, green, blue, alpha);
+    }
+
+    public static void enableBlend(int attachment)
+    {
+        GL30.glEnablei(GL11.GL_BLEND, attachment);
+    }
+
+    public static void disableBlend(int attachment)
+    {
+        GL30.glDisablei(GL11.GL_BLEND, attachment);
     }
 
     public static void pixelStore(int parameter, int value)

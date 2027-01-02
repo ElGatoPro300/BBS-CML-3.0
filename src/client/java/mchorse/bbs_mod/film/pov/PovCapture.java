@@ -9,7 +9,9 @@ import mchorse.bbs_mod.film.replays.pov.PovHandTracks;
 import mchorse.bbs_mod.film.replays.pov.PovRecording;
 import mchorse.bbs_mod.film.replays.pov.ReplayPov;
 import mchorse.bbs_mod.mixin.client.PovHeldItemAccessor;
+import mchorse.bbs_mod.platform.ArmSwing;
 import mchorse.bbs_mod.platform.ClientCalls;
+import mchorse.bbs_mod.platform.GameHands;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
@@ -69,10 +71,10 @@ public final class PovCapture
         this.overlays.capture(client, tick);
         this.visuals.capture(client, tick);
         PovHandTracks hand = this.data.hand;
-        PovHeldItemAccessor held = (PovHeldItemAccessor) client.gameRenderer.itemInHandRenderer;
+        PovHeldItemAccessor held = (PovHeldItemAccessor) GameHands.of(client);
         boolean left = player.getMainArm() == HumanoidArm.LEFT;
-        boolean swingLeft = (player.swingingArm == InteractionHand.OFF_HAND) != left;
-        float swing = player.attackAnim;
+        boolean swingLeft = ArmSwing.isOffhand(player) != left;
+        float swing = ArmSwing.progress(player);
 
         this.write(hand.rightSwingProgress, tick, swingLeft ? 0F : swing);
         this.write(hand.leftSwingProgress, tick, swingLeft ? swing : 0F);

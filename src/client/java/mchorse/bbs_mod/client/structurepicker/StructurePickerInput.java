@@ -7,6 +7,7 @@ import mchorse.bbs_mod.items.StructurePickerRegion;
 import mchorse.bbs_mod.platform.Cameras;
 import mchorse.bbs_mod.platform.GameKeys;
 import mchorse.bbs_mod.ui.structurepicker.UIStructurePickerMenu;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -15,8 +16,6 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
@@ -67,11 +66,10 @@ public class StructurePickerInput
             return;
         }
 
-        long window = GameKeys.window();
-        boolean left = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
-        boolean right = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS;
-        boolean middle = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_MIDDLE) == GLFW.GLFW_PRESS;
-        boolean delete = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_DELETE) == GLFW.GLFW_PRESS;
+        boolean left = GameKeys.isMouseDown(InputCodes.MOUSE_BUTTON_LEFT);
+        boolean right = GameKeys.isMouseDown(InputCodes.MOUSE_BUTTON_RIGHT);
+        boolean middle = GameKeys.isMouseDown(InputCodes.MOUSE_BUTTON_MIDDLE);
+        boolean delete = GameKeys.isDown(InputCodes.KEY_DELETE);
         boolean leftPressed = left && !this.leftDown;
         boolean rightPressed = right && !this.rightDown;
         boolean rightReleased = !right && this.rightDown;
@@ -115,9 +113,9 @@ public class StructurePickerInput
     private void tickHistoryKeys(Minecraft mc)
     {
         boolean active = isHolding(mc) && mc.screen == null && !UIStructurePickerMenu.isOpened() && Window.isCtrlPressed();
-        boolean z = active && Window.isKeyPressed(GLFW.GLFW_KEY_Z);
+        boolean z = active && Window.isKeyPressed(InputCodes.KEY_Z);
         boolean undo = z && !Window.isShiftPressed();
-        boolean redo = active && Window.isKeyPressed(GLFW.GLFW_KEY_Y) || z && Window.isShiftPressed();
+        boolean redo = active && Window.isKeyPressed(InputCodes.KEY_Y) || z && Window.isShiftPressed();
 
         if (undo && !this.undoDown)
         {

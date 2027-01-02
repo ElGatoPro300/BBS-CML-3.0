@@ -1,0 +1,4 @@
+{
+    "bbs.config.appearance.touch_mode-comment": "Ermöglicht die Bedienung mit den Fingern im Hauptfenster und in abgelösten Fenstern: langes Drücken für Rechtsklick und Ziehen zum Scrollen von Listen. Auf einem Touchscreen lässt sich außerdem mit zwei Fingern zoomen und verschieben",
+    "keybinds.config.gamepad.vibration-comment": "Stärke der Gamepad-Vibration, 0 schaltet sie aus"
+}

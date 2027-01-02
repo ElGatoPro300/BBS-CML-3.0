@@ -3,6 +3,7 @@ package mchorse.bbs_mod.utils.resources;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.graphics.texture.TextureUploadState;
 
 import net.minecraft.client.Minecraft;
 
@@ -97,14 +98,17 @@ public class MultiLinkThread implements Runnable
 
                 Minecraft.getInstance().execute(() ->
                 {
-                    Texture newTexture = BBSModClient.getTextures().createTexture(location);
-
-                    newTexture.bind();
-                    newTexture.uploadTexture(pixels);
-
-                    if (newTexture.isMipmap())
+                    try (TextureUploadState state = new TextureUploadState())
                     {
-                        newTexture.generateMipmap();
+                        Texture newTexture = BBSModClient.getTextures().createTexture(location);
+
+                        newTexture.bind();
+                        newTexture.uploadTexture(pixels);
+
+                        if (newTexture.isMipmap())
+                        {
+                            newTexture.generateMipmap();
+                        }
                     }
                 });
 

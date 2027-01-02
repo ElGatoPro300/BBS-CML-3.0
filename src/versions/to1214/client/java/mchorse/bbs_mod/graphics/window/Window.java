@@ -9,6 +9,7 @@ import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.mixin.client.MouseAccessor;
 import mchorse.bbs_mod.ui.framework.input.GamepadPointer;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.ui.windows.DetachedWindow;
 
 import net.minecraft.client.Minecraft;
@@ -74,7 +75,7 @@ public class Window
             return window.isMouseButtonPressed(mouse);
         }
 
-        return GLFW.glfwGetMouseButton(getWindow(), mouse) == GLFW.GLFW_PRESS;
+        return GLFW.glfwGetMouseButton(getWindow(), mouse) == InputCodes.PRESS;
     }
 
     public static boolean isCtrlPressed()

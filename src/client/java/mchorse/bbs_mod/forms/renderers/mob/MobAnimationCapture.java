@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers.mob;
 import mchorse.bbs_mod.cubic.EntityAngleOffsets;
 import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
 import mchorse.bbs_mod.modifiers.trail.MobAnimationState;
+import mchorse.bbs_mod.platform.ArmSwing;
 
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -32,7 +33,7 @@ public final class MobAnimationCapture
         return new MobAnimationState(
             limbs.getPos() - limbs.getSpeed() * (1F - delta),
             entity.walkAnimation.speed(delta),
-            entity.getAttackAnim(delta),
+            ArmSwing.progress(entity, delta),
             entity.tickCount + delta,
             Mth.rotLerp(delta, entity.yHeadRotO, entity.getYHeadRot()),
             Mth.lerp(delta, entity.xRotO, entity.getXRot()),
@@ -53,8 +54,7 @@ public final class MobAnimationCapture
         float pos = limbs.getPos();
         float speed = limbs.getSpeed();
         float prevSpeed = limbs.getPrevSpeed();
-        float swing = entity.attackAnim;
-        float lastSwing = entity.oAttackAnim;
+        Runnable swing = ArmSwing.keep(entity);
         int age = entity.tickCount;
         float headYaw = entity.getYHeadRot();
         float prevHeadYaw = entity.yHeadRotO;
@@ -69,8 +69,7 @@ public final class MobAnimationCapture
         limbs.setSpeed(state.limbSpeed());
         limbs.setPrevSpeed(state.limbSpeed());
         limbs.setPos(state.limbPos() + state.limbSpeed() * (1F - delta));
-        entity.attackAnim = state.handSwing();
-        entity.oAttackAnim = state.handSwing();
+        ArmSwing.set(entity, state.handSwing(), state.handSwing());
         entity.tickCount = state.wholeAge();
         entity.setYHeadRot(state.headYaw());
         entity.yHeadRotO = state.headYaw();
@@ -84,8 +83,7 @@ public final class MobAnimationCapture
             limbs.setPos(pos);
             limbs.setSpeed(speed);
             limbs.setPrevSpeed(prevSpeed);
-            entity.attackAnim = swing;
-            entity.oAttackAnim = lastSwing;
+            swing.run();
             entity.tickCount = age;
             entity.setYHeadRot(headYaw);
             entity.yHeadRotO = prevHeadYaw;

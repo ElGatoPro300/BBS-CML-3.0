@@ -12,9 +12,8 @@ import mchorse.bbs_mod.ui.input.GamepadButton;
 import mchorse.bbs_mod.ui.input.GamepadStyle;
 import mchorse.bbs_mod.ui.input.KeyRepeat;
 import mchorse.bbs_mod.ui.input.ScreenKeyboard;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.colors.Colors;
-
-import org.lwjgl.glfw.GLFW;
 
 /**
  * Keyboard on the screen for the text field that has the focus. It isn't an element of the menu, as
@@ -92,9 +91,9 @@ final class GamepadKeyboard
         {
             case A -> menu.handleTextInput(this.keyboard.type());
             case Y -> menu.handleTextInput(' ');
-            case X -> dispatcher.tap(menu, GLFW.GLFW_KEY_BACKSPACE);
-            case LT -> dispatcher.tap(menu, GLFW.GLFW_KEY_LEFT);
-            case RT -> dispatcher.tap(menu, GLFW.GLFW_KEY_RIGHT);
+            case X -> dispatcher.tap(menu, InputCodes.KEY_BACKSPACE);
+            case LT -> dispatcher.tap(menu, InputCodes.KEY_LEFT);
+            case RT -> dispatcher.tap(menu, InputCodes.KEY_RIGHT);
             case DPAD_UP -> this.keyboard.move(0, -1);
             case DPAD_DOWN -> this.keyboard.move(0, 1);
             case DPAD_LEFT -> this.keyboard.move(-1, 0);
@@ -117,7 +116,7 @@ final class GamepadKeyboard
             case RB, VIEW -> this.keyboard.nextPage();
             case MENU ->
             {
-                dispatcher.tap(menu, GLFW.GLFW_KEY_ENTER);
+                dispatcher.tap(menu, InputCodes.KEY_ENTER);
 
                 /* A line break in the middle of a longer text isn't the end of it */
                 if (!(menu.context.activeElement instanceof UITextarea<?>))

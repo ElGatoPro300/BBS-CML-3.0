@@ -112,7 +112,7 @@ public final class RenderPassState implements AutoCloseable
     {
         GlStateManager._viewport(0, 0, width, height);
         GlStateManager._enableDepthTest();
-        GlStateManager._depthFunc(GL11.GL_LEQUAL);
+        DepthConvention.depthCloserOrEqual();
         GlStateManager._depthMask(true);
         GlStateManager._disableBlend();
         GlStateManager._colorMask(true, true, true, true);
@@ -295,7 +295,7 @@ public final class RenderPassState implements AutoCloseable
         {
             GlStateManager._enableDepthTest();
             GlStateManager._depthMask(true);
-            GlStateManager._depthFunc(GL11.GL_LEQUAL);
+            DepthConvention.depthCloserOrEqual();
         }
 
         @Override

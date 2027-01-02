@@ -26,6 +26,7 @@ import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.forms.renderers.model.ArmBoneVisibilityScope;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.window.SceneRenderBackend;
@@ -44,8 +45,6 @@ import org.joml.Vector3d;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-
-import org.lwjgl.opengl.GL11;
 
 import io.netty.util.collection.IntObjectMap;
 
@@ -190,7 +189,7 @@ public final class PovAnchorPlayback
         {
             GlState.enableDepthTest();
             GlState.depthMask(true);
-            GlState.depthFunc(GL11.GL_LEQUAL);
+            DepthConvention.depthCloserOrEqual();
 
             for (int i = 0; i < replays.size(); i++)
             {

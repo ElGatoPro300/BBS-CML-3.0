@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.entities;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.morphing.Morph;
+import mchorse.bbs_mod.platform.ArmSwing;
 import mchorse.bbs_mod.platform.Players;
 import mchorse.bbs_mod.platform.Swings;
 import mchorse.bbs_mod.utils.AABB;
@@ -84,12 +85,12 @@ public class MCEntity implements IEntity
             flags |= living.isAutoSpinAttack() ? PlayerAnimationState.RIPTIDE : 0;
             flags |= living.getMainArm() == HumanoidArm.LEFT ? PlayerAnimationState.LEFT_HANDED : 0;
             flags |= living.getUsedItemHand() == InteractionHand.OFF_HAND ? PlayerAnimationState.USING_OFFHAND : 0;
-            flags |= living.swingingArm == InteractionHand.OFF_HAND ? PlayerAnimationState.SWINGING_OFFHAND : 0;
+            flags |= ArmSwing.isOffhand(living) ? PlayerAnimationState.SWINGING_OFFHAND : 0;
             Direction direction = living.getBedOrientation();
 
             return new PlayerAnimationState(living.getPose().name(), flags, living.isUsingItem() ? living.getTicksUsingItem() : 0,
                 living.getFallFlyingTicks(), living.deathTime, living.getSwimAmount(1F),
-                living.attackAnim, direction == null ? 0F : direction.toYRot(), "",
+                ArmSwing.progress(living), direction == null ? 0F : direction.toYRot(), "",
                 Swings.recorded(living), Swings.duration(living));
         }
 
@@ -240,7 +241,7 @@ public class MCEntity implements IEntity
     {
         if (this.mcEntity instanceof LivingEntity living)
         {
-            living.swing(InteractionHand.MAIN_HAND);
+            ArmSwing.start(living, false);
         }
     }
 
@@ -257,7 +258,7 @@ public class MCEntity implements IEntity
 
         if (this.mcEntity instanceof LivingEntity living)
         {
-            return living.getAttackAnim(tickDelta);
+            return ArmSwing.progress(living, tickDelta);
         }
 
         return 0F;

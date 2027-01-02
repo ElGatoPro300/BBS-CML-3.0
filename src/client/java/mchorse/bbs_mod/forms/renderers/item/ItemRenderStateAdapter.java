@@ -6,7 +6,6 @@ import mchorse.bbs_mod.platform.StackLooks;
 import mchorse.bbs_mod.platform.Stacks;
 import mchorse.bbs_mod.utils.MathUtils;
 
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.BowItem;
@@ -83,7 +82,7 @@ public class ItemRenderStateAdapter
         if (this.user == null || this.cachedWorld != world)
         {
             this.cachedWorld = world;
-            this.user = new ArmorStand(EntityType.ARMOR_STAND, world);
+            this.user = new ArmorStand(world, 0D, 0D, 0D);
         }
 
         LivingEntityItemAccessor accessor = (LivingEntityItemAccessor) this.user;

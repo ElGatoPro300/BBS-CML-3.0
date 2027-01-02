@@ -12,6 +12,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
+import mchorse.bbs_mod.platform.ArmSwing;
 import mchorse.bbs_mod.platform.Stacks;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.pose.Pose;
@@ -319,9 +320,7 @@ public final class MobMotionSync
 
         /* The swing is copied rather than started again on the mob, which would trail the replay by a few ticks and
          * only advance on the mobs that tick their arm. The hand tells the biped models which arm it is */
-        livingEntity.swingingArm = InteractionHand.MAIN_HAND;
-        livingEntity.oAttackAnim = source.getHandSwingProgress(0F);
-        livingEntity.attackAnim = source.getHandSwingProgress(1F);
+        ArmSwing.set(livingEntity, InteractionHand.MAIN_HAND, source.getHandSwingProgress(0F), source.getHandSwingProgress(1F));
     }
 
     public record TintGroup(Color color, Set<String> bones)

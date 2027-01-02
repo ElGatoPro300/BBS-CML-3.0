@@ -30,6 +30,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextPass;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextQuads;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
@@ -44,8 +45,6 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import org.lwjgl.opengl.GL11;
 
 import java.util.List;
 import java.util.Set;
@@ -304,7 +303,7 @@ public class LabelOutlinePass
         return (emission, depth) ->
         {
             GlState.enableDepthTest();
-            GlState.depthFunc(GL11.GL_LESS);
+            GlState.depthFunc(DepthConvention.CLOSER);
 
             Consumer<RenderType> previous = CustomVertexConsumerProvider.getHijack();
 
@@ -336,7 +335,7 @@ public class LabelOutlinePass
                 DrawLook.setColor(1F, 1F, 1F, 1F);
                 LabelGlowPass.setOffsetUnits(0F);
                 GlState.disablePolygonOffset();
-                GlState.polygonOffset(0F, 0F);
+                DepthConvention.polygonOffset(0F, 0F);
 
                 if (previous == null)
                 {
@@ -348,7 +347,7 @@ public class LabelOutlinePass
                 }
             }
 
-            GlState.depthFunc(GL11.GL_LEQUAL);
+            DepthConvention.depthCloserOrEqual();
         };
     }
 

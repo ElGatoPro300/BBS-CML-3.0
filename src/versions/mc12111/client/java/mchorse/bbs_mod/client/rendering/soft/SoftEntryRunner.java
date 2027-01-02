@@ -4,6 +4,7 @@ import mchorse.bbs_mod.api.client.events.SoftTransparencyEvents;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.rendering.soft.SoftDrawSpec;
 
@@ -74,7 +75,7 @@ public class SoftEntryRunner
                 GlStateManager._disableDepthTest();
             }
 
-            GlStateManager._depthFunc(GL11.GL_LEQUAL);
+            DepthConvention.depthCloserOrEqual();
             GlStateManager._depthMask(spec.depthWrite());
             GlStateManager._enableBlend();
             GlStateManager._blendFuncSeparate(770, 771, 1, 0);

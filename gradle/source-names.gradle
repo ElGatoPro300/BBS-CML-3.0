@@ -1,0 +1,55 @@
+/* The game is not obfuscated since 26.1, so Loom cannot give it the names of the shared code, as gradle/names/<version>.tiny does for the
+ * older versions. A newer version has gradle/names/<version>.names instead: its names are put in a copy of the sources, and that is
+ * what gets compiled. The names of a version are put over the ones of the version before it, so its file only has what it changes. Each row is "the name of the shared code -> the name of this version":
+ *
+ *   a.b.Class -> c.d.Class          a class, in the code and in the texts of the mixins (with / too)
+ *   a.b.Outer$Inner -> c.d.Class    an inner class that is now one of its own
+ *   ~ .getMainCamera() -> .camera() a piece of code, as it is written: only for what has another name and does the same
+ */
+def names = minecraftNames
+
+if (names.empty)
+{
+	return
+}
+
+['main', 'client'].each { side ->
+	def set = sourceSets[side]
+	def folders = set.java.srcDirs.findAll { it.isDirectory() }
+	def output = layout.buildDirectory.dir("renamed/${side}")
+
+	def rename = tasks.register("rename${side.capitalize()}Sources") {
+		description = "Puts the names of this version of Minecraft in a copy of the ${side} sources"
+		inputs.files(folders).withPathSensitivity(PathSensitivity.RELATIVE)
+		inputs.property('names', names*.text)
+		outputs.dir(output)
+
+		doLast {
+			def target = output.get().asFile
+			def written = [] as Set
+
+			folders.each { folder ->
+				folder.eachFileRecurse(groovy.io.FileType.FILES) { found ->
+					def path = folder.toPath().relativize(found.toPath()).toString()
+					def copy = new File(target, path)
+					def text = names.inject(found.getText('UTF-8')) { code, version -> version.apply(code) }
+
+					written << copy.path
+
+					if (!copy.isFile() || copy.getText('UTF-8') != text)
+					{
+						copy.parentFile.mkdirs()
+						copy.setText(text, 'UTF-8')
+					}
+				}
+			}
+
+			target.eachFileRecurse(groovy.io.FileType.FILES) { if (!written.contains(it.path)) { it.delete() } }
+		}
+	}
+
+	tasks.named(set.compileJavaTaskName) {
+		dependsOn rename
+		source = fileTree(output) { include '**/*.java' }
+	}
+}

@@ -8,6 +8,7 @@ import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.modifiers.outline.OutlineScreenGradient;
+import mchorse.bbs_mod.platform.TextureBinds;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -106,6 +107,8 @@ final class OutlineView implements AutoCloseable
         {
             try (RenderPassState state = new RenderPassState())
             {
+                int source = DrawLook.getTexture(0);
+
                 if (state.viewport[2] <= 0 || state.viewport[3] <= 0)
                 {
                     return;
@@ -128,7 +131,8 @@ final class OutlineView implements AutoCloseable
                 this.targets.mask.bind();
                 state.prepareMask(this.targets.width, this.targets.height);
                 GlState.activeTexture(GL13.GL_TEXTURE0);
-                GL11.glBindTexture(GL11.GL_TEXTURE_2D, DrawLook.getTexture(0));
+                /* Making the targets binds their own textures, and the mask needs the alpha of the source */
+                TextureBinds.bind(GL11.GL_TEXTURE_2D, source);
                 geometry.run();
             }
         });

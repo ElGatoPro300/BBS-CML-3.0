@@ -4,6 +4,9 @@
     "plugin": "mchorse.bbs_mod.mixin.client.BBSClientMixinPlugin",
     "compatibilityLevel": "JAVA_${java}",
     "client": [
+        "PovEffectCaptureAccessor",
+        "IsolatedParticleMathMixin",
+        "RenderLayerMixin",
         "sodium.SodiumBufferBuilderAccessor",
         "sodium.MobFeaturePoseMixin",
         "ShaderProgramBlendMixin",

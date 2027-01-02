@@ -7,10 +7,9 @@ import mchorse.bbs_mod.ui.framework.elements.context.UISimpleContextMenu;
 import mchorse.bbs_mod.ui.framework.elements.events.UIRemovedEvent;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.ui.utils.keys.KeyCombo;
 import mchorse.bbs_mod.ui.utils.keys.Keybind;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -130,17 +129,17 @@ public class ContextMenuManager
             {
                 IKey label = UIKeys.CONTEXT_MENU_KEY.format(action.label);
                 int mod = i % 10;
-                int key = i == 9 ? GLFW.GLFW_KEY_0 : GLFW.GLFW_KEY_1 + mod;
+                int key = i == 9 ? InputCodes.KEY_0 : InputCodes.KEY_1 + mod;
 
                 KeyCombo combo;
 
                 if (i >= 20)
                 {
-                    combo = new KeyCombo(label, key, GLFW.GLFW_KEY_LEFT_CONTROL);
+                    combo = new KeyCombo(label, key, InputCodes.KEY_LEFT_CONTROL);
                 }
                 else if (i >= 10)
                 {
-                    combo = new KeyCombo(label, key, GLFW.GLFW_KEY_LEFT_SHIFT);
+                    combo = new KeyCombo(label, key, InputCodes.KEY_LEFT_SHIFT);
                 }
                 else
                 {

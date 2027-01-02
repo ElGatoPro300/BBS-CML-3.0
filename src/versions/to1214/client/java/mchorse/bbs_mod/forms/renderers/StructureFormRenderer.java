@@ -33,6 +33,7 @@ import mchorse.bbs_mod.forms.structure.StructureMatter;
 import mchorse.bbs_mod.forms.structure.StructureRenderData;
 import mchorse.bbs_mod.forms.structure.StructureRenderWorld;
 import mchorse.bbs_mod.forms.structure.StructureSoftDraw;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
@@ -324,7 +325,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
                 {
                     GlState.blendFunc(GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_ALPHA);
                     GlState.depthMask(false);
-                    GlState.depthFunc(GL11.GL_LEQUAL);
+                    DepthConvention.depthCloserOrEqual();
                 }
             });
         }

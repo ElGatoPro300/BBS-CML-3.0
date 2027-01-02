@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.platform.RenderTargets;
@@ -136,7 +137,7 @@ public class UIItemEditorPreview extends UIElement
             /* UI layers use GL_ALWAYS. Keep real depth throughout the model and its attachments. */
             consumers.setUI(false);
             GlState.enableDepthTest();
-            GlState.depthFunc(GL11.GL_LEQUAL);
+            DepthConvention.depthCloserOrEqual();
             GlState.depthMask(true);
             RenderTargets.clear(GL11.GL_DEPTH_BUFFER_BIT);
             Lighting.setupFor3DItems();

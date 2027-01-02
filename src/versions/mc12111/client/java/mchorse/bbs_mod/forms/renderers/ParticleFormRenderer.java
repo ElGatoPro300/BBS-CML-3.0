@@ -17,6 +17,7 @@ import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.ITickable;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ParticleForm;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -301,7 +302,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
                  * only without a shader pack (the pack draws the particles with its own program, which keeps the centre mode) */
                 GpuProgram masked = BBSPrograms.getParticleMaskProgram();
                 boolean vertex = emitter.colorAdjust != null && !context.isPicking() && masked != null
-                    && this.colorPass.wantsShader() && ColorLayerUniformScope.supports(masked.bbs$id());
+                    && this.colorPass.wantsShader() && ColorLayerUniformScope.supports(masked);
                 boolean gpu = vertex && !shadersEnabled;
 
                 /* Under a shader pack the pack draws the particles with the centre mode, and the draw of ours goes over them after the pack
@@ -371,7 +372,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
         Matrix4f rootView = new Matrix4f(particleView).translate(offset).mul(new Matrix4f(this.emitter.rotation));
         Matrix4d viewToWorld = new Matrix4d().translate(camera.x, camera.y, camera.z).mul(new Matrix4d(particleView).invert());
 
-        return new ColorLayerUniformScope(program.bbs$id(), plan, bounds, rootView, () -> viewToWorld);
+        return new ColorLayerUniformScope(program, plan, bounds, rootView, () -> viewToWorld);
     }
 
     /**
@@ -457,7 +458,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
 
             /* The quads are the ones the pack drew, so the depth test is pulled toward the camera a little, or it would stipple */
             GlStateManager._enablePolygonOffset();
-            GlStateManager._polygonOffset(-1F, -1F);
+            DepthConvention.polygonOffset(-1F, -1F);
 
             this.colorPass.set(colors, bounds);
             this.colorPass.suppressRedraws(false);
@@ -492,7 +493,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
                 this.colorPass.setPost(0);
                 this.colorPass.clearShader();
 
-                GlStateManager._polygonOffset(0F, 0F);
+                DepthConvention.polygonOffset(0F, 0F);
                 GlStateManager._disablePolygonOffset();
             }
         });
@@ -533,7 +534,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             emitter.glintPass = true;
 
             GlStateManager._enablePolygonOffset();
-            GlStateManager._polygonOffset(-1F, -1F);
+            DepthConvention.polygonOffset(-1F, -1F);
 
             try
             {
@@ -545,7 +546,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
                 emitter.glintPass = false;
                 emitter.hold = null;
 
-                GlStateManager._polygonOffset(0F, 0F);
+                DepthConvention.polygonOffset(0F, 0F);
                 GlStateManager._disablePolygonOffset();
             }
         });
@@ -575,7 +576,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
         if (offset)
         {
             GlStateManager._enablePolygonOffset();
-            GlStateManager._polygonOffset(-1F, -1F);
+            DepthConvention.polygonOffset(-1F, -1F);
         }
 
         try
@@ -589,7 +590,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
 
             if (offset)
             {
-                GlStateManager._polygonOffset(0F, 0F);
+                DepthConvention.polygonOffset(0F, 0F);
                 GlStateManager._disablePolygonOffset();
             }
         }

@@ -43,6 +43,7 @@ import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.ui.utils.keys.KeyAction;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.Pair;
@@ -55,8 +56,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 
 import com.mojang.blaze3d.platform.InputConstants;
-
-import org.lwjgl.glfw.GLFW;
 
 import io.netty.util.collection.IntObjectHashMap;
 import io.netty.util.collection.IntObjectMap;
@@ -473,17 +472,17 @@ public class UIFilmController extends UIElement
     {
         if (this.canControl())
         {
-            if (this.isControlling() && context.isPressed(GLFW.GLFW_KEY_ESCAPE))
+            if (this.isControlling() && context.isPressed(InputCodes.KEY_ESCAPE))
             {
                 this.toggleControl();
                 UIUtils.playClick();
 
                 return true;
             }
-            else if (context.getKeyAction() == KeyAction.PRESSED && context.getKeyCode() >= GLFW.GLFW_KEY_1 && context.getKeyCode() <= GLFW.GLFW_KEY_6)
+            else if (context.getKeyAction() == KeyAction.PRESSED && context.getKeyCode() >= InputCodes.KEY_1 && context.getKeyCode() <= InputCodes.KEY_6)
             {
                 /* Switch mouse input mode */
-                this.actorControl.setMouseMode(context.getKeyCode() - GLFW.GLFW_KEY_1);
+                this.actorControl.setMouseMode(context.getKeyCode() - InputCodes.KEY_1);
 
                 return true;
             }
@@ -648,7 +647,7 @@ public class UIFilmController extends UIElement
 
             if (ClientNetwork.isIsBBSModOnServer())
             {
-                this.controlInteraction.updateBlockBreaking(Window.isMouseButtonPressed(GLFW.GLFW_MOUSE_BUTTON_LEFT));
+                this.controlInteraction.updateBlockBreaking(Window.isMouseButtonPressed(InputCodes.MOUSE_BUTTON_LEFT));
             }
         }
     }

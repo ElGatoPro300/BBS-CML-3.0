@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.FormLighting;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
@@ -31,8 +32,6 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
-
-import org.lwjgl.opengl.GL11;
 
 import java.lang.ref.Cleaner;
 import java.nio.ByteBuffer;
@@ -391,7 +390,7 @@ public class StructureGpuBuffer
         try (RenderPassState state = new RenderPassState())
         {
             GlStateManager._enableDepthTest();
-            GlStateManager._depthFunc(GL11.GL_LEQUAL);
+            DepthConvention.depthCloserOrEqual();
 
             if (layer.pipeline().isCull())
             {

@@ -47,6 +47,10 @@ public final class Vertices
         consumer.uv(u, v);
     }
 
+    /** See {@link VertexSink#onGlintTexture}. */
+    public static void glintTexture(VertexConsumer consumer, float u, float v)
+    {}
+
     public static void overlay(VertexConsumer consumer, int overlay)
     {
         consumer.overlayCoords(overlay);

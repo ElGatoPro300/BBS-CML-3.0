@@ -22,6 +22,7 @@ import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.forms.renderers.utils.TexturedQuadPass;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.FormLighting;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.FramebufferPool;
@@ -253,7 +254,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             PoseStack stack = new PoseStack();
             Matrix4f uiMatrix = ModelFormRenderer.getUIMatrix(context, x1, y1, x2, y2);
 
-            GlStateManager._depthFunc(GL11.GL_LEQUAL);
+            DepthConvention.depthCloserOrEqual();
             stack.pushPose();
 
             this.applyTransforms(uiMatrix, context.getTransition());
@@ -685,7 +686,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
             prepareContentLighting(bakeWorldLighting, lookAt);
 
-            BBSRendering.setProjectionMatrix(new Matrix4f().setOrtho(-halfX, halfX, halfY, -halfY, -500F, 500F), ProjectionType.ORTHOGRAPHIC);
+            BBSRendering.setProjectionMatrix(DepthConvention.ortho(new Matrix4f(), -halfX, halfX, halfY, -halfY, -500F, 500F), ProjectionType.ORTHOGRAPHIC);
             RenderSystem.getModelViewStack().pushMatrix();
             RenderSystem.getModelViewStack().identity();
 
@@ -697,7 +698,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             GL11.glColorMask(true, true, true, true);
             GlStateManager._depthMask(true);
             GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
-            GL30.glClearBufferfv(GL30.GL_DEPTH, 0, new float[] {1F});
+            DepthConvention.clearDepthAttachment();
 
             context.stack.pushPose();
             context.stack.last().pose().identity();
@@ -718,7 +719,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             GlStateManager._enableBlend();
             GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
             GlStateManager._enableDepthTest();
-            GlStateManager._depthFunc(GL11.GL_LEQUAL);
+            DepthConvention.depthCloserOrEqual();
         }
 
         @Override

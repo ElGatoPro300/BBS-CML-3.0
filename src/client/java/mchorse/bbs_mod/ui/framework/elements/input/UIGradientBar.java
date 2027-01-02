@@ -6,10 +6,9 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -216,7 +215,7 @@ public abstract class UIGradientBar extends UIElement
     @Override
     protected boolean subKeyPressed(UIContext context)
     {
-        if (context.isPressed(GLFW.GLFW_KEY_DELETE) && this.area.isInside(context) && this.canRemove() && this.selected >= 0)
+        if (context.isPressed(InputCodes.KEY_DELETE) && this.area.isInside(context) && this.canRemove() && this.selected >= 0)
         {
             this.removeSelected();
 

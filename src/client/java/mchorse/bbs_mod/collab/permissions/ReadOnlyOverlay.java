@@ -7,9 +7,8 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.context.UIContextMenu;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.colors.Colors;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
@@ -153,7 +152,7 @@ public class ReadOnlyOverlay extends UIElement
     @Override
     protected boolean subKeyPressed(UIContext context)
     {
-        return !this.clickThrough && this.area.isInside(context) && !context.isPressed(GLFW.GLFW_KEY_ESCAPE);
+        return !this.clickThrough && this.area.isInside(context) && !context.isPressed(InputCodes.KEY_ESCAPE);
     }
 
     @Override

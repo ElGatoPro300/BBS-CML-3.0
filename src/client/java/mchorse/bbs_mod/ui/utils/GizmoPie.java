@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.utils;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.platform.Programs;
@@ -193,7 +194,7 @@ public class GizmoPie
         Meshes.draw(builder);
 
         GlState.enableCull();
-        GlState.depthFunc(GL11.GL_LEQUAL);
+        DepthConvention.depthCloserOrEqual();
         GlState.disableBlend();
 
         stack.popPose();

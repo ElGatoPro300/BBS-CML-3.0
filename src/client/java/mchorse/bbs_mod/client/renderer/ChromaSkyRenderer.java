@@ -4,7 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.DrawLook;
-import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -16,8 +16,6 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
-
-import org.lwjgl.opengl.GL11;
 
 /** Camera-facing chroma fallback for packs that generate their own sky. */
 public final class ChromaSkyRenderer
@@ -41,19 +39,15 @@ public final class ChromaSkyRenderer
         Matrix4f projection = DrawLook.getProjection();
         float width = distance / Math.abs(projection.m00()) * 1.01F;
         float height = distance / Math.abs(projection.m11()) * 1.01F;
-        boolean depth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
-        try
+        /* The backdrop must stay behind replays; never inherit whatever depth func the previous draw left. */
+        try (RenderPassState.Depth depth = new RenderPassState.Depth())
         {
-            GlState.enableDepthTest();
+            depth.prepare();
             BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
             Draw.fillQuad(builder, stack, -width, -height, 0F, width, -height, 0F,
                 width, height, 0F, -width, height, 0F, color.r, color.g, color.b, 1F);
             Programs.use(Programs::positionColor);
             Meshes.draw(builder);
-        }
-        finally
-        {
-            if (!depth) GlState.disableDepthTest();
         }
     }
 

@@ -19,7 +19,7 @@ public final class TextureUploadState implements AutoCloseable
     public void close()
     {
         TextureBinds.unit(this.activeTexture);
-        TextureBinds.bind(GL11.GL_TEXTURE_2D, this.binding);
+        TextureBinds.bind(GL11.GL_TEXTURE_2D, TextureBinds.alive(this.binding));
         GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, this.rowLength);
         GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, this.skipPixels);
         GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, this.skipRows);

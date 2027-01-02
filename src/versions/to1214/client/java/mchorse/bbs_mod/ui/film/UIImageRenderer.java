@@ -6,6 +6,7 @@ import mchorse.bbs_mod.camera.clips.misc.ScreenCanvas;
 import mchorse.bbs_mod.camera.clips.misc.VideoOverlay;
 import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.hud.HudRenderScope;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.GpuUniform;
@@ -48,7 +49,7 @@ public class UIImageRenderer
             int height = UISubtitleRenderer.getCanvasHeight();
 
             float zExtent = Math.max(1000F, Math.max(width, height) * 8F);
-            Matrix4f ortho = new Matrix4f().ortho(0, width, height, 0, -zExtent, zExtent);
+            Matrix4f ortho = DepthConvention.ortho(new Matrix4f(), 0, width, height, 0, -zExtent, zExtent);
 
             ProjectionKind.ORTHOGRAPHIC.set(ortho);
             GlState.depthFunc(GL11.GL_ALWAYS);

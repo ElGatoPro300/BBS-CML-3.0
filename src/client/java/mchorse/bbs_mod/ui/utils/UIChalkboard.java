@@ -16,13 +16,13 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.textures.TextureEditorStyle;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.ui.utils.keys.KeyCombo;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
-import org.lwjgl.glfw.GLFW;
 import org.lwjgl.opengl.GL11;
 
 /**
@@ -141,7 +141,7 @@ public class UIChalkboard extends UIElement
         this.keys().register(Keys.DELETE, this::clearBoard).active(() -> this.isChalkEnabled);
         this.keys().register(Keys.UNDO, this::undo).active(() -> this.isChalkEnabled);
         this.keys().register(Keys.REDO, this::redo).active(() -> this.isChalkEnabled);
-        this.keys().register(new KeyCombo("", UIKeys.PANELS_KEYS_TOGGLE_CHALKBOARD, GLFW.GLFW_KEY_F10), this::toggleChalk);
+        this.keys().register(new KeyCombo("", UIKeys.PANELS_KEYS_TOGGLE_CHALKBOARD, InputCodes.KEY_F10), this::toggleChalk);
     }
 
     private UIIcon toolButton(Icon icon, IKey label, ChalkboardTool target)
@@ -316,7 +316,7 @@ public class UIChalkboard extends UIElement
             return super.subKeyPressed(context);
         }
 
-        if (context.isPressed(GLFW.GLFW_KEY_ESCAPE))
+        if (context.isPressed(InputCodes.KEY_ESCAPE))
         {
             this.setChalkEnabled(false);
 
@@ -327,7 +327,7 @@ public class UIChalkboard extends UIElement
 
         for (int i = 0; i < tools.length; i++)
         {
-            if (context.isPressed(GLFW.GLFW_KEY_1 + i))
+            if (context.isPressed(InputCodes.KEY_1 + i))
             {
                 this.tool = tools[i];
 

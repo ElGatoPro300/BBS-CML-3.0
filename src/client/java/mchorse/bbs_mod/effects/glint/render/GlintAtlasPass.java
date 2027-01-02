@@ -3,6 +3,7 @@ package mchorse.bbs_mod.effects.glint.render;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
@@ -20,8 +21,6 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import org.lwjgl.opengl.GL11;
 
 import java.util.Set;
 import java.util.function.BiConsumer;
@@ -202,7 +201,7 @@ public final class GlintAtlasPass
     /** Puts back what {@link #setup} changed, once the form is drawn. */
     public static void finish()
     {
-        GlState.polygonOffset(0F, 0F);
+        DepthConvention.polygonOffset(0F, 0F);
         GlState.disablePolygonOffset();
     }
 
@@ -216,14 +215,14 @@ public final class GlintAtlasPass
         GlState.enableBlend();
         GlintModelPass.blend(style.blend(), false);
         GlState.depthMask(false);
-        GlState.depthFunc(GL11.GL_LEQUAL);
+        DepthConvention.depthCloserOrEqual();
         /* Back faces are culled as in the first draw: the glint layer draws both faces, and the far face of a block (a leaf cube, seen through the texels its near face leaves
          * transparent) is no face the blocks show, so the glint came out on it. The blocks and the structure have no flat part that is drawn from one side only (a cross of a plant
          * is two quads), so nothing is lost */
         GlState.enableCull();
         /* The own program does not give the exact depth of the first draw: pulled toward the camera, so the glint of a face does not fight with the one of a face under it */
         GlState.enablePolygonOffset();
-        GlState.polygonOffset(-1F, -5F);
+        DepthConvention.polygonOffset(-1F, -5F);
         Programs.use(program);
         DrawLook.setTexture(0, glint);
         DrawLook.setTexture(1, mask);

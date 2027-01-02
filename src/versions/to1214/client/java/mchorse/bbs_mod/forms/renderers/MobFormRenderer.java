@@ -51,6 +51,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.modifiers.bevel.BevelPlan;
 import mchorse.bbs_mod.modifiers.bevel.FormBevels;
@@ -620,7 +621,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
         try
         {
-            GlState.depthFunc(GL11.GL_LEQUAL);
+            DepthConvention.depthCloserOrEqual();
             consumers.setUI(true);
             MobPoseRenderContext.enter(this.getSkeleton(), this.form.pose.get(), this.form.poseOverlay.get());
 
@@ -645,7 +646,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         }
 
         /* Entity UI fills depth; clear so later 2D UI in the same cell is not buried. */
-        GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+        DepthConvention.clearDepth();
         GlState.depthFunc(GL11.GL_ALWAYS);
     }
 

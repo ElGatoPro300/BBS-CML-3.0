@@ -31,6 +31,7 @@ import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
 import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
@@ -418,7 +419,7 @@ public final class MobEffectDraw
                 {
                     GlState.blendFunc(GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_ALPHA);
                     GlState.depthMask(false);
-                    GlState.depthFunc(GL11.GL_LEQUAL);
+                    DepthConvention.depthCloserOrEqual();
                 }
 
                 /* A framebuffer form being filled (with or without a pack): the effect keeps the alpha of the buffer, and with the second attachment it writes that too (see FramebufferEmission) */
@@ -490,7 +491,7 @@ public final class MobEffectDraw
 
             depthOnly[0] = false;
             GlState.colorMask(true, true, true, true);
-            GlState.depthFunc(GL11.GL_LEQUAL);
+            DepthConvention.depthCloserOrEqual();
             bound[0] = false;
 
             if (this.isPlain(draw))

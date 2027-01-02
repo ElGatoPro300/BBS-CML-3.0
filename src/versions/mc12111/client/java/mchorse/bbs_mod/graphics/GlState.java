@@ -6,6 +6,7 @@ import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL30;
 
 /**
  * The state of OpenGL the drawing sets. The game keeps its own copy of it, which skips what is already set: all of it goes through here, so
@@ -139,6 +140,22 @@ public final class GlState
     public static void useProgram(int program)
     {
         GlStateManager._glUseProgram(program);
+    }
+
+    /** @param attachment the one of the framebuffer, as the rest of these */
+    public static void colorMask(int attachment, boolean red, boolean green, boolean blue, boolean alpha)
+    {
+        GL30.glColorMaski(attachment, red, green, blue, alpha);
+    }
+
+    public static void enableBlend(int attachment)
+    {
+        GL30.glEnablei(GL11.GL_BLEND, attachment);
+    }
+
+    public static void disableBlend(int attachment)
+    {
+        GL30.glDisablei(GL11.GL_BLEND, attachment);
     }
 
     public static void pixelStore(int parameter, int value)

@@ -13,14 +13,13 @@ import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.framework.elements.utils.EventPropagation;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.ColorChannelMath;
 import mchorse.bbs_mod.utils.colors.ColorPickerMode;
 import mchorse.bbs_mod.utils.colors.Colors;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -624,7 +623,7 @@ public class UIColorPicker extends UIElement implements IUITreeEventListener
     @Override
     protected boolean subKeyPressed(UIContext context)
     {
-        if (!this.embedded && context.isPressed(GLFW.GLFW_KEY_ESCAPE))
+        if (!this.embedded && context.isPressed(InputCodes.KEY_ESCAPE))
         {
             this.closePicker();
 

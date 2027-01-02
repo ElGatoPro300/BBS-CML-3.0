@@ -15,6 +15,8 @@ import java.util.regex.Pattern;
  */
 public final class HoleSourcePatch
 {
+    /** What all the names start with. */
+    public static final String HOLE = "bbsHole";
     /** 1 while there are holes, and 2 when the vertices say which group they are of too. */
     public static final String HOLES = "bbsHoles";
     /** For each group: a block is gone when its noise is less than the first number. The other ones are the most of {@link #ENDS} that counts, the least there is in them, and how much further they go. */

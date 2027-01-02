@@ -3,6 +3,7 @@ package mchorse.bbs_mod.client.rendering.soft;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
@@ -17,8 +18,6 @@ import net.minecraft.client.renderer.GameRenderer;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.RenderTarget;
-
-import org.lwjgl.opengl.GL11;
 
 import java.util.List;
 
@@ -206,7 +205,7 @@ public class SoftFlushScheduler
         try
         {
             GlStateManager._enableDepthTest();
-            GlStateManager._depthFunc(GL11.GL_LEQUAL);
+            DepthConvention.depthCloserOrEqual();
             GlStateManager._enableBlend();
             GlStateManager._blendFuncSeparate(770, 771, 1, 0);
 

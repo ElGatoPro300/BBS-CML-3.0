@@ -9,11 +9,10 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIDraggable;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import org.joml.Vector2i;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -440,8 +439,8 @@ public class FilmDockLayout
                 handle.reference(() -> this.getSplitterHandleReferencePosition(index, splitters));
                 handle.referenceAxis(!handleInfo.horizontal, handleInfo.horizontal);
                 handle.cursors(
-                    handleInfo.horizontal ? GLFW.GLFW_VRESIZE_CURSOR : GLFW.GLFW_HRESIZE_CURSOR,
-                    handleInfo.horizontal ? GLFW.GLFW_VRESIZE_CURSOR : GLFW.GLFW_HRESIZE_CURSOR
+                    handleInfo.horizontal ? InputCodes.VRESIZE_CURSOR : InputCodes.HRESIZE_CURSOR,
+                    handleInfo.horizontal ? InputCodes.VRESIZE_CURSOR : InputCodes.HRESIZE_CURSOR
                 );
                 handle.rendering((context) -> this.renderSplitter(context, index));
                 this.applySplitterHandleBounds(handle, handleInfo);

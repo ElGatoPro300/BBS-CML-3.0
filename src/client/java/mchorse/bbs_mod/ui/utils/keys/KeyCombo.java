@@ -3,8 +3,6 @@ package mchorse.bbs_mod.ui.utils.keys;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 
-import org.lwjgl.glfw.GLFW;
-
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -105,15 +103,15 @@ public class KeyCombo
             return Window.isMouseButtonPressed(-key);
         }
 
-        if (key == GLFW.GLFW_KEY_LEFT_SHIFT || key == GLFW.GLFW_KEY_RIGHT_SHIFT)
+        if (key == InputCodes.KEY_LEFT_SHIFT || key == InputCodes.KEY_RIGHT_SHIFT)
         {
             return Window.isShiftPressed();
         }
-        else if (key == GLFW.GLFW_KEY_LEFT_CONTROL || key == GLFW.GLFW_KEY_RIGHT_CONTROL)
+        else if (key == InputCodes.KEY_LEFT_CONTROL || key == InputCodes.KEY_RIGHT_CONTROL)
         {
             return Window.isCtrlPressed();
         }
-        else if (key == GLFW.GLFW_KEY_LEFT_ALT || key == GLFW.GLFW_KEY_RIGHT_ALT)
+        else if (key == InputCodes.KEY_LEFT_ALT || key == InputCodes.KEY_RIGHT_ALT)
         {
             return Window.isAltPressed();
         }

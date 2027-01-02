@@ -9,6 +9,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.hud.HudRenderScope;
 import mchorse.bbs_mod.client.render.FormRenderCommands;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.GpuProgram;
@@ -141,7 +142,7 @@ public final class UISubtitleRenderer
             GlStateManager._colorMask(true, true, true, true);
             GL11.glClearColor(0F, 0F, 0F, 0F);
             framebuffer.applyClear();
-            BBSRendering.setProjectionMatrix(new Matrix4f().ortho(0F, rasterW, 0F, rasterH, -1000F, 1000F), ProjectionType.ORTHOGRAPHIC);
+            BBSRendering.setProjectionMatrix(DepthConvention.ortho(new Matrix4f(), 0F, rasterW, 0F, rasterH, -1000F, 1000F), ProjectionType.ORTHOGRAPHIC);
             blend();
             scope.bindSurface(framebuffer);
             final float canvasWidth = rasterW;
@@ -265,7 +266,7 @@ public final class UISubtitleRenderer
             .rotateXYZ((float) Math.toRadians(overlay.rotationX), (float) Math.toRadians(overlay.rotationY), (float) Math.toRadians(overlay.rotation));
         transition.setupMatrix(matrix);
         bounds(overlay, matrix, fw, fh, width, height);
-        BBSRendering.setProjectionMatrix(new Matrix4f().ortho(0F, width, height, 0F, -10000F, 10000F), ProjectionType.ORTHOGRAPHIC);
+        BBSRendering.setProjectionMatrix(DepthConvention.ortho(new Matrix4f(), 0F, width, height, 0F, -10000F, 10000F), ProjectionType.ORTHOGRAPHIC);
         GpuProgram program = BBSPrograms.getSubtitles();
         int blur = GL20.glGetUniformLocation(program.bbs$id(), "Blur");
         int size = GL20.glGetUniformLocation(program.bbs$id(), "TextureSize");

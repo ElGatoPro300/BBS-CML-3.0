@@ -22,6 +22,7 @@ import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.forms.renderers.utils.TexturedQuadPass;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.FramebufferPool;
@@ -206,7 +207,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             PoseStack stack = GuiMatrices.space(context.batcher.getContext());
             Matrix4f uiMatrix = ModelFormRenderer.getUIMatrix(context, x1, y1, x2, y2);
 
-            GlState.depthFunc(GL11.GL_LEQUAL);
+            DepthConvention.depthCloserOrEqual();
             stack.pushPose();
 
             this.applyTransforms(uiMatrix, context.getTransition());
@@ -658,7 +659,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
                 DrawLook.setLights(new Vector3f(0F, 0F, 1F), new Vector3f(0F, 0F, -1F));
             }
 
-            ProjectionKind.ORTHOGRAPHIC.set(new Matrix4f().setOrtho(-halfX, halfX, halfY, -halfY, -500F, 500F));
+            ProjectionKind.ORTHOGRAPHIC.set(DepthConvention.ortho(new Matrix4f(), -halfX, halfX, halfY, -halfY, -500F, 500F));
             ModelViews.push();
             ModelViews.identity();
             ModelViews.apply();
@@ -692,7 +693,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             GL11.glColorMask(true, true, true, true);
             GlState.depthMask(true);
             GlState.enableDepthTest();
-            GlState.depthFunc(GL11.GL_LEQUAL);
+            DepthConvention.depthCloserOrEqual();
             /* Clear honors write masks, so enable writes before discarding the previous fill. */
             framebuffer.clear();
         }

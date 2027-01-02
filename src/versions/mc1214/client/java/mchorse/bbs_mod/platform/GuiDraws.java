@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.platform;
 
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
@@ -37,7 +38,7 @@ public final class GuiDraws
     public static void separate(Batcher2D batcher)
     {
         batcher.flush();
-        GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+        DepthConvention.clearDepth();
     }
 
     /** What a model in the interface is drawn with: its near parts hide the far ones. */

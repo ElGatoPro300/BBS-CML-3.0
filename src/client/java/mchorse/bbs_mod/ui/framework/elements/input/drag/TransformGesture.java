@@ -12,6 +12,7 @@ import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.ui.utils.GizmoDrag;
 import mchorse.bbs_mod.ui.utils.GizmoDrawMode;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.ui.utils.keys.KeyAction;
 import mchorse.bbs_mod.ui.windows.DetachedPanelMenu;
 import mchorse.bbs_mod.utils.Axis;
@@ -23,8 +24,6 @@ import net.minecraft.client.Minecraft;
 
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
@@ -532,13 +531,13 @@ public class TransformGesture implements DragContext
             return false;
         }
 
-        if (context.isPressed(GLFW.GLFW_KEY_ENTER))
+        if (context.isPressed(InputCodes.KEY_ENTER))
         {
             this.accept();
 
             return true;
         }
-        else if (context.isPressed(GLFW.GLFW_KEY_ESCAPE))
+        else if (context.isPressed(InputCodes.KEY_ESCAPE))
         {
             this.reject();
 

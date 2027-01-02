@@ -10,6 +10,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.mob.MobPackColorPass;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
@@ -151,7 +152,7 @@ public final class VanillaMeshPass
                 {
                     GlState.blendFunc(GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_ALPHA);
                     GlState.depthMask(false);
-                    GlState.depthFunc(GL11.GL_LEQUAL);
+                    DepthConvention.depthCloserOrEqual();
                 }
             }
             else if (mode != SoftDrawMode.NOSHADING && FramebufferEmission.filling() && FramebufferEmission.claimTexture(DrawLook.getTexture(0)))

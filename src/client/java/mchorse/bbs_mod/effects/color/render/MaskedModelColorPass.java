@@ -17,8 +17,6 @@ import org.joml.Matrix4f;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
-import org.lwjgl.opengl.GL20;
-
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -58,7 +56,7 @@ public final class MaskedModelColorPass
     /** @return whether a program can take a redraw of mode 2 or 3 (a glow or a luminous paint): the native ones and the packs that are patched for it */
     public static boolean supportsRedraw(GpuProgram shader)
     {
-        return ColorMaskUniformScope.supports(shader.bbs$id()) && GL20.glGetUniformLocation(shader.bbs$id(), "bbsSurfaceMode") >= 0;
+        return ColorMaskUniformScope.supports(shader) && shader.bbs$uniform("bbsSurfaceMode") != null;
     }
 
     private static void render(ColorEffects effects, SurfaceColor surface, int mode, ColorPassPlan plan, ColorBounds bounds,
@@ -84,9 +82,9 @@ public final class MaskedModelColorPass
             shader.bbs$uniform("NormalMat").set(new Matrix3f());
         }
 
-        if (!ColorMaskUniformScope.supports(shader.bbs$id())
-            || (!plan.isEmpty() && !ColorLayerUniformScope.supports(shader.bbs$id()))
-            || (mode != 0 && GL20.glGetUniformLocation(shader.bbs$id(), "bbsSurfaceMode") < 0))
+        if (!ColorMaskUniformScope.supports(shader)
+            || (!plan.isEmpty() && !ColorLayerUniformScope.supports(shader))
+            || (mode != 0 && shader.bbs$uniform("bbsSurfaceMode") == null))
         {
             /* A shader that cannot take the layers still gets the effects that need no mask, as a grade of the texture */
             if (!redraw)
@@ -100,8 +98,8 @@ public final class MaskedModelColorPass
         Matrix4f rootView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(root.last().pose());
         GpuProgram previousShader = Programs.current();
 
-        try (ColorMaskUniformScope scope = new ColorMaskUniformScope(shader.bbs$id(), effects, rootView, surface, mode);
-            ColorLayerUniformScope layers = plan.isEmpty() ? null : new ColorLayerUniformScope(shader.bbs$id(), plan, bounds, rootView, ColorWorldView::current))
+        try (ColorMaskUniformScope scope = new ColorMaskUniformScope(shader, effects, rootView, surface, mode);
+            ColorLayerUniformScope layers = plan.isEmpty() ? null : new ColorLayerUniformScope(shader, plan, bounds, rootView, ColorWorldView::current))
         {
             geometry.accept(() -> shader);
         }

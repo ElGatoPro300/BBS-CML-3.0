@@ -1,0 +1,4 @@
+{
+    "bbs.config.appearance.touch_mode-comment": "可在主視窗和分離視窗中使用手指操作：長按為右鍵點擊，拖曳可捲動清單。在觸控螢幕上還可用雙指縮放和移動",
+    "keybinds.config.gamepad.vibration-comment": "手把震動強度，0 為關閉"
+}

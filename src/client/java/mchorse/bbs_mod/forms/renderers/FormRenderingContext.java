@@ -43,6 +43,8 @@ public class FormRenderingContext
     public final Camera camera = new Camera();
     public StencilMap stencilMap;
     public boolean ui;
+    /** Children are being flattened into a framebuffer, rather than drawn into the inventory target. */
+    public boolean framebufferContent;
     public int color;
     /** The one for what hangs from the form that is drawn, when it is drawn before it: the opacity a copy gives to a form is only its own. */
     public int partsColor;
@@ -113,6 +115,7 @@ public class FormRenderingContext
         this.previewTick = Float.NaN;
         this.stencilMap = null;
         this.ui = entity != null && entity.isRenderingInUI();
+        this.framebufferContent = false;
         this.color = 0xffffffff;
         this.modelRenderer = false;
         this.renderEquipment = true;

@@ -19,6 +19,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
 import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
 import mchorse.bbs_mod.forms.renderers.utils.VaoPass;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -89,7 +90,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
         GlState.disableCull();
-        GlState.depthFunc(GL11.GL_LEQUAL);
+        DepthConvention.depthCloserOrEqual();
 
         try
         {

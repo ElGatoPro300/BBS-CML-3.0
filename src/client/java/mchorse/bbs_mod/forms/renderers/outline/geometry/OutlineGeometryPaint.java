@@ -307,7 +307,7 @@ final class OutlineGeometryPaint
             return false;
         }
 
-        if (program.bbs$uniform("UseMask") != null)
+        if ("UseMask".equals(Programs.bodyMask(program)))
         {
             cut.apply(program);
 

@@ -1,0 +1,4 @@
+{
+    "bbs.config.appearance.touch_mode-comment": "可在主窗口和分离窗口中使用手指操作：长按为右键点击，拖动可滚动列表。在触摸屏上还可用双指缩放和移动",
+    "keybinds.config.gamepad.vibration-comment": "手柄振动强度，0 为关闭"
+}

@@ -21,6 +21,7 @@ import mchorse.bbs_mod.forms.categories.UserFormCategory;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.sections.UserFormSection;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
@@ -420,7 +421,7 @@ public class UIFormCategory extends UIElement
                         int overflow = totalCount - 3;
                         String badgeStr = "+" + overflow;
 
-                        GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+                        DepthConvention.clearDepth();
                         GlState.depthFunc(GL11.GL_ALWAYS);
                         context.batcher.box(cx, cy, cx + cellW, cy + cellH, 0xbb0f1016);
                         context.batcher.textCard(badgeStr, cx + cellW / 2 - font.getWidth(badgeStr) / 2, cy + cellH / 2 - font.getHeight() / 2, Colors.WHITE, 0);

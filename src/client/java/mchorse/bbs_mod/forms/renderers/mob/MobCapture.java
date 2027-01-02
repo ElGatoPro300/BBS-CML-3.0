@@ -238,13 +238,14 @@ public final class MobCapture implements AutoCloseable
     /** The vertices written to one request of a layer, in order, and the runs of them that belong to the same cuboid. */
     private static final class Segment extends VertexSink
     {
-        private static final int FLOATS = 8;
+        private static final int FLOATS = 10;
         private static final int INTS = 8;
         private static final int COLOR = 1;
         private static final int TEXTURE = 2;
         private static final int OVERLAY = 4;
         private static final int LIGHT = 8;
         private static final int NORMAL = 16;
+        private static final int GLINT = 32;
 
         private MobCapture capture;
         private RenderType layer;
@@ -344,6 +345,11 @@ public final class MobCapture implements AutoCloseable
                         Vertices.texture(target, this.floats[f + 3], this.floats[f + 4]);
                     }
 
+                    if ((this.seen & GLINT) != 0)
+                    {
+                        Vertices.glintTexture(target, this.floats[f + 8], this.floats[f + 9]);
+                    }
+
                     if ((this.seen & OVERLAY) != 0 && !this.placed)
                     {
                         this.writeOverlay(target, i, baseLight, light);
@@ -434,6 +440,16 @@ public final class MobCapture implements AutoCloseable
             this.floats[f + 3] = u;
             this.floats[f + 4] = v;
             this.seen |= TEXTURE;
+        }
+
+        @Override
+        protected void onGlintTexture(float u, float v)
+        {
+            int f = (this.count - 1) * FLOATS;
+
+            this.floats[f + 8] = u;
+            this.floats[f + 9] = v;
+            this.seen |= GLINT;
         }
 
         @Override

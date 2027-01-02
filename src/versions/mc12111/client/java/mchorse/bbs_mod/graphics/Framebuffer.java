@@ -142,13 +142,13 @@ public class Framebuffer
                 }
                 else if (texture.isClearable())
                 {
-                    GL30.glClearBufferfv(GL30.GL_DEPTH, 0, CLEAR_DEPTH);
+                    DepthConvention.clearDepthAttachment();
                 }
             }
         }
         else
         {
-            GL11.glClear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
+            DepthConvention.clear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
         }
     }
 

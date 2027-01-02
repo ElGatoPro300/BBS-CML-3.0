@@ -5,6 +5,7 @@ import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.RenderPassState;
@@ -36,8 +37,6 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
-
-import org.lwjgl.opengl.GL11;
 
 /**
  * Model renderer GUI element
@@ -352,7 +351,7 @@ public abstract class UIModelRenderer extends UIElement
     protected void setupViewport(UIContext context)
     {
         GuiDraws.depth();
-        GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+        DepthConvention.clearDepth();
 
         Minecraft mc = Minecraft.getInstance();
 

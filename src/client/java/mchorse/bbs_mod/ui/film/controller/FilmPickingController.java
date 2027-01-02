@@ -11,6 +11,7 @@ import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.RenderPassState;
@@ -40,6 +41,7 @@ import mchorse.bbs_mod.ui.utils.GizmoDrag;
 import mchorse.bbs_mod.ui.utils.GizmoInteraction;
 import mchorse.bbs_mod.ui.utils.GizmoViewport;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.ui.windows.DetachedWindow;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -53,7 +55,6 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 
-import org.lwjgl.glfw.GLFW;
 import org.lwjgl.opengl.GL11;
 
 import io.netty.util.collection.IntObjectMap;
@@ -542,7 +543,7 @@ public class FilmPickingController implements GizmoViewport
             return false;
         }
 
-        if (this.pickRequest != null && Window.isKeyPressed(GLFW.GLFW_KEY_ESCAPE))
+        if (this.pickRequest != null && Window.isKeyPressed(InputCodes.KEY_ESCAPE))
         {
             this.pickRequest = null;
         }
@@ -555,7 +556,7 @@ public class FilmPickingController implements GizmoViewport
         }
 
         context.batcher.flush();
-        GlState.depthFunc(GL11.GL_LESS);
+        GlState.depthFunc(DepthConvention.CLOSER);
 
         /* Cache the global stuff */
         MatrixStackUtils.cacheMatrices();

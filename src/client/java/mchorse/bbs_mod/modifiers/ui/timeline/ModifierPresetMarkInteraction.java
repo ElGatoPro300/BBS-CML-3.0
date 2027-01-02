@@ -6,8 +6,7 @@ import mchorse.bbs_mod.ui.film.toolbar.modes.TimelineInteraction;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UIKeyframeDopeSheet;
-
-import org.lwjgl.glfw.GLFW;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 
 import java.util.function.Supplier;
 
@@ -56,7 +55,7 @@ final class ModifierPresetMarkInteraction implements TimelineInteraction
     @Override
     public boolean keyPressed(UIContext context)
     {
-        if (!context.isPressed(GLFW.GLFW_KEY_ENTER) && !context.isPressed(GLFW.GLFW_KEY_KP_ENTER))
+        if (!context.isPressed(InputCodes.KEY_ENTER) && !context.isPressed(InputCodes.KEY_KP_ENTER))
         {
             return false;
         }

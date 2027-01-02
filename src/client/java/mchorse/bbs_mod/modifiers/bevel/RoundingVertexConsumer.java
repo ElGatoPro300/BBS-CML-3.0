@@ -23,9 +23,12 @@ public final class RoundingVertexConsumer extends VertexSink
     private static final int OVERLAY = 4;
     private static final int LIGHT = 8;
     private static final int NORMAL = 16;
+    private static final int GLINT = 32;
 
     /** Red, green, blue, alpha, then the two numbers of the overlay and the two of the light. */
     private static final int NUMBERS = 8;
+    /** The two numbers of the texture, then the two of the one of the glint. */
+    private static final int UVS = 4;
     /** How many quads after the first one of a box its others can be. */
     private static final int WINDOW = 256;
 
@@ -33,7 +36,7 @@ public final class RoundingVertexConsumer extends VertexSink
     private final EdgeAmount amount;
     private final List<Vector3f> positions = new ArrayList<>();
     private final List<Vector3f> normals = new ArrayList<>();
-    private float[] uvs = new float[48];
+    private float[] uvs = new float[UVS * 24];
     private int[] numbers = new int[NUMBERS * 24];
     /** What was said of the vertices. */
     private int has;
@@ -90,6 +93,11 @@ public final class RoundingVertexConsumer extends VertexSink
             Vertices.texture(this.consumer, this.mixUv(0, first, weights), this.mixUv(1, first, weights));
         }
 
+        if ((this.has & GLINT) != 0)
+        {
+            Vertices.glintTexture(this.consumer, this.mixUv(2, first, weights), this.mixUv(3, first, weights));
+        }
+
         if ((this.has & OVERLAY) != 0)
         {
             Vertices.overlay(this.consumer, this.mix(4, first, weights), this.mix(5, first, weights));
@@ -126,7 +134,7 @@ public final class RoundingVertexConsumer extends VertexSink
 
         for (int i = 0; i < 4; i++)
         {
-            value += this.uvs[(first + i) * 2 + axis] * weights[i];
+            value += this.uvs[(first + i) * UVS + axis] * weights[i];
         }
 
         return value;
@@ -135,6 +143,16 @@ public final class RoundingVertexConsumer extends VertexSink
     private int set(int what, int number, int value)
     {
         this.numbers[Math.max(this.positions.size() - 1, 0) * NUMBERS + number] = value;
+
+        return what;
+    }
+
+    private int setUv(int what, int axis, float u, float v)
+    {
+        int at = Math.max(this.positions.size() - 1, 0) * UVS + axis;
+
+        this.uvs[at] = u;
+        this.uvs[at + 1] = v;
 
         return what;
     }
@@ -158,7 +176,7 @@ public final class RoundingVertexConsumer extends VertexSink
 
         int size = this.positions.size();
 
-        if (size * 2 > this.uvs.length)
+        if (size * UVS > this.uvs.length)
         {
             this.uvs = Arrays.copyOf(this.uvs, this.uvs.length * 2);
             this.numbers = Arrays.copyOf(this.numbers, this.numbers.length * 2);
@@ -174,11 +192,13 @@ public final class RoundingVertexConsumer extends VertexSink
     @Override
     protected void onTexture(float u, float v)
     {
-        int at = Math.max(this.positions.size() - 1, 0) * 2;
+        this.has |= this.setUv(TEXTURE, 0, u, v);
+    }
 
-        this.uvs[at] = u;
-        this.uvs[at + 1] = v;
-        this.has |= TEXTURE;
+    @Override
+    protected void onGlintTexture(float u, float v)
+    {
+        this.has |= this.setUv(GLINT, 2, u, v);
     }
 
     @Override

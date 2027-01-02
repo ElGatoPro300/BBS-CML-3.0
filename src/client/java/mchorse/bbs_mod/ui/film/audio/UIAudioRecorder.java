@@ -20,6 +20,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.EventPropagation;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.TimeUtilsClient;
 import mchorse.bbs_mod.utils.clips.Clips;
@@ -28,8 +29,6 @@ import mchorse.bbs_mod.utils.interps.Lerps;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.io.File;
 import java.util.Locale;
@@ -233,7 +232,7 @@ public class UIAudioRecorder extends UIElement
     {
         if (this.recorder.getError() != null)
         {
-            if (context.isPressed(GLFW.GLFW_KEY_ESCAPE) || context.isPressed(GLFW.GLFW_KEY_ENTER))
+            if (context.isPressed(InputCodes.KEY_ESCAPE) || context.isPressed(InputCodes.KEY_ENTER))
             {
                 this.discardAndClose();
 
@@ -243,14 +242,14 @@ public class UIAudioRecorder extends UIElement
             return super.subKeyPressed(context);
         }
 
-        if (context.isPressed(GLFW.GLFW_KEY_ESCAPE) || context.isPressed(GLFW.GLFW_KEY_ENTER))
+        if (context.isPressed(InputCodes.KEY_ESCAPE) || context.isPressed(InputCodes.KEY_ENTER))
         {
             this.stopAndSave();
 
             return true;
         }
 
-        if (context.isPressed(GLFW.GLFW_KEY_SPACE))
+        if (context.isPressed(InputCodes.KEY_SPACE))
         {
             this.togglePause();
 

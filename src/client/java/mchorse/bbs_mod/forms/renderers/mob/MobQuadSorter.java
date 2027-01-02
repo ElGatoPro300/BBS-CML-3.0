@@ -150,7 +150,7 @@ public final class MobQuadSorter implements AutoCloseable
     /** The vertices a model part wrote, in order; four to a quad. */
     private static final class Recorder extends VertexSink
     {
-        private static final int FLOATS = 8;
+        private static final int FLOATS = 10;
         private static final int INTS = 8;
 
         private float[] floats = new float[FLOATS * 256];
@@ -197,6 +197,13 @@ public final class MobQuadSorter implements AutoCloseable
         {
             this.floats[this.count * FLOATS + 3] = u;
             this.floats[this.count * FLOATS + 4] = v;
+        }
+
+        @Override
+        protected void onGlintTexture(float u, float v)
+        {
+            this.floats[this.count * FLOATS + 8] = u;
+            this.floats[this.count * FLOATS + 9] = v;
         }
 
         @Override
@@ -285,6 +292,7 @@ public final class MobQuadSorter implements AutoCloseable
             Vertices.position(target, this.floats[f], this.floats[f + 1], this.floats[f + 2]);
             Vertices.color(target, this.ints[i], this.ints[i + 1], this.ints[i + 2], this.ints[i + 3]);
             Vertices.texture(target, this.floats[f + 3], this.floats[f + 4]);
+            Vertices.glintTexture(target, this.floats[f + 8], this.floats[f + 9]);
             Vertices.overlay(target, this.ints[i + 4], this.ints[i + 5]);
             Vertices.light(target, this.ints[i + 6], this.ints[i + 7]);
             Vertices.normal(target, this.floats[f + 5], this.floats[f + 6], this.floats[f + 7]);

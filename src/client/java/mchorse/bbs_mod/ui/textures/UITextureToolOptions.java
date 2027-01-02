@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.textures;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.textures.TextureBrush;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -29,7 +30,10 @@ public final class UITextureToolOptions extends UIScrollView
     private final UIIcon onion;
     private final UIIcon pixelPerfect;
     private final UIIcon filled;
+    private final UIIcon pressureSize;
+    private final UIIcon pressureOpacity;
     private TextureBrush.Tool seen;
+    private boolean seenPen;
 
     public UITextureToolOptions(TextureBrush brush, UITrackpad size)
     {
@@ -49,6 +53,8 @@ public final class UITextureToolOptions extends UIScrollView
         this.mirrorY = this.toggle(Icons.VERTICAL, UIKeys.TEX_MIRROR_Y, () -> brush.mirrorY, () -> brush.mirrorY = !brush.mirrorY);
         this.pixelPerfect = this.toggle(Icons.DIAMOND, UIKeys.TEXTURE_PAINTER_TOOL_PIXEL_PERFECT, () -> brush.pixelPerfect, () -> brush.pixelPerfect = !brush.pixelPerfect);
         this.filled = this.toggle(Icons.SQUARE, UIKeys.TEXTURE_PAINTER_SHAPE_FILLED, () -> brush.filled, () -> brush.filled = !brush.filled);
+        this.pressureSize = this.toggle(Icons.SCALE, UIKeys.TEXTURE_PAINTER_PRESSURE_SIZE, () -> brush.pressureSize, () -> brush.pressureSize = !brush.pressureSize);
+        this.pressureOpacity = this.toggle(Icons.DROP, UIKeys.TEXTURE_PAINTER_PRESSURE_OPACITY, () -> brush.pressureOpacity, () -> brush.pressureOpacity = !brush.pressureOpacity);
         this.grid = this.toggle(Icons.MATERIAL, UIKeys.TEX_GRID, () -> brush.grid, () -> brush.grid = !brush.grid);
         this.onion = this.toggle(Icons.VISIBLE, UIKeys.TEX_ONION, () -> brush.onion, () -> brush.onion = !brush.onion);
         this.size.wh(48, 20);
@@ -97,15 +103,22 @@ public final class UITextureToolOptions extends UIScrollView
         {
             this.add(this.filled);
         }
+        /* They would do nothing without a pen */
+        if (paint && BBSModClient.getPen().isSeen())
+        {
+            this.add(this.pressureSize, this.pressureOpacity);
+        }
+
         this.add(this.grid, this.onion);
         this.seen = tool;
+        this.seenPen = BBSModClient.getPen().isSeen();
         this.resize();
     }
 
     @Override
     public void render(UIContext context)
     {
-        if (this.seen != this.brush.tool)
+        if (this.seen != this.brush.tool || this.seenPen != BBSModClient.getPen().isSeen())
         {
             this.sync();
         }

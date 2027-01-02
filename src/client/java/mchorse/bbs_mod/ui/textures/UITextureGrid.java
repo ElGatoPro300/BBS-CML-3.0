@@ -12,9 +12,8 @@ import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.MathUtils;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -57,13 +56,13 @@ public class UITextureGrid extends UIScrollView implements IFocusedUIElement
             @Override
             public boolean subKeyPressed(UIContext context)
             {
-                if (this.isFocused() && context.isPressed(GLFW.GLFW_KEY_ENTER))
+                if (this.isFocused() && context.isPressed(InputCodes.KEY_ENTER))
                 {
                     UITextureGrid.this.commitRename(this.getText());
                     return true;
                 }
 
-                if (this.isFocused() && context.isPressed(GLFW.GLFW_KEY_ESCAPE))
+                if (this.isFocused() && context.isPressed(InputCodes.KEY_ESCAPE))
                 {
                     UITextureGrid.this.cancelRename();
                     context.focus(UITextureGrid.this);
@@ -380,23 +379,23 @@ public class UITextureGrid extends UIScrollView implements IFocusedUIElement
         int columns = this.geometry().columns();
         int target = Math.max(0, current);
 
-        if (context.isPressed(GLFW.GLFW_KEY_LEFT)) target = current < 0 ? 0 : current - 1;
-        else if (context.isPressed(GLFW.GLFW_KEY_RIGHT)) target = current + 1;
-        else if (context.isPressed(GLFW.GLFW_KEY_UP)) target = current < 0 ? 0 : current - columns;
-        else if (context.isPressed(GLFW.GLFW_KEY_DOWN)) target = current < 0 ? 0 : current + columns;
-        else if (context.isPressed(GLFW.GLFW_KEY_HOME)) target = 0;
-        else if (context.isPressed(GLFW.GLFW_KEY_END)) target = entries.size() - 1;
-        else if (context.isPressed(GLFW.GLFW_KEY_ENTER))
+        if (context.isPressed(InputCodes.KEY_LEFT)) target = current < 0 ? 0 : current - 1;
+        else if (context.isPressed(InputCodes.KEY_RIGHT)) target = current + 1;
+        else if (context.isPressed(InputCodes.KEY_UP)) target = current < 0 ? 0 : current - columns;
+        else if (context.isPressed(InputCodes.KEY_DOWN)) target = current < 0 ? 0 : current + columns;
+        else if (context.isPressed(InputCodes.KEY_HOME)) target = 0;
+        else if (context.isPressed(InputCodes.KEY_END)) target = entries.size() - 1;
+        else if (context.isPressed(InputCodes.KEY_ENTER))
         {
             this.openEntry(this.browser.getEntries().get(target));
             return true;
         }
-        else if (context.isPressed(GLFW.GLFW_KEY_F2))
+        else if (context.isPressed(InputCodes.KEY_F2))
         {
             this.beginRename();
             return true;
         }
-        else if (context.isPressed(GLFW.GLFW_KEY_ESCAPE))
+        else if (context.isPressed(InputCodes.KEY_ESCAPE))
         {
             /* Escape only stops a gesture in progress (marquee or drag); otherwise it goes on to close the picker */
             boolean gesture = this.marquee || this.browser.drag.isDragging();

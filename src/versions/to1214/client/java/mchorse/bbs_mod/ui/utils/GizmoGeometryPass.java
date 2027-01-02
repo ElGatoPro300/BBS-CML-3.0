@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.utils;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GlState;
@@ -53,7 +54,7 @@ final class GizmoGeometryPass
 
         GL11.glDepthRange(0D, 1D);
         GlState.colorMask(true, true, true, true);
-        GlState.depthFunc(GL11.GL_LEQUAL);
+        DepthConvention.depthCloserOrEqual();
 
         GlState.enableBlend();
         GlState.defaultBlendFunc();
@@ -69,7 +70,7 @@ final class GizmoGeometryPass
         GlState.depthMask(true);
 
         DrawLook.setColor(1F, 1F, 1F, 1F);
-        GlState.depthFunc(GL11.GL_LEQUAL);
+        DepthConvention.depthCloserOrEqual();
     }
 
     static void drawAxes(
@@ -276,7 +277,7 @@ final class GizmoGeometryPass
             DrawLook.setColor(1F, 1F, 1F, 1F);
             GlState.depthFunc(GL11.GL_ALWAYS);
             Meshes.draw(built);
-            GlState.depthFunc(GL11.GL_LEQUAL);
+            DepthConvention.depthCloserOrEqual();
         }
 
         stack.popPose();

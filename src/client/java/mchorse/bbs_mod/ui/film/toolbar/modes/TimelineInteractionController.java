@@ -4,8 +4,7 @@ import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickVisuals;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.utils.Area;
-
-import org.lwjgl.glfw.GLFW;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 
 /** Holds the mode a timeline is in, at most one, and routes to it the input and the drawing of that timeline. */
 public class TimelineInteractionController
@@ -60,12 +59,12 @@ public class TimelineInteractionController
 
     public boolean keyPressed(UIContext context)
     {
-        if (this.active != null && !context.isPressed(GLFW.GLFW_KEY_ESCAPE) && this.active.keyPressed(context))
+        if (this.active != null && !context.isPressed(InputCodes.KEY_ESCAPE) && this.active.keyPressed(context))
         {
             return true;
         }
 
-        if (this.active == null || !context.isPressed(GLFW.GLFW_KEY_ESCAPE))
+        if (this.active == null || !context.isPressed(InputCodes.KEY_ESCAPE))
         {
             return false;
         }

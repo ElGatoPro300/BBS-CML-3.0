@@ -5,8 +5,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UIConstants;
-
-import org.lwjgl.glfw.GLFW;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -41,7 +40,7 @@ public class UIAxisRow extends UIElement
     /** The others are not dragged, so they lead nothing in turn. */
     private void follow(UITrackpad dragged)
     {
-        if (!dragged.isDragging() || !Window.isKeyPressed(GLFW.GLFW_KEY_SPACE))
+        if (!dragged.isDragging() || !Window.isKeyPressed(InputCodes.KEY_SPACE))
         {
             return;
         }
@@ -61,7 +60,7 @@ public class UIAxisRow extends UIElement
     @Override
     protected boolean subKeyPressed(UIContext context)
     {
-        if (context.isHeld(GLFW.GLFW_KEY_SPACE) && this.axes.stream().anyMatch(UITrackpad::isDragging))
+        if (context.isHeld(InputCodes.KEY_SPACE) && this.axes.stream().anyMatch(UITrackpad::isDragging))
         {
             return true;
         }

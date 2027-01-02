@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
@@ -177,7 +178,7 @@ public class StencilFormFramebuffer
 
         /* The pass picks by depth: it cannot trust what the caller left (a screen leaves the test off with ALWAYS, and the clear needs the mask) */
         GlState.enableDepthTest();
-        GlState.depthFunc(GL11.GL_LESS);
+        GlState.depthFunc(DepthConvention.CLOSER);
         GlState.depthMask(true);
 
         this.framebuffer.applyClear();

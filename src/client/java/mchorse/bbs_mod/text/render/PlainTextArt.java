@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.text.render;
 
+import mchorse.bbs_mod.client.renderer.TextHelper;
+
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
 
@@ -24,7 +26,7 @@ public record PlainTextArt(Font renderer, List<Line> lines) implements ITextArt
 
         for (Line line : this.lines)
         {
-            this.renderer.drawInBatch(line.text(), line.x() + dx, line.y() + dy, argb, false, matrix, provider, Font.DisplayMode.NORMAL, 0, light);
+            TextHelper.drawInBatch(this.renderer, line.text(), line.x() + dx, line.y() + dy, argb, false, matrix, provider, Font.DisplayMode.NORMAL, 0, light);
         }
     }
 

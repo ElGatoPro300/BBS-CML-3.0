@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.framework.elements.context;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.platform.GuiDraws;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
@@ -11,10 +12,8 @@ import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.animation.Easing;
 import mchorse.bbs_mod.ui.utils.animation.UIAnimation;
 import mchorse.bbs_mod.ui.utils.animation.UIAnimations;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.colors.Colors;
-
-import org.lwjgl.glfw.GLFW;
-import org.lwjgl.opengl.GL11;
 
 public abstract class UIContextMenu extends UIElement
 {
@@ -89,7 +88,7 @@ public abstract class UIContextMenu extends UIElement
     @Override
     public boolean subKeyPressed(UIContext context)
     {
-        if (context.isPressed(GLFW.GLFW_KEY_ESCAPE))
+        if (context.isPressed(InputCodes.KEY_ESCAPE))
         {
             this.removeFromParent();
 
@@ -147,7 +146,7 @@ public abstract class UIContextMenu extends UIElement
     {
         context.batcher.flush();
         GlState.depthMask(true);
-        GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+        DepthConvention.clearDepth();
     }
 
     protected void renderBackground(UIContext context)

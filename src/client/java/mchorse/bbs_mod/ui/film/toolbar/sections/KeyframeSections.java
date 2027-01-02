@@ -9,10 +9,9 @@ import mchorse.bbs_mod.ui.film.toolbar.modes.KeyframeModes;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.KeyframeActions;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.interps.IInterp;
 import mchorse.bbs_mod.utils.interps.Interpolations;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -91,7 +90,7 @@ public final class KeyframeSections
         rows.add(this.mode(UIKeys.KEYFRAMES_INSERT_SINGLE_AT_TIMELINE, (view) -> KeyframeModes.insertSingle(view, true), KeyframeActions::canPlace).icon(Icons.ADD));
         rows.add(this.mode(UIKeys.KEYFRAMES_INSERT_SINGLE_AT_CURSOR, (view) -> KeyframeModes.insertSingle(view, false), KeyframeActions::canPlace)
             .icon(Icons.POINTER)
-            .clickShortcut(GLFW.GLFW_KEY_LEFT_CONTROL));
+            .clickShortcut(InputCodes.KEY_LEFT_CONTROL));
 
         ToolbarItem insert = ToolbarItem.submenu(Keys.FILM_CONTROLLER_INSERT_FRAME.label, rows.toArray(new ToolbarItem[0]))
             .icon(Icons.ADD)
@@ -114,7 +113,7 @@ public final class KeyframeSections
         return ToolbarItem.submenu(UIKeys.KEYFRAMES_DUPLICATE,
             this.mode(UIKeys.KEYFRAMES_DUPLICATE_AT_CURSOR, (view) -> KeyframeModes.duplicate(view, false), available)
                 .icon(Icons.CURSOR)
-                .clickShortcut(GLFW.GLFW_KEY_LEFT_ALT),
+                .clickShortcut(InputCodes.KEY_LEFT_ALT),
             this.mode(UIKeys.KEYFRAMES_DUPLICATE_AT_TIMELINE, (view) -> KeyframeModes.duplicate(view, true), available).icon(Icons.ADD)
         ).icon(Icons.COPY).enabledIf(() -> this.keyframes.get() != null && available.test(this.keyframes.get().getActions()));
     }

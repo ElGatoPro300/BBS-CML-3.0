@@ -17,6 +17,7 @@ import mchorse.bbs_mod.actions.types.item.UseItemActionClip;
 import mchorse.bbs_mod.actions.types.item.WorldItemActionClip;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.runtime.RecordedClipLayers;
+import mchorse.bbs_mod.platform.ArmSwing;
 import mchorse.bbs_mod.platform.Players;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.Clips;
@@ -47,6 +48,7 @@ public class ActionRecorder
     private final WorldItemRecorder worldItems = new WorldItemRecorder();
     private final InventoryRecorder inventory = new InventoryRecorder();
     private int lastAttackTick = -1;
+    private int lastSwingTick = -1;
     private boolean itemActionAtTick;
     /** Whether the film shows the casts of this take with its fishing lines. */
     private boolean bobbersAsRopes;
@@ -362,7 +364,7 @@ public class ActionRecorder
             return;
         }
 
-        if (player.swingTime == -1)
+        if (ArmSwing.hasStarted(player, this.lastSwingTick))
         {
             this.add(new SwipeActionClip());
 
@@ -374,6 +376,8 @@ public class ActionRecorder
                 this.add(clip);
             }
         }
+
+        this.lastSwingTick = ArmSwing.tick(player);
 
         InventoryActionClip inventory = this.inventory.sample(player);
         if (inventory != null)

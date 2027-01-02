@@ -16,6 +16,7 @@ import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
@@ -52,8 +53,6 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import org.lwjgl.opengl.GL11;
 
 import java.util.Map;
 import java.util.function.Function;
@@ -229,7 +228,7 @@ public final class FilmPovHandEditor
             ProjectionKind.SCENE.set(this.projection(scene, camera));
             GlState.disableScissor();
             GlState.enableDepthTest();
-            GlState.depthFunc(GL11.GL_LEQUAL);
+            DepthConvention.depthCloserOrEqual();
             GlState.depthMask(true);
             map.setup();
             map.setIncrement(true);

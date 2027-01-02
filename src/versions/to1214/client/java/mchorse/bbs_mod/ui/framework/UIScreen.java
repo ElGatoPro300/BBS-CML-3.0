@@ -13,14 +13,13 @@ import mchorse.bbs_mod.platform.PlatformScreen;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.utils.IFileDropListener;
 import mchorse.bbs_mod.ui.utils.UIUtils;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.FFMpegUtils;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.io.File;
 import java.nio.file.Path;
@@ -189,7 +188,7 @@ public class UIScreen extends PlatformScreen implements IFileDropListener
     @Override
     public boolean keyReleased(int keyCode, int scanCode, int modifiers)
     {
-        return this.menu.handleKey(keyCode, scanCode, GLFW.GLFW_RELEASE, modifiers);
+        return this.menu.handleKey(keyCode, scanCode, InputCodes.RELEASE, modifiers);
     }
 
     @Override

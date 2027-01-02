@@ -3,6 +3,7 @@ package mchorse.bbs_mod.platform;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.mixin.client.GameRendererAccessor;
@@ -96,7 +97,7 @@ public final class FormStage
             try
             {
                 Framebuffer.bindMinecraft(client.getMainRenderTarget());
-                BBSRendering.setProjectionMatrix(new Matrix4f().setOrtho(0F, width, height, 0F, -1000F, 1000F), ProjectionType.ORTHOGRAPHIC);
+                BBSRendering.setProjectionMatrix(DepthConvention.ortho(new Matrix4f(), 0F, width, height, 0F, -1000F, 1000F), ProjectionType.ORTHOGRAPHIC);
                 RenderSystem.setShaderFog(((GameRendererAccessor) client.gameRenderer).bbs$getFogRenderer().getBuffer(FogRenderer.FogMode.NONE));
                 form.run();
                 context.render.executeRunnables();

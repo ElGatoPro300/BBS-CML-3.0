@@ -1,0 +1,4 @@
+{
+    "bbs.config.appearance.touch_mode-comment": "Ana ve ayrılmış pencerelerde parmakların kullanılmasını sağlar: sağ tık için uzun basma, listeleri kaydırmak için sürükleme. Dokunmatik ekranda iki parmakla yakınlaştırma ve taşıma da yapılır",
+    "keybinds.config.gamepad.vibration-comment": "Oyun kolu titreşiminin gücü, 0 kapatır"
+}

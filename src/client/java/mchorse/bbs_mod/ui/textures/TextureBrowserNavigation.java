@@ -8,8 +8,7 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
-
-import org.lwjgl.glfw.GLFW;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 
 import java.io.File;
 import java.util.List;
@@ -155,43 +154,43 @@ public final class TextureBrowserNavigation
             return false;
         }
 
-        if (Window.isCtrlPressed() && context.isPressed(GLFW.GLFW_KEY_L))
+        if (Window.isCtrlPressed() && context.isPressed(InputCodes.KEY_L))
         {
             this.browser.editPath();
         }
-        else if (Window.isCtrlPressed() && context.isPressed(GLFW.GLFW_KEY_F))
+        else if (Window.isCtrlPressed() && context.isPressed(InputCodes.KEY_F))
         {
             context.focus(this.browser.search);
         }
-        else if (context.isPressed(GLFW.GLFW_KEY_F5))
+        else if (context.isPressed(InputCodes.KEY_F5))
         {
             this.browser.reload();
         }
-        else if (Window.isAltPressed() && context.isPressed(GLFW.GLFW_KEY_LEFT))
+        else if (Window.isAltPressed() && context.isPressed(InputCodes.KEY_LEFT))
         {
             this.move(-1);
         }
-        else if (Window.isAltPressed() && context.isPressed(GLFW.GLFW_KEY_RIGHT))
+        else if (Window.isAltPressed() && context.isPressed(InputCodes.KEY_RIGHT))
         {
             this.move(1);
         }
-        else if (Window.isAltPressed() && context.isPressed(GLFW.GLFW_KEY_UP))
+        else if (Window.isAltPressed() && context.isPressed(InputCodes.KEY_UP))
         {
             this.browser.goUp();
         }
-        else if (Window.isCtrlPressed() && context.isPressed(GLFW.GLFW_KEY_T))
+        else if (Window.isCtrlPressed() && context.isPressed(InputCodes.KEY_T))
         {
             this.browser.openTab(this.browser.getPath());
         }
-        else if (Window.isCtrlPressed() && context.isPressed(GLFW.GLFW_KEY_W))
+        else if (Window.isCtrlPressed() && context.isPressed(InputCodes.KEY_W))
         {
             this.browser.closeTab(this.browser.getCurrentTabIndex());
         }
-        else if ((!context.isFocused() || this.browser.grid.isFocused()) && Window.isCtrlPressed() && context.isPressed(GLFW.GLFW_KEY_A))
+        else if ((!context.isFocused() || this.browser.grid.isFocused()) && Window.isCtrlPressed() && context.isPressed(InputCodes.KEY_A))
         {
             this.browser.grid.selectAll();
         }
-        else if ((!context.isFocused() || this.browser.grid.isFocused()) && context.isPressed(GLFW.GLFW_KEY_BACKSPACE))
+        else if ((!context.isFocused() || this.browser.grid.isFocused()) && context.isPressed(InputCodes.KEY_BACKSPACE))
         {
             this.browser.goUp();
         }

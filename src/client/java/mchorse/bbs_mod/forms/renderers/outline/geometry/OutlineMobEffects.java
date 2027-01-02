@@ -9,6 +9,7 @@ import mchorse.bbs_mod.effects.color.render.MobColorLimbs;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.platform.Programs;
 
 import org.joml.Matrix4f;
 
@@ -49,14 +50,19 @@ final class OutlineMobEffects
      */
     static Scope open(GpuProgram program, ColorPassPlan steps, ColorBounds bounds, PoseStack root)
     {
-        if (program == null || steps.isEmpty() || !ColorMaskUniformScope.supports(program.bbs$id()) || !ColorLayerUniformScope.supports(program.bbs$id()))
+        if (program == null || steps.isEmpty() || !ColorMaskUniformScope.supports(program) || !ColorLayerUniformScope.supports(program))
         {
             return null;
         }
 
         Matrix4f rootView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(root.last().pose());
 
-        return new Scope(new ColorMaskUniformScope(program.bbs$id(), ColorEffects.DEFAULT, rootView, SurfaceColor.DISABLED, 0), new ColorLayerUniformScope(program.bbs$id(), steps, bounds, rootView, ColorWorldView::current), program.bbs$id());
+        ColorMaskUniformScope mask = new ColorMaskUniformScope(program, ColorEffects.DEFAULT, rootView, SurfaceColor.DISABLED, 0);
+        ColorLayerUniformScope layers = new ColorLayerUniformScope(program, steps, bounds, rootView, ColorWorldView::current);
+
+        Programs.send(program);
+
+        return new Scope(mask, layers, program.bbs$id());
     }
 
     /** Sets {@code bbsFxLate} of a program of a pack (the effects run on the whole color, after the color of the vertices) and puts it back; a program of ours has no such uniform. */

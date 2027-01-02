@@ -5,6 +5,7 @@ import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.GpuUniform;
+import mchorse.bbs_mod.platform.Programs;
 
 /**
  * How the body of the form cuts one layer of its outline, for the draws that the body does not paint over: an outline around the form loses all
@@ -99,9 +100,9 @@ record OutlineCut(int texture, int mode, float opacity)
 
     private static GpuUniform uniform(GpuProgram program)
     {
-        GpuUniform use = program.bbs$uniform("UseMask");
+        String name = Programs.bodyMask(program);
 
-        return use != null ? use : program.bbs$uniform("UseBodyMask");
+        return name == null ? null : program.bbs$uniform(name);
     }
 
     record Scope(GpuProgram program, PackBodyMask pack, boolean own, int previous) implements AutoCloseable

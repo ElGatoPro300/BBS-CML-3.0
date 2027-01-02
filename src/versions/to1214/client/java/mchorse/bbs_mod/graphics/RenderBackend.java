@@ -249,7 +249,7 @@ public final class RenderBackend
 
     public static Matrix4f orthographic(float width, float height)
     {
-        return new Matrix4f().setOrtho(0F, width, height, 0F, 1000F, 3000F);
+        return DepthConvention.ortho(new Matrix4f(), 0F, width, height, 0F, 1000F, 3000F);
     }
 
     public static void finishVertex(BufferBuilder builder)

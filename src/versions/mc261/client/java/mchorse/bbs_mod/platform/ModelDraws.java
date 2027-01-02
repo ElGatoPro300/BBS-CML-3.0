@@ -4,7 +4,7 @@ import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.feature.ItemFeatureRenderer;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.SheetedDecalTextureGenerator;
@@ -26,9 +26,9 @@ public final class ModelDraws
         model.renderToBuffer(stack, consumer, light, overlay);
     }
 
-    public static VertexConsumer armorBuffer(MultiBufferSource consumers, RenderType layer, boolean glint)
+    public static VertexConsumer armorBuffer(MultiBufferSource consumers, Identifier texture, boolean glint)
     {
-        return ItemFeatureRenderer.getFoilBuffer(consumers, layer, false, glint);
+        return ItemFeatureRenderer.getFoilBuffer(consumers, GameLayers.armor(texture), false, glint);
     }
 
     public static VertexConsumer cracks(VertexConsumer consumer, PoseStack.Pose pose)

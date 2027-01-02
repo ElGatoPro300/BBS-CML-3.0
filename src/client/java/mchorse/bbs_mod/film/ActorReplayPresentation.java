@@ -3,6 +3,7 @@ package mchorse.bbs_mod.film;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.render.DeferredWorldDraws;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.replays.Replay;
@@ -78,6 +79,14 @@ public final class ActorReplayPresentation
             return true;
         }
 
+        /* A replay is drawn by hand, which some versions of the game only let happen later. */
+        DeferredWorldDraws.run(matrices, (stack) -> renderSample(actor, sample, stack, consumers, transition));
+
+        return true;
+    }
+
+    private static void renderSample(ActorEntity actor, Sample sample, PoseStack stack, MultiBufferSource consumers, float transition)
+    {
         Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
         Vec3 position = Cameras.position(camera);
         int hurtTime = sample.entity().getHurtTimer();
@@ -87,7 +96,7 @@ public final class ActorReplayPresentation
         boolean liveOnly = live && hurtTime <= 0;
         StubEntity stub = sample.entity() instanceof StubEntity entity ? entity : null;
 
-        matrices.pushPose();
+        stack.pushPose();
 
         try
         {
@@ -100,13 +109,13 @@ public final class ActorReplayPresentation
             }
 
             /* Undo the dispatcher translation before using the shared replay render pipeline. */
-            matrices.translate(
+            stack.translate(
                 position.x - Lerps.lerp(actor.xOld, actor.getX(), transition),
                 position.y - Lerps.lerp(actor.yOld, actor.getY(), transition),
                 position.z - Lerps.lerp(actor.zOld, actor.getZ(), transition));
 
             BaseFilmController.renderEntity(FilmControllerContext.instance
-                .setup(sample.entities(), sample.entity(), sample.replay(), camera, matrices, consumers, sample.transition())
+                .setup(sample.entities(), sample.entity(), sample.replay(), camera, stack, consumers, sample.transition())
                 .stepTick(sample.tick())
                 .relative(sample.replay().isCameraRelative())
                 .hurtOverlay(!liveOnly || flash)
@@ -122,9 +131,7 @@ public final class ActorReplayPresentation
                 stub.setLiveHurtAnimationSuppressed(false);
             }
 
-            matrices.popPose();
+            stack.popPose();
         }
-
-        return true;
     }
 }

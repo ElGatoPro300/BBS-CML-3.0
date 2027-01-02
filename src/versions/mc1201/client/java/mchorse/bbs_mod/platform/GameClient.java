@@ -6,8 +6,6 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.client.renderer.Sheets;
-import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.server.packs.VanillaPackResources;
@@ -47,12 +45,6 @@ public final class GameClient
     public static void drawInventoryPlayer(GuiGraphicsExtractor context, LivingEntity player)
     {
         InventoryScreen.extractEntityInInventoryFollowsMouse(context, 51, 75, 30, 0F, 0F, player);
-    }
-
-    /** The layer the trims of the armor are drawn with. */
-    public static RenderType trimLayer(boolean decal)
-    {
-        return Sheets.armorTrimsSheet();
     }
 
     public static VanillaPackResources vanillaData()

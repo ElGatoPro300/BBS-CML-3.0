@@ -68,6 +68,12 @@ final class GradientConsumer extends VertexSink
     }
 
     @Override
+    protected void onGlintTexture(float u, float v)
+    {
+        Vertices.glintTexture(this.target, u, v);
+    }
+
+    @Override
     protected void onOverlay(int u, int v)
     {
         Vertices.overlay(this.target, u, v);

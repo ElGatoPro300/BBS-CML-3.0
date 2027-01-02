@@ -24,6 +24,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatContour;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatPass;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
@@ -350,11 +351,11 @@ public final class TexturedQuadPass
             GlState.enableBlend();
             GlState.blendFunc(GL11.GL_ONE, GL11.GL_ONE);
             GlState.enableDepthTest();
-            GlState.depthFunc(GL11.GL_LEQUAL);
+            DepthConvention.depthCloserOrEqual();
             GlState.depthMask(false);
             GlState.enableCull();
             GlState.enablePolygonOffset();
-            GlState.polygonOffset(-1F, -1F);
+            DepthConvention.polygonOffset(-1F, -1F);
 
             draw(buildQuad(DefaultVertexFormat.ENTITY, matrices, new Color().set(1F, 1F, 1F, opacity), shown, OverlayTexture.NO_OVERLAY, LightTexture.FULL_BRIGHT, frontNz), shown, OverlayTexture.NO_OVERLAY);
         }

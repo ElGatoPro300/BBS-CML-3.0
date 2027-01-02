@@ -1,0 +1,4 @@
+{
+    "bbs.config.appearance.touch_mode-comment": "Əsas və ayrılmış pəncərələrdə barmaqlarla işləməyə imkan verir: sağ klik üçün uzun basma, siyahıları sürüşdürmək üçün çəkmə. Sensorlu ekranda iki barmaqla yaxınlaşdırmaq və hərəkət etdirmək də olur",
+    "keybinds.config.gamepad.vibration-comment": "Geympad titrəməsinin gücü, 0 söndürür"
+}

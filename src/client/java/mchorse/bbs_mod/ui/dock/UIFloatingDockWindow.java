@@ -10,12 +10,11 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.utils.EventPropagation;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIDraggable;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import org.joml.Vector2i;
 import org.joml.Vector4f;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -83,8 +82,8 @@ public final class UIFloatingDockWindow extends UIElement
                 this.area.y - this.getParent().area.y, this.area.w, this.area.h);
             return new Vector2i();
         });
-        int cursor = corner ? (left == top ? GLFW.GLFW_RESIZE_NWSE_CURSOR : GLFW.GLFW_RESIZE_NESW_CURSOR)
-            : (left || right ? GLFW.GLFW_HRESIZE_CURSOR : GLFW.GLFW_VRESIZE_CURSOR);
+        int cursor = corner ? (left == top ? InputCodes.RESIZE_NWSE_CURSOR : InputCodes.RESIZE_NESW_CURSOR)
+            : (left || right ? InputCodes.HRESIZE_CURSOR : InputCodes.VRESIZE_CURSOR);
         handle.cursors(cursor, cursor).rendering(context -> {}).dragEnd(this::saveBounds);
         handle.relative(this);
         if (corner)

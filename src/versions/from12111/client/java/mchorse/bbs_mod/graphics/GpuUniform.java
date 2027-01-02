@@ -10,8 +10,6 @@ import org.joml.Vector4f;
 
 import com.mojang.blaze3d.opengl.GlProgram;
 
-import org.lwjgl.opengl.GL20;
-
 /**
  * A value one of the programs reads. In this version of the game the programs do not keep their plain values, so each one is sent when it is
  * set, and the program keeps it by itself.
@@ -21,7 +19,7 @@ public record GpuUniform(GlProgram program, String name)
     /** @return {@code null} when the program has no value with that name, or the card left it out */
     public static GpuUniform of(GlProgram program, String name)
     {
-        return program != null && program.getProgramId() > 0 && GL20.glGetUniformLocation(program.getProgramId(), name) >= 0
+        return program != null && program.getProgramId() > 0 && BBSShaders.hasUniform(program, name)
             ? new GpuUniform(program, name)
             : null;
     }

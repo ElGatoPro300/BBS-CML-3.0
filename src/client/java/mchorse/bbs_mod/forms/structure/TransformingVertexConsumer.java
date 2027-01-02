@@ -71,6 +71,12 @@ public class TransformingVertexConsumer extends VertexSink
     }
 
     @Override
+    protected void onGlintTexture(float u, float v)
+    {
+        Vertices.glintTexture(this.delegate, u, v);
+    }
+
+    @Override
     protected void onOverlay(int u, int v)
     {
         Vertices.overlay(this.delegate, u, v);

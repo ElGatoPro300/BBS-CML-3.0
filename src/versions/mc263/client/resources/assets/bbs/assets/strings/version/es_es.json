@@ -1,0 +1,4 @@
+{
+    "bbs.config.appearance.touch_mode-comment": "Permite usar los dedos en la ventana principal y las separadas: pulsación larga para clic derecho y arrastrar para desplazar las listas. En una pantalla táctil, con dos dedos también se hace zoom y se mueve la vista",
+    "keybinds.config.gamepad.vibration-comment": "Fuerza de la vibración del mando, 0 la desactiva"
+}

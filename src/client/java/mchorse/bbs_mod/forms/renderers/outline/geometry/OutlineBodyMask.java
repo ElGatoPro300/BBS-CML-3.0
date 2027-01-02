@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.platform.LightMaps;
@@ -163,12 +164,11 @@ public final class OutlineBodyMask
             {
                 GlState.depthMask(true);
                 GlState.enableDepthTest();
-                GlState.depthFunc(GL11.GL_LEQUAL);
+                DepthConvention.depthCloserOrEqual();
                 GlState.disablePolygonOffset();
                 /* On the GL itself too, for the same reason as the color mask */
                 GL11.glDepthMask(true);
-                GL11.glClearDepth(1D);
-                GL11.glClear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
+                        DepthConvention.clear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
             }
             else
             {

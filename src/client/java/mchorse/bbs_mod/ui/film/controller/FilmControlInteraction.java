@@ -1,8 +1,10 @@
 package mchorse.bbs_mod.ui.film.controller;
 
+import mchorse.bbs_mod.platform.ArmSwing;
 import mchorse.bbs_mod.platform.ClientCalls;
 import mchorse.bbs_mod.platform.EntityClicks;
 import mchorse.bbs_mod.platform.Reach;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
@@ -16,8 +18,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.util.function.Predicate;
 
@@ -47,11 +47,11 @@ public class FilmControlInteraction
             return;
         }
 
-        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT)
+        if (button == InputCodes.MOUSE_BUTTON_LEFT)
         {
             this.attack(client);
         }
-        else if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT)
+        else if (button == InputCodes.MOUSE_BUTTON_RIGHT)
         {
             this.use(client);
         }
@@ -66,11 +66,11 @@ public class FilmControlInteraction
             return;
         }
 
-        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT)
+        if (button == InputCodes.MOUSE_BUTTON_LEFT)
         {
             client.gameMode.stopDestroyBlock();
         }
-        else if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT && client.player.isUsingItem())
+        else if (button == InputCodes.MOUSE_BUTTON_RIGHT && client.player.isUsingItem())
         {
             client.gameMode.releaseUsingItem(client.player);
         }
@@ -142,7 +142,7 @@ public class FilmControlInteraction
             client.hitResult = previous;
         }
 
-        player.swing(InteractionHand.MAIN_HAND);
+        ArmSwing.hit(player);
     }
 
     private void use(Minecraft client)
@@ -200,7 +200,7 @@ public class FilmControlInteraction
 
         if (ClientCalls.swings(result))
         {
-            player.swing(hand);
+            ArmSwing.use(player, hand);
         }
 
         return true;

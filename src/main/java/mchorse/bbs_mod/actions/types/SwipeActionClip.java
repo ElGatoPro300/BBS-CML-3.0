@@ -5,9 +5,9 @@ import mchorse.bbs_mod.actions.SuperFakePlayer;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.platform.ArmSwing;
 import mchorse.bbs_mod.utils.clips.Clip;
 
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 
 import java.util.Map;
@@ -76,7 +76,7 @@ public class SwipeActionClip extends ActionClip
 
         if (actor != null)
         {
-            actor.swing(InteractionHand.MAIN_HAND, true);
+            ArmSwing.start(actor, true);
         }
     }
 

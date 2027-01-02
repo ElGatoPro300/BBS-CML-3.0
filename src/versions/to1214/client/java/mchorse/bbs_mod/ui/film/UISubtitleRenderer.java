@@ -7,6 +7,7 @@ import mchorse.bbs_mod.camera.clips.misc.Subtitle;
 import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.hud.HudRenderScope;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.GlState;
@@ -142,7 +143,7 @@ public final class UISubtitleRenderer
             GlState.clearColor(0F, 0F, 0F, 0F);
             framebuffer.applyClear();
             DrawLook.setColor(1F, 1F, 1F, 1F);
-            ProjectionKind.ORTHOGRAPHIC.set(new Matrix4f().ortho(0F, rasterW, 0F, rasterH, -1000F, 1000F));
+            ProjectionKind.ORTHOGRAPHIC.set(DepthConvention.ortho(new Matrix4f(), 0F, rasterW, 0F, rasterH, -1000F, 1000F));
             blend();
             scope.bindSurface(framebuffer);
             paint(batcher, font, subtitle, measured, rasterW, rasterH);
@@ -264,7 +265,7 @@ public final class UISubtitleRenderer
             .rotateXYZ((float) Math.toRadians(overlay.rotationX), (float) Math.toRadians(overlay.rotationY), (float) Math.toRadians(overlay.rotation));
         transition.setupMatrix(matrix);
         bounds(overlay, matrix, fw, fh, width, height);
-        ProjectionKind.ORTHOGRAPHIC.set(new Matrix4f().ortho(0F, width, height, 0F, -10000F, 10000F));
+        ProjectionKind.ORTHOGRAPHIC.set(DepthConvention.ortho(new Matrix4f(), 0F, width, height, 0F, -10000F, 10000F));
         GpuProgram program = BBSPrograms.getSubtitlesProgram();
         GpuUniform blur = program.bbs$uniform("Blur");
         GpuUniform size = program.bbs$uniform("TextureSize");

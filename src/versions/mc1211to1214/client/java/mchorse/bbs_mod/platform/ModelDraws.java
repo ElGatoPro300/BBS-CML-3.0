@@ -4,7 +4,7 @@ import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.ItemRenderer;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.SheetedDecalTextureGenerator;
@@ -28,9 +28,9 @@ public final class ModelDraws
     }
 
     /** The buffer of a piece of armor, with its glint when it has one. */
-    public static VertexConsumer armorBuffer(MultiBufferSource consumers, RenderType layer, boolean glint)
+    public static VertexConsumer armorBuffer(MultiBufferSource consumers, Identifier texture, boolean glint)
     {
-        return ItemRenderer.getArmorFoilBuffer(consumers, layer, glint);
+        return ItemRenderer.getArmorFoilBuffer(consumers, GameLayers.armor(texture), glint);
     }
 
     /** What draws the cracks of a block that is being broken over its model. */

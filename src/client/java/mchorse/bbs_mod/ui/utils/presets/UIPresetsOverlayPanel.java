@@ -23,6 +23,7 @@ import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -30,8 +31,6 @@ import mchorse.bbs_mod.utils.presets.PresetCatalogUtils;
 import mchorse.bbs_mod.utils.presets.PresetManager;
 
 import net.minecraft.util.Util;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -186,7 +185,7 @@ public class UIPresetsOverlayPanel extends UIOverlayPanel
     @Override
     public boolean subKeyPressed(UIContext context)
     {
-        if (this.saveName.isFocused() && (context.isPressed(GLFW.GLFW_KEY_ENTER) || context.isPressed(GLFW.GLFW_KEY_KP_ENTER)))
+        if (this.saveName.isFocused() && (context.isPressed(InputCodes.KEY_ENTER) || context.isPressed(InputCodes.KEY_KP_ENTER)))
         {
             this.saveNewPreset();
 

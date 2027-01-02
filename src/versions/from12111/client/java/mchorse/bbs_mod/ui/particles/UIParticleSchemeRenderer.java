@@ -6,6 +6,7 @@ import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.particles.ParticleScheme;
 import mchorse.bbs_mod.particles.components.expiration.ParticleComponentKillPlane;
 import mchorse.bbs_mod.particles.emitter.ParticleEmitter;
+import mchorse.bbs_mod.platform.Poses;
 import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
@@ -77,7 +78,7 @@ public class UIParticleSchemeRenderer extends UIModelRenderer
 
         stack.pushPose();
         stack.setIdentity();
-        stack.mulPose(new Matrix4f(InverseView.get()).invert());
+        Poses.mul(stack, new Matrix4f(InverseView.get()).invert());
 
         GlStateManager._enableBlend();
         GlStateManager._enableDepthTest();

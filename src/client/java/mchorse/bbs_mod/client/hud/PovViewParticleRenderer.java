@@ -7,6 +7,7 @@ import mchorse.bbs_mod.film.replays.pov.actions.PovParticleClip;
 import mchorse.bbs_mod.forms.particles.VanillaParticlePreviewRenderer;
 import mchorse.bbs_mod.forms.particles.VanillaParticleScope;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.platform.Cameras;
 import mchorse.bbs_mod.platform.ModelViews;
@@ -79,7 +80,7 @@ public final class PovViewParticleRenderer
         ModelViews.apply();
         try (VanillaParticleScope scope = VanillaParticleScope.lit(light, true))
         {
-            ProjectionKind.SCENE.set(new Matrix4f().perspective((float) Math.toRadians(fov), 320F / 180F, 0.05F, 100F));
+            ProjectionKind.SCENE.set(DepthConvention.perspective(new Matrix4f(), (float) Math.toRadians(fov), 320F / 180F, 0.05F, 100F));
             GlState.depthFunc(GL11.GL_ALWAYS);
             FormRenderingContext context = new FormRenderingContext();
             context.light = light;

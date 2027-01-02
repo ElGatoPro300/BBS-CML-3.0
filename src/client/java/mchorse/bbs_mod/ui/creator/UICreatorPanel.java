@@ -19,8 +19,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
-
-import org.lwjgl.glfw.GLFW;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -526,7 +525,7 @@ public class UICreatorPanel extends UIDashboardPanel
 
         if (ctrl)
         {
-            if (context.isPressed(GLFW.GLFW_KEY_Z))
+            if (context.isPressed(InputCodes.KEY_Z))
             {
                 if (shift)
                 {
@@ -540,35 +539,35 @@ public class UICreatorPanel extends UIDashboardPanel
                 return true;
             }
 
-            if (context.isPressed(GLFW.GLFW_KEY_Y))
+            if (context.isPressed(InputCodes.KEY_Y))
             {
                 this.redo();
 
                 return true;
             }
 
-            if (context.isPressed(GLFW.GLFW_KEY_S))
+            if (context.isPressed(InputCodes.KEY_S))
             {
                 this.exportCode();
 
                 return true;
             }
 
-            if (context.isPressed(GLFW.GLFW_KEY_D))
+            if (context.isPressed(InputCodes.KEY_D))
             {
                 this.duplicateSelected();
 
                 return true;
             }
 
-            if (context.isPressed(GLFW.GLFW_KEY_G))
+            if (context.isPressed(InputCodes.KEY_G))
             {
                 this.groupSelected();
 
                 return true;
             }
 
-            if (context.isPressed(GLFW.GLFW_KEY_C))
+            if (context.isPressed(InputCodes.KEY_C))
             {
                 Set<UIElement> multi = this.canvas.getMultiSelection();
 
@@ -584,7 +583,7 @@ public class UICreatorPanel extends UIDashboardPanel
                 return true;
             }
 
-            if (context.isPressed(GLFW.GLFW_KEY_V))
+            if (context.isPressed(InputCodes.KEY_V))
             {
                 if (UICreatorOperations.hasClipboard())
                 {
@@ -602,7 +601,7 @@ public class UICreatorPanel extends UIDashboardPanel
                 return true;
             }
 
-            if (context.isPressed(GLFW.GLFW_KEY_X))
+            if (context.isPressed(InputCodes.KEY_X))
             {
                 Set<UIElement> multi = this.canvas.getMultiSelection();
 
@@ -622,7 +621,7 @@ public class UICreatorPanel extends UIDashboardPanel
                 return true;
             }
 
-            if (context.isPressed(GLFW.GLFW_KEY_A))
+            if (context.isPressed(InputCodes.KEY_A))
             {
                 this.canvas.selectAll();
 
@@ -630,7 +629,7 @@ public class UICreatorPanel extends UIDashboardPanel
             }
         }
 
-        if (context.isPressed(GLFW.GLFW_KEY_DELETE) || context.isPressed(GLFW.GLFW_KEY_BACKSPACE))
+        if (context.isPressed(InputCodes.KEY_DELETE) || context.isPressed(InputCodes.KEY_BACKSPACE))
         {
             this.deleteSelected();
 
@@ -639,22 +638,22 @@ public class UICreatorPanel extends UIDashboardPanel
 
         int step = shift ? 10 : 1;
 
-        if (context.isPressed(GLFW.GLFW_KEY_LEFT))
+        if (context.isPressed(InputCodes.KEY_LEFT))
         {
             return this.nudgeSelected(-step, 0);
         }
 
-        if (context.isPressed(GLFW.GLFW_KEY_RIGHT))
+        if (context.isPressed(InputCodes.KEY_RIGHT))
         {
             return this.nudgeSelected(step, 0);
         }
 
-        if (context.isPressed(GLFW.GLFW_KEY_UP))
+        if (context.isPressed(InputCodes.KEY_UP))
         {
             return this.nudgeSelected(0, -step);
         }
 
-        if (context.isPressed(GLFW.GLFW_KEY_DOWN))
+        if (context.isPressed(InputCodes.KEY_DOWN))
         {
             return this.nudgeSelected(0, step);
         }

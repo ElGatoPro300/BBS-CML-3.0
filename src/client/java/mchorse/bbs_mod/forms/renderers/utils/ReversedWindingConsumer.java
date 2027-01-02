@@ -66,6 +66,15 @@ public class ReversedWindingConsumer extends VertexSink
     }
 
     @Override
+    protected void onGlintTexture(float u, float v)
+    {
+        Vertex vertex = this.current();
+
+        vertex.glintU = u;
+        vertex.glintV = v;
+    }
+
+    @Override
     protected void onOverlay(int u, int v)
     {
         Vertex vertex = this.current();
@@ -127,6 +136,7 @@ public class ReversedWindingConsumer extends VertexSink
             Vertices.position(this.consumer, v.x, v.y, v.z);
             Vertices.color(this.consumer, v.red, v.green, v.blue, v.alpha);
             Vertices.texture(this.consumer, v.u, v.v);
+            Vertices.glintTexture(this.consumer, v.glintU, v.glintV);
             Vertices.overlay(this.consumer, v.overlayU, v.overlayV);
             Vertices.light(this.consumer, v.lightU, v.lightV);
             Vertices.normal(this.consumer, -v.nx, -v.ny, -v.nz);
@@ -147,6 +157,8 @@ public class ReversedWindingConsumer extends VertexSink
         private int alpha;
         private float u;
         private float v;
+        private float glintU;
+        private float glintV;
         private int overlayU;
         private int overlayV;
         private int lightU;

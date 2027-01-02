@@ -4,6 +4,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
@@ -32,6 +33,8 @@ final class GlowView implements AutoCloseable
         {
             try (RenderPassState state = new RenderPassState())
             {
+                int source = DrawLook.getTexture(0);
+
                 int width = state.viewport[2];
                 int height = state.viewport[3];
                 if (width <= 0 || height <= 0)
@@ -51,7 +54,7 @@ final class GlowView implements AutoCloseable
                 this.targets.buffer.bind();
                 state.prepareMask(width, height);
                 GlState.activeTexture(GL13.GL_TEXTURE0);
-                GL11.glBindTexture(GL11.GL_TEXTURE_2D, DrawLook.getTexture(0));
+                GL11.glBindTexture(GL11.GL_TEXTURE_2D, source);
                 GpuProgram shader = shaders.capture();
                 Matrix4f rootView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(root.last().pose());
                 Color radiance = color.copy();
@@ -60,9 +63,9 @@ final class GlowView implements AutoCloseable
                 radiance.r *= strength;
                 radiance.g *= strength;
                 radiance.b *= strength;
-                try (ColorMaskUniformScope uniforms = new ColorMaskUniformScope(shader.bbs$id(),
+                try (ColorMaskUniformScope uniforms = new ColorMaskUniformScope(shader,
                     new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), rootView, surface, 2);
-                    ColorLayerUniformScope masks = layers.isEmpty() ? null : new ColorLayerUniformScope(shader.bbs$id(), layers, bounds, rootView, ColorWorldView::current))
+                    ColorLayerUniformScope masks = layers.isEmpty() ? null : new ColorLayerUniformScope(shader, layers, bounds, rootView, ColorWorldView::current))
                 {
                     Runnable render = () -> FlatQuadGlow.capturing(() -> draw.render(() -> shader, radiance, LightTexture.FULL_BRIGHT));
 
@@ -92,7 +95,7 @@ final class GlowView implements AutoCloseable
         render.run();
 
         GlState.depthMask(true);
-        GlState.depthFunc(GL11.GL_LEQUAL);
+        DepthConvention.depthCloserOrEqual();
         GlState.colorMask(false, false, false, false);
         render.run();
         GlState.colorMask(true, true, true, true);

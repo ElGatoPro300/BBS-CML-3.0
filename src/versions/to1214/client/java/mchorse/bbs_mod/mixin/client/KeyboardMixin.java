@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.pov.PovPlaybackInput;
 import mchorse.bbs_mod.graphics.window.AltGrControl;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 
 import net.minecraft.client.KeyboardHandler;
 
@@ -11,8 +12,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-
-import org.lwjgl.glfw.GLFW;
 
 @Mixin(KeyboardHandler.class)
 public class KeyboardMixin
@@ -22,13 +21,13 @@ public class KeyboardMixin
     {
         BBSRendering.lastAction = action;
         AltGrControl.onKey(key, action);
-        if (action == GLFW.GLFW_PRESS && BBSModClient.stopPovClipTake(window, key, scancode))
+        if (action == InputCodes.PRESS && BBSModClient.stopPovClipTake(window, key, scancode))
         {
             info.cancel();
             return;
         }
 
-        if (action != GLFW.GLFW_RELEASE && PovPlaybackInput.isLocked() && !PovPlaybackInput.allowsKey(key, scancode))
+        if (action != InputCodes.RELEASE && PovPlaybackInput.isLocked() && !PovPlaybackInput.allowsKey(key, scancode))
         {
             info.cancel();
         }

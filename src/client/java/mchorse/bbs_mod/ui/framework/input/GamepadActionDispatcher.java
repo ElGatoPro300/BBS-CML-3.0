@@ -5,10 +5,9 @@ import mchorse.bbs_mod.ui.input.GamepadAction;
 import mchorse.bbs_mod.ui.input.GamepadBinding;
 import mchorse.bbs_mod.ui.input.VirtualInputState;
 import mchorse.bbs_mod.ui.textures.UITextureBrowser;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.ui.utils.keys.KeyCombo;
 import mchorse.bbs_mod.ui.utils.keys.KeybindSettings;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
@@ -61,7 +60,7 @@ final class GamepadActionDispatcher
             }
             else if (this.state.pressKey(press.key))
             {
-                menu.handleKey(press.key, 0, GLFW.GLFW_PRESS, 0);
+                menu.handleKey(press.key, 0, InputCodes.PRESS, 0);
             }
         }
 
@@ -73,12 +72,12 @@ final class GamepadActionDispatcher
     {
         if (this.state.pressKey(key))
         {
-            menu.handleKey(key, 0, GLFW.GLFW_PRESS, 0);
+            menu.handleKey(key, 0, InputCodes.PRESS, 0);
         }
 
         if (this.state.releaseKey(key))
         {
-            menu.handleKey(key, 0, GLFW.GLFW_RELEASE, 0);
+            menu.handleKey(key, 0, InputCodes.RELEASE, 0);
         }
     }
 
@@ -88,7 +87,7 @@ final class GamepadActionDispatcher
 
         if (press.key != null && press.key > 0)
         {
-            menu.handleKey(press.key, 0, GLFW.GLFW_REPEAT, 0);
+            menu.handleKey(press.key, 0, InputCodes.REPEAT, 0);
         }
     }
 
@@ -105,7 +104,7 @@ final class GamepadActionDispatcher
             }
             else if (this.state.releaseKey(press.key))
             {
-                menu.handleKey(press.key, 0, GLFW.GLFW_RELEASE, 0);
+                menu.handleKey(press.key, 0, InputCodes.RELEASE, 0);
             }
         }
 
@@ -159,21 +158,21 @@ final class GamepadActionDispatcher
     {
         return switch (action)
         {
-            case LEFT_CLICK -> -GLFW.GLFW_MOUSE_BUTTON_LEFT;
-            case RIGHT_CLICK -> -GLFW.GLFW_MOUSE_BUTTON_RIGHT;
-            case MIDDLE_CLICK -> -GLFW.GLFW_MOUSE_BUTTON_MIDDLE;
-            case ESCAPE -> GLFW.GLFW_KEY_ESCAPE;
-            case SPACE -> GLFW.GLFW_KEY_SPACE;
-            case ENTER -> GLFW.GLFW_KEY_ENTER;
+            case LEFT_CLICK -> -InputCodes.MOUSE_BUTTON_LEFT;
+            case RIGHT_CLICK -> -InputCodes.MOUSE_BUTTON_RIGHT;
+            case MIDDLE_CLICK -> -InputCodes.MOUSE_BUTTON_MIDDLE;
+            case ESCAPE -> InputCodes.KEY_ESCAPE;
+            case SPACE -> InputCodes.KEY_SPACE;
+            case ENTER -> InputCodes.KEY_ENTER;
             /* The texture browser is the one that goes through its history with the side buttons of the mouse */
-            case BACK -> this.isOverTextureBrowser(menu, x, y) ? -MOUSE_BACK : GLFW.GLFW_KEY_LEFT;
-            case FORWARD -> this.isOverTextureBrowser(menu, x, y) ? -MOUSE_FORWARD : GLFW.GLFW_KEY_RIGHT;
-            case ARROW_UP -> GLFW.GLFW_KEY_UP;
-            case ARROW_DOWN -> GLFW.GLFW_KEY_DOWN;
-            case DELETE -> GLFW.GLFW_KEY_DELETE;
-            case HOLD_SHIFT -> GLFW.GLFW_KEY_LEFT_SHIFT;
-            case HOLD_CONTROL -> GLFW.GLFW_KEY_LEFT_CONTROL;
-            case HOLD_ALT -> GLFW.GLFW_KEY_LEFT_ALT;
+            case BACK -> this.isOverTextureBrowser(menu, x, y) ? -MOUSE_BACK : InputCodes.KEY_LEFT;
+            case FORWARD -> this.isOverTextureBrowser(menu, x, y) ? -MOUSE_FORWARD : InputCodes.KEY_RIGHT;
+            case ARROW_UP -> InputCodes.KEY_UP;
+            case ARROW_DOWN -> InputCodes.KEY_DOWN;
+            case DELETE -> InputCodes.KEY_DELETE;
+            case HOLD_SHIFT -> InputCodes.KEY_LEFT_SHIFT;
+            case HOLD_CONTROL -> InputCodes.KEY_LEFT_CONTROL;
+            case HOLD_ALT -> InputCodes.KEY_LEFT_ALT;
             default -> null;
         };
     }

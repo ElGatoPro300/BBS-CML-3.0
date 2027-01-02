@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGrid.Quad;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
@@ -11,8 +12,6 @@ import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -71,9 +70,9 @@ public final class OutlineTextGlint
         /* A glyph is seen from both sides; the glint stays on its opaque texels by the coverage of the slot 1, so the depth test only has to keep what is in front of the text out */
         GlState.disableCull();
         GlState.enableDepthTest();
-        GlState.depthFunc(GL11.GL_LEQUAL);
+        DepthConvention.depthCloserOrEqual();
         GlState.enablePolygonOffset();
-        GlState.polygonOffset(-PULL_SLOPE, -PULL_UNITS);
+        DepthConvention.polygonOffset(-PULL_SLOPE, -PULL_UNITS);
 
         try
         {
@@ -88,7 +87,7 @@ public final class OutlineTextGlint
         finally
         {
             GlState.disablePolygonOffset();
-            GlState.polygonOffset(0F, 0F);
+            DepthConvention.polygonOffset(0F, 0F);
             saved.restore();
         }
     }

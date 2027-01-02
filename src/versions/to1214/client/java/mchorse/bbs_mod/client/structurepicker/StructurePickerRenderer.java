@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.client.structurepicker;
 
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.window.SceneContext;
@@ -16,8 +17,6 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
-
-import org.lwjgl.opengl.GL11;
 
 import java.util.List;
 import java.util.Set;
@@ -64,7 +63,7 @@ public class StructurePickerRenderer
         GlState.disableCull();
         GlState.enableDepthTest();
         GlState.depthMask(false);
-        GlState.depthFunc(GL11.GL_LEQUAL);
+        DepthConvention.depthCloserOrEqual();
         Programs.use(Programs::positionColor);
 
         stack.pushPose();
@@ -80,7 +79,7 @@ public class StructurePickerRenderer
 
         stack.popPose();
 
-        GlState.depthFunc(GL11.GL_LEQUAL);
+        DepthConvention.depthCloserOrEqual();
         GlState.depthMask(true);
         GlState.enableDepthTest();
         GlState.enableCull();

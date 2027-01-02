@@ -2,12 +2,11 @@ package mchorse.bbs_mod.ui.framework.elements.input.drag;
 
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.GizmoDrag;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.Axis;
 
 import org.joml.Matrix3f;
 import org.joml.Vector3f;
-
-import org.lwjgl.glfw.GLFW;
 
 /**
  * Shared base class for 3D sphere rotation drags (Trackball and Arcball).
@@ -80,9 +79,9 @@ public abstract class SphereDrag extends DragStrategy
     @Override
     public boolean handleNumericAxisKey(int key)
     {
-        if (key == GLFW.GLFW_KEY_X || key == GLFW.GLFW_KEY_Y)
+        if (key == InputCodes.KEY_X || key == InputCodes.KEY_Y)
         {
-            this.numericAxis = key == GLFW.GLFW_KEY_Y ? Axis.Y : Axis.X;
+            this.numericAxis = key == InputCodes.KEY_Y ? Axis.Y : Axis.X;
 
             return true;
         }

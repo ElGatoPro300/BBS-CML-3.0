@@ -6,6 +6,7 @@ import mchorse.bbs_mod.effects.glint.render.GlintAlphaMask;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
@@ -25,8 +26,6 @@ import org.joml.Vector4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import org.lwjgl.opengl.GL11;
 
 import java.util.List;
 
@@ -202,7 +201,7 @@ final class OutlineFlatWalls
 
         DrawLook.setTexture(0, OutlineGeometryPaint.WHITE);
         GlState.enablePolygonOffset();
-        GlState.polygonOffset(-PULL_SLOPE, -FramebufferEmission.pull(PULL_UNITS));
+        DepthConvention.polygonOffset(-PULL_SLOPE, -FramebufferEmission.pull(PULL_UNITS));
 
         try
         {
@@ -212,7 +211,7 @@ final class OutlineFlatWalls
         finally
         {
             GlState.disablePolygonOffset();
-            GlState.polygonOffset(0F, 0F);
+            DepthConvention.polygonOffset(0F, 0F);
             DrawLook.setTexture(0, bound);
         }
     }
@@ -301,9 +300,9 @@ final class OutlineFlatWalls
 
         GlState.disableCull();
         GlState.enableDepthTest();
-        GlState.depthFunc(GL11.GL_LEQUAL);
+        DepthConvention.depthCloserOrEqual();
         GlState.enablePolygonOffset();
-        GlState.polygonOffset(-PULL_SLOPE, -FramebufferEmission.pull(PULL_UNITS));
+        DepthConvention.polygonOffset(-PULL_SLOPE, -FramebufferEmission.pull(PULL_UNITS));
 
         try
         {
@@ -369,7 +368,7 @@ final class OutlineFlatWalls
         finally
         {
             GlState.disablePolygonOffset();
-            GlState.polygonOffset(0F, 0F);
+            DepthConvention.polygonOffset(0F, 0F);
             saved.restore();
         }
     }

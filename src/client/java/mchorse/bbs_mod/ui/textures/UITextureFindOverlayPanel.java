@@ -17,11 +17,10 @@ import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.io.File;
 import java.util.List;
@@ -162,7 +161,7 @@ public final class UITextureFindOverlayPanel extends UIOverlayPanel
     @Override
     public boolean subKeyPressed(UIContext context)
     {
-        if (context.isPressed(GLFW.GLFW_KEY_ENTER) && !this.selectedPath.isEmpty())
+        if (context.isPressed(InputCodes.KEY_ENTER) && !this.selectedPath.isEmpty())
         {
             this.confirmSelection();
 

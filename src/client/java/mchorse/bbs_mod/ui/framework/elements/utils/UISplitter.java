@@ -3,9 +3,8 @@ package mchorse.bbs_mod.ui.framework.elements.utils;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.colors.Colors;
-
-import org.lwjgl.glfw.GLFW;
 
 /**
  * Draggable splitter dividing two sibling {@link UIElement} panes horizontally or
@@ -39,7 +38,7 @@ public class UISplitter extends UIDraggable
         this.defaultRatio = Math.max(0.05F, Math.min(0.95F, defaultRatio));
         this.ratio = this.defaultRatio;
 
-        int cursor = horizontal ? GLFW.GLFW_VRESIZE_CURSOR : GLFW.GLFW_HRESIZE_CURSOR;
+        int cursor = horizontal ? InputCodes.VRESIZE_CURSOR : InputCodes.HRESIZE_CURSOR;
 
         this.cursors(cursor, cursor);
         this.callback(this::onDrag);

@@ -22,6 +22,7 @@ public final class DeformingVertexConsumer extends VertexSink
     private static final int OVERLAY = 4;
     private static final int LIGHT = 8;
     private static final int NORMAL = 16;
+    private static final int GLINT = 32;
 
     /** Red, green, blue, alpha, then the two numbers of the overlay and the two of the light. */
     private static final int NUMBERS = 8;
@@ -47,12 +48,18 @@ public final class DeformingVertexConsumer extends VertexSink
     private final Vector3f[] positions = {new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f()};
     private final Vector3f[] normals = {new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f()};
     private final float[] uvs = new float[8];
+    private final float[] glintUvs = new float[8];
     private final int[] numbers = new int[NUMBERS * 4];
     private final Vector3f position = new Vector3f();
     private final Vector3f normal = new Vector3f();
     /** The vertices of the quad there are already, and what was said of them. */
     private int count;
     private int has;
+
+    private static float mixUv(float[] uvs, int axis, float[] weights)
+    {
+        return uvs[axis] * weights[0] + uvs[2 + axis] * weights[1] + uvs[4 + axis] * weights[2] + uvs[6 + axis] * weights[3];
+    }
 
     /**
      * @param cuts   where the quads are noted before they are cut, or {@code null}
@@ -148,7 +155,12 @@ public final class DeformingVertexConsumer extends VertexSink
 
         if ((this.has & TEXTURE) != 0)
         {
-            Vertices.texture(this.buffer, this.mixUv(0, weights), this.mixUv(1, weights));
+            Vertices.texture(this.buffer, mixUv(this.uvs, 0, weights), mixUv(this.uvs, 1, weights));
+        }
+
+        if ((this.has & GLINT) != 0)
+        {
+            Vertices.glintTexture(this.buffer, mixUv(this.glintUvs, 0, weights), mixUv(this.glintUvs, 1, weights));
         }
 
         if (this.placed ? !Vertices.ORDERED : (this.has & OVERLAY) != 0)
@@ -198,11 +210,6 @@ public final class DeformingVertexConsumer extends VertexSink
         return Math.round(first * weights[0] + this.numbers[NUMBERS + number] * weights[1] + this.numbers[NUMBERS * 2 + number] * weights[2] + this.numbers[NUMBERS * 3 + number] * weights[3]);
     }
 
-    private float mixUv(int axis, float[] weights)
-    {
-        return this.uvs[axis] * weights[0] + this.uvs[2 + axis] * weights[1] + this.uvs[4 + axis] * weights[2] + this.uvs[6 + axis] * weights[3];
-    }
-
     /** Where the numbers of the vertex that is being written start. */
     private int current()
     {
@@ -243,6 +250,16 @@ public final class DeformingVertexConsumer extends VertexSink
         this.uvs[at] = u;
         this.uvs[at + 1] = v;
         this.has |= TEXTURE;
+    }
+
+    @Override
+    protected void onGlintTexture(float u, float v)
+    {
+        int at = this.current() / NUMBERS * 2;
+
+        this.glintUvs[at] = u;
+        this.glintUvs[at + 1] = v;
+        this.has |= GLINT;
     }
 
     @Override

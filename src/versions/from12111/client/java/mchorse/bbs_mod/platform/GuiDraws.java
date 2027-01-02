@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.platform;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
@@ -11,8 +12,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
-
-import org.lwjgl.opengl.GL11;
 
 /** The interface and what is drawn among it. Since 1.21.6 the game keeps its pieces and draws them together, in their order. */
 public final class GuiDraws
@@ -30,7 +29,7 @@ public final class GuiDraws
     public static void separate(Batcher2D batcher)
     {
         batcher.flush();
-        GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+        DepthConvention.clearDepth();
     }
 
     /** The depth of what is drawn in three dimensions among the interface. */
@@ -38,7 +37,7 @@ public final class GuiDraws
     {
         GlStateManager._enableDepthTest();
         GlStateManager._depthMask(true);
-        GlStateManager._depthFunc(GL11.GL_LEQUAL);
+        DepthConvention.depthCloserOrEqual();
     }
 
     public static void restoreState()

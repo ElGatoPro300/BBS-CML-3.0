@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.film;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.platform.GameKeys;
 import mchorse.bbs_mod.ui.film.controller.UIFilmController;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -14,8 +15,6 @@ import mchorse.bbs_mod.utils.input.MouseLookTracker;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
-
-import org.lwjgl.glfw.GLFW;
 
 /** Owns free-flight mouse capture, independently of actor puppeteering. */
 public class FilmFlightLook
@@ -92,7 +91,7 @@ public class FilmFlightLook
             return false;
         }
 
-        if (!this.captured || GLFW.glfwGetInputMode(Window.getWindow(), GLFW.GLFW_CURSOR) != GLFW.GLFW_CURSOR_DISABLED)
+        if (!this.captured || !GameKeys.isCursorHeld(Window.getWindow()))
         {
             this.clearMovement();
             Window.setCursorCaptured(true);

@@ -20,6 +20,6 @@ public record WornTrim(ArmorTrim trim, ArmorItem item)
     /** @return where its shells are written */
     public VertexConsumer buffer(TextureAtlasSprite sprite, MultiBufferSource consumers)
     {
-        return sprite.wrap(consumers.getBuffer(GameClient.trimLayer(Trims.isDecal(this.trim))));
+        return sprite.wrap(consumers.getBuffer(TrimLayers.of(Trims.isDecal(this.trim))));
     }
 }

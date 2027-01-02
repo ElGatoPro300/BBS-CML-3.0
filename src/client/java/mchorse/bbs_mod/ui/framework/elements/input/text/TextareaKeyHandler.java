@@ -4,9 +4,8 @@ import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.text.undo.TextEditUndo;
 import mchorse.bbs_mod.ui.framework.elements.input.text.utils.TextLine;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.undo.UndoManager;
-
-import org.lwjgl.glfw.GLFW;
 
 /**
  * Keyboard command dispatch (undo/redo, navigation, clipboard, enter/tab/backspace/delete)
@@ -25,7 +24,7 @@ final class TextareaKeyHandler <T extends TextLine>
     boolean handleKeys(UIContext context, TextEditUndo undo, boolean ctrl, boolean shift, UndoManager<UITextarea> undoManager)
     {
         /* Undo/redo */
-        if (ctrl && context.isPressed(GLFW.GLFW_KEY_Z))
+        if (ctrl && context.isPressed(InputCodes.KEY_Z))
         {
             boolean result = undoManager.undo(this.area);
 
@@ -36,7 +35,7 @@ final class TextareaKeyHandler <T extends TextLine>
 
             return result;
         }
-        else if (ctrl && context.isPressed(GLFW.GLFW_KEY_Y))
+        else if (ctrl && context.isPressed(InputCodes.KEY_Y))
         {
             boolean result = undoManager.redo(this.area);
 
@@ -48,15 +47,15 @@ final class TextareaKeyHandler <T extends TextLine>
             return result;
         }
         /* Select all */
-        else if (ctrl && context.isPressed(GLFW.GLFW_KEY_A))
+        else if (ctrl && context.isPressed(InputCodes.KEY_A))
         {
             this.area.selectAll();
         }
         /* Cursor and navigation */
-        else if (context.isHeld(GLFW.GLFW_KEY_UP) || context.isHeld(GLFW.GLFW_KEY_DOWN) || context.isHeld(GLFW.GLFW_KEY_RIGHT) || context.isHeld(GLFW.GLFW_KEY_LEFT))
+        else if (context.isHeld(InputCodes.KEY_UP) || context.isHeld(InputCodes.KEY_DOWN) || context.isHeld(InputCodes.KEY_RIGHT) || context.isHeld(InputCodes.KEY_LEFT))
         {
-            int x = context.isHeld(GLFW.GLFW_KEY_RIGHT) ? 1 : (context.isHeld(GLFW.GLFW_KEY_LEFT) ? -1 : 0);
-            int y = context.isHeld(GLFW.GLFW_KEY_UP) ? -1 : (context.isHeld(GLFW.GLFW_KEY_DOWN) ? 1 : 0);
+            int x = context.isHeld(InputCodes.KEY_RIGHT) ? 1 : (context.isHeld(InputCodes.KEY_LEFT) ? -1 : 0);
+            int y = context.isHeld(InputCodes.KEY_UP) ? -1 : (context.isHeld(InputCodes.KEY_DOWN) ? 1 : 0);
 
             if (x != 0 && ctrl)
             {
@@ -76,7 +75,7 @@ final class TextareaKeyHandler <T extends TextLine>
 
             return true;
         }
-        else if (context.isPressed(GLFW.GLFW_KEY_HOME))
+        else if (context.isPressed(InputCodes.KEY_HOME))
         {
             this.area.checkSelection(shift);
             this.area.moveCursorToLineStart();
@@ -85,7 +84,7 @@ final class TextareaKeyHandler <T extends TextLine>
 
             return true;
         }
-        else if (context.isPressed(GLFW.GLFW_KEY_END))
+        else if (context.isPressed(InputCodes.KEY_END))
         {
             this.area.checkSelection(shift);
             this.area.moveCursorToLineEnd();
@@ -95,11 +94,11 @@ final class TextareaKeyHandler <T extends TextLine>
             return true;
         }
         /* Copy, cut and paste */
-        else if (ctrl && (context.isPressed(GLFW.GLFW_KEY_C) || context.isPressed(GLFW.GLFW_KEY_X)) && this.area.isSelected())
+        else if (ctrl && (context.isPressed(InputCodes.KEY_C) || context.isPressed(InputCodes.KEY_X)) && this.area.isSelected())
         {
             Window.setClipboard(this.area.getSelectedText());
 
-            if (context.isPressed(GLFW.GLFW_KEY_X))
+            if (context.isPressed(InputCodes.KEY_X))
             {
                 this.area.deleteSelection();
                 this.area.deselect();
@@ -112,9 +111,9 @@ final class TextareaKeyHandler <T extends TextLine>
                 this.area.playSound("copy");
             }
 
-            return context.isPressed(GLFW.GLFW_KEY_X);
+            return context.isPressed(InputCodes.KEY_X);
         }
-        else if (ctrl && context.isPressed(GLFW.GLFW_KEY_V))
+        else if (ctrl && context.isPressed(InputCodes.KEY_V))
         {
             String pasted = Window.getClipboard().replaceAll("\r", "");
 
@@ -128,7 +127,7 @@ final class TextareaKeyHandler <T extends TextLine>
             return true;
         }
         /* Text input */
-        else if (context.isPressed(GLFW.GLFW_KEY_TAB))
+        else if (context.isPressed(InputCodes.KEY_TAB))
         {
             this.area.keyTab(shift, undo.ready());
             undo.post(undo.postText, this.area.cursor, this.area.selection);
@@ -136,7 +135,7 @@ final class TextareaKeyHandler <T extends TextLine>
 
             return true;
         }
-        else if (context.isHeld(GLFW.GLFW_KEY_ENTER))
+        else if (context.isHeld(InputCodes.KEY_ENTER))
         {
             this.area.keyNewLine(undo.ready());
             undo.post(undo.postText, this.area.cursor, this.area.selection);
@@ -144,9 +143,9 @@ final class TextareaKeyHandler <T extends TextLine>
 
             return true;
         }
-        else if (context.isHeld(GLFW.GLFW_KEY_BACKSPACE) || context.isHeld(GLFW.GLFW_KEY_DELETE))
+        else if (context.isHeld(InputCodes.KEY_BACKSPACE) || context.isHeld(InputCodes.KEY_DELETE))
         {
-            boolean delete = context.isHeld(GLFW.GLFW_KEY_DELETE);
+            boolean delete = context.isHeld(InputCodes.KEY_DELETE);
 
             if (this.area.isSelected())
             {

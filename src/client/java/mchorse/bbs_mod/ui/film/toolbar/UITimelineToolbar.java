@@ -13,10 +13,9 @@ import mchorse.bbs_mod.ui.framework.tooltips.LabelTooltip;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Scroll;
 import mchorse.bbs_mod.ui.utils.ScrollDirection;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -298,7 +297,7 @@ public class UITimelineToolbar extends UIElement
     @Override
     protected boolean subKeyPressed(UIContext context)
     {
-        if (this.drag.isDragging() && context.isPressed(GLFW.GLFW_KEY_ESCAPE))
+        if (this.drag.isDragging() && context.isPressed(InputCodes.KEY_ESCAPE))
         {
             this.drag.cancel();
 
@@ -332,7 +331,7 @@ public class UITimelineToolbar extends UIElement
         }
 
         /* The release may land outside of the bar */
-        if (!Window.isMouseButtonPressed(GLFW.GLFW_MOUSE_BUTTON_LEFT))
+        if (!Window.isMouseButtonPressed(InputCodes.MOUSE_BUTTON_LEFT))
         {
             this.release(context);
 
@@ -346,7 +345,7 @@ public class UITimelineToolbar extends UIElement
         if (this.dragged)
         {
             this.scroll.setScroll(this.pressedScroll - delta);
-            context.requestCursor(GLFW.GLFW_HAND_CURSOR);
+            context.requestCursor(InputCodes.HAND_CURSOR);
         }
     }
 

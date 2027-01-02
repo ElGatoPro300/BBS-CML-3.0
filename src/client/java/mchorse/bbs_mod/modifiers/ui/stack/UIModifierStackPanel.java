@@ -32,10 +32,9 @@ import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
@@ -149,7 +148,7 @@ public class UIModifierStackPanel extends UIElement
             }
         });
 
-        resizer.cursors(GLFW.GLFW_VRESIZE_CURSOR, GLFW.GLFW_VRESIZE_CURSOR);
+        resizer.cursors(InputCodes.VRESIZE_CURSOR, InputCodes.VRESIZE_CURSOR);
         resizer.relative(this.listZone).x(0F).y(1F, -RESIZER_H).w(1F).h(RESIZER_H);
         resizer.rendering((context) ->
         {

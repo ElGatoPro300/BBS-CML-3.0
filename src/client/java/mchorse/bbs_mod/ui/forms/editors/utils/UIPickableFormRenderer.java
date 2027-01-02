@@ -13,6 +13,7 @@ import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.FramebufferLookAtState;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
@@ -267,7 +268,7 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
     @Override
     public Matrix4f getGizmoProjection()
     {
-        return this.camera.projection;
+        return DepthConvention.fromClassic(this.camera.projection);
     }
 
     @Override

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.graphics.texture;
 
+import mchorse.bbs_mod.platform.TextureBinds;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
@@ -231,7 +232,7 @@ final class AsyncTextureQueue
             GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, rowLength);
             GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, skipPixels);
             GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, skipRows);
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, previousBinding);
+            TextureBinds.bind(GL11.GL_TEXTURE_2D, TextureBinds.alive(previousBinding));
         }
     }
 

@@ -5,10 +5,9 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.IUIKeyframeGraph;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.KeyframeType;
 import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
-
-import org.lwjgl.glfw.GLFW;
 
 /**
  * Handles mouse clicks, drags, box-selection, scrolling, and Escape cancellation
@@ -209,21 +208,21 @@ final class KeyframesInputController
             return true;
         }
 
-        if (this.keyframes.isTrackPickActive() && context.isPressed(GLFW.GLFW_KEY_ESCAPE))
+        if (this.keyframes.isTrackPickActive() && context.isPressed(InputCodes.KEY_ESCAPE))
         {
             this.keyframes.cancelTrackPick();
 
             return true;
         }
 
-        if (this.keyframes.isEditing() && context.isPressed(GLFW.GLFW_KEY_ESCAPE) && !this.keyframes.isSingle())
+        if (this.keyframes.isEditing() && context.isPressed(InputCodes.KEY_ESCAPE) && !this.keyframes.isSingle())
         {
             this.keyframes.editSheet(null);
 
             return true;
         }
 
-        if ((this.operations.isScaling() || this.operations.isStacking()) && context.isPressed(GLFW.GLFW_KEY_ESCAPE))
+        if ((this.operations.isScaling() || this.operations.isStacking()) && context.isPressed(InputCodes.KEY_ESCAPE))
         {
             if (this.operations.isScaling())
             {

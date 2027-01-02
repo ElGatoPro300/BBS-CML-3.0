@@ -1,0 +1,38 @@
+# The names that 26.2 has for the classes that the shared code calls by the ones of 26.1. The game is not obfuscated, so they are changed
+# in the sources when they are built (see gradle/source-names.gradle). An inner class goes with a $.
+com.mojang.blaze3d.vertex.Tesselator -> mchorse.bbs_mod.client.render.Tesselator
+com.mojang.blaze3d.vertex.VertexFormat$Mode -> com.mojang.blaze3d.PrimitiveTopology
+net.minecraft.client.renderer.MultiBufferSource -> mchorse.bbs_mod.client.render.MultiBufferSource
+net.minecraft.world.entity.monster.Slime -> net.minecraft.world.entity.monster.cubemob.Slime
+
+~ client.screen -> client.gui.screen()
+~ mc.screen -> mc.gui.screen()
+~ getInstance().screen -> getInstance().gui.screen()
+~ minecraft.screen -> minecraft.gui.screen()
+~ .setScreen( -> .gui.setScreen(
+~ client.getOverlay() -> client.gui.overlay()
+~ minecraft.getOverlay() -> minecraft.gui.overlay()
+~ .getToastManager() -> .gui.toastManager()
+~ .gui.getChat() -> .gui.hud.getChat()
+~ .gui.getGuiTicks() -> .gui.hud.getGuiTicks()
+~ .gui.getBossOverlay() -> .gui.hud.getBossOverlay()
+~ .gui.setOverlayMessage( -> .gui.hud.setOverlayMessage(
+~ Gui.getMobEffectSprite( -> net.minecraft.client.gui.Hud.getMobEffectSprite(
+~ .getMainCamera() -> .mainCamera()
+~ .getMainRenderTarget() -> .gameRenderer.mainRenderTarget()
+~ GameRenderer.getNightVisionScale( -> GameRenderer.nightVisionScale(
+~ levelRenderer.allChanged() -> levelExtractor.allChanged()
+~ LevelRenderer.getLightCoords( -> net.minecraft.util.LightCoordsUtil.getLightCoords(
+~ LightEngine.getLightBlockInto( -> LightEngine.getLightDampeningInto(
+~ EntityType.ARMOR_STAND -> net.minecraft.world.entity.EntityTypes.ARMOR_STAND
+~ EntityType.SNOW_GOLEM -> net.minecraft.world.entity.EntityTypes.SNOW_GOLEM
+~ RenderSystem.getModelViewMatrix() -> RenderSystem.getModelViewMatrixCopy()
+~ GlStateManager._enableBlend() -> GlStateManager._enableBlend(0)
+~ GlStateManager._disableBlend() -> GlStateManager._disableBlend(0)
+~ pipeline.getVertexFormat() -> pipeline.getVertexFormatBinding(0)
+~ source.getVertexFormat() -> source.getVertexFormatBinding(0)
+~ contract.getVertexFormat() -> contract.getVertexFormatBinding(0)
+~ ).getVertexFormat() -> ).getVertexFormatBinding(0)
+~ client.gui.vignetteBrightness -> client.gui.hud.vignetteBrightness
+~ layer.mode() -> layer.pipeline().getPrimitiveTopology()
+~ (PovHudEffectAccessor) client.gui) -> (PovHudEffectAccessor) client.gui.hud)

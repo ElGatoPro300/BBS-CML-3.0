@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.framework;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.collab.coop.CoopSessionClient;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.window.Cursors;
 import mchorse.bbs_mod.graphics.window.SceneContext;
@@ -17,12 +18,12 @@ import mchorse.bbs_mod.ui.framework.input.TouchInputController;
 import mchorse.bbs_mod.ui.input.GamepadButton;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Gizmo;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.ui.utils.renderers.InputRenderer;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.Minecraft;
 
-import org.lwjgl.glfw.GLFW;
 import org.lwjgl.opengl.GL11;
 
 /**
@@ -53,7 +54,7 @@ public abstract class UIBaseMenu
     public int width;
     public int height;
 
-    /** Last cursor this menu pushed to GLFW; owned here so it is not process-global. */
+    /** Last cursor this menu pushed to the window; owned here so it is not process-global. */
     private Cursors.Cursor appliedCursor = Cursors.Cursor.ARROW;
     private final TouchInputController touchInput = new TouchInputController();
     private final GamepadInputController gamepadInput = new GamepadInputController();
@@ -127,6 +128,9 @@ public abstract class UIBaseMenu
 
         /* Otherwise the last cursor a BBS element asked for follows you into the game */
         this.appliedCursor = Cursors.apply(Cursors.Cursor.ARROW, this.appliedCursor);
+
+        /* A focused textbox started SDL text input; don't leave it running in game */
+        this.context.composition.setTyping(false);
     }
 
     /** Lets go of what the gamepad and the fingers hold here, for when the menu stops receiving input. */
@@ -284,7 +288,7 @@ public abstract class UIBaseMenu
 
     public boolean handleKey(int key, int scanCode, int action, int mods)
     {
-        if (action == GLFW.GLFW_PRESS && !this.gamepadInput.isDispatching())
+        if (action == InputCodes.PRESS && !this.gamepadInput.isDispatching())
         {
             inputRenderer.keyPressed(this.context, key);
         }
@@ -298,7 +302,7 @@ public abstract class UIBaseMenu
             return true;
         }
 
-        if (this.context.isPressed(GLFW.GLFW_KEY_ESCAPE))
+        if (this.context.isPressed(InputCodes.KEY_ESCAPE))
         {
             this.closeMenu();
 
@@ -398,11 +402,12 @@ public abstract class UIBaseMenu
             CoopSessionClient.renderPopup(this.context.batcher, this.width, this.height);
         }
 
+        this.context.composition.render(this.width);
         this.touchInput.render(this);
         this.gamepadInput.render(this);
         this.postRenderMenu(context);
 
-        GlState.depthFunc(GL11.GL_LEQUAL);
+        DepthConvention.depthCloserOrEqual();
     }
 
     protected void preRenderMenu(UIRenderingContext context)

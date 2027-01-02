@@ -1,0 +1,4 @@
+{
+    "bbs.config.appearance.touch_mode-comment": "Pozwala używać palców w oknie głównym i oknach odłączonych: długie naciśnięcie to prawy klik, a przeciąganie przewija listy. Na ekranie dotykowym dwoma palcami można też powiększać i przesuwać",
+    "keybinds.config.gamepad.vibration-comment": "Siła wibracji pada, 0 ją wyłącza"
+}

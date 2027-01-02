@@ -9,6 +9,7 @@ import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.input.GamepadMotion;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.ClientInput;
@@ -21,8 +22,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-
-import org.lwjgl.glfw.GLFW;
 
 @Mixin(KeyboardInput.class)
 public class KeyboardInputMixin extends ClientInput
@@ -73,12 +72,12 @@ public class KeyboardInputMixin extends ClientInput
             ClientNetwork.isIsBBSModOnServer()
         )
         {
-            boolean forward = Window.isKeyPressed(GLFW.GLFW_KEY_W);
-            boolean backward = Window.isKeyPressed(GLFW.GLFW_KEY_S);
-            boolean left = Window.isKeyPressed(GLFW.GLFW_KEY_A);
-            boolean right = Window.isKeyPressed(GLFW.GLFW_KEY_D);
-            boolean jump = Window.isKeyPressed(GLFW.GLFW_KEY_SPACE);
-            boolean sneak = Window.isKeyPressed(GLFW.GLFW_KEY_LEFT_SHIFT);
+            boolean forward = Window.isKeyPressed(InputCodes.KEY_W);
+            boolean backward = Window.isKeyPressed(InputCodes.KEY_S);
+            boolean left = Window.isKeyPressed(InputCodes.KEY_A);
+            boolean right = Window.isKeyPressed(InputCodes.KEY_D);
+            boolean jump = Window.isKeyPressed(InputCodes.KEY_SPACE);
+            boolean sneak = Window.isKeyPressed(InputCodes.KEY_LEFT_SHIFT);
             boolean sprint = false;
 
             this.keyPresses = new Input(forward, backward, left, right, jump, sneak, sprint);

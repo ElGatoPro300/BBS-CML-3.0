@@ -1,5 +1,87 @@
 import groovy.json.JsonSlurper
 
+/* The rows of gradle/names/<version>.names, which gradle/source-names.gradle explains */
+class MinecraftNames
+{
+	String text
+	List pieces = []
+	List classes = []
+
+	MinecraftNames(File file)
+	{
+		this.text = file.getText('UTF-8').replace('\r\n', '\n')
+
+		this.text.readLines().findAll { it.contains(' -> ') && !it.startsWith('#') }.each { line ->
+			def row = line.split(' -> ', 2)*.trim()
+
+			if (row[0].startsWith('~'))
+			{
+				this.pieces << [row[0].substring(1).trim(), row[1]]
+			}
+			else
+			{
+				this.classes << row
+			}
+		}
+	}
+
+	private static String word(String name)
+	{
+		return '(?<![\\w.])' + java.util.regex.Pattern.quote(name) + '(?!\\w)'
+	}
+
+	private static String piece(String code)
+	{
+		return (code ==~ /\w.*/ ? '(?<!\\w)' : '') + java.util.regex.Pattern.quote(code) + (code ==~ /.*\w/ ? '(?!\\w)' : '')
+	}
+
+	String apply(String source)
+	{
+		def result = source
+
+		this.pieces.each { row -> result = result.replaceAll(piece(row[0]), java.util.regex.Matcher.quoteReplacement(row[1])) }
+
+		this.classes.each { row ->
+			def before = row[0]
+			def after = row[1]
+			def simple = after.tokenize('.').last()
+			def outer = before.tokenize('$').first()
+			def used = before.tokenize('.').last().replace('$', '.')
+
+			if (!result.contains(outer) && !result.contains(outer.replace('.', '/')))
+			{
+				return
+			}
+
+			/* Also in a descriptor, where an L goes before the name */
+			result = result.replaceAll('(?:(?<![\\w/])|(?<=L))' + java.util.regex.Pattern.quote(before.replace('.', '/')) + '(?![\\w/$])', java.util.regex.Matcher.quoteReplacement(after.replace('.', '/')))
+
+			def imported = result.contains("import ${outer};".toString())
+
+			if (before.contains('$'))
+			{
+				def changed = imported ? result.replaceAll(word(used), simple) : result
+
+				if (changed != result)
+				{
+					result = changed.replace("import ${outer};".toString(), "import ${outer};\nimport ${after};".toString())
+				}
+			}
+			else
+			{
+				result = result.replaceAll(word(before), after)
+
+				if (imported && used != simple)
+				{
+					result = result.replaceAll(word(used), simple)
+				}
+			}
+		}
+
+		return result
+	}
+}
+
 /* The Minecraft version of this run: -Pmc=<version>, or minecraft_version of gradle.properties. Each version builds in its own folder,
  * so the classes of one never reach the jar of another. */
 def targets = new JsonSlurper().parse(file('gradle/minecraft-targets.json'))
@@ -14,6 +96,11 @@ if (target == null)
 ext.minecraft_version = selected
 ext.minecraftTarget = target
 ext.newerNames = file("gradle/names/${selected}.tiny")
+
+/* The ones of each version are put over the ones of the version before it */
+def versions = targets.keySet() as List
+
+ext.minecraftNames = versions.subList(0, versions.indexOf(selected) + 1).collect { file("gradle/names/${it}.names") }.findAll { it.isFile() }.collect { new MinecraftNames(it) }
 layout.buildDirectory = file("build/targets/${selected}")
 
 /* The shared access widener, and after it the lines that each folder of the version has of its own */
@@ -25,6 +112,8 @@ def widenerText = widener.collect { it.getText('UTF-8').replace('\r\n', '\n').tr
 if (target.unobfuscated)
 {
 	widenerText = widenerText.replaceFirst('accessWidener v2 named', 'accessWidener v2 official')
+
+	minecraftNames.each { widenerText = it.apply(widenerText) }
 }
 
 ext.versionAccessWidener = file("build/targets/${selected}/bbs.accesswidener")

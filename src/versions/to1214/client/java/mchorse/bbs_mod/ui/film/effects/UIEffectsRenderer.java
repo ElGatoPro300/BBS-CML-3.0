@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.film.effects;
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.hud.HudRenderScope;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.platform.ProjectionKind;
@@ -295,7 +296,7 @@ public class UIEffectsRenderer
     {
         float zExtent = Math.max(1000F, Math.max(width, height) * 8F);
 
-        ProjectionKind.ORTHOGRAPHIC.set(new Matrix4f().ortho(0, width, height, 0, -zExtent, zExtent));
+        ProjectionKind.ORTHOGRAPHIC.set(DepthConvention.ortho(new Matrix4f(), 0, width, height, 0, -zExtent, zExtent));
         GlState.depthFunc(GL11.GL_ALWAYS);
         GlState.disableCull();
         GlState.enableBlend();

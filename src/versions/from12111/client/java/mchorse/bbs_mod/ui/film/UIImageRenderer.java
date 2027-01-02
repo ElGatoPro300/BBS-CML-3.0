@@ -8,8 +8,10 @@ import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.hud.HudRenderScope;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.graphics.GpuUniform;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.Quad;
@@ -25,7 +27,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL20;
 
 import java.util.Collections;
 import java.util.List;
@@ -49,7 +50,7 @@ public class UIImageRenderer
             int height = UISubtitleRenderer.getCanvasHeight();
 
             float zExtent = Math.max(1000F, Math.max(width, height) * 8F);
-            Matrix4f ortho = new Matrix4f().ortho(0, width, height, 0, -zExtent, zExtent);
+            Matrix4f ortho = DepthConvention.ortho(new Matrix4f(), 0, width, height, 0, -zExtent, zExtent);
 
             BBSRendering.setProjectionMatrix(ortho, ProjectionType.ORTHOGRAPHIC);
             GlStateManager._depthFunc(GL11.GL_ALWAYS);
@@ -131,16 +132,17 @@ public class UIImageRenderer
 
                 if (program != null)
                 {
-                    int premultipliedLocation = GL20.glGetUniformLocation(program.bbs$id(), "Premultiplied");
-                    if (premultipliedLocation >= 0)
+                    GpuUniform premultiplied = program.bbs$uniform("Premultiplied");
+                    GpuUniform blendMode = program.bbs$uniform("BlendMode");
+
+                    if (premultiplied != null)
                     {
-                        BBSShaders.withProgram(program, bound -> GL20.glUniform1i(premultipliedLocation, overlay.premultipliedTexture ? 1 : 0));
+                        premultiplied.set(overlay.premultipliedTexture ? 1 : 0);
                     }
 
-                    int location = GL20.glGetUniformLocation(program.bbs$id(), "BlendMode");
-                    if (location >= 0)
+                    if (blendMode != null)
                     {
-                        BBSShaders.withProgram(program, bound -> GL20.glUniform1i(location, overlay.blendMode));
+                        blendMode.set(overlay.blendMode);
                     }
                 }
 

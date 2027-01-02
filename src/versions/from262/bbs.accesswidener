@@ -1,0 +1,15 @@
+accessible field net/minecraft/client/Minecraft gameThread Ljava/lang/Thread;
+accessible method net/minecraft/util/thread/BlockableEventLoop getRunningThread ()Ljava/lang/Thread;
+accessible field net/minecraft/client/renderer/GameRenderer mainRenderTarget Lcom/mojang/blaze3d/pipeline/RenderTarget;
+mutable field net/minecraft/client/renderer/GameRenderer mainRenderTarget Lcom/mojang/blaze3d/pipeline/RenderTarget;
+accessible field net/minecraft/client/particle/Particle age I
+accessible field net/minecraft/client/particle/Particle lifetime I
+accessible field net/minecraft/client/particle/Particle removed Z
+accessible method net/minecraft/client/particle/Particle isAlive ()Z
+accessible field net/minecraft/client/renderer/special/SpecialModelRenderers ID_MAPPER Lnet/minecraft/util/ExtraCodecs$LateBoundIdMapper;
+accessible field net/minecraft/client/model/object/equipment/ElytraModel leftWing Lnet/minecraft/client/model/geom/ModelPart;
+accessible field net/minecraft/client/model/object/equipment/ElytraModel rightWing Lnet/minecraft/client/model/geom/ModelPart;
+accessible method net/minecraft/world/level/block/state/BlockBehaviour getLightDampening (Lnet/minecraft/world/level/block/state/BlockState;)I
+accessible class com/mojang/blaze3d/opengl/GlDevice
+accessible method com/mojang/blaze3d/opengl/GlDevice directStateAccess ()Lcom/mojang/blaze3d/opengl/DirectStateAccess;
+accessible class com/mojang/blaze3d/opengl/GlCommandEncoder

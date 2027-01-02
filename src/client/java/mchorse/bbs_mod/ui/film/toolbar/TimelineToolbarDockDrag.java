@@ -7,9 +7,8 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.colors.Colors;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.util.function.Consumer;
 
@@ -118,7 +117,7 @@ class TimelineToolbarDockDrag
         TimelineToolbarLayout.Rect host = new TimelineToolbarLayout.Rect(owner.area.x, owner.area.y, owner.area.w, owner.area.h);
         TimelineToolbarDock target = TimelineToolbarLayout.dropDock(host, current, context.mouseX, context.mouseY);
 
-        if (!Window.isMouseButtonPressed(GLFW.GLFW_MOUSE_BUTTON_LEFT))
+        if (!Window.isMouseButtonPressed(InputCodes.MOUSE_BUTTON_LEFT))
         {
             this.dragging = false;
 
@@ -139,6 +138,6 @@ class TimelineToolbarDockDrag
             context.batcher.outline(zone.x(), zone.y(), zone.x() + zone.w(), zone.y() + zone.h(), BBSSettings.primaryColor(Colors.A100), 2);
         }
 
-        context.requestCursor(GLFW.GLFW_HAND_CURSOR);
+        context.requestCursor(InputCodes.HAND_CURSOR);
     }
 }

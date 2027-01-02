@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.cubic.animation;
 
+import mchorse.bbs_mod.client.render.PreviewEntityIds;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.platform.ArmSwing;
 import mchorse.bbs_mod.platform.Stacks;
 
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -36,6 +38,7 @@ public final class PlayerAnimationEntity extends RemotePlayer
     public PlayerAnimationEntity(ClientLevel world, GameProfile profile)
     {
         super(world, profile);
+        PreviewEntityIds.assign(this);
     }
 
     public void clearAnimationTarget()
@@ -72,10 +75,8 @@ public final class PlayerAnimationEntity extends RemotePlayer
         this.target = target;
         this.state = target.getPlayerAnimationState();
         this.setPose(target.getEntityPose());
-        this.swingingArm = this.state.has(PlayerAnimationState.SWINGING_OFFHAND) ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
         this.deathTime = this.state.deathTicks();
-        this.oAttackAnim = target.getHandSwingProgress(0F);
-        this.attackAnim = target.getHandSwingProgress(1F);
+        ArmSwing.follow(this, target);
     }
 
     @Override

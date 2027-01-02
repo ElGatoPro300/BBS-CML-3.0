@@ -22,6 +22,10 @@ public abstract class VertexSink implements VertexConsumer
 
     protected abstract void onTexture(float u, float v);
 
+    /** Where the vertex is on the texture of the glint, which only 26.3 and later write with the rest of the vertex. */
+    protected void onGlintTexture(float u, float v)
+    {}
+
     protected abstract void onOverlay(int u, int v);
 
     protected abstract void onLight(int u, int v);

@@ -1,0 +1,4 @@
+{
+    "bbs.config.appearance.touch_mode-comment": "Lehetővé teszi az ujjak használatát a fő- és a leválasztott ablakokban: hosszú nyomás a jobb kattintáshoz, húzás a listák görgetéséhez. Érintőképernyőn két ujjal nagyítani és mozgatni is lehet",
+    "keybinds.config.gamepad.vibration-comment": "A gamepad rezgésének erőssége, a 0 kikapcsolja"
+}

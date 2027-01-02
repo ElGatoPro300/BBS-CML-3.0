@@ -68,6 +68,8 @@ sourceSets {
 	}
 }
 
+apply from: 'gradle/source-names.gradle'
+
 /* The library the game of some versions comes with is older than the one their mods ask for */
 if (target.lwjgl)
 {
@@ -84,7 +86,7 @@ if (target.lwjgl)
 dependencies {
 	// To change the versions see gradle/minecraft-targets.json
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	/* The older versions take the names that some classes have in 1.21.11, so the shared code has one name for each */
+	/* The older versions take the names that the game has in 26.1, so the shared code has one name for each */
 	if (remapped)
 	{
 		mappings loom.layered {

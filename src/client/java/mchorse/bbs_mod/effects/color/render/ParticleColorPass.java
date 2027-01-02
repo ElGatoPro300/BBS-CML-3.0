@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.effects.color.render;
 
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.RenderPassState;
@@ -345,7 +346,7 @@ public final class ParticleColorPass implements ParticleColorAdjust
         this.depth = new RenderPassState.Depth();
 
         GlState.depthMask(false);
-        GlState.depthFunc(GL11.GL_LEQUAL);
+        DepthConvention.depthCloserOrEqual();
 
         if (step.kind() == ColorPassPlan.Kind.GLOW)
         {

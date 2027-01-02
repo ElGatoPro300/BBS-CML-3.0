@@ -6,6 +6,7 @@ import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
 import mchorse.bbs_mod.mixin.client.CreeperAnimationAccessor;
 import mchorse.bbs_mod.mixin.client.EntityWaterAccessor;
 import mchorse.bbs_mod.mixin.client.SheepAnimationAccessor;
+import mchorse.bbs_mod.platform.ArmSwing;
 import mchorse.bbs_mod.platform.GameWorld;
 
 import net.minecraft.client.Minecraft;
@@ -102,21 +103,18 @@ public final class MobAnimationRenderScope implements AutoCloseable
         float speed = limbs.getSpeed();
         float previous = limbs.getPrevSpeed();
         float position = limbs.getPos();
-        float attack = living.attackAnim;
-        float lastAttack = living.oAttackAnim;
+        Runnable swing = ArmSwing.keep(living);
         this.restore.add(() ->
         {
             limbs.setSpeed(speed);
             limbs.setPrevSpeed(previous);
             limbs.setPos(position);
-            living.attackAnim = attack;
-            living.oAttackAnim = lastAttack;
+            swing.run();
         });
         limbs.setSpeed(values.walkStrength());
         limbs.setPrevSpeed(values.walkStrength());
         limbs.setPos(values.walkPosition() + values.walkStrength() * (1F - transition));
-        living.attackAnim = values.attackProgress();
-        living.oAttackAnim = values.attackProgress();
+        ArmSwing.set(living, values.attackProgress(), values.attackProgress());
 
         if (entity instanceof AgeableMob passive)
         {

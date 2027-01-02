@@ -10,6 +10,7 @@ import mchorse.bbs_mod.effects.color.render.PackBodyMask;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
@@ -159,12 +160,12 @@ final class OutlineRecordedHullEffects
             GlState.enableCull();
             GL11.glCullFace(GL11.GL_FRONT);
             GlState.enableDepthTest();
-            GlState.depthFunc(GL11.GL_LEQUAL);
+            DepthConvention.depthCloserOrEqual();
 
             boolean offset = GL11.glIsEnabled(GL11.GL_POLYGON_OFFSET_FILL);
 
             GlState.enablePolygonOffset();
-            GlState.polygonOffset(-1F, -128F);
+            DepthConvention.polygonOffset(-1F, -128F);
 
             try
             {
@@ -186,7 +187,7 @@ final class OutlineRecordedHullEffects
                     GlState.disablePolygonOffset();
                 }
 
-                GlState.polygonOffset(0F, 0F);
+                DepthConvention.polygonOffset(0F, 0F);
                 GL11.glCullFace(cull);
                 DrawLook.setTexture(0, bound);
                 saved.restore();
@@ -229,7 +230,7 @@ final class OutlineRecordedHullEffects
             GlState.enableCull();
             GL11.glCullFace(GL11.GL_FRONT);
             GlState.enableDepthTest();
-            GlState.depthFunc(GL11.GL_LEQUAL);
+            DepthConvention.depthCloserOrEqual();
             GlState.depthMask(false);
 
             boolean cuts = program == BBSPrograms.getEnchantGlint() || PackBodyMask.supports(program);

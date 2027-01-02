@@ -11,6 +11,7 @@ import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
@@ -302,7 +303,7 @@ public final class OutlineFlatPass
 
         /* The outline is in the plane of the image: the depth test pushes it behind the image (it is not moved), so it starts where the image does */
         GlState.enablePolygonOffset();
-        GlState.polygonOffset(PUSH_SLOPE, PUSH_UNITS);
+        DepthConvention.polygonOffset(PUSH_SLOPE, PUSH_UNITS);
 
         try
         {
@@ -318,7 +319,7 @@ public final class OutlineFlatPass
         finally
         {
             GlState.disablePolygonOffset();
-            GlState.polygonOffset(0F, 0F);
+            DepthConvention.polygonOffset(0F, 0F);
         }
 
         if (glows)
@@ -869,7 +870,7 @@ public final class OutlineFlatPass
                     if (FramebufferEmission.filling())
                     {
                         GlState.enablePolygonOffset();
-                        GlState.polygonOffset(PUSH_SLOPE, -FramebufferEmission.pull(PUSH_UNITS));
+                        DepthConvention.polygonOffset(PUSH_SLOPE, -FramebufferEmission.pull(PUSH_UNITS));
                     }
 
                     emit(program, drawStack, matrix, surface.sheet(), mesh, null, color, LightTexture.FULL_BRIGHT, true);
@@ -881,7 +882,7 @@ public final class OutlineFlatPass
             if (FramebufferEmission.filling())
             {
                 GlState.disablePolygonOffset();
-                GlState.polygonOffset(0F, 0F);
+                DepthConvention.polygonOffset(0F, 0F);
             }
 
             if (modulator > 1F)

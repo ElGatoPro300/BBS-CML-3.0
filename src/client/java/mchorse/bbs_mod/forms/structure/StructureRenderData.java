@@ -301,8 +301,9 @@ public class StructureRenderData
         return sliced;
     }
 
-    public static StructureRenderData parse(String id, CompoundTag root)
+    public static StructureRenderData parse(String id, CompoundTag nbt)
     {
+        CompoundTag root = StructureNbt.upgrade(nbt);
         ListTag sizeList = Tags.getList(root, "size", Tag.TAG_INT);
         Vec3i size = sizeList.size() >= 3
             ? new Vec3i(Tags.getInt(sizeList, 0), Tags.getInt(sizeList, 1), Tags.getInt(sizeList, 2))

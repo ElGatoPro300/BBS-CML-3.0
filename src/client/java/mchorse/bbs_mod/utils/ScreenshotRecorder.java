@@ -4,6 +4,8 @@ import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
+import net.minecraft.client.Minecraft;
+
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
@@ -193,7 +195,7 @@ public class ScreenshotRecorder
                     pixels.delete();
                 }
 
-                UIUtils.playClick();
+                Minecraft.getInstance().execute(UIUtils::playClick);
             }
             catch (IOException e)
             {

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.client.rendering.soft;
 
 import mchorse.bbs_mod.api.client.events.SoftTransparencyEvents;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.platform.ModelViews;
@@ -68,7 +69,7 @@ public class SoftEntryRunner
                 GlState.disableDepthTest();
             }
 
-            GlState.depthFunc(GL11.GL_LEQUAL);
+            DepthConvention.depthCloserOrEqual();
             GlState.depthMask(spec.depthWrite());
             GlState.enableBlend();
             GlState.defaultBlendFunc();

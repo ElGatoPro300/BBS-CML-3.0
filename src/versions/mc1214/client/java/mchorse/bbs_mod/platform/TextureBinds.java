@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.platform;
 
+import mchorse.bbs_mod.graphics.DrawLook;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.AbstractTexture;
@@ -12,6 +14,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.platform.TextureUtil;
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 
 /** How the textures of BBS are bound: the game remembers what it bound, and does not bind it again. */
@@ -31,6 +34,26 @@ public final class TextureBinds
     }
 
     /** Binds to the first unit the texture that was chosen for the next draw. */
+    /** Binds a texture for the programs to read in a unit. */
+    public static void use(int unit, int texture)
+    {
+        DrawLook.setTexture(unit, texture);
+    }
+
+    /** @return the texture, or 0 when it was deleted */
+    public static int alive(int texture)
+    {
+        return texture == 0 || GL11.glIsTexture(texture) ? texture : 0;
+    }
+
+    /** Called before the first bind of a texture that was just made. */
+    public static void forget()
+    {}
+
+    /** Called when the smaller copies of a texture are made, and when its picture is put without them. */
+    public static void levels(int target, boolean mipmap)
+    {}
+
     public static void chosen()
     {
         GlStateManager._activeTexture(GL30.GL_TEXTURE0);

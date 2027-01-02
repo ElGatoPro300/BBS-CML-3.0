@@ -31,7 +31,7 @@ public final class TextColorPass
 
         GpuProgram program = IrisTextProgram.get();
 
-        return program != null && ColorMaskUniformScope.supports(program.bbs$id());
+        return program != null && ColorMaskUniformScope.supports(program);
     }
 
     /**

@@ -4,10 +4,9 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIDraggable;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
-
-import org.lwjgl.glfw.GLFW;
 
 /**
  * One dock panel holding the replay list on top and the replay properties below, with a divider
@@ -39,7 +38,7 @@ public class UIReplayPanelsMerged extends UIElement
         this.ratio = MathUtils.clamp(BBSSettings.editorLayoutSettings.getSplitSize(SPLIT_KEY, DEFAULT_RATIO), 0.05F, 0.95F);
 
         this.divider = new UIDraggable((context) -> this.dragTo(context.mouseY));
-        this.divider.hoverOnly().cursors(GLFW.GLFW_VRESIZE_CURSOR, GLFW.GLFW_VRESIZE_CURSOR);
+        this.divider.hoverOnly().cursors(InputCodes.VRESIZE_CURSOR, InputCodes.VRESIZE_CURSOR);
         this.divider.dragEnd(this::saveRatio);
         this.divider.rendering(this::renderDivider);
 

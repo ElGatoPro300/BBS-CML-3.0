@@ -23,6 +23,7 @@ import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintAlphaMask;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
@@ -148,7 +149,7 @@ public final class OutlineGeometryRenderer
         GlState.enableBlend();
         GlState.defaultBlendFunc();
         GlState.enableDepthTest();
-        GlState.depthFunc(GL11.GL_LEQUAL);
+        DepthConvention.depthCloserOrEqual();
         GlState.depthMask(false);
         GlState.enableCull();
 
@@ -200,7 +201,7 @@ public final class OutlineGeometryRenderer
 
         GlState.disableBlend();
         GlState.enableDepthTest();
-        GlState.depthFunc(GL11.GL_LEQUAL);
+        DepthConvention.depthCloserOrEqual();
         GlState.depthMask(true);
         GlState.colorMask(false, false, false, false);
         GlState.enableCull();
@@ -455,7 +456,7 @@ public final class OutlineGeometryRenderer
         {
             /* Like the own pass of the color: it does not write depth (the depth pass does), and the body in front of it hides it */
             GlState.enableDepthTest();
-            GlState.depthFunc(GL11.GL_LEQUAL);
+            DepthConvention.depthCloserOrEqual();
             GlState.depthMask(false);
         }
 

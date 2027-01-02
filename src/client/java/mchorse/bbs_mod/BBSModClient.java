@@ -76,9 +76,11 @@ import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.framework.UIScreenScale;
 import mchorse.bbs_mod.ui.framework.input.GamepadInput;
+import mchorse.bbs_mod.ui.framework.input.PenInput;
 import mchorse.bbs_mod.ui.framework.input.TouchInput;
 import mchorse.bbs_mod.ui.morphing.UIMorphingPanel;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.ui.utils.keys.KeybindSettings;
 import mchorse.bbs_mod.ui.windows.DetachedWindowManager;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -105,10 +107,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.Window;
 
-import org.lwjgl.glfw.GLFW;
-
 import java.io.File;
 import java.util.Collections;
+import java.util.List;
 
 public class BBSModClient implements ClientModInitializer
 {
@@ -120,6 +121,7 @@ public class BBSModClient implements ClientModInitializer
     private static final FluidLiveManager liveFluids = new FluidLiveManager();
     private static final DetachedWindowManager windows = new DetachedWindowManager();
     private static final GamepadInput gamepad = new GamepadInput();
+    private static final PenInput pen = new PenInput();
     private static final TouchInput touch = new TouchInput();
     private static final ClientVideoExportController videoExport = new ClientVideoExportController();
     private static final GradualFilmConverter filmConverter = new GradualFilmConverter();
@@ -188,6 +190,19 @@ public class BBSModClient implements ClientModInitializer
     public static DetachedWindowManager getWindows()
     {
         return windows;
+    }
+
+    public static PenInput getPen()
+    {
+        return pen;
+    }
+
+    /** The texts that only some versions of Minecraft have, or say in another way. */
+    private static List<Link> getVersionStrings(String lang)
+    {
+        Link link = Link.assets("strings/version/" + lang + ".json");
+
+        return BBSMod.getProvider().hasAsset(link) ? Collections.singletonList(link) : Collections.emptyList();
     }
 
     public static GamepadInput getGamepad()
@@ -518,6 +533,7 @@ public class BBSModClient implements ClientModInitializer
         fonts = new BBSFontManager();
         l10n = new L10n();
         l10n.register((lang) -> Collections.singletonList(Link.assets("strings/" + lang + ".json")));
+        l10n.register(BBSModClient::getVersionStrings);
 
         BBSMod.events.post(new RegisterL10nEvent(l10n));
 
@@ -573,19 +589,19 @@ public class BBSModClient implements ClientModInitializer
 
     private void registerKeybinds()
     {
-        keyDashboard = this.createKey("dashboard", GLFW.GLFW_KEY_0);
-        keyItemEditor = this.createKey("item_editor", GLFW.GLFW_KEY_HOME);
-        keyPlayFilm = this.createKey("play_film", GLFW.GLFW_KEY_RIGHT_CONTROL);
-        keyPauseFilm = this.createKey("pause_film", GLFW.GLFW_KEY_BACKSLASH);
-        keyRecordReplay = this.createKey("record_replay", GLFW.GLFW_KEY_RIGHT_ALT);
-        keyRecordVideo = this.createKey("record_video", GLFW.GLFW_KEY_F4);
-        keyPlayFilmAndRecord = this.createKey("play_film_and_record", GLFW.GLFW_KEY_F6);
-        keyOpenReplays = this.createKey("open_replays", GLFW.GLFW_KEY_RIGHT_SHIFT);
-        keyOpenQuickReplays = this.createKey("open_quick_replays", GLFW.GLFW_KEY_RIGHT_BRACKET);
-        keyOpenMorphing = this.createKey("open_morphing", GLFW.GLFW_KEY_B);
-        keyDemorph = this.createKey("demorph", GLFW.GLFW_KEY_PERIOD);
-        keyTeleport = this.createKey("teleport", GLFW.GLFW_KEY_Y);
-        keyToggleReplayHud = this.createKey("toggle_replay_hud", GLFW.GLFW_KEY_P);
+        keyDashboard = this.createKey("dashboard", InputCodes.KEY_0);
+        keyItemEditor = this.createKey("item_editor", InputCodes.KEY_HOME);
+        keyPlayFilm = this.createKey("play_film", InputCodes.KEY_RIGHT_CONTROL);
+        keyPauseFilm = this.createKey("pause_film", InputCodes.KEY_BACKSLASH);
+        keyRecordReplay = this.createKey("record_replay", InputCodes.KEY_RIGHT_ALT);
+        keyRecordVideo = this.createKey("record_video", InputCodes.KEY_F4);
+        keyPlayFilmAndRecord = this.createKey("play_film_and_record", InputCodes.KEY_F6);
+        keyOpenReplays = this.createKey("open_replays", InputCodes.KEY_RIGHT_SHIFT);
+        keyOpenQuickReplays = this.createKey("open_quick_replays", InputCodes.KEY_RIGHT_BRACKET);
+        keyOpenMorphing = this.createKey("open_morphing", InputCodes.KEY_B);
+        keyDemorph = this.createKey("demorph", InputCodes.KEY_PERIOD);
+        keyTeleport = this.createKey("teleport", InputCodes.KEY_Y);
+        keyToggleReplayHud = this.createKey("toggle_replay_hud", InputCodes.KEY_P);
         keyZoom = this.createKeyMouse("zoom", 2);
     }
 
@@ -658,6 +674,7 @@ public class BBSModClient implements ClientModInitializer
             Minecraft mc = Minecraft.getInstance();
 
             windows.tick();
+            gamepad.tick();
             liveFluids.tick();
             models.tick();
             BBSMod.getTextStyles().save(false);

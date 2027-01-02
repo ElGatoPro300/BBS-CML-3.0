@@ -74,6 +74,7 @@ public class Texture
         this.id = TextureBinds.create();
         this.target = GL11.GL_TEXTURE_2D;
 
+        TextureBinds.forget();
         this.bind();
     }
 
@@ -264,6 +265,11 @@ public class Texture
             this.width = w;
             this.height = h;
             WITHOUT_TRANSLUCENCY.remove(this.id);
+
+            if (!this.mipmap)
+            {
+                TextureBinds.levels(target, false);
+            }
         }
     }
 
@@ -271,6 +277,7 @@ public class Texture
     {
         this.mipmap = true;
 
+        TextureBinds.levels(this.target, true);
         GL30.glGenerateMipmap(this.target);
     }
 }

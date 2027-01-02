@@ -13,6 +13,7 @@ import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.forms.LabelForm;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGlow;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
@@ -53,7 +54,7 @@ public final class LabelGlowPass
 
         if (units > 0F)
         {
-            GlState.polygonOffset(1F, units);
+            DepthConvention.polygonOffset(1F, units);
             GlState.enablePolygonOffset();
         }
     }
@@ -132,7 +133,7 @@ public final class LabelGlowPass
             if (once && !capture)
             {
                 GlState.depthMask(true);
-                GlState.depthFunc(GL11.GL_LESS);
+                GlState.depthFunc(DepthConvention.CLOSER);
 
                 if (additive)
                 {
