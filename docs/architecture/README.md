@@ -15,9 +15,11 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [../plans/modifiers-implementation-phases.es.md](../plans/modifiers-implementation-phases.es.md) | Same plan — **Spanish** copy |
 | [../plans/shaders-and-photon-roadmap.md](../plans/shaders-and-photon-roadmap.md) | **Roadmap only**: order and dependencies of four lines of work: modifiers audit and refactor, material tracks in the Photon addon, the shader modifiers API (three deliveries, with a spike in game first), and a "Photon material" modifier |
 | [bbs-3.0-bootstrap-plan.md](bbs-3.0-bootstrap-plan.md) | Phases A–D, dependency order, DoD, anti-patterns |
-| [unified-master-plan.md](unified-master-plan.md) | **In progress** (1.20.1 to 26.3 built; 26.4 is left): the nine version branches in `master`, with one build for every Minecraft version; decisions, entry conditions, phases U0–U8 and what to test |
+| [unified-master-plan.md](unified-master-plan.md) | **In progress** (the nine versions build): the nine version branches in `master`, with one build for every Minecraft version; decisions, entry conditions, phases U0–U8 and what to test |
 | [unified-1.21.11-blueprint.md](unified-1.21.11-blueprint.md) | **Built, the test in the game is left**: phase U5, 1.21.11 in the unified branch; new names for the old versions, drawing adapters, steps U5.1–U5.6 |
-| [unified-26.4-blueprint.md](unified-26.4-blueprint.md) | **Proposed**: phase U7, 26.4 in the unified branch; Vulkan without any OpenGL, what goes to adapters and what to its folder, steps U7.1–U7.5, and the commits of `master` still to bring |
+| [unified-26.4-blueprint.md](unified-26.4-blueprint.md) | **Done**, still to be tested in the game: phase U7, 26.4 in the unified branch; Vulkan without any OpenGL, what goes to adapters and what to its folder, and the result |
+| [vulkan-parity-audit-26.4.md](vulkan-parity-audit-26.4.md) | Record of the branch `26.4`: what Vulkan did differently from OpenGL, and how each problem was solved |
+| [vulkan-renderpearl-migration-plan.md](vulkan-renderpearl-migration-plan.md) | Record of the branch `26.4`: how its drawing was moved to RenderPearl |
 | [code-organization.md](code-organization.md) | Orchestrators, unified dock, processors, pass pipelines |
 | [ui-shell-alignment-plan.md](ui-shell-alignment-plan.md) | Align post-`9d8dabc` dashboard/UI shell with 3.0 rules (Waves 0–8 landed) |
 | [film-shell-alignment-plan.md](film-shell-alignment-plan.md) | Align `UIFilmPanel` orchestrator (F0–F6 + F7a–F7d done) |

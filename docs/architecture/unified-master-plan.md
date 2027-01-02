@@ -1,6 +1,6 @@
 # One branch for every Minecraft version — unification plan
 
-> **Status:** in progress on the branch `master-for-smart` since 2027-01-01, with the approval of the project owner. **U1 is done**, with the five Yarn versions tested in the game. **U2 is done** for 1.21.1. **U3 is done** (1.20.1 and 1.20.4). **U4 is built and checked** (1.21.4); it still needs the test in the game. **U5 is built, checked and compared with its branch** (1.21.11), with its [blueprint](unified-1.21.11-blueprint.md): it still needs the test in the game. **U6 is built, checked and compared with its branches** (26.1.2, 26.2 and 26.3); it still needs the test in the game. U7, 26.4, has its [blueprint](unified-26.4-blueprint.md), which waits for approval. `master` has 42 commits that are not in this branch, and they have to be brought before U8 (section 7 of that blueprint).
+> **Status:** in progress on the branch `master-for-smart` since 2027-01-01, with the approval of the project owner. **U1 is done**, with the five Yarn versions tested in the game. **U2 is done** for 1.21.1. **U3 is done** (1.20.1 and 1.20.4). **U4 is built and checked** (1.21.4); it still needs the test in the game. **U5 is built, checked and compared with its branch** (1.21.11), with its [blueprint](unified-1.21.11-blueprint.md): it still needs the test in the game. **U6 is built, checked and compared with its branches** (26.1.2, 26.2 and 26.3); it still needs the test in the game. **U7 is built, checked and compared with its branch** (26.4.1, [blueprint](unified-26.4-blueprint.md)): it still needs the test in the game, and so do the older versions, whose calls to OpenGL went to adapters. `master` has 42 commits that are not in this branch, and they have to be brought before U8 (section 7 of that blueprint).
 >
 > **Goal:** one branch holds the code of all nine Minecraft versions, and one command builds the nine jars. The version branches stop being used.
 
@@ -225,7 +225,7 @@ The new render pipeline. It defines the adapters between the old and the new ren
 
 ### U7 — 26.4
 
-Its Vulkan rendering gets its own folder. It has **its own blueprint**: [unified-26.4-blueprint.md](unified-26.4-blueprint.md). A search confirms that no OpenGL class reaches its jar.
+Its Vulkan rendering gets its own folder. It has **its own blueprint**: [unified-26.4-blueprint.md](unified-26.4-blueprint.md), with its result. The build fails if a class calls OpenGL.
 
 **U3 to U7 are done when**, for each version added:
 

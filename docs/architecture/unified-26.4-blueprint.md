@@ -1,6 +1,6 @@
 # U7: 26.4 in the unified branch — blueprint
 
-> **Status:** proposed, waiting for the approval of the project owner. No code has been written.
+> **Status:** approved and done on 2027-01-01: built, checked and compared with the branch `26.4`. Nobody has opened it in the game yet, nor the eight older versions after U7.2. What came out different from the plan is in [section 9](#9-result).
 > Part of [unified-master-plan.md](unified-master-plan.md), phase U7. Measured on 2027-01-01 with `master-for-smart` at `f8f6a88e94` and the branch `26.4` at `917b4cdedc`, which has all of `26.3`.
 
 ## 1. Goal
@@ -121,7 +121,17 @@ They are not part of U7, but U8 cannot start without them, and each new commit i
 1. Agree with who works in `master` on a day from which the new work is done in `master-for-smart`.
 2. Bring all of them at once, as its own phase between U7 and U8: their names are changed as in U1, and then they are merged and built in the nine versions.
 
-## 8. To decide
+## 8. Decided by the owner
 
-1. Is this blueprint approved?
-2. Is the work of `master` brought after U7, as proposed, or before it?
+1. The blueprint is approved, with its steps done in one go: the stop after U7.2 for a test in the game was skipped.
+2. The work of `master` is brought after U7.
+
+## 9. Result
+
+- **36 shared files** have a version of their own for 26.4 (D4 expected 40 to 60).
+- **D5** is `gradle/vulkan-check.gradle`. It looks at the methods and fields that a class uses, not at the classes it names: the compiler leaves the name of `GL11` in a class that only has one of its numbers.
+- **The snapshot of D2** is `DrawState`, which reads the state in every version, and `OutlineGlState`. The values of a program are set with `GpuUniform.of`, which took the place of `bbs$uniform` because a program of 26.4 is not an object of ours.
+- **`GlState.depthMask(true)` is not "write the depth" in 26.4**: it goes back to what the pipeline says, which may be not to write. `GlState.writeDepth(true)` is for what has to write always. The same goes for culling: the state can turn it off, but not on for a pipeline that does not have it (`Programs.closed`).
+- **Against its branch:** the same resources, shaders and texts. Only four classes are missing, which the adapters replace (`ActionEntityData`, `WorldControlHelper`, `ColorMaskTextures`, `EntityAccessor`). The problems of D6 were looked for one by one, and their fixes are here.
+- **IRL CAL 2.1** finds in the nine jars every class, method and field it uses. It does not have to change.
+- **Limitation that its branch already had:** the preview of "pixelate" and "erase" of the multilink editor is not seen in 26.4, as `Batcher2D.texturedBox` does not take a program there.
