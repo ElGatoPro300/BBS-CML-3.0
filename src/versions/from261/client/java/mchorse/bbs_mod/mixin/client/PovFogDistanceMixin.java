@@ -10,8 +10,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** The recorded blindness and darkness, after {@link SkyFogMixin}: they are over any fog. */
-@Mixin(FogRenderer.class)
+/** The recorded blindness and darkness, after {@link SkyFogMixin}: they are over any fog. Before Sodium reads it for the terrain. */
+@Mixin(value = FogRenderer.class, priority = 950)
 public abstract class PovFogDistanceMixin
 {
     @Inject(method = "setupFog", at = @At("RETURN"))

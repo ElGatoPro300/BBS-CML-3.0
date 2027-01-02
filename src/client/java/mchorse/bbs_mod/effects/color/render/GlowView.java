@@ -92,12 +92,12 @@ final class GlowView implements AutoCloseable
         GlState.blendFunc(GL11.GL_ONE, GL11.GL_ONE);
         GlState.depthMask(false);
         GlState.depthFunc(GL11.GL_ALWAYS);
-        render.run();
+        ModelSurfaceColorPass.blending(SurfaceBlend.HALO, render);
 
         GlState.writeDepth(true);
         DepthConvention.depthCloserOrEqual();
         GlState.colorMask(false, false, false, false);
-        render.run();
+        ModelSurfaceColorPass.blending(SurfaceBlend.HALO_DEPTH, render);
         GlState.colorMask(true, true, true, true);
         GlState.depthMask(true);
     }

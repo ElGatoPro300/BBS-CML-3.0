@@ -6,6 +6,7 @@ import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProjectReader;
 import mchorse.bbs_mod.modifiers.glint.GlintBlend;
 import mchorse.bbs_mod.modifiers.glint.GlintMapping;
 import mchorse.bbs_mod.modifiers.glint.GlintModifier;
+import mchorse.bbs_mod.platform.GameTextures;
 import mchorse.bbs_mod.resources.Link;
 
 /** The glint of enchanted things that an object of a project has. */
@@ -13,7 +14,6 @@ final class MineimatorGlints
 {
     private static final int ITEM = 1;
     private static final Link ITEM_TEXTURE = new Link("minecraft", "textures/misc/enchanted_glint_item.png");
-    private static final Link ARMOR_TEXTURE = new Link("minecraft", "textures/misc/enchanted_glint_entity.png");
     private static final int SIZE = 64;
     /**
      * There one repeat of the picture is twice its size in the pixels of the texture it is over, 16 for each block. Here it is one for
@@ -36,7 +36,7 @@ final class MineimatorGlints
         if (mode != 0)
         {
             Link own = assets.getTexture(MineimatorProjectReader.string(node.timeline.data(), "glint_tex", ""));
-            Link texture = own == null ? mode == ITEM ? ITEM_TEXTURE : ARMOR_TEXTURE : own;
+            Link texture = own == null ? mode == ITEM ? ITEM_TEXTURE : GameTextures.ARMOR_GLINT : own;
             int width = assets.getWidth(texture, SIZE);
             double scale = Math.max(0.01D, MineimatorProjectReader.number(node.timeline.data(), "glint_scale", 1D));
 

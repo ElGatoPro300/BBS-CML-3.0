@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.strip;
 
+import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.platform.BuiltMesh;
@@ -27,8 +28,8 @@ import org.lwjgl.opengl.GL11;
 /** What everything drawn as a strip shares: the ropes of a form, and the lines behind it. */
 public final class StripDraw
 {
-    /** What a strip without a picture takes of one: the programs of the entities need it. */
-    private static final Identifier WHITE = Ids.of("minecraft", "textures/misc/white.png");
+    /** What a strip without a picture takes of one: the programs of the entities need it. It is of the mod: the game has none since 1.21.11. */
+    private static final Identifier WHITE = Ids.of(BBSMod.MOD_ID, "textures/block/white.png");
     /** A side shorter than this (squared) has no direction: the strip is seen from its end. */
     private static final float NO_SIDE = 1.0E-12F;
 

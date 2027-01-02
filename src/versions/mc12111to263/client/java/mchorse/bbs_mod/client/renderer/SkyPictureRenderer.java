@@ -29,6 +29,8 @@ public final class SkyPictureRenderer
 {
     /** The one of the sun: an image with nothing else. */
     private static final RenderPipeline PIPELINE = RenderPipelines.CELESTIAL;
+    /** Where a picture on the screen is: at 0, which is the edge of what is seen since 26.2, a rounding of the matrices cuts half of it. */
+    private static final float DEPTH = 0.5F;
     private static final float RADIUS = 50F;
     private static final int DETAIL = 32;
     /**
@@ -103,10 +105,10 @@ public final class SkyPictureRenderer
 
     private static void addScreen(BufferBuilder builder, Matrix4f place)
     {
-        builder.addVertex(place, -1F, 1F, 0F).setUv(0F, 0F);
-        builder.addVertex(place, -1F, -1F, 0F).setUv(0F, 1F);
-        builder.addVertex(place, 1F, -1F, 0F).setUv(1F, 1F);
-        builder.addVertex(place, 1F, 1F, 0F).setUv(1F, 0F);
+        builder.addVertex(place, -1F, 1F, DEPTH).setUv(0F, 0F);
+        builder.addVertex(place, -1F, -1F, DEPTH).setUv(0F, 1F);
+        builder.addVertex(place, 1F, -1F, DEPTH).setUv(1F, 1F);
+        builder.addVertex(place, 1F, 1F, DEPTH).setUv(1F, 0F);
     }
 
     private static void addSphere(BufferBuilder builder, Matrix4f place)

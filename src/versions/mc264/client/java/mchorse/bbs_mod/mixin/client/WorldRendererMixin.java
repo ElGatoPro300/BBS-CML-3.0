@@ -5,11 +5,9 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.lighting.BBSDynamicLights;
 import mchorse.bbs_mod.client.render.DeferredWorldDraws;
 import mchorse.bbs_mod.client.render.SolidFeaturesStage;
-import mchorse.bbs_mod.client.renderer.ChromaSkyRenderer;
 import mchorse.bbs_mod.client.renderer.SkyPictureRenderer;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
-import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.iris.IrisUtils;
 
 import net.minecraft.client.CloudStatus;
@@ -18,12 +16,15 @@ import net.minecraft.client.renderer.CloudRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LevelTargetBundle;
 import net.minecraft.client.renderer.RenderPassLayouts;
+import net.minecraft.client.renderer.SkyRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
 import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
+import net.minecraft.client.renderer.state.OptionsRenderState;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
+import net.minecraft.client.renderer.state.level.SkyRenderState;
 
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -41,12 +42,12 @@ import com.llamalad7.mixinextras.sugar.Local;
 
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
+import org.joml.Vector4fc;
 
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.framegraph.FrameGraphBuilder;
 import com.mojang.blaze3d.framegraph.FramePass;
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.resource.ResourceHandle;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
@@ -92,6 +93,14 @@ public class WorldRendererMixin
     @Shadow
     @Final
     private LevelTargetBundle targets;
+
+    @Shadow
+    @Final
+    private LevelRenderState levelRenderState;
+
+    @Shadow
+    @Final
+    private OptionsRenderState optionsRenderState;
 
     @Inject(method = "render", at = @At("HEAD"))
     private void bbs$resizePersistentOutlineTarget(CallbackInfo info)
@@ -205,39 +214,71 @@ public class WorldRendererMixin
         }
     }
 
+    /** Only with the improved fog, which needs a picture of the sky alone. */
     @Inject(method = "addSkyPass", at = @At("HEAD"), cancellable = true)
     public void onRenderSky(FrameGraphBuilder frameGraphBuilder, GpuBufferSlice fogBuffer, CallbackInfo info)
     {
-        if (BBSRendering.isChromaSkyEnabled())
+        if (this.bbs$hasSky())
         {
-            Color color = ChromaSkyRenderer.getActiveColor();
-            FramePass pass = frameGraphBuilder.addPass("bbs_chroma_sky");
-            ResourceHandle<RenderTarget> main = pass.readsAndWrites(this.targets.main);
-
-            this.targets.main = main;
-            pass.executes(() -> RenderSystem.getDevice().createCommandEncoder().clearColorTexture(
-                main.get().getColorTexture(),
-                new Vector4f(color.r, color.g, color.b, 1F)
-            ));
-
-            info.cancel();
+            return;
         }
-        else if (this.bbs$isFlatView())
+
+        FramePass pass = frameGraphBuilder.addPass("bbs_sky");
+
+        this.targets.sky = pass.readsAndWrites(this.targets.sky);
+        pass.executes(() -> this.bbs$fillSky(this.targets.sky.get()));
+        info.cancel();
+    }
+
+    /** Without it the sky goes in the same pass as what covers it. */
+    @WrapOperation(method = "lambda$addMainPass$0", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/SkyRenderer;render(Lnet/minecraft/client/renderer/state/level/SkyRenderState;Lcom/mojang/renderpearl/api/commands/RenderPass;Lorg/joml/Vector4f;)V"))
+    private void bbs$renderSky(SkyRenderer sky, SkyRenderState state, RenderPass pass, Vector4f fog, Operation<Void> original)
+    {
+        if (this.bbs$hasSky())
         {
-            /* The sky is a small dome around the camera, a parallel view would show a piece of it as a wall */
-            info.cancel();
+            original.call(sky, state, pass, fog);
         }
-        else if (!BBSRendering.isIrisShadersEnabled() && SkyPictureRenderer.isShown())
+    }
+
+    /** A picture can not be drawn in a pass that is open: it is there when the pass begins, which does not clear it then. */
+    @ModifyArg(method = "lambda$addMainPass$0", index = 3, at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/commands/CommandEncoder;createRenderPass(Ljava/util/function/Supplier;Lcom/mojang/renderpearl/api/pipeline/RenderPassLayout;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Ljava/util/Optional;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Ljava/util/OptionalDouble;)Lcom/mojang/renderpearl/api/commands/RenderPass;"))
+    private Optional<Vector4fc> bbs$drawSkyPicture(Optional<Vector4fc> clear)
+    {
+        if (this.optionsRenderState.improvedFog || !this.bbs$hasSkyPicture())
         {
-            /* Shader packs draw their own sky */
-            FramePass pass = frameGraphBuilder.addPass("bbs_sky_picture");
-            ResourceHandle<RenderTarget> main = pass.readsAndWrites(this.targets.main);
-
-            this.targets.main = main;
-            pass.executes(() -> SkyPictureRenderer.render(main.get(), new Matrix4f(BBSRendering.getProjectionMatrix())));
-
-            info.cancel();
+            return clear;
         }
+
+        this.bbs$fillSky(this.targets.main.get());
+
+        return Optional.empty();
+    }
+
+    /** What there is in place of the sky of the game: one color, with a picture over it when there is one. */
+    @Unique
+    private void bbs$fillSky(RenderTarget target)
+    {
+        /* The fog has the color of the chroma sky */
+        RenderSystem.getDevice().createCommandEncoder().clearColorTexture(target.getColorTexture(), this.levelRenderState.cameraRenderState.fogData.color);
+
+        if (this.bbs$hasSkyPicture())
+        {
+            SkyPictureRenderer.render(target, new Matrix4f(BBSRendering.getProjectionMatrix()));
+        }
+    }
+
+    /** The sky is a small dome around the camera: a parallel view would show a piece of it as a wall. */
+    @Unique
+    private boolean bbs$hasSky()
+    {
+        return !BBSRendering.isChromaSkyEnabled() && !this.bbs$isFlatView() && !this.bbs$hasSkyPicture();
+    }
+
+    /** Shader packs draw their own sky. */
+    @Unique
+    private boolean bbs$hasSkyPicture()
+    {
+        return !BBSRendering.isChromaSkyEnabled() && !this.bbs$isFlatView() && !BBSRendering.isIrisShadersEnabled() && SkyPictureRenderer.isShown();
     }
 
     @WrapOperation(method = "executeClassicTransparency", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/CloudRenderer;render(Lnet/minecraft/client/CloudStatus;Lcom/mojang/renderpearl/api/commands/RenderPass;)V"))

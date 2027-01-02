@@ -68,6 +68,8 @@ import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.mojang.renderpearl.api.commands.CommandEncoder;
+import com.mojang.renderpearl.api.textures.GpuTexture;
 
 import org.objectweb.asm.Opcodes;
 
@@ -381,6 +383,17 @@ public abstract class GameRendererMixin implements ModelGlowRenderer.Host, Model
         BBSRendering.onWorldGeometryComplete();
         this.bbs$secondaryViews.renderPrimaryOverlay();
     }
+
+    /** A secondary view has no hand, and what is put over its world still reads the depth. */
+    @WrapOperation(method = "render3dHud", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/commands/CommandEncoder;clearDepthTexture(Lcom/mojang/renderpearl/api/textures/GpuTexture;D)V"))
+    private void bbs$keepSecondaryDepth(CommandEncoder encoder, GpuTexture texture, double depth, Operation<Void> original)
+    {
+        if (!this.bbs$secondaryViews.isRendering())
+        {
+            original.call(encoder, texture, depth);
+        }
+    }
+
     /**
      * This injection cancels bobbing when camera controller takes over
      */

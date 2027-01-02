@@ -908,21 +908,19 @@ public final class MobEffectDraw
             return GlintAtlasPass.renderOwn(glintOf(draw), opacity, draw.stack(), draw.light(), MobEffectDraw::limited, (program, style, glint, mask) ->
             {
                 bound[0] = false;
-                CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
-                {
-                    if (base != null)
-                    {
-                        base.accept(layer);
-                    }
-
-                    GlintAtlasPass.setup(program, style, glint, ShaderDrawScope.getShaderTexture(0));
-                });
                 consumers.setLayerSubstitute((layer) -> GlintLayers.isVanillaGlint(layer) || GlintLayers.isNotGeometry(layer) ? null : layer);
 
-                try (CustomVertexConsumerProvider.LayerScope scope = consumers.withLayerState(Programs.pipeline(program), false, null, true))
+                try
                 {
-                    this.renderEntity(draw, consumers, draw.light());
-                    consumers.endBatch();
+                    consumers.withProgram(program, (layer) ->
+                    {
+                        if (base != null)
+                        {
+                            base.accept(layer);
+                        }
+
+                        GlintAtlasPass.setup(program, style, glint, ShaderDrawScope.getShaderTexture(0));
+                    }, () -> this.renderEntity(draw, consumers, draw.light()));
                 }
                 finally
                 {

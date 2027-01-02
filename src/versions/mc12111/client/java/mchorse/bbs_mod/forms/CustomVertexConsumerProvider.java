@@ -9,6 +9,8 @@ import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.client.rendering.holes.PlacedLayer;
 import mchorse.bbs_mod.client.rendering.soft.FadedPrograms;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
+import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
+import mchorse.bbs_mod.effects.color.render.SurfaceBlend;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.mob.DiscardingVertexConsumer;
 import mchorse.bbs_mod.forms.renderers.mob.MobPickingDraw;
@@ -16,13 +18,18 @@ import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
 import mchorse.bbs_mod.forms.renderers.mob.MobQuadSorter;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
+import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.PipelineVariants;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
+import mchorse.bbs_mod.mixin.client.RenderLayerAccessor;
+import mchorse.bbs_mod.mixin.client.RenderSetupAccessor;
 import mchorse.bbs_mod.modifiers.bevel.EdgeAmount;
 import mchorse.bbs_mod.modifiers.bevel.RoundingVertexConsumer;
 import mchorse.bbs_mod.modifiers.geometry.CutQuads;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
+import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -31,8 +38,11 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.resources.model.ModelBakery;
 
+import org.joml.Matrix4fStack;
+
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -78,6 +88,8 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
     private Boolean depthTestOverride;
     private Boolean colorWriteOverride;
     private boolean blendOverride;
+    /** What draws every layer in place of its own program, or {@code null}. */
+    private GpuProgram ownProgram;
     /** Whether the draw in progress only says where its points go ({@link #foresee}). */
     private boolean tracing;
 
@@ -131,6 +143,30 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
         return new LayerScope(pipeline, depthWrite, colorWrite, blend, depthTest);
     }
 
+    /**
+     * Draws once with a program, and with the textures, the blend and the depth that the hook sets on each layer, in place of
+     * the ones of the layer.
+     */
+    public void withProgram(GpuProgram program, Consumer<RenderType> hook, Runnable draw)
+    {
+        Consumer<RenderType> previousHook = RUNNABLES.get();
+        GpuProgram previous = this.ownProgram;
+
+        this.ownProgram = program;
+        RUNNABLES.set(hook);
+
+        try
+        {
+            draw.run();
+            this.endBatch();
+        }
+        finally
+        {
+            this.ownProgram = previous;
+            RUNNABLES.set(previousHook);
+        }
+    }
+
     public RenderPipeline resolvePipeline(RenderPipeline original)
     {
         RenderPipeline source = FadedPrograms.of(original);
@@ -147,10 +183,14 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
             return source;
         }
 
+        SurfaceBlend surface = program == null ? null : ModelSurfaceColorPass.redrawingBlend();
+        boolean halo = surface == SurfaceBlend.HALO;
+        boolean haloDepth = surface == SurfaceBlend.HALO_DEPTH;
+
         return PipelineVariants.get(source, program,
-            this.depthWriteOverride == null ? source.isWriteDepth() : this.depthWriteOverride,
-            this.colorWriteOverride == null ? source.isWriteColor() : this.colorWriteOverride,
-            this.blendOverride, this.depthTestOverride);
+            this.depthWriteOverride == null ? haloDepth || surface == null && source.isWriteDepth() : this.depthWriteOverride,
+            this.colorWriteOverride == null ? !haloDepth && source.isWriteColor() : this.colorWriteOverride,
+            this.blendOverride || surface != null, halo ? Boolean.FALSE : haloDepth ? Boolean.TRUE : this.depthTestOverride, surface);
     }
 
     public void restoreDrawTarget()
@@ -165,6 +205,9 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
     public static void drawLayer(RenderType layer)
     {
         StencilFormFramebuffer.rebindActive();
+
+        /* The game binds it later, and the hook and the outlines read the one that is bound now */
+        ShaderDrawScope.chooseLayerTexture(layer);
 
         Consumer<RenderType> runnable = RUNNABLES.get();
 
@@ -206,7 +249,7 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
     {
         SequencedMap<RenderType, ByteBufferBuilder> layers = new Object2ObjectLinkedOpenHashMap<>();
         List<RenderType> own = new ArrayList<>(List.of(
-            Sheets.solidBlockSheet(), Sheets.cutoutBlockSheet(), Sheets.bannerSheet(), Sheets.translucentItemSheet(), Sheets.shieldSheet(), Sheets.bedSheet(),
+            Sheets.solidBlockSheet(), Sheets.cutoutBlockSheet(), Sheets.bannerSheet(), Sheets.translucentItemSheet(), Sheets.translucentBlockItemSheet(), Sheets.shieldSheet(), Sheets.bedSheet(),
             Sheets.shulkerBoxSheet(), Sheets.signSheet(), Sheets.hangingSignSheet(), Sheets.chestSheet(), RenderTypes.armorEntityGlint(), RenderTypes.glint(),
             RenderTypes.glintTranslucent(), RenderTypes.entityGlint(), RenderTypes.waterMask()
         ));
@@ -501,6 +544,38 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
         return this.stream == null || renderLayer.mode() != VertexFormat.Mode.QUADS ? buffer : this.stream.wrap(buffer, CutQuads.of(renderLayer), HoleTarget.take());
     }
 
+    private void drawOwn(RenderType layer, MeshData buffer)
+    {
+        RenderPipeline pipeline = Programs.pipeline(this.ownProgram);
+        Consumer<Matrix4fStack> layering = ((RenderSetupAccessor) (Object) ((RenderLayerAccessor) (Object) layer).bbs$getRenderSetup()).bbs$getLayering().getModifier();
+        Matrix4fStack modelView = RenderSystem.getModelViewStack();
+
+        drawLayer(layer);
+        CutQuads.take(layer);
+        this.restoreDrawTarget();
+        modelView.pushMatrix();
+
+        if (layering != null)
+        {
+            layering.accept(modelView);
+        }
+
+        if (HoleBatch.isWaiting(layer))
+        {
+            HoleBatch.begin(layer, HoleBatch.programOf(pipeline), true);
+        }
+
+        try
+        {
+            ImmediateDraw.draw(buffer, pipeline, this.ownProgram, true);
+        }
+        finally
+        {
+            HoleBatch.end();
+            modelView.popMatrix();
+        }
+    }
+
     public void drawBuffer(RenderType layer, MeshData buffer)
     {
         RenderPassState previous = this.drawState;
@@ -512,6 +587,10 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
             if (MobPoseRenderContext.isPicking() || this.pipelineOverride != null && this.pipelineOverride == BBSShaders.pickerModelsPipeline)
             {
                 MobPickingDraw.draw(layer, buffer);
+            }
+            else if (this.ownProgram != null)
+            {
+                this.drawOwn(layer, buffer);
             }
             else
             {

@@ -3,6 +3,7 @@ package mchorse.bbs_mod.graphics;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.effects.color.render.SurfaceBlend;
 import mchorse.bbs_mod.utils.iris.IrisFormPipelines;
 
 import net.minecraft.client.renderer.RenderPipelines;
@@ -12,6 +13,7 @@ import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.ColorTargetState;
 import com.mojang.blaze3d.pipeline.DepthStencilState;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.platform.BlendFactor;
 import com.mojang.blaze3d.platform.CompareOp;
 
 import java.util.HashMap;
@@ -27,20 +29,31 @@ public final class PipelineVariants
     /** The pipeline each variant takes its program from. */
     private static final Map<RenderPipeline, RenderPipeline> CONTRACTS = new IdentityHashMap<>();
 
-    private record Key(RenderPipeline source, RenderPipeline program, boolean depthWrite, boolean colorWrite, boolean blend, Boolean depthTest)
+    private record Key(RenderPipeline source, RenderPipeline program, boolean depthWrite, boolean colorWrite, boolean blend, Boolean depthTest, SurfaceBlend surface)
     {}
 
     private PipelineVariants()
     {}
 
-    public static RenderPipeline get(RenderPipeline source, boolean depthWrite, boolean colorWrite, boolean blend)
+    private static BlendFunction blendOf(SurfaceBlend blend)
     {
-        return get(source, null, depthWrite, colorWrite, blend, null);
+        return switch (blend)
+        {
+            case ADD -> new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE);
+            case DARKEN -> new BlendFunction(BlendFactor.ZERO, BlendFactor.ONE_MINUS_SRC_ALPHA);
+            case COVER -> new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA);
+            case HALO, HALO_DEPTH -> new BlendFunction(BlendFactor.ONE, BlendFactor.ONE);
+        };
     }
 
-    public static RenderPipeline get(RenderPipeline source, RenderPipeline program, boolean depthWrite, boolean colorWrite, boolean blend, Boolean depthTest)
+    public static RenderPipeline get(RenderPipeline source, boolean depthWrite, boolean colorWrite, boolean blend)
     {
-        Key key = new Key(source, program, depthWrite, colorWrite, blend, depthTest);
+        return get(source, null, depthWrite, colorWrite, blend, null, null);
+    }
+
+    public static RenderPipeline get(RenderPipeline source, RenderPipeline program, boolean depthWrite, boolean colorWrite, boolean blend, Boolean depthTest, SurfaceBlend surface)
+    {
+        Key key = new Key(source, program, depthWrite, colorWrite, blend, depthTest, surface);
 
         return CACHE.computeIfAbsent(key, (entry) ->
         {
@@ -56,7 +69,7 @@ public final class PipelineVariants
                 .withDepthStencilState(Optional.ofNullable(scopedDepth))
                 .withCull(source.isCull())
                 .withColorTargetState(new ColorTargetState(blend
-                    ? Optional.of(source.getColorTargetState().blendFunction().orElse(BlendFunction.TRANSLUCENT))
+                    ? Optional.of(surface == null ? source.getColorTargetState().blendFunction().orElse(BlendFunction.TRANSLUCENT) : blendOf(surface))
                     : color.blendFunction(), color.format(), colorWrite ? ColorTargetState.WRITE_ALL : ColorTargetState.WRITE_NONE));
 
             RenderPipeline pipeline = RenderPipelines.register(builder.build());

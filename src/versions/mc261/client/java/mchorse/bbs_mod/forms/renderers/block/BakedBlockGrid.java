@@ -8,12 +8,12 @@ import mchorse.bbs_mod.forms.structure.BakedBuffer;
 import mchorse.bbs_mod.forms.structure.BakedFaces;
 import mchorse.bbs_mod.forms.structure.BakedRounding;
 import mchorse.bbs_mod.forms.structure.BakedStructure;
-import mchorse.bbs_mod.forms.structure.StructureLighting;
 import mchorse.bbs_mod.forms.structure.StructureRenderWorld;
 import mchorse.bbs_mod.forms.structure.TransformingVertexConsumer;
 import mchorse.bbs_mod.modifiers.bevel.EdgeAmount;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
+import mchorse.bbs_mod.platform.ShadedBlockView;
 
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
@@ -21,7 +21,6 @@ import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.CardinalLighting;
@@ -146,7 +145,7 @@ public class BakedBlockGrid
         List<BakedBuffer> buffers = holed.faces().buffers();
 
         this.draw(buffers.get(0), holed.faces().spotsOf(0), this.blockLayer, holed.holes(), entry, consumers, light, overlay);
-        this.draw(buffers.get(1), holed.faces().spotsOf(1), Sheets.translucentItemSheet(), holed.holes(), entry, consumers, light, overlay);
+        this.draw(buffers.get(1), holed.faces().spotsOf(1), Sheets.translucentBlockItemSheet(), holed.holes(), entry, consumers, light, overlay);
     }
 
     /** @return how many faces the blocks have */
@@ -160,7 +159,7 @@ public class BakedBlockGrid
     private void draw(BakedBuffer blocks, BakedBuffer fluids, PoseStack.Pose entry, CustomVertexConsumerProvider consumers, int light, int overlay)
     {
         this.draw(blocks, null, this.blockLayer, null, entry, consumers, light, overlay);
-        this.draw(fluids, null, Sheets.translucentItemSheet(), null, entry, consumers, light, overlay);
+        this.draw(fluids, null, Sheets.translucentBlockItemSheet(), null, entry, consumers, light, overlay);
     }
 
     /** @param spots where each vertex is on the picture of {@code holes}, or {@code null} for no holes */
@@ -454,12 +453,7 @@ public class BakedBlockGrid
         @Override
         public CardinalLighting cardinalLighting()
         {
-            return CardinalLighting.DEFAULT;
-        }
-
-        public float getShade(Direction direction, boolean shaded)
-        {
-            return StructureLighting.getBrightness(direction, shaded);
+            return ShadedBlockView.UNSHADED;
         }
 
         @Override

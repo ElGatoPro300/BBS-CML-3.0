@@ -31,7 +31,7 @@ import com.mojang.blaze3d.vertex.Tesselator;
 final class RopeBobber
 {
     /** Bound through the manager of the game, so the resource packs that are on apply. */
-    private static final Identifier GAME_TEXTURE = Identifier.withDefaultNamespace("textures/entity/fishing_hook.png");
+    private static final Identifier GAME_TEXTURE = Identifier.withDefaultNamespace("textures/entity/fishing/fishing_hook.png");
 
     private RopeBobber()
     {}

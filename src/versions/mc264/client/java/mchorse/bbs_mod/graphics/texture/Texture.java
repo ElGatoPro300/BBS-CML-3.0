@@ -159,7 +159,7 @@ public class Texture implements TextureHandle
             return;
         }
 
-        device.createCommandEncoder().writeToTexture(this.gpuTexture, data, 0, 0, 0, w, h, 0);
+        device.createCommandEncoder().writeToTexture(this.gpuTexture, data, 0, 0, 0, 0, w, h);
     }
 
     public static Texture textureFromPixels(Pixels pixels, FilterMode filter)

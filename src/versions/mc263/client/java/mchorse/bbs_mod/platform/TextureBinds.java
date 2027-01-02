@@ -20,6 +20,9 @@ import org.lwjgl.opengl.GL30;
 /** Textures bound in their units. Here the unit and the texture a program reads are the same thing. */
 public final class TextureBinds
 {
+    /** The atlas that the items with a picture of their own are drawn from. */
+    public static final Identifier ITEMS = TextureAtlas.LOCATION_ITEMS;
+
     private TextureBinds()
     {}
 
@@ -94,10 +97,10 @@ public final class TextureBinds
         return ShaderDrawScope.getLayerTextureId(layer);
     }
 
-    /** @return the one of the blocks, or {@code null} while there is none */
-    public static TextureAtlas blocks()
+    /** @return an atlas, or {@code null} while there is none */
+    public static TextureAtlas atlas(Identifier id)
     {
-        return Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS) instanceof TextureAtlas atlas ? atlas : null;
+        return Minecraft.getInstance().getTextureManager().getTexture(id) instanceof TextureAtlas atlas ? atlas : null;
     }
 
     public static boolean isAtlas(Identifier atlas, int texture)

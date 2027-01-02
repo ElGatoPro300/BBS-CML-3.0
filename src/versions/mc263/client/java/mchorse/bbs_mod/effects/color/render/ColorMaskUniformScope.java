@@ -32,6 +32,12 @@ public final class ColorMaskUniformScope implements AutoCloseable
         return supports(Programs.vanilla(program));
     }
 
+    /** @return whether it can redraw the surface for a glow or a luminous paint */
+    public static boolean supportsSurface(GpuProgram program)
+    {
+        return BBSUniforms.hasField(Programs.vanilla(program), "bbsSurfaceMode");
+    }
+
     public ColorMaskUniformScope(GpuProgram program, ColorEffects effects, Matrix4f rootView, SurfaceColor surface, int mode)
     {
         this(effects, rootView, surface, mode);

@@ -57,7 +57,7 @@ public final class MaskedModelColorPass
     /** @return whether a program can take a redraw of mode 2 or 3 (a glow or a luminous paint): the native ones and the packs that are patched for it */
     public static boolean supportsRedraw(GpuProgram shader)
     {
-        return ColorMaskUniformScope.supports(shader) && GpuUniform.of(shader, "bbsSurfaceMode") != null;
+        return ColorMaskUniformScope.supports(shader) && ColorMaskUniformScope.supportsSurface(shader);
     }
 
     private static void render(ColorEffects effects, SurfaceColor surface, int mode, ColorPassPlan plan, ColorBounds bounds,
@@ -85,7 +85,7 @@ public final class MaskedModelColorPass
 
         if (!ColorMaskUniformScope.supports(shader)
             || (!plan.isEmpty() && !ColorLayerUniformScope.supports(shader))
-            || (mode != 0 && GpuUniform.of(shader, "bbsSurfaceMode") == null))
+            || (mode != 0 && !ColorMaskUniformScope.supportsSurface(shader)))
         {
             /* A shader that cannot take the layers still gets the effects that need no mask, as a grade of the texture */
             if (!redraw)

@@ -5,6 +5,7 @@ import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
+import mchorse.bbs_mod.platform.Programs;
 
 import org.joml.Matrix4f;
 
@@ -19,6 +20,12 @@ public final class ColorMaskUniformScope implements AutoCloseable
     public static boolean supports(RenderPipeline pipeline)
     {
         return BBSUniforms.hasField(pipeline, "bbsColorMaskEnabled");
+    }
+
+    /** @return whether it can redraw the surface for a glow or a luminous paint */
+    public static boolean supportsSurface(GpuProgram program)
+    {
+        return BBSUniforms.hasField(Programs.vanilla(program), "bbsSurfaceMode");
     }
 
     public ColorMaskUniformScope(GpuProgram program, ColorEffects effects, Matrix4f rootView, SurfaceColor surface, int mode)

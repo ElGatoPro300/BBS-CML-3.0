@@ -18,7 +18,7 @@ public final class GameLayers
 
     public static RenderType translucentBlocks()
     {
-        return Sheets.translucentItemSheet();
+        return Sheets.translucentBlockItemSheet();
     }
 
     public static RenderType ofBlock(BlockState state)

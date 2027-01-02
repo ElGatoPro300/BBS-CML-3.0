@@ -444,7 +444,12 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
     private void bbs$saveSceneBeforeHandClear(CommandEncoder encoder, GpuTexture texture, double depth, Operation<Void> original)
     {
         this.bbs$povHandDepth.captureScene();
-        original.call(encoder, texture, depth);
+
+        /* A secondary view has no hand, and what is put over its world still reads the depth */
+        if (!this.bbs$secondaryViews.isRendering())
+        {
+            original.call(encoder, texture, depth);
+        }
     }
 
     /**

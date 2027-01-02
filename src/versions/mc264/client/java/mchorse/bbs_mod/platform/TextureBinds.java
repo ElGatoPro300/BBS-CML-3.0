@@ -11,9 +11,14 @@ import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.Identifier;
 
+import com.mojang.blaze3d.textures.GpuTexture;
+
 /** The textures the programs read, by the numbers the mod gives them: the graphics card has none in this version. */
 public final class TextureBinds
 {
+    /** The atlas that the items with a picture of their own are drawn from. */
+    public static final Identifier ITEMS = TextureAtlas.LOCATION_ITEMS;
+
     private TextureBinds()
     {}
 
@@ -64,15 +69,29 @@ public final class TextureBinds
         return ShaderDrawScope.getLayerTextureId(layer);
     }
 
-    /** @return the one of the blocks */
-    public static TextureAtlas blocks()
+    /** @return an atlas, or {@code null} while there is none */
+    public static TextureAtlas atlas(Identifier id)
     {
-        return Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(TextureAtlas.LOCATION_BLOCKS);
+        TextureAtlas[] found = new TextureAtlas[1];
+
+        /* An atlas is not a texture here, and its manager is asked by another name */
+        Minecraft.getInstance().getAtlasManager().forEach((name, atlas) ->
+        {
+            if (atlas.location().equals(id))
+            {
+                found[0] = atlas;
+            }
+        });
+
+        return found[0];
     }
 
     public static boolean isAtlas(Identifier atlas, int texture)
     {
-        return ShaderDrawScope.getTextureGlId(atlas) == texture;
+        /* The layers give the number of its picture, which is not the one of the atlas */
+        GpuTexture picture = GpuTextureRegistry.resolveTexture(texture);
+
+        return picture != null && picture == GpuTextureRegistry.resolveTexture(ShaderDrawScope.getTextureGlId(atlas));
     }
 
     public static void delete(int texture)

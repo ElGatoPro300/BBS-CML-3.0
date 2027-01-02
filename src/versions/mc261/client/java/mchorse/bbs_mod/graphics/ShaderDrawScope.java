@@ -174,6 +174,33 @@ public final class ShaderDrawScope implements AutoCloseable
         return setup == null ? null : setup.getTextures().get("Sampler0");
     }
 
+    /**
+     * Binds the texture of a layer as the one of the draws of the mod. The game keeps the filter of its textures in samplers,
+     * which these draws do not use: without one of its own the texture would be read blurred.
+     */
+    public static void chooseLayerTexture(RenderType layer)
+    {
+        RenderSetup.TextureAndSampler texture = getLayerTexture(layer);
+        int id = getLayerTextureId(layer);
+
+        if (id <= 0)
+        {
+            return;
+        }
+
+        setShaderTexture(0, id);
+
+        if (texture.sampler() != null)
+        {
+            int active = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+
+            GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, texture.sampler().getMagFilter() == FilterMode.LINEAR ? GL11.GL_LINEAR : GL11.GL_NEAREST);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, texture.sampler().getMinFilter() == FilterMode.LINEAR ? GL11.GL_LINEAR_MIPMAP_LINEAR : GL11.GL_NEAREST_MIPMAP_LINEAR);
+            GlStateManager._activeTexture(active);
+        }
+    }
+
     /** Applies the layer's filtering after the scope clears inherited sampler bindings. */
     public void bindLayerTexture(RenderType layer)
     {

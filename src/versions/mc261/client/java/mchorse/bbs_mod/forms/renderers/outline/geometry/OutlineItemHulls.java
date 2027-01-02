@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.mob.DiscardingVertexConsumer;
+import mchorse.bbs_mod.platform.TextureBinds;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -83,6 +84,21 @@ public final class OutlineItemHulls
         OutlineRecordedHulls.capture(form, new Key(item.getItem(), item.getComponents(), mode), () -> record(item, mode, world), true, stack, false);
     }
 
+    private static VertexConsumer bufferOf(RenderType layer, OutlineRecordedMesh mesh, VertexConsumer recorder)
+    {
+        if (layer.toString().contains("glint"))
+        {
+            return DiscardingVertexConsumer.create();
+        }
+
+        if (TextureBinds.isAtlas(TextureBinds.ITEMS, TextureBinds.ofLayer(layer)))
+        {
+            mesh.readsItems();
+        }
+
+        return recorder;
+    }
+
     /** @return what the game draws for the item, or {@code null} when its renderer fails */
     private static OutlineRecordedMesh record(ItemStack item, ItemDisplayContext mode, Level world)
     {
@@ -97,7 +113,7 @@ public final class OutlineItemHulls
             @Override
             public VertexConsumer getBuffer(RenderType layer)
             {
-                return layer.toString().contains("glint") ? DiscardingVertexConsumer.create() : recorder;
+                return bufferOf(layer, mesh, recorder);
             }
 
             @Override

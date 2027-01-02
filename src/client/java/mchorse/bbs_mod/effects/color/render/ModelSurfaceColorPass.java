@@ -140,6 +140,7 @@ public final class ModelSurfaceColorPass
             GlState.blendFunc(glow.intensity() > 0F ? GL11.GL_SRC_ALPHA : GL11.GL_ZERO,
                 glow.intensity() > 0F ? GL11.GL_ONE : GL11.GL_ONE_MINUS_SRC_ALPHA);
             redrawingIntensity = glow.intensity();
+            redrawingBlend = glow.intensity() > 0F ? SurfaceBlend.ADD : SurfaceBlend.DARKEN;
             redrawingMasked = layers.steps().stream().anyMatch((step) -> !step.masks().isEmpty());
 
             SoftFade fade = BBSModClient.getSoftTransparency().getFade();
@@ -154,6 +155,7 @@ public final class ModelSurfaceColorPass
             {
                 fade.close(previous);
                 redrawingIntensity = 1F;
+                redrawingBlend = null;
                 redrawingMasked = false;
             }
         }
@@ -169,6 +171,63 @@ public final class ModelSurfaceColorPass
     }
 
     private static float redrawingIntensity = 1F;
+
+    /** @return how the redraw in progress goes over the form, for the layers whose blend is in their pipeline, or {@code null} outside one */
+    public static SurfaceBlend redrawingBlend()
+    {
+        return redrawingBlend;
+    }
+
+    private static SurfaceBlend redrawingBlend;
+
+    /** Runs a draw whose layers go over what there is in some way, whatever they put when they start. */
+    static void blending(SurfaceBlend blend, Runnable draw)
+    {
+        SurfaceBlend previous = redrawingBlend;
+
+        redrawingBlend = blend;
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            redrawingBlend = previous;
+        }
+    }
+
+    /** A layer puts its own blend when it starts, and the redraw goes over the form with another one. */
+    public static void blendLayer()
+    {
+        if (redrawingBlend == null)
+        {
+            return;
+        }
+
+        if (redrawingBlend == SurfaceBlend.HALO_DEPTH)
+        {
+            GlState.colorMask(false, false, false, false);
+            GlState.writeDepth(true);
+
+            return;
+        }
+
+        GlState.enableBlend();
+        GlState.depthMask(false);
+
+        switch (redrawingBlend)
+        {
+            case HALO ->
+            {
+                GlState.blendFunc(GL11.GL_ONE, GL11.GL_ONE);
+                GlState.depthFunc(GL11.GL_ALWAYS);
+            }
+            case ADD -> GlState.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+            case DARKEN -> GlState.blendFunc(GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            case COVER -> GlState.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        }
+    }
 
     /** @return whether the glow that is being redrawn is limited by a mask, which only a program that carries the masks can honour (the emission of a pack cannot) */
     public static boolean redrawingMasked()
@@ -204,6 +263,8 @@ public final class ModelSurfaceColorPass
             SoftFade fade = BBSModClient.getSoftTransparency().getFade();
             float previous = fade.open(paint.intensity());
 
+            redrawingBlend = SurfaceBlend.COVER;
+
             try (PackEmission boost = boosted ? new PackEmission(emitting, 1F) : null)
             {
                 redraw(() -> MaskedModelColorPass.renderSurface(paint, 3, ColorPassPlan.of(step), bounds, root, program, shaders,
@@ -212,6 +273,7 @@ public final class ModelSurfaceColorPass
             finally
             {
                 fade.close(previous);
+                redrawingBlend = null;
             }
         }
     }

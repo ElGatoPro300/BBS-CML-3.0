@@ -294,16 +294,12 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             consumers.endBatch();
         }, (program, style, glint, mask) ->
         {
-            CustomVertexConsumerProvider.hijackVertexFormat((layer) -> GlintAtlasPass.setup(program, style, glint, mask));
-
             try
             {
-                baked.render(stack.last(), consumers, light, tint, false, filter);
-                consumers.endBatch();
+                consumers.withProgram(program, (layer) -> GlintAtlasPass.setup(program, style, glint, mask), () -> baked.render(stack.last(), consumers, light, tint, false, filter));
             }
             finally
             {
-                CustomVertexConsumerProvider.clearRunnables();
                 GlintAtlasPass.finish();
             }
         });

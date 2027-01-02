@@ -49,9 +49,11 @@ public final class PreparedFilmScene
 
             if (!replay.actor.get() && controller.canUpdate(entry.getKey(), replay, entity, BaseFilmController.UpdateMode.RENDER))
             {
+                /* Without the tick nothing that depends on the time is drawn: the copies of a trail, the motion and the groups */
                 FilmSceneAdapter.setupFilm(this.prepared, controller, entity, replay, context)
+                    .animationTick(replay.getTick(controller.getTick()))
                     .shadow(replay.shadow.get(), replay)
-                    .nameTag(replay.nameTag.get()).relative(replay.relative.get());
+                    .nameTag(replay.nameTag.get()).relative(replay.isCameraRelative());
                 this.prepared.transition = controller.getTransition(entity, SceneRenderBackend.delta(context));
                 BaseFilmController.renderEntity(this.prepared);
             }

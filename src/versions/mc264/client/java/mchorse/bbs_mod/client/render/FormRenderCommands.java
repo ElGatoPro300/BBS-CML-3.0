@@ -162,7 +162,7 @@ public final class FormRenderCommands implements AutoCloseable
      * caller's framebuffer (the GUI picture or main target when none was bound) and the pass scissor.
      * Iris binds its shadow attachments when the program starts; its square viewport must survive that fallback.
      */
-    private static void bindTarget(RenderTarget target, int framebuffer, int[] viewport, ScissorState scissor)
+    private static void bindTarget(RenderTarget target, Framebuffer framebuffer, int[] viewport, ScissorState scissor)
     {
         OffscreenTarget offscreen = OffscreenTarget.current();
 
@@ -170,13 +170,21 @@ public final class FormRenderCommands implements AutoCloseable
         {
             offscreen.bind();
         }
-        else if (framebuffer == 0 && !BBSRendering.isIrisShadowPass())
+        else if (framebuffer == null && !BBSRendering.isIrisShadowPass())
         {
             Framebuffer.bindMinecraft(target);
         }
         else
         {
-            GlState.viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
+            if (framebuffer != null)
+            {
+                Framebuffer.restoreBinding(framebuffer, null);
+            }
+
+            if (viewport != null)
+            {
+                GlState.viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
+            }
         }
 
         if (scissor.enabled())
@@ -262,8 +270,8 @@ public final class FormRenderCommands implements AutoCloseable
             submit.accept(storage);
             this.featureDepth++;
             RenderTarget target = Minecraft.getInstance().getMainRenderTarget();
-            int framebuffer = 0;
-            int[] viewport = new int[4];
+            Framebuffer framebuffer = Framebuffer.current();
+            int[] viewport = GlState.hasViewport() ? GlState.getViewport().clone() : null;
 
             try
             {

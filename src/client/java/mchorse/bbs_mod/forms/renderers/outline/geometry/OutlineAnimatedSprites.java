@@ -40,26 +40,27 @@ final class OutlineAnimatedSprites
     {}
 
     /**
-     * @param uvXY the UV in the atlas of the corners of a flat quad (top left, top right, bottom left, bottom right)
+     * @param atlas the one that the quad reads
+     * @param uvXY  the UV in the atlas of the corners of a flat quad (top left, top right, bottom left, bottom right)
      * @return the union of the frames of the sprite the quad reads, or {@code null} when the sprite is not animated or cannot be found
      */
-    static Union of(float[] uvXY)
+    static Union of(Identifier atlas, float[] uvXY)
     {
-        return of(uvXY, false);
+        return of(atlas, uvXY, false);
     }
 
     /**
      * The same for any sprite, also one that is not animated: the image of a sprite of its own, cut from the atlas, so the field of its silhouette (see {@link OutlineFlatField}) is made at the
      * size of the sprite and not of the whole atlas (a sprite of 16 texels in an atlas of 1024 got a field of 4 pixels, which the width of its outline did not show in).
      */
-    static Union ofAny(float[] uvXY)
+    static Union ofAny(Identifier atlas, float[] uvXY)
     {
-        return of(uvXY, true);
+        return of(atlas, uvXY, true);
     }
 
-    private static Union of(float[] uvXY, boolean any)
+    private static Union of(Identifier atlas, float[] uvXY, boolean any)
     {
-        TextureAtlasSprite sprite = spriteAt(uvXY);
+        TextureAtlasSprite sprite = spriteAt(atlas, uvXY);
 
         if (sprite == null)
         {
@@ -79,7 +80,7 @@ final class OutlineAnimatedSprites
         if (id == null)
         {
             /* A sprite that is not animated is cut out of the texture of the atlas on the GPU: the image of its contents is not kept once it is uploaded */
-            id = frames.length < 2 ? makeFromAtlas(sprite, contents) : make(contents, frames);
+            id = frames.length < 2 ? makeFromAtlas(atlas, sprite, contents) : make(contents, frames);
             CACHE.put(contents.name(), id);
         }
 
@@ -101,10 +102,10 @@ final class OutlineAnimatedSprites
         return new Union(new OutlineFlatImage(id, contents.width(), contents.height()), local);
     }
 
-    /** @return the sprite of the atlas of the blocks that holds the middle of the rectangle, or {@code null} */
-    private static TextureAtlasSprite spriteAt(float[] uvXY)
+    /** @return the sprite of the atlas that holds the middle of the rectangle, or {@code null} */
+    private static TextureAtlasSprite spriteAt(Identifier atlas, float[] uvXY)
     {
-        TextureAtlas texture = TextureBinds.blocks();
+        TextureAtlas texture = TextureBinds.atlas(atlas);
 
         if (texture == null)
         {
@@ -188,12 +189,12 @@ final class OutlineAnimatedSprites
         }
     }
 
-    /** @return the texture of a sprite of its own, cut out of the atlas of the blocks, or 0 when it cannot be made */
-    private static int makeFromAtlas(TextureAtlasSprite sprite, SpriteContents contents)
+    /** @return the texture of a sprite of its own, cut out of its atlas, or 0 when it cannot be made */
+    private static int makeFromAtlas(Identifier id, TextureAtlasSprite sprite, SpriteContents contents)
     {
         int width = contents.width();
         int height = contents.height();
-        int atlas = TextureBinds.idOf(TextureAtlas.LOCATION_BLOCKS);
+        int atlas = TextureBinds.idOf(id);
 
         if (atlas <= 0 || width <= 0 || height <= 0)
         {

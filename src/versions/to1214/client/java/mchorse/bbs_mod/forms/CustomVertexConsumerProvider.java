@@ -5,12 +5,14 @@ import mchorse.bbs_mod.client.rendering.holes.HoleTarget;
 import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.client.rendering.holes.PlacedLayer;
 import mchorse.bbs_mod.client.rendering.soft.FadedPrograms;
+import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.forms.renderers.mob.DiscardingVertexConsumer;
 import mchorse.bbs_mod.forms.renderers.mob.MobQuadSorter;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.bevel.EdgeAmount;
 import mchorse.bbs_mod.modifiers.bevel.RoundingVertexConsumer;
 import mchorse.bbs_mod.modifiers.geometry.CutQuads;
@@ -65,6 +67,7 @@ public class CustomVertexConsumerProvider extends LayerBuffers
             runnable.accept(layer);
         }
 
+        ModelSurfaceColorPass.blendLayer();
         StencilFormFramebuffer.rebindActive();
         FadedPrograms.replaceOfLayer();
 
@@ -92,6 +95,27 @@ public class CustomVertexConsumerProvider extends LayerBuffers
     public static void clearRunnables()
     {
         RUNNABLES.remove();
+    }
+
+    /**
+     * Draws once with a program, and with the textures, the blend and the depth that the hook sets on each layer, in place of
+     * the ones of the layer.
+     */
+    public void withProgram(GpuProgram program, Consumer<RenderType> hook, Runnable draw)
+    {
+        Consumer<RenderType> previous = RUNNABLES.get();
+
+        RUNNABLES.set(hook);
+
+        try
+        {
+            draw.run();
+            this.endBatch();
+        }
+        finally
+        {
+            RUNNABLES.set(previous);
+        }
     }
 
     public void setSubstitute(Function<VertexConsumer, VertexConsumer> substitute)

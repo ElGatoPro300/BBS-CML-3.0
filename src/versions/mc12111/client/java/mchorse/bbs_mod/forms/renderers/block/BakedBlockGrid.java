@@ -147,7 +147,7 @@ public class BakedBlockGrid
         List<BakedBuffer> buffers = holed.faces().buffers();
 
         this.draw(buffers.get(0), holed.faces().spotsOf(0), this.blockLayer, holed.holes(), entry, consumers, light, overlay);
-        this.draw(buffers.get(1), holed.faces().spotsOf(1), Sheets.translucentItemSheet(), holed.holes(), entry, consumers, light, overlay);
+        this.draw(buffers.get(1), holed.faces().spotsOf(1), Sheets.translucentBlockItemSheet(), holed.holes(), entry, consumers, light, overlay);
     }
 
     /** @return how many faces the blocks have */
@@ -161,7 +161,7 @@ public class BakedBlockGrid
     private void draw(BakedBuffer blocks, BakedBuffer fluids, PoseStack.Pose entry, CustomVertexConsumerProvider consumers, int light, int overlay)
     {
         this.draw(blocks, null, this.blockLayer, null, entry, consumers, light, overlay);
-        this.draw(fluids, null, Sheets.translucentItemSheet(), null, entry, consumers, light, overlay);
+        this.draw(fluids, null, Sheets.translucentBlockItemSheet(), null, entry, consumers, light, overlay);
     }
 
     /** @param spots where each vertex is on the picture of {@code holes}, or {@code null} for no holes */

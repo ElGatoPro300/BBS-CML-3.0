@@ -264,10 +264,7 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
                     consumers.endBatch();
                 }, (program, style, glintImage, mask) ->
                 {
-                    CustomVertexConsumerProvider.hijackVertexFormat((layer) -> GlintAtlasPass.setup(program, style, glintImage, mask));
-                    glintMesh.draw(stack, consumers, light, overlay);
-                    consumers.endBatch();
-                    CustomVertexConsumerProvider.clearRunnables();
+                    consumers.withProgram(program, (layer) -> GlintAtlasPass.setup(program, style, glintImage, mask), () -> glintMesh.draw(stack, consumers, light, overlay));
                     GlintAtlasPass.finish();
                 });
             }

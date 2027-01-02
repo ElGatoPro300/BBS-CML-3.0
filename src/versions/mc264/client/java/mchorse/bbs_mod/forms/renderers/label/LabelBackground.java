@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.label;
 
+import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.client.rendering.holes.HoleBatch;
@@ -18,7 +19,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 /** The faces of the box behind a label. */
 public final class LabelBackground
 {
-    private static final Identifier WHITE = Identifier.withDefaultNamespace("textures/misc/white.png");
+    /** Its own one: the game has none since 1.21.11. */
+    private static final Identifier WHITE = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "textures/block/white.png");
 
     private LabelBackground()
     {}

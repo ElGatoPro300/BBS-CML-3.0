@@ -22,6 +22,8 @@ public final class OutlineRecordedMesh
     private int vertices;
     /** Whether the form lets what is behind it be seen where it is drawn (leaves, glass): its silhouette is the one of its boxes, not of its texels. */
     private boolean seeThrough;
+    /** Whether its UV read the atlas of the items, and not the one of the blocks. */
+    private boolean ofItems;
 
     private void reserve(int more)
     {
@@ -84,6 +86,17 @@ public final class OutlineRecordedMesh
         return this.seeThrough;
     }
 
+    /** Says that its UV read the atlas of the items ({@code TextureBinds.ITEMS}). */
+    public void readsItems()
+    {
+        this.ofItems = true;
+    }
+
+    public boolean isOfItems()
+    {
+        return this.ofItems;
+    }
+
     /** The faces of a quad as a sorted key: two quads with the same corners are the same face. */
     private record FaceKey(long a, long b, long c, long d)
     {}
@@ -137,6 +150,7 @@ public final class OutlineRecordedMesh
         OutlineRecordedMesh mesh = new OutlineRecordedMesh();
 
         mesh.seeThrough = this.seeThrough;
+        mesh.ofItems = this.ofItems;
         mesh.reserve(kept * 6);
 
         for (int q = 0; q < quads; q++)

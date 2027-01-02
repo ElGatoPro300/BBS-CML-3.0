@@ -140,7 +140,7 @@ public class BlockFormMeshDrawer
         {
             PoseStack.Pose entry = matrices.last();
 
-            this.fluidConsumer.configure(consumers.getBuffer(Sheets.translucentItemSheet()), entry.pose(), entry.normal(), overlay);
+            this.fluidConsumer.configure(consumers.getBuffer(Sheets.translucentBlockItemSheet()), entry.pose(), entry.normal(), overlay);
             manager.renderFluid(BlockPos.ZERO, this.view, this.fluidConsumer, state, fluid);
         }
 

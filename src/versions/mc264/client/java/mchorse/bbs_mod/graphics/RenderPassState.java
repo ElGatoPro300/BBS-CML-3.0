@@ -30,6 +30,7 @@ public final class RenderPassState implements AutoCloseable
     private final float savedPolygonOffsetUnits = GlState.getPolygonOffsetUnits();
     private final Boolean savedBlendEnabled = GlState.getBlendEnabledOverride();
     private final BlendFunction savedBlendFunction = GlState.getBlendFunctionOverride();
+    private final GlState.WriteScope savedWrites = GlState.overrideWrites(GlState.getDepthWriteOverride(), GlState.getColorWriteOverride());
     private final TextureHandle[] savedBoundTextures = new TextureHandle[8];
     public final int draw = 0;
     public final int[] viewport = new int[4];
@@ -64,6 +65,11 @@ public final class RenderPassState implements AutoCloseable
     public void prepareMask(int width, int height)
     {
         GlState.viewport(0, 0, width, height);
+        this.depth.prepare();
+        GlState.depthMask(true);
+        GlState.colorMask(true, true, true, true);
+        GlState.disableBlend();
+        GlState.disablePolygonOffset();
 
         if (this.savedScissor)
         {
@@ -95,6 +101,7 @@ public final class RenderPassState implements AutoCloseable
 
         this.restoreViewport();
         this.depth.close();
+        this.savedWrites.close();
         GlState.setPolygonOffsetEnabled(this.savedPolygonOffsetEnabled);
         GlState.setPolygonOffsetValues(this.savedPolygonOffsetFactor, this.savedPolygonOffsetUnits);
         GlState.setBlendEnabledOverride(this.savedBlendEnabled);

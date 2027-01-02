@@ -227,7 +227,7 @@ public class BakedStructure
      */
     public static RenderType getEntityLayer(boolean translucent)
     {
-        return translucent ? Sheets.translucentItemSheet() : Sheets.cutoutBlockItemSheet();
+        return translucent ? Sheets.translucentBlockItemSheet() : Sheets.cutoutBlockItemSheet();
     }
 
     public void render(PoseStack.Pose entry, CustomVertexConsumerProvider consumers, int contextLight, int tint)

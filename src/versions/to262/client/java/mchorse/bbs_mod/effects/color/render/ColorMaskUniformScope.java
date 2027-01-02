@@ -43,6 +43,12 @@ public final class ColorMaskUniformScope implements AutoCloseable
         return program != null && supports(program.bbs$id());
     }
 
+    /** @return whether it can redraw the surface for a glow or a luminous paint. The program is asked: its json does not say it. */
+    public static boolean supportsSurface(GpuProgram program)
+    {
+        return program != null && GL20.glGetUniformLocation(program.bbs$id(), "bbsSurfaceMode") >= 0;
+    }
+
     public ColorMaskUniformScope(GpuProgram program, ColorEffects effects, Matrix4f rootView, SurfaceColor surface, int mode)
     {
         this(program.bbs$id(), effects, rootView, surface, mode);

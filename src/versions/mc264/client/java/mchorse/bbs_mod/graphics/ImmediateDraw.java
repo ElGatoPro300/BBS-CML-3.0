@@ -11,6 +11,7 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.platform.CompareOp;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.MeshData;
 
@@ -67,8 +68,32 @@ public final class ImmediateDraw
         }
 
         RenderPipeline effective = doubleSided ? PipelineVariants.doubleSided(pipeline) : pipeline;
+        Boolean depthTest = GlState.getDepthTestOverride();
+        CompareOp depthFunc = GlState.getDepthFuncOverride();
+        Boolean polygonOffset = GlState.getPolygonOffsetEnabled();
+        boolean cull = GlState.isCullEnabled();
 
-        RenderPearlDraw.draw(buffer, effective, LayerTextures.of(layer), modelView, setup.bbs$getTextureTransform().createMatrix());
+        /* How a layer is compared is its own, whatever is set around it: the glint of an item only goes where the depth is the one of the item */
+        GlState.setDepthTestOverride(null);
+        GlState.setDepthFuncOverride(null);
+        GlState.setPolygonOffsetEnabled(null);
+        GlState.enableCull();
+
+        try
+        {
+            RenderPearlDraw.draw(buffer, effective, LayerTextures.of(layer), modelView, setup.bbs$getTextureTransform().createMatrix());
+        }
+        finally
+        {
+            GlState.setDepthTestOverride(depthTest);
+            GlState.setDepthFuncOverride(depthFunc);
+            GlState.setPolygonOffsetEnabled(polygonOffset);
+
+            if (!cull)
+            {
+                GlState.disableCull();
+            }
+        }
     }
 
     /** Owns an uploaded vertex buffer; the source MeshData may be released immediately. */

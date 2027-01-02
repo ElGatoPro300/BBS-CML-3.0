@@ -36,9 +36,11 @@ import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.modifiers.runtime.PieceReach;
+import mchorse.bbs_mod.platform.LightMaps;
 import mchorse.bbs_mod.platform.TextureBinds;
 
 import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.resources.Identifier;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -102,8 +104,9 @@ public final class OutlineRecordedHulls
         /* The same faces for the geometry modifiers to move their points */
         private GeometryMesh faces;
         private final HolePictures pictures = new HolePictures();
+        private Identifier atlas = TextureAtlas.LOCATION_BLOCKS;
         /** The image that the UV of the mesh read. */
-        private IntSupplier image = OutlineRecordedHulls::atlas;
+        private IntSupplier image = () -> TextureBinds.idOf(this.atlas);
 
         private Handle(OutlineRecordedHull hull, OutlineFlatQuad flat)
         {
@@ -409,22 +412,16 @@ public final class OutlineRecordedHulls
 
         if (!handle.resolved)
         {
-            handle.union = OutlineAnimatedSprites.of(flat.uvXY());
+            handle.union = OutlineAnimatedSprites.of(handle.atlas, flat.uvXY());
             handle.resolved = true;
         }
 
         OutlineAnimatedSprites.Union union = handle.union;
-        OutlineFlatImage image = union != null ? union.image() : OutlineFlatImage.of(atlas());
+        OutlineFlatImage image = union != null ? union.image() : OutlineFlatImage.of(handle.image.getAsInt());
         float[] uv = union != null ? union.uvXY() : flat.uvXY();
         PoseStack drawStack = planeOf(flat, stack);
 
         OutlineFlatContour.captureShells(form, drawStack, FlatMesh.of(drawStack, flat.quadXY(), uv, null), image, true);
-    }
-
-    /** @return the GL id of the atlas of the blocks and the items, which the UV of the recorded meshes read */
-    private static int atlas()
-    {
-        return TextureBinds.idOf(TextureAtlas.LOCATION_BLOCKS);
     }
 
     private static void drawHandle(Handle handle, List<OutlineGeometryLayer> own, Form form, ColorBounds bounds, PoseStack stack, float opacity, int light, boolean writeDepth, boolean picking, ColorPassPlan formPlan, GlintTable glint, boolean bodyHidden)
@@ -464,7 +461,10 @@ public final class OutlineRecordedHulls
         boolean cull = DrawState.isFrontCulled();
         Matrix4f base = new Matrix4f(stack.last().pose());
         int atlas = handle.image.getAsInt();
+        int lightmap = DrawLook.getTexture(2);
 
+        /* The layers of the block or the item left no light: an outline that is not luminous would be black */
+        LightMaps.beginLight();
         DrawState.cullFront(true);
 
         try
@@ -497,6 +497,7 @@ public final class OutlineRecordedHulls
         }
         finally
         {
+            DrawLook.setTexture(2, lightmap);
             DrawState.cullFront(cull);
 
             if (mask != 0)
@@ -524,14 +525,14 @@ public final class OutlineRecordedHulls
 
             if (!handle.resolvedAny)
             {
-                handle.unionAny = OutlineAnimatedSprites.ofAny(flat.uvXY());
+                handle.unionAny = OutlineAnimatedSprites.ofAny(handle.atlas, flat.uvXY());
                 handle.resolvedAny = true;
             }
 
             OutlineAnimatedSprites.Union union = handle.unionAny;
             PoseStack drawStack = planeOf(flat, stack);
 
-            OutlineFlatPass.drawIntoMask(drawStack, FlatMesh.of(drawStack, flat.quadXY(), union != null ? union.uvXY() : flat.uvXY(), null), union != null ? union.image().id : atlas());
+            OutlineFlatPass.drawIntoMask(drawStack, FlatMesh.of(drawStack, flat.quadXY(), union != null ? union.uvXY() : flat.uvXY(), null), union != null ? union.image().id : handle.image.getAsInt());
 
             return;
         }
@@ -699,13 +700,13 @@ public final class OutlineRecordedHulls
 
         if (!handle.resolvedAny)
         {
-            handle.unionAny = OutlineAnimatedSprites.ofAny(flat.uvXY());
+            handle.unionAny = OutlineAnimatedSprites.ofAny(handle.atlas, flat.uvXY());
             handle.resolvedAny = true;
         }
 
         /* A sprite is cut from an image of its own (the union of its frames when it is animated), not from the atlas: the field of its silhouette is then made at the size of the sprite */
         OutlineAnimatedSprites.Union union = handle.unionAny;
-        OutlineFlatImage image = union != null ? union.image() : OutlineFlatImage.of(atlas());
+        OutlineFlatImage image = union != null ? union.image() : OutlineFlatImage.of(handle.image.getAsInt());
         float[] uv = union != null ? union.uvXY() : flat.uvXY();
 
         if (image == null)
@@ -751,6 +752,12 @@ public final class OutlineRecordedHulls
             OutlineFlatQuad sprite = empty || !flat ? null : OutlineFlatQuad.of(mesh);
 
             entry = new Handle(empty || sprite != null ? null : new OutlineRecordedHull(mesh), sprite);
+
+            if (mesh != null && mesh.isOfItems())
+            {
+                entry.atlas = TextureBinds.ITEMS;
+            }
+
             ENTRIES.put(key, entry);
             trim(entry);
         }

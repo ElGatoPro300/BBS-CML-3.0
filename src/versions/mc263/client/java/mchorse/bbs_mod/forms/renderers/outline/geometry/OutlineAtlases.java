@@ -13,7 +13,7 @@ import net.minecraft.resources.Identifier;
 final class OutlineAtlases
 {
     private static final Identifier[] ATLASES = {
-        TextureAtlas.LOCATION_BLOCKS, Sheets.CHEST_SHEET,
+        TextureAtlas.LOCATION_BLOCKS, TextureBinds.ITEMS, Sheets.CHEST_SHEET,
         Identifier.withDefaultNamespace("textures/atlas/beds.png"),
         Identifier.withDefaultNamespace("textures/atlas/signs.png"),
         Sheets.SHULKER_SHEET, Sheets.BANNER_SHEET, Sheets.SHIELD_SHEET,

@@ -17,6 +17,8 @@ import net.minecraft.world.level.Level;
 
 import org.joml.Matrix4f;
 
+import it.unimi.dsi.fastutil.ints.IntList;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -38,6 +40,14 @@ public final class ItemLayers
         {
             return index >= 0 && index < this.tints.length ? this.tints[index] & 0xFFFFFF : 0xFFFFFF;
         }
+    }
+
+    /** The game has no list until the item has a color. */
+    private static int[] tintsOf(ItemLayerRenderStateAccessor layer)
+    {
+        IntList tints = layer.bbs$tints();
+
+        return tints == null ? new int[0] : tints.toIntArray();
     }
 
     private ItemLayers()
@@ -66,7 +76,7 @@ public final class ItemLayers
             {
                 Material.Baked particle = layer.bbs$particle();
 
-                out.add(new Layer(List.copyOf(layer.bbs$quads()), ((LayerRenderStateAccessor) (Object) layer).bbs$getTransform(), new Matrix4f(layer.bbs$local()), particle == null ? null : particle.sprite(), layer.bbs$special() != null, layer.bbs$tints().toIntArray()));
+                out.add(new Layer(List.copyOf(layer.bbs$quads()), ((LayerRenderStateAccessor) (Object) layer).bbs$getTransform(), new Matrix4f(layer.bbs$local()), particle == null ? null : particle.sprite(), layer.bbs$special() != null, tintsOf(layer)));
             }
         }
 
