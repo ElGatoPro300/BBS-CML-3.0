@@ -188,6 +188,10 @@ final class DetachedWindowPresenter implements AutoCloseable
         return null;
     }
 
+    /**
+     * The thread of the window, with a context of its own. It only calls OpenGL directly: the state of the game ({@code GlState}) is of the
+     * render thread, and it either refuses this one or remembers the framebuffers of this context as its own.
+     */
     private void run()
     {
         try (NativeWindowSurface.Scope scope = this.surface.activate())
@@ -203,7 +207,7 @@ final class DetachedWindowPresenter implements AutoCloseable
                     GL32.glWaitSync(frame.ready, 0, GL32.GL_TIMEOUT_IGNORED);
                     GL32.glDeleteSync(frame.ready);
                     frame.ready = 0L;
-                    GlState.bindFramebuffer(GL30.GL_READ_FRAMEBUFFER, framebuffer);
+                    GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, framebuffer);
                     GL30.glFramebufferTexture2D(GL30.GL_READ_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, frame.texture, 0);
 
                     if (GL30.glCheckFramebufferStatus(GL30.GL_READ_FRAMEBUFFER) != GL30.GL_FRAMEBUFFER_COMPLETE)
@@ -211,7 +215,7 @@ final class DetachedWindowPresenter implements AutoCloseable
                         throw new IllegalStateException("Shared presentation framebuffer is incomplete");
                     }
 
-                    GlState.bindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, 0);
+                    GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, 0);
                     GL11.glDisable(GL11.GL_SCISSOR_TEST);
                     GL30.glBlitFramebuffer(0, 0, frame.width, frame.height, 0, 0, frame.width, frame.height,
                         GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
