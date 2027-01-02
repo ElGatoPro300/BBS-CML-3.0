@@ -18,6 +18,7 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [unified-master-plan.md](unified-master-plan.md) | **In progress** (the nine versions build): the nine version branches in `master`, with one build for every Minecraft version; decisions, entry conditions, phases U0–U8 and what to test |
 | [unified-1.21.11-blueprint.md](unified-1.21.11-blueprint.md) | **Built, the test in the game is left**: phase U5, 1.21.11 in the unified branch; new names for the old versions, drawing adapters, steps U5.1–U5.6 |
 | [unified-26.4-blueprint.md](unified-26.4-blueprint.md) | **Done**, still to be tested in the game: phase U7, 26.4 in the unified branch; Vulkan without any OpenGL, what goes to adapters and what to its folder, and the result |
+| [neoforge-checks-plan.md](neoforge-checks-plan.md) | **Planned**, waits for the parity work: checks of the mixins and of Fabric API against NeoForge with Sinytra Connector, in an environment of the repository without the Modrinth App; versions and phases 0–4 |
 | [vulkan-parity-audit-26.4.md](vulkan-parity-audit-26.4.md) | Record of the branch `26.4`: what Vulkan did differently from OpenGL, and how each problem was solved |
 | [vulkan-renderpearl-migration-plan.md](vulkan-renderpearl-migration-plan.md) | Record of the branch `26.4`: how its drawing was moved to RenderPearl |
 | [code-organization.md](code-organization.md) | Orchestrators, unified dock, processors, pass pipelines |
