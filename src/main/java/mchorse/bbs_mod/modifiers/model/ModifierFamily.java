@@ -27,7 +27,7 @@ public enum ModifierFamily
 
     public static ModifierFamily of(ModifierUiCategory category)
     {
-        return category == ModifierUiCategory.CONSTRAINT ? CONSTRAINT : MODIFIER;
+        return category == null ? MODIFIER : category.family;
     }
 
     public static ModifierFamily of(IModifierType type)
@@ -40,6 +40,12 @@ public enum ModifierFamily
         ModifierFamily chosen = modifier == null ? null : modifier.getChosenFamily();
 
         return chosen == null ? of(ModifierRegistry.INSTANCE.getData(modifier)) : chosen;
+    }
+
+    /** Whether a stack of this kind can have it: a clip is not in the scene, so it has no constraints. */
+    public boolean availableIn(ModifierStackKind kind)
+    {
+        return this == MODIFIER || kind != ModifierStackKind.CLIP;
     }
 
     public boolean has(Modifier modifier)

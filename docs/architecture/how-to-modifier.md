@@ -853,7 +853,8 @@ Almost all of this guide applies to both. This is what does not:
 2. Write its maths as a `ConstraintGoal`: from where it is (`ConstraintPose`) and where its target is, what **all** of the constraint would do. It must not
    read the influence: the resolver mixes. Return `null` when it cannot be known. Keep it pure: replays, body parts and bones use the same one, each in its own axes.
 3. `places()` says whether it moves the actor, so its shadow does not stay under its movement.
-4. Extend `ConstraintModifierType` and register it with the other types; the descriptor and the panel are the ones of any modifier.
+4. Extend `ConstraintModifierType` and register it with the other types; the descriptor and the panel are the ones of any modifier. Its category is `TRACKING`
+   (it turns or bends towards a target), `CONSTRAINT_TRANSFORM` (it copies or limits a place, a turn or a size) or `RELATIONSHIP` (it depends on something else in the scene).
 5. Say with `needsPath` whether the target has to be a path. The panel extends `UIConstraintPanel` with the picker that goes with it: `UIPathTarget`, or
    `UIMemberTarget` for a replay, a bone or a body part.
 6. If it reads what something does by itself, and not only where it is, say `readsSpace` in the goal and use the `ConstraintSpace` (World and Local). With an offset, `getKept` gives

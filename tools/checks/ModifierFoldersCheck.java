@@ -382,7 +382,7 @@ public class ModifierFoldersCheck
         @Override
         public ModifierUiCategory getUiCategory()
         {
-            return ModifierUiCategory.CONSTRAINT;
+            return ModifierUiCategory.TRACKING;
         }
 
         @Override
@@ -468,7 +468,7 @@ public class ModifierFoldersCheck
         ModifierFolders folders = new ModifierFolders("modifier_folders");
         IModifierType type = ModifierRegistry.INSTANCE.get(VariablesModifierType.ID);
 
-        check(type.getUiCategory(ModifierFamily.MODIFIER) == ModifierUiCategory.TIMING && type.getUiCategory(ModifierFamily.CONSTRAINT) == ModifierUiCategory.CONSTRAINT, "it is in the menu of both");
+        check(type.getUiCategory(ModifierFamily.MODIFIER) == ModifierUiCategory.TIMING && type.getUiCategory(ModifierFamily.CONSTRAINT) == ModifierUiCategory.RELATIONSHIP, "it is in the menu of both");
 
         for (IModifierType other : ModifierRegistry.INSTANCE.all())
         {

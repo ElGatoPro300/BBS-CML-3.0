@@ -119,7 +119,8 @@ The constraints of a body part or a bone act after the pose modifiers, wherever 
 
 **For both:**
 
-- One stack is saved, as now: nothing changes in the files. `ModifierUiCategory.CONSTRAINT` says which family a type is of.
+- One stack is saved, as now: nothing changes in the files. The category of a type (`ModifierUiCategory`) says which family it is of.
+- **The menu to add has three categories** (2027-01-02), as Blender: **Tracking** (Look At, Spline IK), **Transform** (the three that copy, Limit Rotation) and **Relationship** (Follow Path, and Variables at the end). They took the place of a single one named Constraints. They are only of the menu: nothing of them is saved.
 - **A folder is of one family**, or it would be half seen in each place. So is a preset. What is pasted goes to its own family, whatever is open.
 - The picker does not mix them any more, so the tab with a tinted background that was planned is not needed.
 

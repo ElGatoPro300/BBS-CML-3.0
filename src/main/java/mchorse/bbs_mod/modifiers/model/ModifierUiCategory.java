@@ -13,8 +13,25 @@ public enum ModifierUiCategory
     SHADERS,
     /** Additive layers that live in the stack of a film replay or of an animation state. */
     OVERLAY,
-    /** What ties a form or a bone to something else: a family of its own, with its own tab and its own menu ({@link ModifierFamily}). */
-    CONSTRAINT;
+    /** The constraints that turn or bend towards a target. */
+    TRACKING(ModifierFamily.CONSTRAINT),
+    /** The constraints that copy or limit a place, a turn or a size. The menu names it as {@link #TRANSFORM}, the one of the modifiers. */
+    CONSTRAINT_TRANSFORM(ModifierFamily.CONSTRAINT),
+    /** The constraints that depend on something else in the scene, like a path. */
+    RELATIONSHIP(ModifierFamily.CONSTRAINT);
+
+    /** The family whose menu has the category. */
+    public final ModifierFamily family;
+
+    private ModifierUiCategory()
+    {
+        this(ModifierFamily.MODIFIER);
+    }
+
+    private ModifierUiCategory(ModifierFamily family)
+    {
+        this.family = family;
+    }
 
     /**
      * Whether the Add menu of a stack of this kind shows the category at all (an empty one keeps its tab with a hint, but a
@@ -27,11 +44,6 @@ public enum ModifierUiCategory
             return true;
         }
 
-        return switch (this)
-        {
-            case OVERLAY -> kind.hostsOverlays();
-            case CONSTRAINT -> kind != ModifierStackKind.CLIP;
-            default -> true;
-        };
+        return this == OVERLAY ? kind.hostsOverlays() : this.family.availableIn(kind);
     }
 }

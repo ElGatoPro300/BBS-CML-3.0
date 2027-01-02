@@ -152,7 +152,7 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
             }
 
             List<IModifierType> types = buckets.get(category);
-            Tab tab = this.tab(UIKeys.C_MODIFIER_CATEGORY.get(category), this.iconFor(category));
+            Tab tab = this.tab(getTitle(category), this.iconFor(category));
 
             if (types == null || types.isEmpty())
             {
@@ -328,11 +328,18 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
         tab.action(action);
     }
 
+    /** The two families have a category with the same name, and it is the same text. */
+    private static IKey getTitle(ModifierUiCategory category)
+    {
+        return UIKeys.C_MODIFIER_CATEGORY.get(category == ModifierUiCategory.CONSTRAINT_TRANSFORM ? ModifierUiCategory.TRANSFORM : category);
+    }
+
     private Icon iconFor(ModifierUiCategory category)
     {
         switch (category)
         {
             case TRANSFORM:
+            case CONSTRAINT_TRANSFORM:
                 return Icons.POSE;
             case DEFORM:
                 return Icons.WRENCH;
@@ -346,8 +353,10 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
                 return Icons.PARTICLE;
             case OVERLAY:
                 return Icons.DUPE;
-            case CONSTRAINT:
-                return ModifierFamilyUi.icon(ModifierFamily.CONSTRAINT);
+            case TRACKING:
+                return Icons.VISIBLE;
+            case RELATIONSHIP:
+                return Icons.LINK;
             default:
                 return Icons.MORE;
         }

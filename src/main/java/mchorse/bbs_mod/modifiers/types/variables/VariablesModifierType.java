@@ -30,7 +30,7 @@ public class VariablesModifierType implements IModifierType
     @Override
     public ModifierUiCategory getUiCategory(ModifierFamily family)
     {
-        return family == ModifierFamily.CONSTRAINT ? ModifierUiCategory.CONSTRAINT : this.getUiCategory();
+        return family == ModifierFamily.CONSTRAINT ? ModifierUiCategory.RELATIONSHIP : this.getUiCategory();
     }
 
     @Override
