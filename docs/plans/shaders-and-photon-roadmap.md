@@ -1,6 +1,6 @@
 # Shaders and Photon — roadmap
 
-> **Status:** roadmap (2026-12-03, last updated 2026-12-23). **L1 and L2 are done; L3 is next**, starting with its blueprint; L4 goes last. Each line gets its own blueprint (with phases, difficulty and checks) when its work begins; this file only fixes the **order**, the **dependencies** and the rough **size** of each line.
+> **Status:** roadmap (2026-12-03, last updated 2027-01-02). **L1 and L2 are done; L3 is next**, starting with its blueprint; L4 goes last. Each line gets its own blueprint (with phases, difficulty and checks) when its work begins; this file only fixes the **order**, the **dependencies** and the rough **size** of each line.
 > **Research behind it:** [shader-modifiers-research.md](../architecture/shader-modifiers-research.md) (studied projects, execution modes, the Pixelate effect, the design for effects on forms, the estimate by blocks). As there, the other projects are studied for their architecture and ideas only; no code is copied.
 
 ## 1. The four lines
@@ -59,7 +59,9 @@ Checks, guides and closures add 3–5 phases spread over the three.
 
 **Spike in game: done** (2026-12-23, three packs and no pack, cubic models). The holes with their shadow, mode F, mode G and the order of the stack with the colour modifiers work without touching any pack. The new colour has to be painted for every limb together, since limb by limb it cost too much. Results, costs and what was not covered: research note, section 14.11. The code is on the branch `spike/shader-bridge`, not to be merged. **Next:** the blueprint of the first delivery.
 
-**Decisions closed by the author** (menu, order of the forms, copies, files, stack, lighting mode): research note, section 14.10. The base for geometry modifiers of Smear Frames comes before the second delivery.
+**Decisions closed by the author** (menu, order of the forms, copies, files, stack, lighting mode): research note, section 14.10. The base for geometry modifiers of Smear Frames, which comes before the second delivery, **is done**.
+
+**To settle in the blueprint (2027-01-02):** the dissolve of Smear Frames now leaves out pixels with a system of its own, which a form can have together with the holes of the bridge (research note, section 14.13).
 
 **In BBS or in an addon:** the runtime, modes F and G, the bridge and a few basic effects stay in BBS, in a package of their own that nothing else depends on. The node editor, the Photon material and large collections of effects go in addons. Reasons in the research note, section 14.6.
 
