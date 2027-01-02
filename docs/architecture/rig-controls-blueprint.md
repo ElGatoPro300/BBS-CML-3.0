@@ -202,3 +202,11 @@ Checked without the game in an emoticon with its legs and arms bent: the gizmo w
 - Its cards are more solid. While something is moved, the name of the bone under the cursor is not drawn, as the values go there.
 
 - [ ] In game: the message with the gizmo and with G, S and R, in the form editor and its states, a film (also a second view, a replay and the camera), a model block and the model editor; with numbers typed in; and with the fields in another window.
+
+## The folds of the simple emoticons (2027-01-02)
+
+- The `_simple` emoticons have one ring of vertices in each elbow, knee and waist, which is tilted by how much the joint folds (`BOBJModelSimpleVAO`, and `ArmorHinge` for what they wear). It was read from the pose, where the IK and the constraints write nothing, so the limb folded with the ring of a straight one.
+- It is read now from the turn the bone ends with (`BOBJBone.getFold`). Without IK nor constraints on the bone it is the one of the pose, as before.
+- No preset could fix it: a preset has the chains, and the fold changes in each frame.
+
+- [ ] In game: an elbow, a knee and the waist folded with the presets `ik` and `ik_legs`, in both simple emoticons, with and without armor.

@@ -132,7 +132,7 @@ public class BOBJModelSimpleVAO extends BOBJModelVAO
         {
             final float pi = (float) Math.PI;
 
-            float rotation = this.joint.transform.rotate.x;
+            float rotation = this.joint.getFold();
             float frontFactor = MathUtils.clamp((rotation + pi / 2F) / pi, 0, 1);
             float backFactor = 1 - frontFactor;
 

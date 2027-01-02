@@ -4,6 +4,7 @@ import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
+import mchorse.bbs_mod.modifiers.model.ModifierUiCategory;
 import mchorse.bbs_mod.modifiers.registry.DopeParamGroup;
 import mchorse.bbs_mod.resources.Link;
 
@@ -38,6 +39,12 @@ public class SplineIkModifierType extends ConstraintModifierType
     public Link getId()
     {
         return SplineIkModifier.ID;
+    }
+
+    @Override
+    public ModifierUiCategory getUiCategory()
+    {
+        return ModifierUiCategory.TRACKING;
     }
 
     @Override

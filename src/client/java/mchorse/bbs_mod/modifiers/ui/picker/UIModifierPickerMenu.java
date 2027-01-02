@@ -152,7 +152,7 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
             }
 
             List<IModifierType> types = buckets.get(category);
-            Tab tab = this.tab(UIKeys.C_MODIFIER_CATEGORY.get(category), this.iconFor(category));
+            Tab tab = this.tab(getTitle(category), this.iconFor(category));
 
             if (types == null || types.isEmpty())
             {
@@ -176,38 +176,8 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
             this.actions.scroll.scrollItemSize,
             columns,
             this.compact,
-            getWidest(kind),
             this::pickFromAllView
         );
-    }
-
-    /** The menu of the modifiers in a stack of the same kind. */
-    private static UIModifierAllCategoriesView.Widest getWidest(ModifierStackKind kind)
-    {
-        int columns = 0;
-        List<IKey> names = new ArrayList<>();
-
-        for (ModifierUiCategory category : ModifierUiCategory.values())
-        {
-            columns += category.availableIn(kind) && ModifierFamily.of(category) == ModifierFamily.MODIFIER ? 1 : 0;
-        }
-
-        for (IModifierType type : ModifierRegistry.INSTANCE.all())
-        {
-            if (ModifierFamily.of(type) == ModifierFamily.MODIFIER && (kind == null || type.supportsStack(kind)))
-            {
-                names.add(getName(type));
-            }
-        }
-
-        return new UIModifierAllCategoriesView.Widest(columns, names);
-    }
-
-    private static IKey getName(IModifierType type)
-    {
-        IModifierClientDescriptor descriptor = ModifierClientDescriptors.INSTANCE.get(type.getId());
-
-        return descriptor != null ? descriptor.getDisplayName() : UIKeys.C_MODIFIER_TYPE.get(type.getId());
     }
 
     @Override
@@ -244,7 +214,7 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
             this.allView.layout();
         }
 
-        if (this.activeTab == this.allTab || this.compact || this.allView.isSingle())
+        if (this.activeTab == this.allTab || this.compact)
         {
             return ALL_TAB_WIDTH + this.allView.getContentWidth();
         }
@@ -324,7 +294,9 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
     private void addTypeAction(Tab tab, IModifierType type, FormCapabilities capabilities, Consumer<Link> addCallback)
     {
         IModifierClientDescriptor descriptor = ModifierClientDescriptors.INSTANCE.get(type.getId());
-        IKey label = getName(type);
+        IKey label = descriptor != null
+            ? descriptor.getDisplayName()
+            : UIKeys.C_MODIFIER_TYPE.get(type.getId());
         Icon icon = descriptor != null ? descriptor.getIcon() : Icons.MORE;
         int color = descriptor != null ? descriptor.getMenuAccentColor() : Colors.GRAY & Colors.RGB;
         ModifierCompatibility compatibility = type.evaluateCompatibility(capabilities);
@@ -356,11 +328,18 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
         tab.action(action);
     }
 
+    /** The two families have a category with the same name, and it is the same text. */
+    private static IKey getTitle(ModifierUiCategory category)
+    {
+        return UIKeys.C_MODIFIER_CATEGORY.get(category == ModifierUiCategory.CONSTRAINT_TRANSFORM ? ModifierUiCategory.TRANSFORM : category);
+    }
+
     private Icon iconFor(ModifierUiCategory category)
     {
         switch (category)
         {
             case TRANSFORM:
+            case CONSTRAINT_TRANSFORM:
                 return Icons.POSE;
             case DEFORM:
                 return Icons.WRENCH;
@@ -374,8 +353,10 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
                 return Icons.PARTICLE;
             case OVERLAY:
                 return Icons.DUPE;
-            case CONSTRAINT:
-                return ModifierFamilyUi.icon(ModifierFamily.CONSTRAINT);
+            case TRACKING:
+                return Icons.VISIBLE;
+            case RELATIONSHIP:
+                return Icons.LINK;
             default:
                 return Icons.MORE;
         }
