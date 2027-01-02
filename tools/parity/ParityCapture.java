@@ -10,12 +10,16 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.BackupConfirmScreen;
+import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
+
+import it.unimi.dsi.fastutil.booleans.BooleanConsumer;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -126,6 +130,17 @@ public class ParityCapture implements BBSAddonMod
 
             Thread.sleep(200L);
 
+            if (Minecraft.getInstance() != null && currentScreen() instanceof ConfirmScreen screen)
+            {
+                /* Any other question is not for the tool to answer, and nobody else will: what it says is what has to be read */
+                if (!screen.getTitle().equals(Component.translatable("upgradeWorld.done")))
+                {
+                    throw new IllegalStateException("The game asks something before it opens the world: " + screen.getNarrationMessage().getString());
+                }
+
+                ClientThreadCall.run(this::joinUpgraded);
+            }
+
             if (Minecraft.getInstance() != null && currentScreen() instanceof BackupConfirmScreen)
             {
                 ClientThreadCall.run(this::acceptUpgrade);
@@ -160,6 +175,27 @@ public class ParityCapture implements BBSAddonMod
 
             press.setAccessible(true);
             ((Button.OnPress) press.get(last)).onPress(last);
+        }
+        catch (ReflectiveOperationException exception)
+        {
+            throw new IllegalStateException(exception);
+        }
+    }
+
+    /** When the change of the world takes long, the game asks again before it enters it. */
+    private void joinUpgraded()
+    {
+        if (!(currentScreen() instanceof ConfirmScreen screen))
+        {
+            return;
+        }
+
+        try
+        {
+            Field callback = ConfirmScreen.class.getDeclaredField("callback");
+
+            callback.setAccessible(true);
+            ((BooleanConsumer) callback.get(screen)).accept(true);
         }
         catch (ReflectiveOperationException exception)
         {
