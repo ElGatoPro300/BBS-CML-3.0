@@ -89,7 +89,8 @@ One branch builds every version (the plan and its status are in [`docs/architect
 - NBT is read with `Tags`, and entities are saved and loaded with `EntityData` (package `platform`), never with the getters of `CompoundTag` or `saveWithoutId`.
 - A version with `unfinished` in the targets does not build whole yet: `buildAll` leaves it out.
 - A mixin or a line of access that only some versions need goes in the `bbs.version.mixins.json`, `bbs.version.client.mixins.json` or `bbs.accesswidener` of their folder.
-- After a change, build and check every version, not only 1.21.1.
+- **After a change, build and check only 1.21.1** (`./gradlew build`). Build every version (`buildAll`), or another one (`-Pmc`), only when the user asks for it: all of them take about 15 minutes, and the idea is to do it once, at the end of the day, for all the changes of that day.
+- When a change may break another version (`src/versions`, mixins, rendering, or classes of the game that are not the same in all of them), say so at the end instead of building it, and name the versions to look at. Never say that a version works when it was not built.
 - Each version builds in `build/targets/<version>`. The jars are left together in `build/libs`.
 - `bbs-tools --mc <version> check ...` runs the checks on another version, which has to be built before.
 
@@ -107,7 +108,7 @@ Developer CLI utilities (`organize-imports`, `organize-lang`, `check`, `check-fi
 
 ### Parity between versions (`bbs-tools parity`)
 
-What a version lost or does wrong compared with 1.21.1, the reference. The first four read the compiled classes of every built version (`./gradlew buildAll`; a build with only `-Pmc` clears the classes of the version before) and do not open the game. Run them after a change in `src/versions`:
+What a version lost or does wrong compared with 1.21.1, the reference. The first four read the compiled classes of every built version (`./gradlew buildAll`; a build with only `-Pmc` clears the classes of the version before) and do not open the game. Run them when every version is built, which is when the user asks for it, above all after a change in `src/versions`:
 
 - `parity mixins`: each mixin finds its place in the game of each version, and none is empty or unlisted.
 - `parity state`: OpenGL from another thread, and state that is set directly while the game remembers another one (from then on it skips its own calls). Use the `rebind…` methods of `GlState` for what can have been bound directly.
