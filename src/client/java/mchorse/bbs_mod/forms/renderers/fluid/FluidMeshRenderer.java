@@ -20,7 +20,6 @@ import mchorse.bbs_mod.platform.LightMaps;
 import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.platform.Vertices;
-import mchorse.bbs_mod.platform.WorldLights;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
@@ -147,7 +146,6 @@ public final class FluidMeshRenderer
             BBSModClient.getTextures().bindTexture(texture);
             LightMaps.beginLight();
             LightMaps.beginOverlay();
-            WorldLights.entity();
 
             GpuProgram program = sphere ? Programs.closed(shader.get()) : shader.get();
             Programs.use(program);

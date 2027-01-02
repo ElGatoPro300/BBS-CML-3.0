@@ -21,10 +21,12 @@ import mchorse.bbs_mod.forms.renderers.fluid.FluidWorldSampler;
 import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.RenderBackend;
+import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.platform.Programs;
+import mchorse.bbs_mod.platform.WorldLights;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -287,8 +289,10 @@ public class FluidFormRenderer extends FormRenderer<FluidForm> implements ITicka
 
         stack.pushPose();
 
-        try
+        /* Only the picture has lights of its own: in the world the fluid takes the ones of the others */
+        try (RenderPassState state = new RenderPassState())
         {
+            WorldLights.entity();
             MatrixStackUtils.multiply(stack, ModelFormRenderer.getUIMatrix(context, x1, y1, x2, y2));
             FluidParameters p = this.form.parameters();
             float size = p.mode() == 2 ? p.radius() * 2F : Math.max(p.width(), p.depth());

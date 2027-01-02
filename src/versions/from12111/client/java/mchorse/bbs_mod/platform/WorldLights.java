@@ -19,7 +19,7 @@ public final class WorldLights
     {
     }
 
-    /** The ones of a mesh that the program of the forms lights. */
+    /** The ones of the picture of a form in the interface, never for the world. */
     public static void entity()
     {
         FormLighting.get().entity();
