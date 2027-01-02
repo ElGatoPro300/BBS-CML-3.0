@@ -344,8 +344,7 @@ final class BBSRenderingWorldPass
         ShaderDrawScope.setColor(1F, 1F, 1F, 1F);
         GlState.enableDepthTest();
         DepthConvention.depthCloserOrEqual();
-        GL11.glPolygonOffset(0F, 0F);
-        GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
+        GlState.clearPolygonOffset();
         CustomVertexConsumerProvider.clearRunnables();
     }
 

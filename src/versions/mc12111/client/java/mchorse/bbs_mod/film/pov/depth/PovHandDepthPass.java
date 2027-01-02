@@ -4,6 +4,7 @@ import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.graphics.FullscreenPass;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 
 import net.minecraft.client.renderer.rendertype.RenderSetup;
@@ -30,7 +31,7 @@ final class PovHandDepthPass
     private static void drawScoped(int target, int[] viewport, int stage, int mode, boolean iris, boolean priorHands,
         PovDepthTarget world, PovDepthTarget replays, PovDepthTarget scene, PovDepthTarget hands, PovDepthTarget observed)
     {
-        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, target);
+        GlState.rebindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, target);
         GlStateManager._viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
         GlStateManager._disableScissorTest();
         GlStateManager._enableDepthTest();

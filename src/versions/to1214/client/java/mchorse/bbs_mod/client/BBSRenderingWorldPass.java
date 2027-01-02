@@ -57,8 +57,6 @@ import org.joml.Vector3f;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.logging.LogUtils;
 
-import org.lwjgl.opengl.GL11;
-
 import org.slf4j.Logger;
 
 /**
@@ -330,8 +328,7 @@ final class BBSRenderingWorldPass
         DrawLook.setColor(1F, 1F, 1F, 1F);
         GlState.enableDepthTest();
         DepthConvention.depthCloserOrEqual();
-        GL11.glPolygonOffset(0F, 0F);
-        GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
+        GlState.clearPolygonOffset();
         CustomVertexConsumerProvider.clearRunnables();
 
         Minecraft client = Minecraft.getInstance();

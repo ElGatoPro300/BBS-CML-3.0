@@ -94,11 +94,11 @@ public class BloomShader
     private void drawQuad(int tex0, int tex1, int mode, float strength, float threshold, float radius)
     {
         GlState.activeTexture(GL13.GL_TEXTURE0);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, tex0);
+        GlState.rebindTexture(tex0);
         GL20.glUniform1i(this.uSampler0, 0);
 
         GlState.activeTexture(GL13.GL_TEXTURE1);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, tex1 > 0 ? tex1 : tex0);
+        GlState.rebindTexture(tex1 > 0 ? tex1 : tex0);
         GL20.glUniform1i(this.uSampler1, 1);
         GlState.activeTexture(GL13.GL_TEXTURE0);
 
@@ -181,7 +181,7 @@ public class BloomShader
         GlState.bindTexture(0);
         GlState.useProgram(0);
         GlState.activeTexture(GL13.GL_TEXTURE1);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
+        GlState.rebindTexture(0);
         GlState.activeTexture(GL13.GL_TEXTURE0);
         screenTex.unbind();
         GlState.enableBlend();

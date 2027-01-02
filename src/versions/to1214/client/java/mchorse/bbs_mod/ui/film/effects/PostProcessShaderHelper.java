@@ -214,8 +214,8 @@ public final class PostProcessShaderHelper
 
         GlState.bindTexture(prevTex0);
         GlState.activeTexture(activeTex);
-        GlState.bindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readFbo);
-        GlState.bindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, drawFbo);
+        GlState.rebindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readFbo);
+        GlState.rebindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, drawFbo);
 
         return depthTex;
     }

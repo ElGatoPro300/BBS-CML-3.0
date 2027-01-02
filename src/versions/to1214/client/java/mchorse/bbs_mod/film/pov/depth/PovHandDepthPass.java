@@ -23,7 +23,7 @@ final class PovHandDepthPass
     private static void drawScoped(int target, int[] viewport, int stage, int mode, boolean iris, boolean priorHands,
         PovDepthTarget world, PovDepthTarget replays, PovDepthTarget scene, PovDepthTarget hands, PovDepthTarget observed)
     {
-        GlState.bindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, target);
+        GlState.rebindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, target);
         GlState.viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
         GlState.disableScissor();
         GlState.enableDepthTest();

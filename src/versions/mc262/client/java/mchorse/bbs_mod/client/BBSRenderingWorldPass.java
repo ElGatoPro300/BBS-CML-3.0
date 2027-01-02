@@ -18,6 +18,7 @@ import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.FormLighting;
 import mchorse.bbs_mod.graphics.Framebuffer;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.RenderBackend;
 import mchorse.bbs_mod.graphics.RenderPassState;
@@ -346,8 +347,7 @@ final class BBSRenderingWorldPass
         ShaderDrawScope.setColor(1F, 1F, 1F, 1F);
         GlStateManager._enableDepthTest();
         DepthConvention.depthCloserOrEqual();
-        GL11.glPolygonOffset(0F, 0F);
-        GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
+        GlState.clearPolygonOffset();
         CustomVertexConsumerProvider.clearRunnables();
     }
 

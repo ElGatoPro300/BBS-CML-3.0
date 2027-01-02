@@ -8,7 +8,6 @@ import net.minecraft.client.Minecraft;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 
-import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
@@ -132,7 +131,7 @@ final class StylizedShader
         GL20.glUniform1i(this.uSampler, 0);
 
         GlState.activeTexture(GL13.GL_TEXTURE1);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, sceneDepthTexId > 0 ? sceneDepthTexId : screenTex.id);
+        GlState.rebindTexture(sceneDepthTexId > 0 ? sceneDepthTexId : screenTex.id);
         GL20.glUniform1i(this.uDepthSampler, 1);
         GlState.activeTexture(GL13.GL_TEXTURE0);
 
@@ -186,7 +185,7 @@ final class StylizedShader
         PostProcessShaderHelper.drawFullscreenQuad(this.vao, screenTex);
 
         GlState.activeTexture(GL13.GL_TEXTURE1);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
+        GlState.rebindTexture(0);
         GlState.activeTexture(GL13.GL_TEXTURE0);
 
         return true;

@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.utils;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
@@ -211,6 +212,7 @@ final class GizmoSphereHighlight
             lastSphereLocalRadius / baseRing
         );
         GL11.glDepthMask(true);
+        GlState.depthMask(true);
     }
 
     private boolean projectSpherePoint(

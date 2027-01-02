@@ -3,7 +3,6 @@ package mchorse.bbs_mod.ui.film.effects;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 
-import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 
 /** Finds the transparency of a picture that was drawn over black and over white, and puts it over other things. Both draw over the framebuffer in use. */
@@ -74,7 +73,7 @@ public final class MattePasses implements AutoCloseable
         for (int unit = 2; unit < 4; unit++)
         {
             GlState.activeTexture(GL13.GL_TEXTURE0 + unit);
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
+            GlState.rebindTexture(0);
         }
 
         GlState.activeTexture(GL13.GL_TEXTURE0);

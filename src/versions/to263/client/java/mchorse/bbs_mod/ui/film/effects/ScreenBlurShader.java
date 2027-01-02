@@ -9,7 +9,6 @@ import net.minecraft.client.Minecraft;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 
-import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
@@ -71,11 +70,11 @@ public class ScreenBlurShader
     private void drawQuad(int tex0, int tex1, int mode, float blend)
     {
         GlState.activeTexture(GL13.GL_TEXTURE0);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, tex0);
+        GlState.rebindTexture(tex0);
         GL20.glUniform1i(this.uSampler0, 0);
 
         GlState.activeTexture(GL13.GL_TEXTURE1);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, tex1 > 0 ? tex1 : tex0);
+        GlState.rebindTexture(tex1 > 0 ? tex1 : tex0);
         GL20.glUniform1i(this.uSampler1, 1);
         GlState.activeTexture(GL13.GL_TEXTURE0);
 
@@ -156,7 +155,7 @@ public class ScreenBlurShader
 
         GlState.useProgram(0);
         GlState.activeTexture(GL13.GL_TEXTURE1);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
+        GlState.rebindTexture(0);
         GlState.activeTexture(GL13.GL_TEXTURE0);
         screenTex.unbind();
         GlState.enableBlend();

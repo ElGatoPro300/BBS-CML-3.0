@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.mixin.client;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.clips.misc.SkyCurves;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -58,5 +59,22 @@ public class SkyFogMixin
         data.environmentalEnd = (float) end;
         data.renderDistanceStart = start;
         data.renderDistanceEnd = (float) end;
+    }
+
+    /** The fog would let through what is behind the film. */
+    @Inject(method = "setupFog", at = @At("RETURN"))
+    private void bbs$clearPlainFog(CallbackInfoReturnable<FogData> info)
+    {
+        if (!BBSModClient.getVideoRecorder().getMatte().isPlain())
+        {
+            return;
+        }
+
+        FogData data = info.getReturnValue();
+
+        data.environmentalStart = Float.MAX_VALUE;
+        data.environmentalEnd = Float.MAX_VALUE;
+        data.renderDistanceStart = Float.MAX_VALUE;
+        data.renderDistanceEnd = Float.MAX_VALUE;
     }
 }

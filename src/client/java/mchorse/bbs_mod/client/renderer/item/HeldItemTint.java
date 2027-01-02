@@ -38,9 +38,4 @@ public final class HeldItemTint
     {
         return active ? argb : -1;
     }
-
-    public static boolean isActive()
-    {
-        return active;
-    }
 }

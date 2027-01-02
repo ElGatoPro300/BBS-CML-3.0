@@ -19,7 +19,7 @@ public abstract class PovGuiNetworkMixin
 {
     @Shadow @Final private Minecraft minecraft;
 
-    @Inject(method = "send", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "send(Lnet/minecraft/network/protocol/Packet;)V", at = @At("HEAD"), cancellable = true)
     private void bbs$blockGuiReplayPacket(Packet<?> packet, CallbackInfo info)
     {
         if (this.minecraft.isSameThread() && this.minecraft.player instanceof PovGuiPlayer player)

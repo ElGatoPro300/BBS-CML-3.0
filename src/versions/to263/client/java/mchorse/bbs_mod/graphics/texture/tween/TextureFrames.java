@@ -2,6 +2,7 @@ package mchorse.bbs_mod.graphics.texture.tween;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.AnimatedTexture;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureManager;
@@ -142,7 +143,7 @@ final class TextureFrames
             int bound = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
 
             textures.getTexture(link);
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, bound);
+            GlState.rebindTexture(bound);
             animation = textures.animatedTextures.get(link);
         }
 

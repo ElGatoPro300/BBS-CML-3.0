@@ -119,17 +119,11 @@ public class ModelBlockItemRenderer extends PlatformItemRenderer<ModelBlockItemR
             try (RenderStateGuard guard = new RenderStateGuard())
             {
                 GlState.enableDepthTest();
-                FormRenderingContext context = new FormRenderingContext()
-                    .set(FormRenderType.fromModelMode(mode), item.formEntity, matrices, light, overlay, partial)
-                    .camera(Minecraft.getInstance().gameRenderer.getMainCamera());
-
                 /* Held by a form: the item takes its colour and opacity (a copy of a Trail fades it too) */
-                if (HeldItemTint.isActive())
-                {
-                    context.color(HeldItemTint.argb());
-                }
-
-                FormUtilsClient.render(form, context);
+                FormUtilsClient.render(form, new FormRenderingContext()
+                    .set(FormRenderType.fromModelMode(mode), item.formEntity, matrices, light, overlay, partial)
+                    .camera(Minecraft.getInstance().gameRenderer.getMainCamera())
+                    .color(HeldItemTint.argb()));
             }
             finally
             {

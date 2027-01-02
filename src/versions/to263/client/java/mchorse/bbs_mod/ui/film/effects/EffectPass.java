@@ -3,7 +3,6 @@ package mchorse.bbs_mod.ui.film.effects;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 
-import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
@@ -94,7 +93,7 @@ final class EffectPass
     void setTexture(String name, int unit, int texture)
     {
         GlState.activeTexture(GL13.GL_TEXTURE0 + unit);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
+        GlState.rebindTexture(texture);
         GlState.activeTexture(GL13.GL_TEXTURE0);
         this.setInteger(name, unit);
     }
@@ -116,7 +115,7 @@ final class EffectPass
     {
         GlState.useProgram(0);
         GlState.activeTexture(GL13.GL_TEXTURE1);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
+        GlState.rebindTexture(0);
         GlState.activeTexture(GL13.GL_TEXTURE0);
         screen.unbind();
         GlState.enableBlend();

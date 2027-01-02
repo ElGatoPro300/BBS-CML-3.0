@@ -339,8 +339,7 @@ public class BBSRendering
         GlState.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
         GlState.disableCull();
         GlState.depthFunc(GL11.GL_ALWAYS);
-        GL11.glPolygonOffset(0F, 0F);
-        GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
+        GlState.clearPolygonOffset();
     }
 
     public static void renderRecordingTimerOverlay(Batcher2D batcher2D, String label, int x, int y)

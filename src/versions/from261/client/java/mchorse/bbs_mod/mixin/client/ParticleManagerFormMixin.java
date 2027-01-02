@@ -86,7 +86,27 @@ public abstract class ParticleManagerFormMixin implements VanillaParticleFactory
         }
 
         List<Particle> particles = new ArrayList<>();
-        BBSModClient.getFilms().renderPovParticles((more, transition, pov) -> particles.addAll(more.subList(0, Math.min(more.size(), Math.max(0, BBS_MAX_FILM_PARTICLES - particles.size())))), delta);
+        List<Particle> povParticles = new ArrayList<>();
+
+        BBSModClient.getFilms().renderPovParticles((more, transition, pov) ->
+        {
+            int room = BBS_MAX_FILM_PARTICLES - particles.size() - povParticles.size();
+
+            (pov ? povParticles : particles).addAll(more.subList(0, Math.min(more.size(), Math.max(0, room))));
+        }, delta);
+
+        this.bbs$appendFilmParticles(target, particles, frustum, camera, delta);
+
+        /* The ones of the pov clips show their opacity */
+        try (VanillaParticleScope scope = VanillaParticleScope.isolated(true))
+        {
+            this.bbs$appendFilmParticles(target, povParticles, frustum, camera, delta);
+        }
+    }
+
+    @Unique
+    private void bbs$appendFilmParticles(ParticlesRenderState target, List<Particle> particles, Frustum frustum, Camera camera, float delta)
+    {
         if (particles.isEmpty())
         {
             return;

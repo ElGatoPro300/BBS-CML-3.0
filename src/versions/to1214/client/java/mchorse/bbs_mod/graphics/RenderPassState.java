@@ -121,15 +121,17 @@ public final class RenderPassState implements AutoCloseable
     /** Goes back to the framebuffer that was drawn to, and leaves the rest. */
     public void restoreTarget()
     {
-        GlState.bindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.draw);
+        GlState.rebindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.draw);
     }
 
     public void restore()
     {
-        GlState.bindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.draw);
-        GlState.bindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.read);
+        GlState.rebindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.draw);
+        GlState.rebindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.read);
         this.restoreViewport();
         this.depth.close();
+        setCapability(GL11.GL_BLEND, this.blend);
+        setCapability(GL11.GL_CULL_FACE, this.cull);
         if (this.blend)
         {
             GlState.enableBlend();
@@ -148,6 +150,15 @@ public final class RenderPassState implements AutoCloseable
         }
         setCapability(GL11.GL_STENCIL_TEST, this.stencil);
         setCapability(GL11.GL_POLYGON_OFFSET_FILL, this.polygonOffset);
+        /* The draws of this pass can leave the game remembering the other one */
+        if (this.polygonOffset)
+        {
+            GlState.enablePolygonOffset();
+        }
+        else
+        {
+            GlState.disablePolygonOffset();
+        }
         setCapability(GL30.GL_FRAMEBUFFER_SRGB, this.srgb);
         setCapability(GL11.GL_DITHER, this.dither);
         GlState.colorMask(this.colorMask[0], this.colorMask[1], this.colorMask[2], this.colorMask[3]);
@@ -165,8 +176,7 @@ public final class RenderPassState implements AutoCloseable
         {
             DrawLook.setTexture(i, this.samplers[i]);
             GlState.activeTexture(GL13.GL_TEXTURE0 + i);
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, this.textures[i]);
-            GlState.bindTexture(this.textures[i]);
+            GlState.rebindTexture(this.textures[i]);
         }
 
         GlState.activeTexture(this.activeTexture);
@@ -181,6 +191,9 @@ public final class RenderPassState implements AutoCloseable
     public void restoreViewport()
     {
         GlState.viewport(this.viewport[0], this.viewport[1], this.viewport[2], this.viewport[3]);
+
+        /* Both the real one and the one that the game remembers, or it can skip the next change */
+        setCapability(GL11.GL_SCISSOR_TEST, this.scissor);
 
         if (this.scissor)
         {

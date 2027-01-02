@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.DragStrategy;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformGesture;
 import mchorse.bbs_mod.utils.Axis;
@@ -63,6 +64,10 @@ final class GizmoGeometryPass
         GL11.glDepthMask(true);
 
         GL11.glDepthFunc(DepthConvention.CLOSER_OR_EQUAL);
+        /* What is left, for the game to remember it too */
+        GlState.colorMask(true, true, true, true);
+        GlState.depthMask(true);
+        GlState.depthFunc(DepthConvention.CLOSER_OR_EQUAL);
     }
 
     static void drawAxes(
@@ -250,6 +255,7 @@ final class GizmoGeometryPass
         GL11.glDepthFunc(GL11.GL_ALWAYS);
         Draw.flush(builder, Draw.getPositionColorLayer());
         GL11.glDepthFunc(DepthConvention.CLOSER_OR_EQUAL);
+        GlState.depthFunc(DepthConvention.CLOSER_OR_EQUAL);
 
         stack.popPose();
     }

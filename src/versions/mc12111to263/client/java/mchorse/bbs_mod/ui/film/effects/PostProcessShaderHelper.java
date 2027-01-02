@@ -178,7 +178,7 @@ public final class PostProcessShaderHelper
 
         GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, fbW, fbH);
         tempTex.unbind();
-        GlState.bindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
+        GlState.rebindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
 
         return tempTex;
     }
@@ -196,11 +196,11 @@ public final class PostProcessShaderHelper
         int w = viewport[2];
         int h = viewport[3];
 
-        GlState.bindFramebuffer(GL30.GL_READ_FRAMEBUFFER, drawFbo);
+        GlState.rebindFramebuffer(GL30.GL_READ_FRAMEBUFFER, drawFbo);
         boolean hasDepth = drawFbo != 0
             && GL30.glGetFramebufferAttachmentParameteri(GL30.GL_READ_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE) != GL11.GL_NONE
             && GL30.glCheckFramebufferStatus(GL30.GL_READ_FRAMEBUFFER) == GL30.GL_FRAMEBUFFER_COMPLETE;
-        GlState.bindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readFbo);
+        GlState.rebindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readFbo);
 
         if (w <= 0 || h <= 0 || !hasDepth)
         {
@@ -229,8 +229,8 @@ public final class PostProcessShaderHelper
 
         GlState.bindTexture(prevTex0);
         GlState.activeTexture(activeTex);
-        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readFbo);
-        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, drawFbo);
+        GlState.rebindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readFbo);
+        GlState.rebindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, drawFbo);
 
         return depthTex;
     }

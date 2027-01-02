@@ -211,6 +211,7 @@ final class GizmoSphereHighlight
             lastSphereLocalRadius / baseRing
         );
         GL11.glDepthMask(true);
+        GlState.depthMask(true);
     }
 
     private boolean projectSpherePoint(

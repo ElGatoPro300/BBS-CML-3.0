@@ -13,7 +13,6 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 
-import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
@@ -122,7 +121,7 @@ final class CameraFocusShader
         screen.bind();
         GL20.glUniform1i(this.uSampler, 0);
         GlState.activeTexture(GL13.GL_TEXTURE1);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, depth);
+        GlState.rebindTexture(depth);
         GL20.glUniform1i(this.uDepthSampler, 1);
         GlState.activeTexture(GL13.GL_TEXTURE0);
 
@@ -138,7 +137,7 @@ final class CameraFocusShader
         PostProcessShaderHelper.drawFullscreenQuad(this.vao, screen);
 
         GlState.activeTexture(GL13.GL_TEXTURE1);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
+        GlState.rebindTexture(0);
         GlState.activeTexture(GL13.GL_TEXTURE0);
 
         return true;

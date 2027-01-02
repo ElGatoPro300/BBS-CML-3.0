@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.platform;
 
 import mchorse.bbs_mod.graphics.DepthConvention;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
@@ -59,8 +60,7 @@ public final class GuiDraws
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableCull();
         RenderSystem.depthFunc(GL11.GL_ALWAYS);
-        GL11.glPolygonOffset(0F, 0F);
-        GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
+        GlState.clearPolygonOffset();
     }
 
     /** @return where the game cuts what is at this place, which already counts the place of its parent */

@@ -2,6 +2,7 @@ package mchorse.bbs_mod.client.render;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.hud.HudGuiRenderer;
+import mchorse.bbs_mod.client.renderer.item.HeldItemTint;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -95,17 +96,20 @@ public final class FormRenderCommands implements AutoCloseable
     public static void submitForm(SubmitNodeCollector queue, Form form, IEntity entity, ItemDisplayContext mode,
         PoseStack matrices, int light, int overlay, float transition)
     {
+        /* Held by a form: the item takes its colour and opacity. It is drawn later, when the holder has already put its own away */
+        int tint = HeldItemTint.argb();
+
         queue.submitCustomGeometry(matrices, Draw.getPositionColorLayer(), (entry, vertices) ->
         {
             PoseStack stack = new PoseStack();
             stack.last().pose().set(entry.pose());
             stack.last().normal().set(entry.normal());
             /* World item callbacks run while the level prepares, before its main pass (26.2). */
-            DeferredWorldDraws.run(stack, (replay) -> drawForm(form, entity, mode, replay, light, overlay, transition));
+            DeferredWorldDraws.run(stack, (replay) -> drawForm(form, entity, mode, replay, light, overlay, transition, tint));
         });
     }
 
-    private static void drawForm(Form form, IEntity entity, ItemDisplayContext mode, PoseStack stack, int light, int overlay, float transition)
+    private static void drawForm(Form form, IEntity entity, ItemDisplayContext mode, PoseStack stack, int light, int overlay, float transition, int tint)
     {
         try (WorldRenderScope scope = new WorldRenderScope(); RenderPassState.Depth depth = new RenderPassState.Depth())
         {
@@ -113,7 +117,8 @@ public final class FormRenderCommands implements AutoCloseable
             depth.prepare();
             Runnable render = () -> FormUtilsClient.render(form, new FormRenderingContext()
                 .set(FormRenderType.fromModelMode(mode), entity, stack, light, overlay, transition)
-                .camera(Minecraft.getInstance().gameRenderer.getMainCamera()));
+                .camera(Minecraft.getInstance().gameRenderer.getMainCamera())
+                .color(tint));
             if (mode == ItemDisplayContext.GUI)
             {
                 RenderSystem.getModelViewStack().pushMatrix().identity();

@@ -94,8 +94,8 @@ final class WindowRenderState implements AutoCloseable
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.arrayBuffer);
         /* Raw VAO restoration invalidates Minecraft's cached vertex-buffer binding. */
         BufferUploader.invalidate();
-        GlState.bindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.drawFramebuffer);
-        GlState.bindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.readFramebuffer);
+        GlState.rebindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.drawFramebuffer);
+        GlState.rebindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.readFramebuffer);
         GlState.viewport(this.viewport[0], this.viewport[1], this.viewport[2], this.viewport[3]);
         GlState.clearColor(this.clearColor[0], this.clearColor[1], this.clearColor[2], this.clearColor[3]);
         GlState.depthMask(this.depthMask);

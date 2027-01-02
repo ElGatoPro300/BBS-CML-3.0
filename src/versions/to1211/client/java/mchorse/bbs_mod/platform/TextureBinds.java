@@ -30,6 +30,12 @@ public final class TextureBinds
     public static void bind(int target, int texture)
     {
         GL11.glBindTexture(target, texture);
+
+        /* The game remembers this kind too, and would skip its own next one */
+        if (target == GL11.GL_TEXTURE_2D)
+        {
+            GlStateManager._bindTexture(texture);
+        }
     }
 
     /** Binds to the first unit the texture that was chosen for the next draw. The game does it by itself when it binds the program. */

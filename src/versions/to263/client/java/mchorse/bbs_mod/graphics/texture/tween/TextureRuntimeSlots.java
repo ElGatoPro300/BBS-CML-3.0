@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.graphics.texture.tween;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 import mchorse.bbs_mod.graphics.texture.TextureManager;
@@ -438,7 +439,7 @@ final class TextureRuntimeSlots
             }
         }
 
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, previousBinding);
+        GlState.rebindTexture(previousBinding);
         pixels.rewindBuffer();
     }
 }

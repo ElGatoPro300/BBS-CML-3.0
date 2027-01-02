@@ -91,7 +91,8 @@ public class GunItemRenderer extends PlatformItemRenderer<GunItemRenderer.Item>
             GlState.enableDepthTest();
             FormUtilsClient.render(form, new FormRenderingContext()
                 .set(FormRenderType.fromModelMode(mode), item.formEntity, matrices, light, overlay, FrameTime.partial())
-                .camera(Minecraft.getInstance().gameRenderer.getMainCamera()));
+                .camera(Minecraft.getInstance().gameRenderer.getMainCamera())
+                .color(HeldItemTint.argb()));
             GlState.disableDepthTest();
 
             matrices.popPose();

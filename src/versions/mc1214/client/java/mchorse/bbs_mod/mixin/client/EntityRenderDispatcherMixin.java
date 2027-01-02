@@ -47,7 +47,7 @@ public class EntityRenderDispatcherMixin
         }
     }
 
-    @Inject(method = "render", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "render(Lnet/minecraft/world/entity/Entity;DDDFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V", at = @At("HEAD"), cancellable = true)
     private void bbs$hideRemovedRecordedItem(Entity entity, double x, double y, double z,
         float tickDelta, PoseStack matrices, MultiBufferSource consumers, int light, CallbackInfo info)
     {

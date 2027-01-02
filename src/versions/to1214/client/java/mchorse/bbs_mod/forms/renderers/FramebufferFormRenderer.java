@@ -690,6 +690,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             }
 
             GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+            GlState.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
             GL11.glEnable(GL11.GL_BLEND);
             GlState.defaultBlendFunc();
             GlState.enableBlend();

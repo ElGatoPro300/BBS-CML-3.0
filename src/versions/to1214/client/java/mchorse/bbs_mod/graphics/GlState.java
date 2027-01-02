@@ -146,6 +146,32 @@ public final class GlState
         GlStateManager._glBindFramebuffer(target, framebuffer);
     }
 
+    /**
+     * Binds it also when the game thinks that it is there already, for what can be bound behind its back: a direct call, or another mod.
+     * Only through the game it would skip it, and only directly it would skip its own next one.
+     */
+    public static void rebindTexture(int texture)
+    {
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
+        bindTexture(texture);
+    }
+
+    /** As {@link #rebindTexture(int)}. */
+    public static void rebindFramebuffer(int target, int framebuffer)
+    {
+        GL30.glBindFramebuffer(target, framebuffer);
+        bindFramebuffer(target, framebuffer);
+    }
+
+    /** As {@link #rebindTexture(int)}, with the offset that the depth is drawn with. */
+    public static void clearPolygonOffset()
+    {
+        GL11.glPolygonOffset(0F, 0F);
+        GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
+        polygonOffset(0F, 0F);
+        disablePolygonOffset();
+    }
+
     public static void useProgram(int program)
     {
         GlStateManager._glUseProgram(program);

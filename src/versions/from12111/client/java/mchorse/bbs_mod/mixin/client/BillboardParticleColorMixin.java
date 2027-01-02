@@ -1,12 +1,17 @@
 package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.forms.particles.ManagedVanillaParticle;
+import mchorse.bbs_mod.forms.particles.ParticleLayers;
+import mchorse.bbs_mod.forms.particles.VanillaParticleScope;
 
 import net.minecraft.client.particle.SingleQuadParticle;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 
 /** Billboard colors moved out of the base particle in Minecraft 1.21.11. */
 @Mixin(SingleQuadParticle.class)
@@ -20,6 +25,13 @@ public abstract class BillboardParticleColorMixin implements ManagedVanillaParti
     @Unique private float bbs$green;
     @Unique private float bbs$blue;
     @Unique private float bbs$alpha;
+
+    /** The opaque layer ignores the opacity that a film gives to its particles. */
+    @ModifyExpressionValue(method = "extractRotatedQuad*", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/particle/SingleQuadParticle;getLayer()Lnet/minecraft/client/particle/SingleQuadParticle$Layer;"))
+    private SingleQuadParticle.Layer bbs$showOpacity(SingleQuadParticle.Layer layer)
+    {
+        return VanillaParticleScope.translucent() ? ParticleLayers.translucent(layer) : layer;
+    }
 
     @Override
     public void bbs$saveColor()
