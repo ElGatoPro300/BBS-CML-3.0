@@ -1,6 +1,6 @@
 # One branch for every Minecraft version — unification plan
 
-> **Status:** in progress on the branch `master-for-smart` since 2027-01-01, with the approval of the project owner. **U1 is done**, with the five Yarn versions tested in the game. **U2 is done** for 1.21.1. **U3 is done** (1.20.1 and 1.20.4). **U4 is built and checked** (1.21.4); it still needs the test in the game. **U5 is built, checked and compared with its branch** (1.21.11), with its [blueprint](unified-1.21.11-blueprint.md): it still needs the test in the game. The next step is U6, 26.1.2, 26.2 and 26.3.
+> **Status:** in progress on the branch `master-for-smart` since 2027-01-01, with the approval of the project owner. **U1 is done**, with the five Yarn versions tested in the game. **U2 is done** for 1.21.1. **U3 is done** (1.20.1 and 1.20.4). **U4 is built and checked** (1.21.4); it still needs the test in the game. **U5 is built, checked and compared with its branch** (1.21.11), with its [blueprint](unified-1.21.11-blueprint.md): it still needs the test in the game. **U6 is built, checked and compared with its branches** (26.1.2, 26.2 and 26.3); it still needs the test in the game. The next step is U7, 26.4, which needs its own blueprint first.
 >
 > **Goal:** one branch holds the code of all nine Minecraft versions, and one command builds the nine jars. The version branches stop being used.
 
@@ -209,11 +209,17 @@ The new render pipeline. It defines the adapters between the old and the new ren
 
 ### U6 — 26.1, 26.2 and 26.3
 
-> **State (2027-01-01):** the sources of 26.1.2 compile from this branch, server and client, and every target of its mixins exists in the game. It is still marked `unfinished`: its jar has not been built, the checks have not run on it (nor on the older versions after this change) and nobody has opened it in the game. 26.2 and 26.3 have not been started.
->
-> - 26.x is not obfuscated: `unobfuscated` in the targets picks the other plugin of Loom, no mappings and the `official` access widener.
-> - The shared code uses the names of 26.1 (`GuiGraphicsExtractor`, `item`, `text`, `getLightCoords`, `ENTITY`). `gradle/names` gives them to the older versions, methods and fields included, and 1.21.11 has a table as well.
-> - 26.3 moves the classes of `com.mojang.blaze3d` to `com.mojang.renderpearl`, and a game that is not obfuscated cannot be given other names. The proposal is a table of names applied to the sources of 26.2 and 26.3 when they are built, and not a copy of each file that only changes its imports.
+> **State (2027-01-01):** built, checked and compared with their branches. Nobody has opened them in the game yet.
+
+- **Not obfuscated:** `unobfuscated` in the targets picks the other plugin of Loom, no mappings and the `official` access widener.
+- **Names:** the shared code uses the ones of 26.1 (`GuiGraphicsExtractor`, `item`, `text`, `getLightCoords`, `ENTITY`). `gradle/names/<version>.tiny` gives them to the older versions. A game that is not obfuscated cannot be given other names, so 26.2 and 26.3 have `gradle/names/<version>.names`, and `gradle/source-names.gradle` puts them in a copy of the sources (`build/targets/<version>/renamed`), which is what gets compiled. The ones of 26.3 go over the ones of 26.2. The access widener is renamed too.
+- **Depth:** it is reversed since 26.2. `DepthConvention` has its comparisons, its clear value and its offsets.
+- **Input:** 26.3 uses SDL. `InputCodes` has the codes of the keys and the buttons for all the versions. What only SDL has (gamepad, pen, touch, text composition) is in `mc263`, and the older versions have an empty adapter with the same name.
+- **Values of the programs:** in 26.3 they are in blocks (`BBSUniforms`). The shared code sets them with `bbs$uniform`, which works in all the versions, and calls `Programs.send` before a draw that is not one of its own.
+- **Texts:** the two that say something else in 26.3 are in its folder, in `strings/version/<language>.json`, which is read over the common ones.
+- **The stage after the solid features** is called in 26.3 with the main pass open: `SolidFeaturesStage` keeps it, and `WorldRendererMixin` draws it once the pass is closed.
+- **Against the branches:** same resources, access and mixins, other than the languages (here they are the newest for all), three classes that the adapters replace (`EntityAccessor`, `ActionEntityData`, `WorldControlHelper`) and the mixins that were already joined in U5.
+- **Left different on purpose:** the general warning of the holes of a dissolve, as each program that loads without them is already named in the log.
 
 26.1 brings the other Loom plugin, Java 25 and an access widener in the official namespace. 26.2 and 26.3 go after it, one by one.
 

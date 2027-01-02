@@ -77,6 +77,10 @@ One branch builds every version (the plan and its status are in [`docs/architect
 - `gradle/minecraft-targets.json` has the versions, and for each one its libraries, its Java and its `folders`.
 - `src/main` and `src/client` are for all the versions. What only some have goes in `src/versions/<folder>/main` and `src/versions/<folder>/client`, and only the versions that list the folder take it. The build fails when a version has the same file twice (`checkVersionFolders`).
 - What changes between versions goes in a small adapter of the package `mchorse.bbs_mod.platform`, with a class of the same name in each folder. The shared code calls the adapter and never asks for the version. Look there before using a class of the game that is not the same in all of them.
+- The depth is compared, cleared and offset with `DepthConvention`: it is reversed since 26.2.
+- Keys and mouse buttons are the ones of `InputCodes`, never the constants of GLFW: 26.3 uses SDL.
+- The values of a program are set with `bbs$uniform`, never with its location: in 26.3 they are in blocks.
+- A text that says something else in one version goes in `strings/version/<language>.json` of its folder, in every language.
 - Shared code is Java 17: no `List.getFirst()` or anything newer.
 - Vertices are written with `Vertices`, in the order of their format, and each one ends with `Vertices.end`. Without it 1.21.1 still draws and 1.20.x breaks.
 - The state of the drawing is set with `GlState` and `DrawLook` (package `graphics`), never with `RenderSystem` or `GlStateManager`. The interface moves with `GuiMatrices` and fills its shapes with `GuiFill`, never with `context.pose()` and a builder.
@@ -114,7 +118,8 @@ Checks are pruned so they do not pile up: keep one only when a silent break woul
 
 The code uses the **official Mojang names** (`Minecraft`, `PoseStack`, `Identifier`), never the ones of Yarn. This also holds for the text targets of the mixins and for `bbs.accesswidener`.
 
-- Some classes changed their official name or package in 1.21.11 (`ResourceLocation` is `Identifier`). All the versions use **the name of 1.21.11**: the tables of `gradle/names` give it to the older ones. A class that is missing there is added to the table of each older version, with its inner classes, and not solved with an adapter.
+- The shared code uses **the names of 26.1** (`Identifier`, `GuiGraphicsExtractor`). The tables `gradle/names/<version>.tiny` give them to the older versions. A class that is missing there is added to the table of each older version, with its inner classes, and not solved with an adapter.
+- 26.2 and 26.3 are not obfuscated, so their new names are put in a copy of the sources (`gradle/names/<version>.names`, explained in `gradle/source-names.gradle`). An error of those versions names a file of `build/targets/<version>/renamed`: fix the one of `src`, never the copy.
 - A wrong text target of a mixin still compiles. Read the `Cannot remap` lines of the build: a new one is a mixin that does nothing in the game. Only `method_34586`, in `ExtendedShaderFadeMixin`, is expected. The ones whose target is a `class_…` come from other mods, when Loom prepares them.
 - When two methods share their official name (`playSeededSound`, `drop`, `getEntities`), write the whole descriptor in the mixin.
 - An `@Accessor` names its field (`@Accessor("speedOld")`), so its own name does not change with the version.
