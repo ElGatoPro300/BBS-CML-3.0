@@ -114,6 +114,8 @@ Each step is one or more local commits. 26.4.1 is `unfinished` until U7.5.
 
 ## 7. The work that goes on in `master`
 
+> Done on 2027-01-01, after U7. See U8 in the [plan](unified-master-plan.md).
+
 `master` has **42 commits that are not here** (from `e0b16891ed` to `3e74c1ce9d`): the constraints, the paths and the body parts of the replays. They change 392 files, and use the names of Yarn. The version branches do not have them either.
 
 They are not part of U7, but U8 cannot start without them, and each new commit in `master` makes it larger. Proposal:

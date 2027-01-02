@@ -10,27 +10,17 @@ If you'd like to contribute to BBS CML code-wise, all contributions are welcome 
 
 See `LICENSE.md` for information about the license.
 
-## Supported Minecraft versions & branches
+## Supported Minecraft versions
 
-The base version on the **`master`** branch is **Minecraft 1.21.1** (Fabric). Other supported Minecraft versions are maintained on their own branches:
+One branch builds all of them: **1.20.1, 1.20.4, 1.21.1, 1.21.4, 1.21.11, 26.1.2, 26.2, 26.3 and 26.4.1**, for Fabric. The one that is built by default is **1.21.1**. See [Building](#building).
 
-| Minecraft Version | Branch | Notes |
-|-------------------|--------|-------|
-| 1.20.1 | `1.20.1` | Fabric |
-| 1.20.4 | `1.20.4` | Fabric |
-| **1.21.1** | **`master`** | **Base version (`master`)** — Fabric |
-| 1.21.4 | `1.21.4` | Fabric |
-| 1.21.11 | `1.21.11` | Fabric |
-| 26.1.2 | `26.1` | Fabric |
-| 26.2 | `26.2` | Fabric |
-| 26.3 | `26.3` | Fabric |
-| 26.4.1 | `26.4` | Fabric |
+The code that is not the same in all of them is in `src/versions`, and the versions are listed in `gradle/minecraft-targets.json`. The branches named after a version (`1.20.1`, `26.4`...) are the old way: they do not get new work.
 
 ## Lights: IRL CAL
 
 The IRL lights of BBS CML (point lights, spotlights and area lights with shadows and volumetric light, formerly the IRLights addon) are **[IRL CAL](https://github.com/ElGatoPro300/IRL-CAL)**. It is a separate mod with its own repository: install it next to BBS CML to use them.
 
-- It needs **BBS CML 3.1 or later** and is available for the same Minecraft versions as the table above.
+- It needs **BBS CML 3.1 or later** and is available for the same Minecraft versions as BBS CML.
 - Its lights are only seen with [Iris](https://modrinth.com/mod/iris) and a shader pack that supports them: the vanilla one that IRL CAL includes, or another one patched with it.
 
 ## Required mods
