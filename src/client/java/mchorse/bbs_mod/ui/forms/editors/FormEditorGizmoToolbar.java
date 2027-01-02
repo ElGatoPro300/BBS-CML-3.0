@@ -42,6 +42,8 @@ public class FormEditorGizmoToolbar
     private final UIIcon sizeBtn;
     private final UIIcon thicknessBtn;
     private final UIIcon translateSpeedBtn;
+    /** Only there while a path is edited, so it is not among the ones that can be ordered. */
+    private final UIIcon pathBtn;
 
     public FormEditorGizmoToolbar(UIFormEditor editor)
     {
@@ -87,6 +89,9 @@ public class FormEditorGizmoToolbar
         });
         this.translateSpeedBtn.tooltip(UIKeys.FILM_GIZMO_TRANSLATE_SPEED, Direction.RIGHT);
 
+        this.pathBtn = new UIIcon(Icons.EDIT, (b) -> this.editor.renderer.getPathTool().toggle());
+        this.pathBtn.tooltip(UIKeys.FORMS_PATH_DRAW, Direction.RIGHT);
+
         this.buttonMap.put(ValueFormEditorGizmoToolbar.TARGET, this.targetBtn);
         this.buttonMap.put(ValueFormEditorGizmoToolbar.MOVE, this.moveBtn);
         this.buttonMap.put(ValueFormEditorGizmoToolbar.SCALE, this.scaleBtn);
@@ -105,6 +110,7 @@ public class FormEditorGizmoToolbar
                 context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 0xCC18191C);
                 context.batcher.outline(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 0xFF2A2B2F);
 
+                FormEditorGizmoToolbar.this.refreshPathButton();
                 FormEditorGizmoToolbar.this.refreshActiveStates();
                 super.render(context);
             }
@@ -161,6 +167,11 @@ public class FormEditorGizmoToolbar
             this.root.add(button);
         }
 
+        if (this.editor.renderer.getPathTool().isAvailable())
+        {
+            this.root.add(this.pathBtn);
+        }
+
         this.updateLayout(this.isSpaceConstrained());
     }
 
@@ -211,6 +222,16 @@ public class FormEditorGizmoToolbar
 
         this.root.relative(this.editor.forms).x(1F, 8).y(8);
         this.root.resize();
+    }
+
+    private void refreshPathButton()
+    {
+        if (this.editor.renderer.getPathTool().isAvailable() != this.pathBtn.hasParent())
+        {
+            this.rebuild();
+        }
+
+        this.pathBtn.active(this.editor.renderer.getPathTool().isActive());
     }
 
     private void refreshActiveStates()

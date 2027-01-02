@@ -108,6 +108,7 @@ public class BBSSettings {
 	public static ValueString uiFont;
 	public static ValueFloat uiFontSize;
 	public static ValueBoolean modifiersEnabled;
+	public static ValueBoolean constraintsEnabled;
 	public static ValueBoolean modifiersRemoveFolderDeletesModifiers;
 	public static ValueBoolean variablesRemoveGroupDeletesVariables;
 	public static ValueBoolean modifiersShowCompanionTracks;
@@ -204,6 +205,8 @@ public class BBSSettings {
 	public static ValueGizmoToolbar editorGizmoToolbar;
 	public static ValueBoolean editorGizmoToolbarHorizontal;
 	public static ValueBoolean editorScreenClipGizmo;
+	/** Whether the points of a path that is drawn in a film go on the blocks. */
+	public static ValueBoolean editorPathSurfaces;
 	public static ValueFormEditorGizmoToolbar editorFormGizmoToolbar;
 	public static ValueBoolean hideInactiveHandles;
 	public static ValueInt stencilHighlightColor;
@@ -312,6 +315,8 @@ public class BBSSettings {
 	public static ValueBoolean editorRewind;
 	public static ValueBoolean editorMinutesBackup;
 	public static ValueInt editorMaxBackups;
+	/** Whether a film is saved also with what 3.0 can read of it. */
+	public static ValueBoolean saveAsCompatible;
 	public static ValueBoolean editorMergeReplayProperties;
 	public static ValueBoolean editorTrackLines;
     public static ValueBoolean editorBodyPartsCollapsed;
@@ -940,6 +945,8 @@ public class BBSSettings {
 		/* 2.2 starts horizontal; 3.0 keeps its column unless asked */
 		editorGizmoToolbarHorizontal = builder.getBoolean("gizmo_toolbar_horizontal", false);
 		editorScreenClipGizmo = builder.getBoolean("screen_clip_gizmo", true);
+		editorPathSurfaces = builder.getBoolean("path_surfaces", true);
+		editorPathSurfaces.invisible();
 		builder.register(editorFormGizmoToolbar = new ValueFormEditorGizmoToolbar("form_gizmo_toolbar"));
 		hideInactiveHandles = builder.getBoolean("gizmo_hide_inactive_handles", true);
 		rotate3dSphereMode = builder.getInt("rotate_3d_sphere_mode", 0, 0, 1);
@@ -1004,6 +1011,9 @@ public class BBSSettings {
 		videoEncoderLog = builder.getBoolean("log", true);
 		worldExportResizeWindow = builder.getBoolean("world_export_resize_window", false);
 		builder.register(videoSettings = new ValueVideoSettings("settings"));
+
+		builder.category("compatibility");
+		saveAsCompatible = builder.getBoolean("save_as_compatible", false);
 
 		/* Camera editor */
 		builder.category("editor");
@@ -1101,6 +1111,7 @@ public class BBSSettings {
 
 		builder.category(ModifiersConstants.SETTINGS_CATEGORY);
 		modifiersEnabled = builder.getBoolean(ModifiersConstants.SETTINGS_ENABLED_KEY, ModifiersConstants.FEATURE_ENABLED_DEFAULT);
+		constraintsEnabled = builder.getBoolean(ModifiersConstants.SETTINGS_CONSTRAINTS_ENABLED_KEY, true);
 		modifiersRemoveFolderDeletesModifiers = builder.getBoolean("remove_folder_deletes_modifiers", true);
 		modifiersShowCompanionTracks = builder.getBoolean(ModifiersConstants.SETTINGS_SHOW_COMPANION_TRACKS_KEY, true);
 		modifiersAutoFoldCompanionGroups = builder.getBoolean(ModifiersConstants.SETTINGS_AUTO_FOLD_COMPANION_GROUPS_KEY, true);

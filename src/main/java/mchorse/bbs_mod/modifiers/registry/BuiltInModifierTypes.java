@@ -8,6 +8,15 @@ import mchorse.bbs_mod.modifiers.color.ColorGradeModifierType;
 import mchorse.bbs_mod.modifiers.color.ColorMaskModifierType;
 import mchorse.bbs_mod.modifiers.color.ColorPaintModifierType;
 import mchorse.bbs_mod.modifiers.color.ColorTintModifierType;
+import mchorse.bbs_mod.modifiers.constraint.CopyKind;
+import mchorse.bbs_mod.modifiers.constraint.CopyLocationModifier;
+import mchorse.bbs_mod.modifiers.constraint.CopyModifierType;
+import mchorse.bbs_mod.modifiers.constraint.CopyRotationModifier;
+import mchorse.bbs_mod.modifiers.constraint.CopyScaleModifier;
+import mchorse.bbs_mod.modifiers.constraint.FollowPathModifierType;
+import mchorse.bbs_mod.modifiers.constraint.LimitRotationModifierType;
+import mchorse.bbs_mod.modifiers.constraint.LookAtModifierType;
+import mchorse.bbs_mod.modifiers.constraint.SplineIkModifierType;
 import mchorse.bbs_mod.modifiers.formula.MathModifierType;
 import mchorse.bbs_mod.modifiers.formula.ReplaceModifierType;
 import mchorse.bbs_mod.modifiers.glint.GlintModifierType;
@@ -76,5 +85,12 @@ public final class BuiltInModifierTypes
         registry.register(new SpringModifierType());
         registry.register(new WindModifierType());
         registry.register(new BevelModifierType());
+        registry.register(new FollowPathModifierType());
+        registry.register(new SplineIkModifierType());
+        registry.register(new LookAtModifierType());
+        registry.register(new CopyModifierType(CopyLocationModifier.ID, CopyKind.LOCATION, CopyLocationModifier::new));
+        registry.register(new CopyModifierType(CopyRotationModifier.ID, CopyKind.ROTATION, CopyRotationModifier::new));
+        registry.register(new CopyModifierType(CopyScaleModifier.ID, CopyKind.SCALE, CopyScaleModifier::new));
+        registry.register(new LimitRotationModifierType());
     }
 }

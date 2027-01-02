@@ -315,14 +315,14 @@ public class FormEditorGizmoController
 
         if (current == null || current.form != form)
         {
-            Class<?> panel = current == null || current.view == current.defaultPanel ? null : current.view.getClass();
+            boolean samePanel = current != null && current.view != current.defaultPanel;
 
             this.editor.formsList.setCurrentForm(form);
             this.editor.pickForm(this.editor.formsList.getCurrentFirst());
 
-            if (panel != null)
+            if (samePanel)
             {
-                this.editor.editor.openPanel(panel);
+                this.editor.editor.openPanelOf(current);
             }
         }
 

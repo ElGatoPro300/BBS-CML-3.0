@@ -119,7 +119,7 @@ final class ModifierTimelineContextActions
         ModifierFolderEditor rootFolders = ModifierFolderEditors.root(this.host, this.trackModel);
 
         /* The ways to add something go above everything, the entries of the keyframes included */
-        menu.action(Icons.ADD, UIKeys.FORMS_EDITORS_MODIFIERS_ADD, () -> this.openPicker(form)).order(ADD_ORDER);
+        menu.action(Icons.ADD, this.view.getAddLabel(), () -> this.openPicker(form)).order(ADD_ORDER);
 
         menu.action(Icons.SAVED, UIKeys.FORMS_EDITORS_MODIFIERS_ADD_PRESET, this::openPresets).order(ADD_ORDER);
 
@@ -343,6 +343,7 @@ final class ModifierTimelineContextActions
                 current.replaceContextMenu(new UIModifierPickerMenu(
                     FormCapabilitiesBuilder.from(node.form()),
                     this.host.getStackKind(),
+                    this.host.getFamily(),
                     this.host.getTypeFilter(),
                     (type) -> this.addBodyPartModifierType(node.prefix(), type),
                     null
@@ -372,6 +373,7 @@ final class ModifierTimelineContextActions
         }
 
         this.trackModel.ensureUniqueInstanceId(modifier);
+        modifier.configureForHost(this.host.getFamily(), this.trackModel.getAllModifiers());
         ModifierBodyPartPromotion.aimAtBodyPart(modifier, prefix);
         contextStack.addModifier(modifier);
         this.view.afterStackChange();
@@ -615,6 +617,7 @@ final class ModifierTimelineContextActions
         context.replaceContextMenu(new UIModifierPickerMenu(
             capabilities,
             this.host.getStackKind(),
+            this.host.getFamily(),
             this.host.getTypeFilter(),
             this::addModifierType,
             null
@@ -711,6 +714,12 @@ final class ModifierTimelineContextActions
             }
         });
 
+        /* A preset goes to its own family, whatever is open */
+        if (!result[0].added().isEmpty())
+        {
+            this.host.showFamilyOf(result[0].added().get(0));
+        }
+
         this.view.afterStackChange();
         this.reportPreset(context, result[0]);
         this.reportGaps(context, result[0], form);
@@ -793,6 +802,7 @@ final class ModifierTimelineContextActions
         }
 
         this.trackModel.ensureUniqueInstanceId(modifier);
+        modifier.configureForHost(this.host.getFamily(), this.trackModel.getAllModifiers());
 
         if (clipWorkspace)
         {

@@ -12,7 +12,9 @@ public enum ModifierUiCategory
     GENERATE,
     SHADERS,
     /** Additive layers that live in the stack of a film replay or of an animation state. */
-    OVERLAY;
+    OVERLAY,
+    /** What ties a form or a bone to something else: a family of its own, with its own tab and its own menu ({@link ModifierFamily}). */
+    CONSTRAINT;
 
     /**
      * Whether the Add menu of a stack of this kind shows the category at all (an empty one keeps its tab with a hint, but a
@@ -20,6 +22,16 @@ public enum ModifierUiCategory
      */
     public boolean availableIn(ModifierStackKind kind)
     {
-        return kind == null || this != OVERLAY || kind.hostsOverlays();
+        if (kind == null)
+        {
+            return true;
+        }
+
+        return switch (this)
+        {
+            case OVERLAY -> kind.hostsOverlays();
+            case CONSTRAINT -> kind != ModifierStackKind.CLIP;
+            default -> true;
+        };
     }
 }

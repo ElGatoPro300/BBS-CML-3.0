@@ -81,7 +81,7 @@ public class UIFormulaModifierPanel extends UIModifierPanel
 
     private ModifierFormula.Error validate(String text)
     {
-        return this.current == null ? null : this.current.validate(text, this.hostModifiers());
+        return this.current == null ? null : this.current.validate(text, this.ruleModifiers());
     }
 
     /** The variables of the timeline the text names that the host cannot read (they read 0). */

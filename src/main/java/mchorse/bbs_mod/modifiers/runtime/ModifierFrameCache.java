@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.runtime;
 
 import mchorse.bbs_mod.modifiers.color.ColorLimits;
+import mchorse.bbs_mod.modifiers.constraint.LimbConstraints;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
@@ -29,6 +30,11 @@ public final class ModifierFrameCache
     private ModifierStack rulesContextStack;
     private ModifierOverrides rulesOverrides;
 
+    private long constraintsFrame = -1L;
+    private int constraintsGeneration;
+    private float constraintsTick;
+    private LimbConstraints constraints;
+
     /** Whether a host renders frames: before the client advances the clock nothing is reused. */
     public static boolean enabled()
     {
@@ -53,6 +59,20 @@ public final class ModifierFrameCache
         this.tablesTick = tick;
         this.tablesLimits = limits;
         this.tables = tables;
+    }
+
+    /** @return what the constraints ask for on the body part and its bones, stored for this arming in this frame, or {@code null} */
+    public LimbConstraints constraints(long frame, int generation, float tick)
+    {
+        return this.constraintsFrame == frame && this.constraintsGeneration == generation && Float.compare(this.constraintsTick, tick) == 0 ? this.constraints : null;
+    }
+
+    public void storeConstraints(long frame, int generation, float tick, LimbConstraints constraints)
+    {
+        this.constraintsFrame = frame;
+        this.constraintsGeneration = generation;
+        this.constraintsTick = tick;
+        this.constraints = constraints;
     }
 
     /** Whether the rules were prepared for these inputs in this frame (their result is {@link #rulesOverrides()}). */

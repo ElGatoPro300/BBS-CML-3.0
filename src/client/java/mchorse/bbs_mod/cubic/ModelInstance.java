@@ -14,6 +14,7 @@ import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.data.model.ModelOuterLayers;
 import mchorse.bbs_mod.cubic.data.model.ModelRenderOrder;
 import mchorse.bbs_mod.cubic.ik.IKBones;
+import mchorse.bbs_mod.cubic.ik.RestFrames;
 import mchorse.bbs_mod.cubic.ik.RigBones;
 import mchorse.bbs_mod.cubic.model.ArmorSlot;
 import mchorse.bbs_mod.cubic.model.ArmorType;
@@ -45,6 +46,7 @@ import mchorse.bbs_mod.forms.renderers.outline.OutlineCubeMarking;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBobjHull;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMeshHull;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineShellSet;
+import mchorse.bbs_mod.forms.renderers.utils.BoneMove;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.graphics.GpuProgram;
@@ -76,7 +78,6 @@ import com.mojang.math.Axis;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -107,7 +108,6 @@ public class ModelInstance implements IModelInstance
     public List<String> ikBones = new ArrayList<>();
     /** The eyes that get controls and the points of the curve of each chain ({@link RigBones}). */
     public List<String> ikLooks = new ArrayList<>();
-    public Map<String, Integer> ikCurves = new LinkedHashMap<>();
     public boolean culling = true;
     public boolean onCpu;
     public String anchorGroup = "";
@@ -359,9 +359,9 @@ public class ModelInstance implements IModelInstance
             this.applyBends();
         }
 
-        if ((!this.ikLooks.isEmpty() || !this.ikCurves.isEmpty()) && this.model instanceof Model model)
+        if (!this.ikLooks.isEmpty() && this.model instanceof Model model)
         {
-            RigBones.create(model, this.ikLooks, this.ikCurves);
+            RigBones.create(model, this.ikLooks);
             this.applyBends();
         }
     }
@@ -474,17 +474,6 @@ public class ModelInstance implements IModelInstance
             for (BaseType type : config.getList(RigBones.LOOKS_KEY))
             {
                 this.ikLooks.add(type.asString());
-            }
-        }
-        if (config.has(RigBones.CURVES_KEY))
-        {
-            MapType curves = config.getMap(RigBones.CURVES_KEY);
-
-            this.ikCurves.clear();
-
-            for (String tip : curves.keys())
-            {
-                this.ikCurves.put(tip, curves.getInt(tip));
             }
         }
         if (config.has("disabledBones"))
@@ -696,7 +685,7 @@ public class ModelInstance implements IModelInstance
                     group.current.pivot.z / 16
                 );
                 origin.rotateY(MathUtils.PI);
-                bones.put(group.id, new MatrixCacheEntry(matrix, origin, null, attachment));
+                bones.put(group.id, new MatrixCacheEntry(matrix, origin, null, attachment, getMove(group)));
             }
         }
         else if (this.model instanceof BOBJModel model)
@@ -710,9 +699,24 @@ public class ModelInstance implements IModelInstance
 
                 matrix.rotateY(MathUtils.PI).mul(orderedBone.mat);
                 origin.rotateY(MathUtils.PI).mul(orderedBone.originMat);
-                bones.put(orderedBone.name, matrix, origin);
+                bones.put(orderedBone.name, new MatrixCacheEntry(matrix, origin, null, null, getMove(orderedBone)));
             }
         }
+    }
+
+    /** What the pose moves a bone by, as it is captured. */
+    private static BoneMove getMove(RigBone bone)
+    {
+        Vector3f place = RestFrames.getMoved(bone);
+        Vector3f size = RestFrames.getGrown(bone);
+
+        if (place.equals(0F, 0F, 0F) && size.equals(1F, 1F, 1F))
+        {
+            return null;
+        }
+
+        /* The bones of a cubic model are captured turned around */
+        return new BoneMove(bone instanceof ModelGroup ? place.mul(-1F, 1F, -1F) : place, size);
     }
 
     /**

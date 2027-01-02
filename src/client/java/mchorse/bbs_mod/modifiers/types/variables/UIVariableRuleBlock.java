@@ -9,6 +9,7 @@ import mchorse.bbs_mod.modifiers.instances.ExposedVariableRegistry;
 import mchorse.bbs_mod.modifiers.instances.LimbVariableId;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierFamily;
 import mchorse.bbs_mod.modifiers.overrides.OverrideOp;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
@@ -222,7 +223,7 @@ public class UIVariableRuleBlock extends UIElement
         if (limb != null)
         {
             /* A limb variable is valid while its modifier is in the host and the form still has the bone. */
-            return ModifierRuleTargets.isLimbTarget(this.host.get(), this.rule.targetModifier.get(), this.rule.targetParam.get(), this.bones.get(), this.slots.get())
+            return ModifierRuleTargets.isLimbTarget(this.reached(), this.rule.targetModifier.get(), this.rule.targetParam.get(), this.bones.get(), this.slots.get())
                 ? this.describeLimb(this.find(this.rule.targetModifier.get()), limb)
                 : UIKeys.FORMS_EDITORS_MODIFIERS_RULES_TARGET_MISSING;
         }
@@ -232,20 +233,26 @@ public class UIVariableRuleBlock extends UIElement
         if (binding != null)
         {
             /* A binding variable is valid while its binding is on the modifier and still selects what it names. */
-            return ModifierRuleTargets.isBindingTarget(this.host.get(), this.rule.targetModifier.get(), this.rule.targetParam.get())
+            return ModifierRuleTargets.isBindingTarget(this.reached(), this.rule.targetModifier.get(), this.rule.targetParam.get())
                 ? this.describeBinding(this.find(this.rule.targetModifier.get()), binding)
                 : UIKeys.FORMS_EDITORS_MODIFIERS_RULES_TARGET_MISSING;
         }
 
-        for (ModifierRuleTargets.Target target : ModifierRuleTargets.list(this.host.get()))
+        for (ModifierRuleTargets.Target target : ModifierRuleTargets.list(this.reached()))
         {
             if (target.modifierId().equals(this.rule.targetModifier.get()) && target.paramId().equals(this.rule.targetParam.get()))
             {
-                return this.describe(target, this.host.get().indexOf(this.find(target.modifierId())) + 1);
+                return this.describe(target, this.reached().indexOf(this.find(target.modifierId())) + 1);
             }
         }
 
         return UIKeys.FORMS_EDITORS_MODIFIERS_RULES_TARGET_MISSING;
+    }
+
+    /** The modifiers a rule can have for a target. */
+    private List<Modifier> reached()
+    {
+        return RuleReach.of(this.owner, this.host.get());
     }
 
     private Modifier find(String instanceId)
@@ -328,7 +335,7 @@ public class UIVariableRuleBlock extends UIElement
     private void pickTarget(UIButton button)
     {
         UIContext context = this.getContext();
-        List<RuleTargetNode> roots = RuleTargetTree.build(this.host.get(), this.bones.get(), this.slots.get(), new RuleTargetTree.Picks()
+        List<RuleTargetNode> roots = RuleTargetTree.build(this.reached(), ModifierFamily.of(this.owner), this.bones.get(), this.slots.get(), new RuleTargetTree.Picks()
         {
             @Override
             public void target(ModifierRuleTargets.Target target)

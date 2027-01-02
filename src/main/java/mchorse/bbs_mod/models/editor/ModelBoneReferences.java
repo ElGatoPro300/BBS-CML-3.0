@@ -46,7 +46,7 @@ public final class ModelBoneReferences
         {
             renameAttachment(result.getMap("armor_slots").getMap(key), from, to);
         }
-        for (String key : new String[]{"ik_curves", "bends", "bend_follow", "bend_geometry"})
+        for (String key : new String[]{"bends", "bend_follow", "bend_geometry"})
         {
             renameKey(result.getMap(key), from, to);
         }

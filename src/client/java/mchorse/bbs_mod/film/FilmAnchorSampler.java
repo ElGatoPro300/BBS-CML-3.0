@@ -12,7 +12,10 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.forms.renderers.constraint.ConstraintReadings;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintReading;
+import mchorse.bbs_mod.modifiers.constraint.LimbConstraints;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
@@ -20,8 +23,10 @@ import net.minecraft.world.level.Level;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
+import org.joml.Vector3f;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
@@ -36,6 +41,8 @@ public final class FilmAnchorSampler implements AnchorResolver.Source
     private final Vector3d origin = new Vector3d();
     private final Map<Integer, Sample> samples = new HashMap<>();
     private final Map<Integer, MatrixCache> attachments = new HashMap<>();
+    /** The ones whose constraints were worked out, or are being. */
+    private final Set<Integer> constrained = new HashSet<>();
 
     /** Its matrices are relative to where the owner stands, so they stay exact far from the origin of the world. */
     public FilmAnchorSampler(Film film, float tick, Level world, int owner)
@@ -93,11 +100,11 @@ public final class FilmAnchorSampler implements AnchorResolver.Source
     }
 
     @Override
-    public Matrix4f curve(int replay, String path, float progress)
+    public PathForm path(int replay, String attachment)
     {
         Sample sample = this.sample(replay);
 
-        return sample == null ? null : PathForm.getMatrix(sample.entity().getForm(), path, progress);
+        return sample == null ? null : PathForm.find(sample.entity().getForm(), attachment);
     }
 
     @Override
@@ -111,11 +118,64 @@ public final class FilmAnchorSampler implements AnchorResolver.Source
     public Matrix4f attachment(int replay, String path)
     {
         Sample sample = this.sample(replay);
-        if (sample == null)
+
+        return sample == null ? null : this.getMatrices(replay, sample).get(path).attachment();
+    }
+
+    @Override
+    public Vector3f tail(int replay, String path)
+    {
+        Sample sample = this.sample(replay);
+
+        return sample == null ? null : ConstraintReadings.getTail(sample.entity().getForm(), path);
+    }
+
+    @Override
+    public ConstraintReading reading(int replay, String path)
+    {
+        Sample sample = this.sample(replay);
+
+        return sample == null ? ConstraintReading.plain() : ConstraintReadings.read(sample.entity().getForm(), this.getMatrices(replay, sample), path);
+    }
+
+    private MatrixCache getMatrices(int replay, Sample sample)
+    {
+        MatrixCache known = this.attachments.get(replay);
+
+        if (known != null)
         {
-            return null;
+            return known;
         }
-        return this.attachments.computeIfAbsent(replay, index -> FormUtilsClient.collectMatrices(sample.entity().getForm(), sample.entity(), sample.transition())).get(path).attachment();
+
+        /* What its constraints look at can look at it: they see it without them, and that is not kept */
+        boolean first = this.constrained.add(replay);
+
+        if (first)
+        {
+            this.constrain(replay, sample);
+        }
+
+        MatrixCache matrices = FormUtilsClient.collectMatrices(sample.entity().getForm(), sample.entity(), sample.transition());
+
+        if (first)
+        {
+            this.attachments.put(replay, matrices);
+        }
+
+        return matrices;
+    }
+
+    private void constrain(int replay, Sample sample)
+    {
+        Form form = sample.entity().getForm();
+
+        if (LimbConstraints.hasAny(form))
+        {
+            Matrix4f actor = new Matrix4f(AnchorResolver.resolve(this, sample.node().hold(), sample.node().matrix(), replay).matrix());
+            Matrix4f group = this.groupTransform(replay);
+
+            FilmConstraintTargets.set(form, this, group == null ? actor : actor.mul(group));
+        }
     }
 
     private float localTick(Replay replay)

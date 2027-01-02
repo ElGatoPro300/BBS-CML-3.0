@@ -9,6 +9,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierNames;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
+import mchorse.bbs_mod.modifiers.model.ModifierFamily;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
 import mchorse.bbs_mod.modifiers.presets.ModifierFoldRoles;
@@ -114,7 +115,7 @@ public class ModifierPresetCheck
             this.stack.addModifier(this.first);
             this.stack.addModifier(this.second);
             this.stack.addModifier(this.third);
-            this.folders.put(new ModifierFolders.Folder("Group", 5, true, false, "old-3", "old-0"));
+            this.folders.put(new ModifierFolders.Folder("Group", 5, true, false, "old-3", "old-0", ModifierFamily.MODIFIER));
             key(this.maps, "old-1", "amount", 0F, 1F);
             key(this.maps, "old-1", "amount", 10F, 4F);
             key(this.maps, "old-2", "speed", 5F, 2F);

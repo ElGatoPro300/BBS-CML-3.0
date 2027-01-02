@@ -76,6 +76,8 @@ record MineimatorPass(double seconds, boolean paths, boolean pose, boolean copie
             matrix.setTranslation(ownPosition);
         }
 
+        node.free.set(matrix);
+
         if (this.copies)
         {
             matrix = MineimatorCopies.apply(node, matrix);

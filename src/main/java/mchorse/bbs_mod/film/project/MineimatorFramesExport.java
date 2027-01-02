@@ -68,7 +68,7 @@ public final class MineimatorFramesExport
         this.unsolver = new MineimatorUnsolver(rig, stand);
         this.writer = new MineimatorFramesWriter(rig, this.unsolver, this::getPose);
 
-        if (!form.ik.get().isEmpty() || !form.physics.get().isEmpty() || !form.constraints.get().isEmpty() || form.modifiers.size() > 0)
+        if (!form.ik.get().isEmpty() || !form.physics.get().isEmpty() || form.modifiers.size() > 0)
         {
             this.losses.add(Loss.SOLVED);
         }

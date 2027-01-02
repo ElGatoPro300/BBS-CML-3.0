@@ -18,6 +18,8 @@ public class KeyframeFactories
     public static final ColorKeyframeFactory COLOR = new ColorKeyframeFactory();
     public static final ColorEffectsKeyframeFactory COLOR_EFFECTS = new ColorEffectsKeyframeFactory();
     public static final TransformKeyframeFactory TRANSFORM = new TransformKeyframeFactory();
+    /** One of a transform too, for what works with those. */
+    public static final PathPointKeyframeFactory PATH_POINT = new PathPointKeyframeFactory();
     public static final PoseTransformKeyframeFactory POSE_TRANSFORM = new PoseTransformKeyframeFactory();
     public static final PoseKeyframeFactory POSE = new PoseKeyframeFactory();
     public static final BooleanKeyframeFactory BOOLEAN = new BooleanKeyframeFactory();
@@ -52,7 +54,6 @@ public class KeyframeFactories
     public static final IKReachKeyframeFactory IK_REACH = new IKReachKeyframeFactory();
     public static final PhysicsKeyframeFactory PHYSICS = new PhysicsKeyframeFactory();
     public static final WindKeyframeFactory WIND = new WindKeyframeFactory();
-    public static final PathPointsKeyframeFactory PATH_POINTS = new PathPointsKeyframeFactory();
     public static final FramebufferResolutionKeyframeFactory FRAMEBUFFER_RESOLUTION = new FramebufferResolutionKeyframeFactory();
     public static final FramebufferViewExtentKeyframeFactory FRAMEBUFFER_VIEW_EXTENT = new FramebufferViewExtentKeyframeFactory();
     public static final ShapeKeysKeyframeFactory SHAPE_KEYS = new ShapeKeysKeyframeFactory();
@@ -132,12 +133,19 @@ public class KeyframeFactories
         return null;
     }
 
+    /** Whether the keyframes of a track can go to another one: the ones of a point of a path are also transforms. */
+    public static boolean holdsSame(IKeyframeFactory<?> a, IKeyframeFactory<?> b)
+    {
+        return a == b || a instanceof TransformKeyframeFactory && b instanceof TransformKeyframeFactory;
+    }
+
     public static void setup()
     {
         FACTORIES.put("color", COLOR);
         /* Only reads the old tracks, which ColorMigration moves to the colour modifiers when a film or a state loads */
         FACTORIES.put("color_effects", COLOR_EFFECTS);
         FACTORIES.put("transform", TRANSFORM);
+        FACTORIES.put("path_point", PATH_POINT);
         FACTORIES.put("pose_transform", POSE_TRANSFORM);
         FACTORIES.put("pose", POSE);
         FACTORIES.put("ik", IK);
@@ -146,7 +154,6 @@ public class KeyframeFactories
         FACTORIES.put("bone_constraint", BONE_CONSTRAINT);
         FACTORIES.put("bone_constraints", BONE_CONSTRAINTS);
         FACTORIES.put("wind", WIND);
-        FACTORIES.put("path_points", PATH_POINTS);
         FACTORIES.put("framebuffer_resolution", FRAMEBUFFER_RESOLUTION);
         FACTORIES.put("framebuffer_view_extent", FRAMEBUFFER_VIEW_EXTENT);
         FACTORIES.put("boolean", BOOLEAN);

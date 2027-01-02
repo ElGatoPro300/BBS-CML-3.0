@@ -24,12 +24,14 @@ import mchorse.bbs_mod.forms.forms.utils.Anchor;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.forms.renderers.constraint.ConstraintReadings;
 import mchorse.bbs_mod.forms.renderers.model.ArmBoneVisibilityScope;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.window.SceneRenderBackend;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintReading;
 import mchorse.bbs_mod.platform.Cameras;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -42,6 +44,7 @@ import net.minecraft.world.item.ItemStack;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
+import org.joml.Vector3f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -670,11 +673,11 @@ public final class PovAnchorPlayback
         }
 
         @Override
-        public Matrix4f curve(int replay, String path, float progress)
+        public PathForm path(int replay, String attachment)
         {
             IEntity entity = replay == this.povIndex ? null : this.entities.get(replay);
 
-            return entity == null ? null : PathForm.getMatrix(entity.getForm(), path, progress);
+            return entity == null ? null : PathForm.find(entity.getForm(), attachment);
         }
 
         /** The arms of the point of view are not moved by the groups of its replay. */
@@ -722,8 +725,28 @@ public final class PovAnchorPlayback
                 return null;
             }
 
-            return this.attachments.computeIfAbsent(replay, key ->
-                FormUtilsClient.collectMatrices(form, entity, this.transition)).get(path).attachment();
+            return this.getMatrices(replay, entity).get(path).attachment();
+        }
+
+        private MatrixCache getMatrices(int replay, IEntity entity)
+        {
+            return this.attachments.computeIfAbsent(replay, key -> FormUtilsClient.collectMatrices(entity.getForm(), entity, this.transition));
+        }
+
+        @Override
+        public Vector3f tail(int replay, String path)
+        {
+            IEntity entity = replay == this.povIndex ? null : this.entities.get(replay);
+
+            return entity == null ? null : ConstraintReadings.getTail(entity.getForm(), path);
+        }
+
+        @Override
+        public ConstraintReading reading(int replay, String path)
+        {
+            IEntity entity = replay == this.povIndex ? null : this.entities.get(replay);
+
+            return entity == null || entity.getForm() == null ? ConstraintReading.plain() : ConstraintReadings.read(entity.getForm(), this.getMatrices(replay, entity), path);
         }
     }
 }

@@ -62,9 +62,10 @@ public class AnchorFormRenderer extends FormRenderer<AnchorForm>
             stack.last().normal().getScale(Vectors.EMPTY_3F);
             stack.last().normal().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
 
-            this.renderBodyParts(new FormRenderingContext()
+            this.preparePreview(this.entity, context.getTransition());
+            this.renderBodyParts(this.ofPreview(new FormRenderingContext()
                 .set(FormRenderType.ENTITY, this.entity, stack, LightTexture.pack(15, 15), OverlayTexture.NO_OVERLAY, context.getTransition())
-                .inUI());
+                .inUI()));
 
             stack.popPose();
             GlState.depthFunc(GL11.GL_ALWAYS);

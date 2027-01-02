@@ -10,6 +10,7 @@ import mchorse.bbs_mod.forms.forms.FramebufferForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.modifiers.constraint.KeptTargets;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -208,7 +209,7 @@ public class FormEditorBodyPartActions
 
         if (newIndex != index)
         {
-            manager.moveBodyPart(current.part, newIndex);
+            KeptTargets.keep(this.editor.form, () -> manager.moveBodyPart(current.part, newIndex));
             this.editor.formsList.setForm(this.editor.form);
 
             UIForms.FormEntry selection = null;
@@ -237,7 +238,8 @@ public class FormEditorBodyPartActions
     {
         UIForms.FormEntry current = this.editor.formsList.getCurrentFirst();
 
-        current.getForm().parts.addBodyPart(part);
+        /* One that was cut has the tracks it had */
+        KeptTargets.keep(this.editor.form, () -> current.getForm().parts.addBodyPart(part));
         this.editor.refreshFormList();
     }
 
@@ -266,7 +268,7 @@ public class FormEditorBodyPartActions
 
         int index = this.editor.formsList.getIndex();
 
-        current.form.parts.removeBodyPart(current.part);
+        KeptTargets.keep(this.editor.form, () -> current.form.parts.removeBodyPart(current.part));
         this.editor.refreshFormList();
         this.editor.formsList.setIndex(Math.max(0, index - 1));
 

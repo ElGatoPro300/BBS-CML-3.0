@@ -18,7 +18,7 @@ public final class FilmEntities extends IntObjectHashMap<IEntity>
     private record Posed(int replay, float transition) {}
 
     private final Map<Integer, Matrix4f> groups = new HashMap<>();
-    /** The matrices of the anchor targets of the pass that is being drawn; {@code null} out of one, when the poses can change. */
+    /** The matrices of the targets that were asked for while they are shared; {@code null} when they are not, as the poses can change. */
     private Map<Posed, MatrixCache> matrices;
 
     /** The transform the groups of a replay put on it this frame, or {@code null} when there is none. */
@@ -27,7 +27,7 @@ public final class FilmEntities extends IntObjectHashMap<IEntity>
         return entities instanceof FilmEntities film ? film.groups.get(replay) : null;
     }
 
-    /** The matrices of the form of a replay, collected once for all the forms anchored to it in a pass. */
+    /** The matrices of the form of a replay, collected once for all the ones that follow it while they are shared. */
     public static MatrixCache matrices(IntObjectMap<IEntity> entities, int replay, float transition)
     {
         IEntity entity = entities.get(replay);
@@ -49,8 +49,8 @@ public final class FilmEntities extends IntObjectHashMap<IEntity>
         return cache;
     }
 
-    /** Draws the film: its poses do not change until this ends. */
-    public void drawPass(Runnable draw)
+    /** Collects the matrices of each form only once while something runs. The poses cannot change until it ends, unless it says so ({@link #forget}). */
+    public void share(Runnable run)
     {
         Map<Posed, MatrixCache> previous = this.matrices;
 
@@ -58,11 +58,20 @@ public final class FilmEntities extends IntObjectHashMap<IEntity>
 
         try
         {
-            draw.run();
+            run.run();
         }
         finally
         {
             this.matrices = previous;
+        }
+    }
+
+    /** The pose of a replay changed while the matrices are shared. */
+    public void forget(int replay)
+    {
+        if (this.matrices != null)
+        {
+            this.matrices.keySet().removeIf((posed) -> posed.replay() == replay);
         }
     }
 

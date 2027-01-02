@@ -1,6 +1,6 @@
 # Shader modifiers — research note
 
-> **Status:** research only (2026-12-03, last updated 2026-12-23). No blueprint and no phases yet; the technique was tried in game with a throwaway spike (section 14.11). **Section 14 is the current design for effects on forms** (redraw over the lit form, the clip-position bridge for holes and their shadows, and the screen colour for effects that replace the base colour); mode D is rejected. Where an earlier section disagrees with section 14, section 14 wins. It gathers what other Minecraft rendering projects do with custom and prefabricated shaders, so the design of the **Shaders** category of modifiers (`ModifierUiCategory.SHADERS`, empty today) starts from proven ideas instead of guesses.
+> **Status:** research only (2026-12-03, last updated 2027-01-02). No blueprint and no phases yet; the technique was tried in game with a throwaway spike (section 14.11). **Section 14 is the current design for effects on forms** (redraw over the lit form, the clip-position bridge for holes and their shadows, and the screen colour for effects that replace the base colour); mode D is rejected. Where an earlier section disagrees with section 14, section 14 wins. It gathers what other Minecraft rendering projects do with custom and prefabricated shaders, so the design of the **Shaders** category of modifiers (`ModifierUiCategory.SHADERS`, empty today) starts from proven ideas instead of guesses.
 > **Purpose and rule:** the projects listed in section 2 were studied to learn their **architecture and ideas**, not to take their code. **No code is copied from them**: the 3.0 system is written from scratch on its own contracts (Domain / Adapter split, capabilities, zero-UI domain). Studying how others already solved the same problems cuts the design work and, above all, the research, the spikes and the in-game testing: it avoids inventing from zero what has already been proven to work (or proven not to). Some of the studied projects carry non-commercial licenses, which is one more reason to take concepts only. Credit for each idea goes to its project.
 > Related: [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities, `ICopyDrawEffect`), [shader-pack-patches.md](shader-pack-patches.md) (what already depends on pack patches), [framebuffer-pbr-blueprint.md](framebuffer-pbr-blueprint.md), [how-to-modifier.md](how-to-modifier.md).
 
@@ -595,3 +595,25 @@ An effect that starts at a place and spreads over the form (a wave, a dissolve f
 **When:** the reference pose is part of the versioned include, so the contract has it **from the first delivery**, with the rest pose. The capture arrives in the second, with the first effects on the form. It adds about 2 phases that the table of section 11 does not count.
 
 **To decide in the blueprint:** whether an effect may blend from one capture to the next instead of jumping.
+
+### 14.13 What changed in the mod since the spike (2027-01-02)
+
+**The base for geometry modifiers exists** (`modifiers/geometry`, from the Smear Frames series), so the second delivery does not wait for anything.
+
+**BBS has holes of its own now.** The dissolve of Smear Frames leaves out pixels in every form ([dissolve-mask-blueprint.md](dissolve-mask-blueprint.md), code in `client/rendering/holes`). It is not the bridge of section 14.3:
+
+| | Dissolve of Smear Frames | Clip-position bridge |
+|---|---|---|
+| What leaves a pixel out | A picture with a texel for each block of a face | Any shader |
+| How it reaches a pack | A discard added to the source of its programs by one generic patch (`PackHolePrograms`) | The pack's program is not changed; its clip positions are captured |
+| Where it does not work | Programs with a geometry stage: the form is drawn whole | The same programs need a case of their own (section 14.5) |
+
+The patch does not reopen mode D: it is one fixed test that serves that dissolve, while an effect of this system would have to put its own code in the packs.
+
+**For the blueprint**
+
+- A form can have both at once. The pass that cuts the depth has to leave out the pixels of the dissolve too: if it does not, it writes depth where the pack then draws nothing, and that hole hides what is behind it.
+- The places of the blocks travel in the vertices, and mode G replaces their UV. Check that both fit in one draw.
+- `ModelVAO` draws in another way since then (`draw`, with the holes, and several pieces in one call), so the code of the spike is a reference and does not fit as it is.
+
+The code of the spike is on GitHub, on the branch `spike/shader-bridge`.

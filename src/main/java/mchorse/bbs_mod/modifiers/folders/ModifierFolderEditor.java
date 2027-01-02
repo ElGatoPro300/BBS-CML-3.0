@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.folders;
 
 import mchorse.bbs_mod.modifiers.folders.ModifierFolderLayout.Row;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierFamily;
 import mchorse.bbs_mod.modifiers.model.ModifierLockRules;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
@@ -17,7 +18,8 @@ import java.util.function.UnaryOperator;
  * each edit builds the rows it wants and {@link ModifierOrderWriter} writes them back (the owners never change). Both sides are
  * written together, so an edit made in a film changes the form inside the film and never the form asset. Gaps are those of the variables
  * timeline: gap {@code i} is the line before the row {@code i} of its container as it is now, and the number of rows is the end.
- * Each public edit is one change for the {@code root} owner, so it is one undo step. Zero-UI.
+ * Each public edit is one change for the {@code root} owner, so it is one undo step. With a family the rows are only its own, and what
+ * it moves leaves the modifiers of the other family where they are. Zero-UI.
  */
 public final class ModifierFolderEditor
 {
@@ -26,6 +28,7 @@ public final class ModifierFolderEditor
     private final ModifierFolders formFolders;
     private final ModifierFolders contextFolders;
     private final BaseValue root;
+    private final ModifierFamily family;
     private final ModifierOrderWriter writer;
 
     /** A loose modifier, or a folder with its modifiers, while the rows are rearranged. */
@@ -49,12 +52,19 @@ public final class ModifierFolderEditor
      */
     public ModifierFolderEditor(ModifierStack form, ModifierStack context, ModifierFolders formFolders, ModifierFolders contextFolders, BaseValue root)
     {
+        this(form, context, formFolders, contextFolders, root, null);
+    }
+
+    /** @param family the only modifiers and folders it is about, or {@code null} for all of them */
+    public ModifierFolderEditor(ModifierStack form, ModifierStack context, ModifierFolders formFolders, ModifierFolders contextFolders, BaseValue root, ModifierFamily family)
+    {
         this.form = form;
         this.context = context;
         this.formFolders = formFolders;
         this.contextFolders = contextFolders;
         this.root = root;
-        this.writer = new ModifierOrderWriter(form, context);
+        this.family = family;
+        this.writer = new ModifierOrderWriter(form, context, family);
     }
 
     /* Reading */
@@ -68,12 +78,45 @@ public final class ModifierFolderEditor
     /** The folders of both sides as one list (the film side wins). */
     public List<ModifierFolders.Folder> folders()
     {
+        List<ModifierFolders.Folder> folders = this.allFolders();
+
+        if (this.family != null)
+        {
+            List<Modifier> all = this.writer.all();
+
+            folders.removeIf((folder) -> this.familyOf(folder, all) != this.family);
+        }
+
+        return folders;
+    }
+
+    private List<ModifierFolders.Folder> allFolders()
+    {
         return ModifierFolders.merge(this.list(this.contextFolders), this.list(this.formFolders));
+    }
+
+    /** What a folder is of: what its modifiers are, or what it was made for while it is empty. */
+    private ModifierFamily familyOf(ModifierFolders.Folder folder, List<Modifier> all)
+    {
+        for (Modifier modifier : all)
+        {
+            if (modifier.group.get().equals(folder.name()))
+            {
+                return ModifierFamily.of(modifier);
+            }
+        }
+
+        return folder.family();
+    }
+
+    private ModifierFolders.Folder fresh(String name)
+    {
+        return ModifierFolders.Folder.of(name).withFamily(this.family == null ? ModifierFamily.MODIFIER : this.family);
     }
 
     public ModifierFolders.Folder folder(String name)
     {
-        for (ModifierFolders.Folder folder : this.folders())
+        for (ModifierFolders.Folder folder : this.allFolders())
         {
             if (folder.name().equals(name))
             {
@@ -91,9 +134,10 @@ public final class ModifierFolderEditor
         return folder != null && folder.locked();
     }
 
+    /** Whether there is a folder with the name, also of the other family: a modifier knows its folder only by the name. */
     public boolean exists(String name)
     {
-        for (Row row : this.rows())
+        for (Row row : ModifierFolderLayout.rows(this.writer.all(), this.allFolders()))
         {
             if (row.header() && row.folder().equals(name))
             {
@@ -120,7 +164,7 @@ public final class ModifierFolderEditor
         String last = order.isEmpty() ? "" : order.get(order.size() - 1).instanceId.get();
 
         this.begin();
-        this.writeSide().put(ModifierFolders.Folder.of(clean).withAnchors("", last));
+        this.writeSide().put(this.fresh(clean).withAnchors("", last));
         this.end();
 
         return true;
@@ -138,7 +182,7 @@ public final class ModifierFolderEditor
         }
 
         this.begin();
-        this.writeSide().put(ModifierFolders.Folder.of(clean).withAnchors(modifier.instanceId.get(), ""));
+        this.writeSide().put(this.fresh(clean).withAnchors(modifier.instanceId.get(), ""));
 
         /* The empty folder sits right before the modifier by its anchor: the modifier goes into it */
         List<Node> nodes = this.nodes(this.rows());
@@ -213,7 +257,7 @@ public final class ModifierFolderEditor
             }
             else if (this.form != null && this.context != null)
             {
-                side.put((shown == null ? ModifierFolders.Folder.of(name) : shown).withMuted(muted));
+                side.put((shown == null ? this.fresh(name) : shown).withMuted(muted));
             }
         }
 
@@ -706,7 +750,7 @@ public final class ModifierFolderEditor
 
         if (!found && this.writeSide() != null)
         {
-            this.writeSide().put(change.apply(ModifierFolders.Folder.of(name)));
+            this.writeSide().put(change.apply(this.fresh(name)));
         }
     }
 

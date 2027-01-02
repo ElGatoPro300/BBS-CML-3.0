@@ -11,6 +11,8 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.FramebufferForm;
+import mchorse.bbs_mod.forms.renderers.constraint.OwnConstraintTargets;
 import mchorse.bbs_mod.forms.renderers.motionlines.MotionLinesRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
@@ -23,6 +25,7 @@ import mchorse.bbs_mod.graphics.GpuUniform;
 import mchorse.bbs_mod.modifiers.LiveModifierClock;
 import mchorse.bbs_mod.modifiers.ModifierFrameTables;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.constraint.BodyPartConstraints;
 import mchorse.bbs_mod.modifiers.geometry.GeometryAbove;
 import mchorse.bbs_mod.modifiers.geometry.GeometryChain;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
@@ -88,6 +91,8 @@ public abstract class FormRenderer <T extends Form> extends PlatformFormRenderer
     public final MotionBake motion = new MotionBake();
     /** What the geometry modifiers do to the form in its draw; a model has its own (see ModelFormGeometry). */
     protected final FormGeometry geometry;
+    /** See {@link #getPlaced}. */
+    private Matrix4f placed;
 
     public FormRenderer(T form)
     {
@@ -213,6 +218,13 @@ public abstract class FormRenderer <T extends Form> extends PlatformFormRenderer
         ShadowCasters shadowCasters = BBSModClient.getShadowCasters();
         boolean shadowCaster = BBSRendering.isIrisShadowPass();
 
+        Matrix4f hanging = context.hanging;
+
+        if (!context.isBodyPart())
+        {
+            context.hanging = this.prepareConstraints(context.entity, context.getTransition()) ? context.posedMatrix().invert() : null;
+        }
+
         context.stack.pushPose();
         context.world.pushPose();
         CopyRenderer.placeBodyPart(context, this.form);
@@ -237,6 +249,8 @@ public abstract class FormRenderer <T extends Form> extends PlatformFormRenderer
 
         /* Taken now: the draw of some forms (models) turns the stack and leaves it turned for their parts */
         Matrix4f formSpace = context.posedMatrix();
+
+        this.placed = context.place();
 
         if (this.form.lightFixed.get())
         {
@@ -331,6 +345,7 @@ public abstract class FormRenderer <T extends Form> extends PlatformFormRenderer
         context.world.popPose();
 
         context.light = light;
+        context.hanging = hanging;
 
         this.form.unapplyStates();
     }
@@ -677,9 +692,50 @@ public abstract class FormRenderer <T extends Form> extends PlatformFormRenderer
 
         List<GeometryPiece.Part> parts = new ArrayList<>();
 
-        this.measureBodyPart(part, part.bone.get(), this.holdOf(part, context), parts);
+        this.measureBodyPart(part, part.bone.get(), new Matrix4f(), this.holdOf(part, context), parts);
 
         return geometry.isOver(part.bone.get(), parts);
+    }
+
+    /**
+     * Works out where the targets of the constraints of the tree are, when it has some and this form is its root. It poses the tree, so it goes before
+     * anything of it is drawn.
+     */
+    protected final boolean prepareConstraints(IEntity entity, float transition)
+    {
+        return OwnConstraintTargets.prepare(this, entity, transition);
+    }
+
+    /** Where the form is, from what the root of its tree hangs from, in the draw in course; {@code null} when the tree has no constraints. */
+    protected final Matrix4f getPlaced()
+    {
+        return this.placed;
+    }
+
+    /** A preview draws the form by itself, and only its body parts through a context: it goes before the form is posed. */
+    protected final void preparePreview(IEntity entity, float transition)
+    {
+        this.placed = this.prepareConstraints(entity, transition) ? this.formMatrix(transition) : null;
+    }
+
+    /** @param context the one of the body parts of a preview, with its stack at the root of the form */
+    protected final FormRenderingContext ofPreview(FormRenderingContext context)
+    {
+        context.hanging = this.placed == null ? null : new Matrix4f(this.placed).mul(this.motionRest()).mul(new Matrix4f(context.stack.last().pose()).invert());
+
+        return context;
+    }
+
+    /**
+     * What places a body part, with its modifiers and its constraints.
+     *
+     * @param parent what it hangs from, from what the root of the tree hangs from; {@code null} leaves the constraints out
+     */
+    protected final Transform bodyPartTransform(BodyPart part, Matrix4f parent)
+    {
+        Transform transform = this.bodyPartTransform(part);
+
+        return parent == null || part.getForm() == null ? transform : BodyPartConstraints.apply(part.getForm(), parent, transform, this.clientTick());
     }
 
     /**
@@ -743,7 +799,7 @@ public abstract class FormRenderer <T extends Form> extends PlatformFormRenderer
 
             if (part.getForm() != null)
             {
-                Transform transform = this.bodyPartTransform(part);
+                Transform transform = this.bodyPartTransform(part, context.place());
 
                 context.geometryAbove = this.geometryAbove(part, transform, context);
                 context.motionLinesAbove = this.linesAbove(part, linesAbove);
@@ -855,7 +911,7 @@ public abstract class FormRenderer <T extends Form> extends PlatformFormRenderer
     {
         for (BodyPart part : this.form.parts.getAllTyped())
         {
-            this.measureBodyPart(part, bone, new Matrix4f(root).mul(MotionBakes.hold(this.form, part.bone.get())), out);
+            this.measureBodyPart(part, bone, root, MotionBakes.hold(this.form, part.bone.get()), out);
         }
     }
 
@@ -872,14 +928,19 @@ public abstract class FormRenderer <T extends Form> extends PlatformFormRenderer
         return parts;
     }
 
-    /** @param hold from the bone of this form the body part hangs from to where it is measured; it is changed */
-    protected final void measureBodyPart(BodyPart part, String bone, Matrix4f hold, List<GeometryPiece.Part> out)
+    /**
+     * @param root from the root of this form to where it is measured
+     * @param hold from the bone of this form the body part hangs from to the root of this form
+     */
+    protected final void measureBodyPart(BodyPart part, String bone, Matrix4f root, Matrix4f hold, List<GeometryPiece.Part> out)
     {
         FormRenderer<?> renderer = part.getForm() == null || !part.getForm().visible.get() ? null : FormUtilsClient.getRenderer(part.getForm());
 
         if (renderer != null)
         {
-            renderer.measure(bone, hold.mul(this.bodyPartTransform(part).createMatrix()), out);
+            Matrix4f parent = this.placed == null ? null : new Matrix4f(this.placed).mul(this.motionRest().invert()).mul(hold);
+
+            renderer.measure(bone, new Matrix4f(root).mul(hold).mul(this.bodyPartTransform(part, parent).createMatrix()), out);
         }
     }
 
@@ -901,8 +962,12 @@ public abstract class FormRenderer <T extends Form> extends PlatformFormRenderer
         return new Matrix4f();
     }
 
-    /** The bones of the form as they would be drawn, for a moment that is not; {@code null} for a form without them. */
-    protected MatrixCache motionBones(IEntity entity, float transition)
+    /**
+     * The bones of the form as they would be drawn, for a moment that is not; {@code null} for a form without them.
+     *
+     * @param placed where the form is then, from what the root of its tree hangs from, or {@code null} when the tree has no constraints
+     */
+    protected MatrixCache motionBones(IEntity entity, float transition, Matrix4f placed)
     {
         return null;
     }
@@ -916,7 +981,18 @@ public abstract class FormRenderer <T extends Form> extends PlatformFormRenderer
      */
     public final void evaluateMotion(IEntity entity, double time, float transition, Matrix4f hanging)
     {
-        this.motion.evaluate(time, this.motionRoot(hanging), this.motionRest(), this.motionBones(entity, transition));
+        this.evaluateMotion(entity, time, transition, hanging, this.prepareConstraints(entity, transition) ? new Matrix4f() : null);
+    }
+
+    /** @param carrier what the form hangs from, from what the root of its tree hangs from, or {@code null} when the tree has no constraints */
+    private void evaluateMotion(IEntity entity, double time, float transition, Matrix4f hanging, Matrix4f carrier)
+    {
+        Matrix4f root = this.motionRoot(hanging);
+        Matrix4f rest = this.motionRest();
+        Matrix4f model = carrier == null ? null : new Matrix4f(carrier).mul(root);
+        MatrixCache bones = this.motionBones(entity, transition, model == null ? null : new Matrix4f(model).mul(new Matrix4f(rest).invert()));
+
+        this.motion.evaluate(time, root, rest, bones);
 
         for (BodyPart part : this.form.parts.getAllTyped())
         {
@@ -924,7 +1000,11 @@ public abstract class FormRenderer <T extends Form> extends PlatformFormRenderer
 
             if (renderer != null)
             {
-                renderer.evaluateMotion(part.useTarget.get() ? entity : part.getEntity(), time, transition, this.bodyPartTransform(part).createMatrix());
+                Matrix4f hold = bones == null ? null : bones.get(part.bone.get()).attachment();
+                /* What is in the image of a framebuffer is not in the scene */
+                Matrix4f parent = model == null || this.form instanceof FramebufferForm ? null : new Matrix4f(model).mul(hold == null ? rest : hold);
+
+                renderer.evaluateMotion(part.useTarget.get() ? entity : part.getEntity(), time, transition, this.bodyPartTransform(part, parent).createMatrix(), parent);
             }
         }
     }
@@ -949,6 +1029,16 @@ public abstract class FormRenderer <T extends Form> extends PlatformFormRenderer
     {
         MatrixCache map = new MatrixCache().framebufferContentRaw(framebufferContentRaw);
         PoseStack stack = new PoseStack();
+
+        if (this.prepareConstraints(entity, transition))
+        {
+            map.hanging(new Matrix4f());
+        }
+        else if (this.placed != null)
+        {
+            /* A body part that is asked for by itself, as the ropes do, is where it was drawn in its tree */
+            map.hanging(new Matrix4f(this.placed).mul(this.formMatrix(transition).invert()));
+        }
 
         this.collectMatrices(entity, stack, map, "", transition);
 
@@ -980,7 +1070,7 @@ public abstract class FormRenderer <T extends Form> extends PlatformFormRenderer
             if (form != null)
             {
                 stack.pushPose();
-                MatrixStackUtils.applyTransform(stack, this.bodyPartTransform(part));
+                MatrixStackUtils.applyTransform(stack, this.bodyPartTransform(part, matrices.place(stack.last().pose())));
 
                 FormUtilsClient.collectMatrices(form, entity, stack, matrices, StringUtils.combinePaths(prefix, String.valueOf(i)), transition);
 

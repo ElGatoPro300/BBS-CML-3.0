@@ -9,7 +9,7 @@ import java.util.List;
 
 /**
  * The curve that some points make: a list of samples, each one with where the curve goes and which side is up.
- * When it is smooth the points pull the curve and only the ends are on it, so it has no corners.
+ * {@link PathCurveKind} says how it goes from point to point.
  */
 public class PathCurve
 {
@@ -29,10 +29,12 @@ public class PathCurve
     protected final float length;
     /** How far along each sample is. The samples of a smooth curve are not at the same distance from each other. */
     private final float[] distances;
+    /** Where among the points of the path each sample is: 1.5 is halfway from the second one to the third one. */
+    private final float[] marks;
 
     private final float[][] control;
     private final boolean closed;
-    private final boolean smooth;
+    private final PathCurveKind kind;
     private final boolean upright;
 
     /** A point from its place, its turn around the curve in degrees and its scale. */
@@ -49,22 +51,48 @@ public class PathCurve
         return point;
     }
 
-    public static PathCurve create(PathPoints points, boolean closed, boolean smooth, int detail, boolean upright)
+    public static PathCurve create(PathPoints points, boolean closed, PathCurveKind kind, int detail, boolean upright)
     {
-        return new PathCurve(points.toControl(), closed, smooth, detail, upright);
+        return new PathCurve(points.toControl(), closed, kind, detail, upright, kind == PathCurveKind.BEZIER ? PathHandles.sample(points, closed, Math.max(1, detail)) : null);
+    }
+
+    /** A Bezier curve needs the handles of its points: without them it is the one through the points. */
+    public PathCurve(float[][] control, boolean closed, PathCurveKind kind, double detail, boolean upright)
+    {
+        this(control, closed, kind, detail, upright, null);
     }
 
     /**
      * @param control at least two points
      * @param detail how many samples each piece has
      * @param upright whether what goes along keeps its head up, instead of turning with the curve as little as it can
+     * @param sampled the samples of a curve that is known already, or {@code null}
      */
-    public PathCurve(float[][] control, boolean closed, boolean smooth, double detail, boolean upright)
+    private PathCurve(float[][] control, boolean closed, PathCurveKind kind, double detail, boolean upright, float[][] sampled)
     {
         this.control = control;
         this.closed = closed;
-        this.smooth = smooth;
+        this.kind = kind;
         this.upright = upright;
+
+        if (kind == PathCurveKind.THROUGH || kind == PathCurveKind.BEZIER)
+        {
+            int samples = Math.max(1, (int) detail);
+
+            this.points = sampled == null ? PathSpline.create(control, closed, samples) : sampled;
+            this.marks = new float[this.points.length];
+
+            for (int i = 0; i < this.marks.length; i++)
+            {
+                this.marks[i] = i / (float) samples;
+            }
+
+            this.distances = measure(this.points);
+            this.length = this.getLength();
+            this.turn();
+
+            return;
+        }
 
         float[][] curve = this.subdivide();
         float[] lengths = new float[curve.length];
@@ -78,6 +106,7 @@ public class PathCurve
 
         this.length = length;
         this.points = new float[control.length + (int) ((control.length - 1 + (closed ? 1 : 0)) * detail)][];
+        this.marks = new float[this.points.length];
 
         for (int i = 0; i < this.points.length; i++)
         {
@@ -92,16 +121,24 @@ public class PathCurve
 
             piece = Math.min(piece, curve.length - 1);
             this.points[i] = this.sample(curve, piece + along / lengths[piece], curve.length);
+            this.marks[i] = this.toMark(piece + along / lengths[piece]);
         }
 
-        this.distances = new float[this.points.length];
-
-        for (int i = 1; i < this.points.length; i++)
-        {
-            this.distances[i] = this.distances[i - 1] + getDistance(this.points[i - 1], this.points[i]);
-        }
-
+        this.distances = measure(this.points);
         this.turn();
+    }
+
+    /** How far along each sample is, going from one to the next one. */
+    private static float[] measure(float[][] points)
+    {
+        float[] distances = new float[points.length];
+
+        for (int i = 1; i < points.length; i++)
+        {
+            distances[i] = distances[i - 1] + getDistance(points[i - 1], points[i]);
+        }
+
+        return distances;
     }
 
     /** Puts a point between each two, so the curve goes through the middles and the points only pull it. */
@@ -126,6 +163,17 @@ public class PathCurve
         }
 
         return result.toArray(new float[0][]);
+    }
+
+    /** From a place in the list of {@link #subdivide} to one among the points. What a closed curve has before the first point goes after the last one. */
+    private float toMark(float at)
+    {
+        if (this.closed)
+        {
+            return (at - 1F) / 2F;
+        }
+
+        return at < 1F ? at : Math.min(this.control.length - 1F, (at + 1F) / 2F);
     }
 
     private float measure(float[][] curve, int piece)
@@ -257,11 +305,29 @@ public class PathCurve
      */
     public Matrix4f getMatrix(float progress)
     {
+        return this.getMatrix(progress, true);
+    }
+
+    /** How big the points make what is so far along. */
+    public float getSize(float progress)
+    {
+        return this.at(progress)[SCALE];
+    }
+
+    /** How much the points turn around the curve what is so far along, in degrees. */
+    public float getRoll(float progress)
+    {
+        return this.at(progress)[ANGLE];
+    }
+
+    /** @param sized whether it is as big as the points make it */
+    public Matrix4f getMatrix(float progress, boolean sized)
+    {
         float[] point = this.at(progress);
         Vector3f front = normalize(vector(point, TANGENT));
         Vector3f side = normalize(vector(point, NORMAL).cross(front));
         Vector3f up = front.cross(side, new Vector3f());
-        float scale = point[SCALE];
+        float scale = sized ? point[SCALE] : 1F;
 
         return new Matrix4f(
             side.x * scale, side.y * scale, side.z * scale, 0F,
@@ -334,6 +400,12 @@ public class PathCurve
         return this.distances[index];
     }
 
+    /** Where among the points a sample is: 1.5 is halfway from the second one to the third one, and on a closed curve -0.5 from the last one to the first one. */
+    public float getMark(int index)
+    {
+        return this.marks[index];
+    }
+
     float getScale(int index)
     {
         return this.points[index][SCALE];
@@ -390,7 +462,7 @@ public class PathCurve
         /* With all the points of a list, the curve goes from where the pieces are after going around */
         float progress = amount == points.length ? getProgress(at, a, c) : getProgress(at, start, start + 2F);
 
-        if (this.smooth)
+        if (this.kind == PathCurveKind.ATTRACTED)
         {
             return mix(mix(points[a], points[b], progress), mix(points[b], points[c], progress), progress);
         }

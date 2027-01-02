@@ -11,7 +11,9 @@ import mchorse.bbs_mod.modifiers.folders.ModifierFolderEditor;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolderLayout;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolders;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierFamily;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.ui.ModifierFolderNames;
 import mchorse.bbs_mod.modifiers.ui.ModifierLabels;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
@@ -49,11 +51,14 @@ public class UIModifierList extends UIList<ModifierListRow>
     private static final int HEADER_ICON_W = 18;
 
     private final Consumer<List<Modifier>> selection;
+    private final ModifierFamily family;
 
     /** How far the mouse must move, pressed on a row, before it is a drag. */
     private static final int DRAG_THRESHOLD = 4;
 
     private ModifierStack stack;
+    /** The modifiers the rows were made from. */
+    private List<Modifier> known = List.of();
     private ModifierFolders folders;
     private Runnable onReordered = () -> {};
     private Runnable beforeReorder = () -> {};
@@ -68,8 +73,15 @@ public class UIModifierList extends UIList<ModifierListRow>
     /** @param callback receives the selected modifier (a list of one), or an empty list when a folder or nothing is selected */
     public UIModifierList(Consumer<List<Modifier>> callback)
     {
+        this(null, callback);
+    }
+
+    /** @param family the only modifiers and folders that are rows, or {@code null} for all of them */
+    public UIModifierList(ModifierFamily family, Consumer<List<Modifier>> callback)
+    {
         super(null);
 
+        this.family = family;
         this.selection = callback;
         this.callback = this::onRows;
         this.scroll.scrollItemSize = UIStringList.DEFAULT_HEIGHT;
@@ -111,25 +123,44 @@ public class UIModifierList extends UIList<ModifierListRow>
         }
     }
 
+    /** Whether the stack has other modifiers than when the rows were made. */
+    public boolean isStale()
+    {
+        List<Modifier> modifiers = this.stack == null ? List.of() : this.stack.getAllTyped();
+        boolean stale = modifiers.size() != this.known.size();
+
+        for (int i = 0; !stale && i < modifiers.size(); i++)
+        {
+            stale = modifiers.get(i) != this.known.get(i);
+        }
+
+        return stale;
+    }
+
     /** Rebuilds the rows from the stack and the folders, keeping the scroll (an edit or a fold must not send the list to the top). */
     public void refreshFromStack()
     {
         double scrolled = this.scroll.getScroll();
 
+        this.known = this.stack == null ? List.of() : List.copyOf(this.stack.getAllTyped());
         this.clear();
         this.fill();
         this.scroll.setScroll(scrolled);
     }
 
+    private ModifierFolderEditor folderEditor()
+    {
+        return new ModifierFolderEditor(this.stack, null, this.folders, null, null, this.family);
+    }
+
     private void fill()
     {
-
         if (this.stack == null)
         {
             return;
         }
 
-        List<ModifierFolderLayout.Row> layout = new ModifierFolderEditor(this.stack, null, this.folders, null, null).rows();
+        List<ModifierFolderLayout.Row> layout = this.folderEditor().rows();
         List<ModifierListRow> rows = new ArrayList<>();
 
         for (int i = 0; i < layout.size(); i++)
@@ -365,7 +396,7 @@ public class UIModifierList extends UIList<ModifierListRow>
 
     private void drop(ModifierListRow row, Zone landed)
     {
-        ModifierFolderEditor editor = new ModifierFolderEditor(this.stack, null, this.folders, null, null);
+        ModifierFolderEditor editor = this.folderEditor();
 
         this.beforeReorder.run();
 
@@ -488,7 +519,7 @@ public class UIModifierList extends UIList<ModifierListRow>
             context.batcher.icon(Icons.LOCKED, muted, right - HEADER_ICON_W * 3, midY - 8);
         }
 
-        String name = context.batcher.getFont().limitToWidth(row.folder(), Math.max(20, this.area.w - TEXT_INSET - 8 - HEADER_ICON_W * 3));
+        String name = context.batcher.getFont().limitToWidth(ModifierFolderNames.getLabel(row.folder()), Math.max(20, this.area.w - TEXT_INSET - 8 - HEADER_ICON_W * 3));
 
         context.batcher.textShadow(name, x + TEXT_INSET + 4, y + (rowH - context.batcher.getFont().getHeight()) / 2, hover ? Colors.HIGHLIGHT : Colors.WHITE);
     }

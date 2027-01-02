@@ -2,11 +2,18 @@ package mchorse.bbs_mod.film.groups;
 
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.Replays;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import mchorse.bbs_mod.utils.pose.Transform;
+
+import org.joml.Matrix4f;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
+import java.util.function.DoubleFunction;
 
 /** Reads the groups of a film from its replays. */
 public final class ReplayGroups
@@ -69,6 +76,43 @@ public final class ReplayGroups
         }
 
         return groups;
+    }
+
+    /**
+     * Goes through the transforms the groups have at a time of their member, outermost first: each one is the parent of what comes next.
+     *
+     * @param groups {@link #ancestors}
+     */
+    public static void eachTransform(List<Replay> groups, float tick, Consumer<Transform> consumer)
+    {
+        for (Replay group : groups)
+        {
+            float time = GroupCombine.groupTime(group.looping.get(), tick);
+
+            for (BaseValue value : group.properties.getAll())
+            {
+                if (value instanceof KeyframeChannel<?> channel && !channel.isEmpty() && GroupCombine.isParentTransform(channel.getId())
+                    && channel.interpolate(time) instanceof Transform transform && !transform.isDefault())
+                {
+                    consumer.accept(transform);
+                }
+            }
+        }
+    }
+
+    /** The transforms of the groups of a replay as one matrix, at any time of the replay; {@code null} for one that is in none. */
+    public static DoubleFunction<Matrix4f> getTransform(Replay replay)
+    {
+        List<Replay> groups = ancestors(replay);
+
+        return groups.isEmpty() ? null : (time) ->
+        {
+            Matrix4f matrix = new Matrix4f();
+
+            eachTransform(groups, (float) time, (transform) -> transform.setupMatrix(matrix));
+
+            return matrix;
+        };
     }
 
     /** The tree of the replays, in their order. */

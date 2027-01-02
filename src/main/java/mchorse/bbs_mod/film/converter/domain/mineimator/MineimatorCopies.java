@@ -30,6 +30,14 @@ final class MineimatorCopies
 
     static Matrix4d apply(MineimatorNode node, Matrix4d matrix)
     {
+        return apply(node, matrix, null);
+    }
+
+    /**
+     * @param whole the target that is taken whole, whatever its amount is, with nothing after it; or {@code null}
+     */
+    static Matrix4d apply(MineimatorNode node, Matrix4d matrix, MineimatorValue whole)
+    {
         MineimatorNode rotation = node.getTarget(MineimatorValue.ROT_TARGET);
         MineimatorNode position = node.getTarget(MineimatorValue.POS_TARGET);
         MineimatorNode look = node.getTarget(MineimatorValue.LOOK_AT_TARGET);
@@ -37,28 +45,43 @@ final class MineimatorCopies
 
         if (rotation != null)
         {
-            matrix = copyRotation(node, rotation, matrix);
+            matrix = copyRotation(node, rotation, matrix, whole == MineimatorValue.ROT_TARGET ? 1D : node.get(MineimatorValue.COPY_ROT_BLEND));
+        }
+
+        if (whole == MineimatorValue.ROT_TARGET)
+        {
+            return matrix;
         }
 
         if (position != null)
         {
-            copyPosition(node, position, matrix);
+            copyPosition(node, position, matrix, whole == MineimatorValue.POS_TARGET ? 1D : node.get(MineimatorValue.COPY_POS_BLEND));
+        }
+
+        if (whole == MineimatorValue.POS_TARGET)
+        {
+            return matrix;
         }
 
         if (look != null)
         {
-            matrix = lookAt(node, look, matrix);
+            matrix = lookAt(node, look, matrix, whole == MineimatorValue.LOOK_AT_TARGET ? 1D : node.get(MineimatorValue.LOOK_AT_BLEND));
+        }
+
+        if (whole == MineimatorValue.LOOK_AT_TARGET)
+        {
+            return matrix;
         }
 
         if (scale != null)
         {
-            matrix.scale(getScale(node, scale));
+            matrix.scale(getScale(node, scale, whole == MineimatorValue.SCALE_TARGET ? 1D : node.get(MineimatorValue.COPY_SCALE_BLEND)));
         }
 
         return matrix;
     }
 
-    private static Matrix4d copyRotation(MineimatorNode node, MineimatorNode target, Matrix4d matrix)
+    private static Matrix4d copyRotation(MineimatorNode node, MineimatorNode target, Matrix4d matrix, double blend)
     {
         Matrix4d other = MineimatorMath.removeScale(target.matrix);
 
@@ -77,10 +100,10 @@ final class MineimatorCopies
             }
         }
 
-        return turn(matrix, angles, node.get(MineimatorValue.COPY_ROT_BLEND));
+        return turn(matrix, angles, blend);
     }
 
-    private static Matrix4d lookAt(MineimatorNode node, MineimatorNode target, Matrix4d matrix)
+    private static Matrix4d lookAt(MineimatorNode node, MineimatorNode target, Matrix4d matrix, double blend)
     {
         Vector3d direction = target.getPosition().sub(matrix.getTranslation(new Vector3d()));
         Vector3d angles = new Vector3d();
@@ -93,7 +116,7 @@ final class MineimatorCopies
 
         Matrix4d looking = MineimatorMath.rotate(MineimatorMath.rotate(new Matrix4d(), angles), node.vector(MineimatorValue.LOOK_AT_OFFSET_X));
 
-        return turn(matrix, MineimatorMath.getRotation(looking), node.get(MineimatorValue.LOOK_AT_BLEND));
+        return turn(matrix, MineimatorMath.getRotation(looking), blend);
     }
 
     /** The matrix with its turn between the one it has and another one, each angle by itself. */
@@ -104,12 +127,12 @@ final class MineimatorCopies
         return MineimatorMath.rotate(MineimatorMath.removeRotation(matrix), own.lerp(angles, blend));
     }
 
-    private static void copyPosition(MineimatorNode node, MineimatorNode target, Matrix4d matrix)
+    private static void copyPosition(MineimatorNode node, MineimatorNode target, Matrix4d matrix, double blend)
     {
         Vector3d copied = getPosition(node, target);
         Vector3d position = matrix.getTranslation(new Vector3d());
 
-        blendPosition(node, position, copied);
+        blendPosition(node, position, copied, blend);
         matrix.setTranslation(position);
     }
 
@@ -133,10 +156,8 @@ final class MineimatorCopies
         return holder.transformPosition(place);
     }
 
-    static void blendPosition(MineimatorNode node, Vector3d position, Vector3d copied)
+    static void blendPosition(MineimatorNode node, Vector3d position, Vector3d copied, double blend)
     {
-        double blend = node.get(MineimatorValue.COPY_POS_BLEND);
-
         for (int i = 0; i < 3; i++)
         {
             if (node.is(MineimatorValue.COPY_POS_X.axis(i)))
@@ -146,11 +167,10 @@ final class MineimatorCopies
         }
     }
 
-    private static Vector3d getScale(MineimatorNode node, MineimatorNode target)
+    private static Vector3d getScale(MineimatorNode node, MineimatorNode target, double blend)
     {
         Vector3d scale = node.vector(MineimatorValue.SCA_X);
         Vector3d other = target.vector(MineimatorValue.SCA_X);
-        double blend = node.get(MineimatorValue.COPY_SCALE_BLEND);
 
         for (int i = 0; i < 3; i++)
         {

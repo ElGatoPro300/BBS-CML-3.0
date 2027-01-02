@@ -8,8 +8,10 @@ import mchorse.bbs_mod.modifiers.folders.ModifierFolders;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierFamily;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
+import mchorse.bbs_mod.modifiers.model.ModifierUiCategory;
 import mchorse.bbs_mod.modifiers.model.UnknownModifier;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
@@ -220,6 +222,12 @@ public final class ModifierPreset
                 continue;
             }
 
+            /* A clip has no constraints, nor a place to see them */
+            if (!ModifierUiCategory.CONSTRAINT.availableIn(stack.getKind()))
+            {
+                modifier.setFamily(ModifierFamily.MODIFIER);
+            }
+
             String oldId = modifier.instanceId.get();
             String newId = UUID.randomUUID().toString();
 
@@ -239,7 +247,7 @@ public final class ModifierPreset
 
         if (folders != null)
         {
-            folders.putMissing(usedFolders(preset, kept));
+            folders.putMissing(ownFolders(usedFolders(preset, kept), kept, stack, folders));
         }
 
         List<Modifier> added = stack.addModifiers(index, kept);
@@ -336,6 +344,51 @@ public final class ModifierPreset
 
             return fallback;
         }
+    }
+
+    /**
+     * The folders of a preset ready for the stack. A folder holds modifiers or constraints, never both, so one with the name of a folder of
+     * the other family gets another name, and its modifiers with it.
+     */
+    private static List<ModifierFolders.Folder> ownFolders(List<ModifierFolders.Folder> used, List<Modifier> kept, ModifierStack stack, ModifierFolders folders)
+    {
+        List<ModifierFolders.Folder> own = new ArrayList<>();
+
+        for (ModifierFolders.Folder folder : used)
+        {
+            List<Modifier> members = kept.stream().filter((modifier) -> modifier.group.get().equals(folder.name())).toList();
+            ModifierFamily family = ModifierFamily.of(members.get(0));
+            String name = folder.name();
+
+            for (int i = 2; isOfOther(name, family, stack, folders); i++)
+            {
+                name = folder.name() + " " + i;
+            }
+
+            for (Modifier member : members)
+            {
+                member.group.set(name);
+            }
+
+            own.add(folder.withName(name).withFamily(family));
+        }
+
+        return own;
+    }
+
+    private static boolean isOfOther(String name, ModifierFamily family, ModifierStack stack, ModifierFolders folders)
+    {
+        for (Modifier modifier : stack.getAllTyped())
+        {
+            if (modifier.group.get().equals(name))
+            {
+                return !family.has(modifier);
+            }
+        }
+
+        ModifierFolders.Folder folder = folders.find(name);
+
+        return folder != null && folder.family() != family;
     }
 
     private static List<ModifierFolders.Folder> usedFolders(MapType preset, List<Modifier> kept)

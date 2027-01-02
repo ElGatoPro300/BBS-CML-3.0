@@ -43,6 +43,8 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.InteractionHand;
 
+import org.joml.Matrix4f;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
@@ -69,6 +71,12 @@ public final class ModelFormWorldDraw
         IEntity getPreviewEntity();
 
         Pose getPose();
+
+        /** Where the form is, from what the root of its tree hangs from, for the constraints of its bones; {@code null} when the tree has none. */
+        default Matrix4f getPlaced()
+        {
+            return null;
+        }
 
         /** Where Trail copies read and write baked poses; {@code null} when the host has none. */
         default TrailPoseBake getPoseBake()
@@ -161,9 +169,10 @@ public final class ModelFormWorldDraw
      * The bones as {@link #render3D} would leave them at another moment, without the physics, which only go on from what was drawn.
      *
      * @param transition the partial tick for the animations, from the tick they are at now
+     * @param placed     where the form is then, as {@link Host#getPlaced}
      * @return {@code null} for a form with no model
      */
-    public MatrixCache motionBones(IEntity entity, float transition)
+    public MatrixCache motionBones(IEntity entity, float transition, Matrix4f placed)
     {
         ModelInstance model = this.host.getModel();
 
@@ -190,8 +199,8 @@ public final class ModelFormWorldDraw
         model.model.resetPose();
         animator.applyActions(entity, model, transition);
         model.model.applyPose(this.host.getPose());
-        ModelIKRuntime.apply(model, form, form.ikTargetOverrides, form.poleTargetOverrides);
-        ModelConstraintsRuntime.apply(model.model, form);
+        ModelIKRuntime.apply(model, form, form.ikTargetOverrides, form.poleTargetOverrides, placed);
+        ModelConstraintsRuntime.apply(model.model, form, placed);
 
         return capture(model);
     }
@@ -222,14 +231,14 @@ public final class ModelFormWorldDraw
         {
             animator.applyActions(context.entity, model, context.getTransition());
             model.model.applyPose(this.host.getSolvePose());
-            ModelIKRuntime.apply(model, form, form.ikTargetOverrides, form.poleTargetOverrides);
+            ModelIKRuntime.apply(model, form, form.ikTargetOverrides, form.poleTargetOverrides, this.host.getPlaced());
 
             if (!variant)
             {
                 ModelPhysicsRuntime.apply(context.entity, model, form, context.getTransition(), context.posedMatrix());
             }
 
-            ModelConstraintsRuntime.apply(model.model, form);
+            ModelConstraintsRuntime.apply(model.model, form, this.host.getPlaced());
 
             TrailPoseBake bake = variant ? null : this.host.getPoseBake();
 

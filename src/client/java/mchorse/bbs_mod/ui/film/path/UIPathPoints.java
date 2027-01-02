@@ -1,186 +1,276 @@
 package mchorse.bbs_mod.ui.film.path;
 
-import mchorse.bbs_mod.forms.path.PathPoint;
-import mchorse.bbs_mod.forms.path.PathPoints;
+import mchorse.bbs_mod.forms.forms.PathForm;
+import mchorse.bbs_mod.forms.path.HandleKind;
+import mchorse.bbs_mod.forms.path.PathCurveKind;
+import mchorse.bbs_mod.forms.path.PathHandles;
+import mchorse.bbs_mod.forms.path.ValuePathPoint;
+import mchorse.bbs_mod.forms.path.ValuePathPoints;
 import mchorse.bbs_mod.settings.values.IValueListener;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
-import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
-import mchorse.bbs_mod.ui.utils.UI;
-import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-import java.util.function.Consumer;
+import java.util.List;
+import java.util.function.Function;
 
-/** Edits one point of a path at a time, and which points there are. The gizmo moves the transform that this one has. */
-public class UIPathPoints extends UIElement
+/**
+ * Edits the points of a path where its form has them, one at a time, and the handles of the one that is picked. The gizmo moves the transform that this one
+ * has, which is the one of the point or the place of a handle.
+ */
+public class UIPathPoints extends UIElement implements UIPathPointBar.Host, UIPathHandles.Host
 {
-    /** Which point is edited; it stays when the editor is made again for another keyframe. */
-    private static int selected;
+    /** How near two places of a handle are the same one. */
+    public static final float SAME = 1.0e-4F;
 
     public final UIPropTransform transform;
 
-    private final Host host;
+    private final PathForm form;
     private final UITrackpad index;
-    private final UITrackpad turn;
-    private final UITrackpad size;
-    private final UIIcon remove;
+    private final UIPathHandles handles;
+    private String point = "";
+    /** The handle that is moved in place of the point, or null. */
+    private PathHandles.Side side;
+    /** The place of that handle, for the controls that move a transform. */
+    private final Transform handle = new Transform();
 
-    public interface Host
+    public UIPathPoints(PathForm form)
     {
-        /** The points that are shown and edited. */
-        PathPoints getPoints();
-
-        boolean isClosed();
-
-        void preNotify(int flag);
-
-        void postNotify();
-
-        /** Changes which points there are, everywhere they are, in one undo step. */
-        void editList(Consumer<PathPoints> edit);
-    }
-
-    public static void select(int index)
-    {
-        selected = Math.max(0, index);
-    }
-
-    public UIPathPoints(Host host)
-    {
-        this.host = host;
+        this.form = form;
         this.transform = new PointTransform();
-        this.transform.callbacks(() -> host.preNotify(0), host::postNotify, () -> host.preNotify(IValueListener.FLAG_UNMERGEABLE)).noScale().noPivot().setRotationVisible(false);
+        this.transform.callbacks(() -> this.getEdited().preNotify(), () ->
+        {
+            if (this.getSide() != null)
+            {
+                this.moveHandle(this.getSide(), this.handle.translate);
+            }
 
-        this.index = new UITrackpad((v) -> this.pick(v.intValue() - 1));
+            this.getEdited().postNotify();
+        }, () -> this.getEdited().preNotify(IValueListener.FLAG_UNMERGEABLE));
+        UIPathPointFields.setup(this.transform);
+
+        this.index = new UITrackpad((v) ->
+        {
+            List<ValuePathPoint> list = this.form.points.getList();
+
+            this.pickPoint(list.get(Math.max(0, Math.min(list.size(), v.intValue()) - 1)).getId());
+        });
         this.index.integer().tooltip(UIKeys.FORMS_PATH_POINT);
 
-        this.turn = new UITrackpad((v) -> this.editPoint((point) -> point.setTurn(v.floatValue())));
-        this.turn.degrees().tooltip(UIKeys.FORMS_PATH_TURN);
+        UIPathPointBar bar = new UIPathPointBar(this);
 
-        this.size = new UITrackpad((v) -> this.editPoint((point) -> point.setSize(v.floatValue())));
-        this.size.limit(0D).tooltip(UIKeys.FORMS_PATH_SIZE);
+        bar.prepend(this.index);
 
-        UIIcon add = new UIIcon(Icons.ADD, (b) -> this.addPoint());
-        UIIcon reverse = new UIIcon(Icons.REVERSE, (b) -> this.host.editList(PathPoints::reverse));
+        UIPathPointFields fields = new UIPathPointFields(this.transform);
 
-        this.remove = new UIIcon(Icons.REMOVE, (b) -> this.removePoint());
-        add.tooltip(UIKeys.FORMS_PATH_ADD);
-        this.remove.tooltip(UIKeys.FORMS_PATH_REMOVE);
-        reverse.tooltip(UIKeys.FORMS_PATH_REVERSE);
+        this.handles = new UIPathHandles(this, fields);
 
         this.column(5).vertical().stretch();
-        this.add(UI.row(5, 0, 20, this.index, add, this.remove, reverse), this.transform);
-        this.add(UI.label(UIKeys.FORMS_PATH_TURN).marginTop(6), this.turn, UI.label(UIKeys.FORMS_PATH_SIZE).marginTop(6), this.size);
+        this.add(bar, this.handles, this.transform, fields);
         this.fill();
     }
 
-    public int getIndex()
+    @Override
+    public boolean isBezier()
     {
-        return Math.max(0, Math.min(selected, this.host.getPoints().size() - 1));
+        return this.form.getCurveKind() == PathCurveKind.BEZIER;
     }
 
-    public void pick(int index)
+    /** What an edit of the gizmo changes: the transform of a point, or the point itself for its handles. */
+    private BaseValue getEdited()
     {
-        select(Math.min(index, this.host.getPoints().size() - 1));
-        this.fill();
+        return this.getSide() == null ? this.getValue().point : this.getValue();
     }
 
-    private void addPoint()
+    /** One that the path has not any more leaves its place to the point. */
+    @Override
+    public PathHandles.Side getSide()
     {
-        int index = this.getIndex();
-        boolean closed = this.host.isClosed();
+        ValuePathPoint value = this.getValue();
+        boolean there = this.side != null && this.isBezier()
+            && PathHandles.exists(this.form.points.getList().size(), this.form.points.indexOf(value.getId()), this.form.closed.get(), this.side);
 
-        this.host.editList((points) -> points.insertAfter(index, closed));
-        this.pick(index + 1);
+        return there ? this.side : null;
     }
 
-    /** Puts a point at a place after the one that is edited, or before the first one when that end is closer. */
-    public void addPoint(Vector3f place)
+    private Vector3f getHandle(PathHandles.Side side)
     {
-        int index = this.getIndex();
-        boolean before = index == 0 && this.host.getPoints().size() > 1;
+        return PathHandles.get(this.form.points.getOriginal(), this.form.points.indexOf(this.getPoint()), this.form.closed.get(), side);
+    }
 
-        this.host.editList((points) ->
+    private void moveHandle(PathHandles.Side side, Vector3f place)
+    {
+        int index = this.form.points.indexOf(this.getPoint());
+
+        this.form.points.editHandles((points) -> PathHandles.move(points, index, this.form.closed.get(), side, place));
+    }
+
+    @Override
+    public void setHandles(HandleKind kind)
+    {
+        int index = this.form.points.indexOf(this.getPoint());
+
+        this.edit((points) ->
         {
-            PathPoint point = points.get(Math.min(index, points.size() - 1)).copy();
+            points.editHandles((list) -> PathHandles.change(list, index, this.form.closed.get(), kind));
 
-            point.getPlace().set(place);
-            points.insert(before ? 0 : index + 1, point);
+            return null;
         });
-        this.pick(before ? 0 : index + 1);
     }
 
-    private void removePoint()
+    @Override
+    public HandleKind getHandles()
     {
-        int index = this.getIndex();
-
-        this.host.editList((points) -> points.remove(index));
-        this.pick(Math.max(0, index - 1));
+        return this.getValue().getHandles();
     }
 
-    private void editPoint(Consumer<PathPoint> edit)
+    /** Pulls both handles out of the point that is edited, as a pen does. */
+    public void pullHandles(PathHandles.Side side, Vector3f place)
     {
-        this.host.preNotify(0);
-        edit.accept(this.host.getPoints().get(this.getIndex()));
-        this.host.postNotify();
+        int index = this.form.points.indexOf(this.getPoint());
+
+        this.getValue().preNotify();
+        this.form.points.editHandles((points) -> PathHandles.pull(points.get(index), side, place));
+        this.getValue().postNotify();
+    }
+
+    @Override
+    public void pickHandle(PathHandles.Side side)
+    {
+        this.pickHandle(this.getPoint(), side);
+    }
+
+    /** @param side null for the point */
+    public void pickHandle(String id, PathHandles.Side side)
+    {
+        this.point = id;
+        this.side = side;
+        this.fill();
+    }
+
+    /** The point that is edited. One that is not there any more leaves its place to the first one. */
+    private ValuePathPoint getValue()
+    {
+        ValuePathPoint value = this.form.points.getPoint(this.point);
+
+        if (value == null)
+        {
+            value = this.form.points.getList().get(0);
+            this.point = value.getId();
+        }
+
+        return value;
     }
 
     private void fill()
     {
-        PathPoints points = this.host.getPoints();
-        PathPoint point = points.get(this.getIndex());
+        PathHandles.Side side = this.getSide();
 
-        this.index.limit(1D, points.size(), true);
-        this.index.setValue(this.getIndex() + 1);
-        this.remove.setEnabled(points.size() > PathPoints.MIN);
-        this.transform.setTransform(point.transform);
-        this.fillPoint(point);
+        if (side != null)
+        {
+            this.handle.translate.set(this.getHandle(side));
+        }
+
+        this.transform.setTransform(side == null ? this.getValue().point.getOriginalValue() : this.handle);
     }
 
-    private void fillPoint(PathPoint point)
+    @Override
+    public ValuePathPoints getPoints()
     {
-        if (!this.turn.isDragging() && !this.turn.isFocused())
-        {
-            this.turn.setValue(point.getTurn());
-        }
+        return this.form.points;
+    }
 
-        if (!this.size.isDragging() && !this.size.isFocused())
+    /** The id of the point that is edited. */
+    public String getPoint()
+    {
+        return this.getValue().getId();
+    }
+
+    public void pickPoint(String id)
+    {
+        this.pickHandle(id, null);
+    }
+
+    /** Changes the points in one undo step, and picks the one with the id that the change gives, if it gives any. */
+    public void edit(Function<ValuePathPoints, String> edit)
+    {
+        BaseValue.edit(this.form.points, IValueListener.FLAG_UNMERGEABLE, (points) ->
         {
-            this.size.setValue(point.getSize());
-        }
+            String picked = edit.apply(points);
+
+            this.point = picked == null ? this.point : picked;
+        });
+        this.fill();
+    }
+
+    @Override
+    public void addPoint()
+    {
+        int index = this.form.points.indexOf(this.getPoint());
+        boolean closed = this.form.closed.get();
+        boolean middle = this.isBezier() && PathHandles.exists(this.form.points.getList().size(), index, closed, PathHandles.Side.AFTER);
+
+        this.edit((points) -> middle ? points.split(index, 0.5F, closed) : points.insert(index + 1, points.get().createAfter(index, closed)));
+    }
+
+    @Override
+    public void removePoint()
+    {
+        List<ValuePathPoint> list = this.form.points.getList();
+        String removed = this.getPoint();
+        int index = this.form.points.indexOf(removed);
+
+        this.edit((points) -> points.remove(removed) ? list.get(index == 0 ? 1 : index - 1).getId() : null);
+    }
+
+    @Override
+    public void reversePoints()
+    {
+        BaseValue.edit(this.form.points, IValueListener.FLAG_UNMERGEABLE, ValuePathPoints::reverse);
     }
 
     @Override
     public void render(UIContext context)
     {
-        PathPoint point = this.host.getPoints().get(this.getIndex());
+        PathHandles.Side side = this.getSide();
 
-        /* An undo makes the points again, and the gizmo changes the ones that are here */
-        if (this.transform.getTransform() != point.transform || this.index.getValue() != this.getIndex() + 1)
+        /* An undo gives the point another transform, and the gizmo changes the one that is here. A handle can also move with the points next to it */
+        if (side == null ? this.transform.getTransform() != this.getValue().point.getOriginalValue()
+            : this.transform.getTransform() != this.handle || !this.handle.translate.equals(this.getHandle(side), SAME))
         {
             this.fill();
         }
 
-        this.fillPoint(point);
+        this.form.editedPoint = this.isBezier() ? this.getPoint() : "";
+        this.handles.update();
+
+        this.index.limit(1D, this.form.points.getList().size(), true);
+
+        if (!this.index.isDragging() && !this.index.isFocused())
+        {
+            this.index.setValue(this.form.points.indexOf(this.getPoint()) + 1);
+        }
 
         super.render(context);
     }
 
-    /** Only the turn around the curve and an even size mean something for a point. */
-    private static class PointTransform extends UIPropTransform
+    private class PointTransform extends UIPropTransform
     {
         @Override
         public void setR(Axis axis, double x, double y, double z)
         {
-            super.setR(axis, 0D, 0D, z);
+            if (UIPathPoints.this.getSide() == null)
+            {
+                super.setR(axis, 0D, 0D, z);
+            }
         }
 
         @Override
@@ -194,18 +284,12 @@ public class UIPathPoints extends UIElement
         @Override
         public void setS(Axis axis, double x, double y, double z)
         {
-            Transform point = this.getTransform();
-
-            if (point == null)
+            if (this.getTransform() != null && UIPathPoints.this.getSide() == null)
             {
-                return;
+                double size = UIPathPointFields.getEvenSize(this, x, y, z);
+
+                super.setS(axis, size, size, size);
             }
-
-            float size = point.scale.x;
-            double value = Math.abs(x - size) >= Math.abs(y - size) ? x : y;
-
-            value = Math.max(0D, Math.abs(value - size) >= Math.abs(z - size) ? value : z);
-            super.setS(axis, value, value, value);
         }
     }
 }

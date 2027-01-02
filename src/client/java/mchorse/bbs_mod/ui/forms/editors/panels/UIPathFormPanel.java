@@ -1,12 +1,16 @@
 package mchorse.bbs_mod.ui.forms.editors.panels;
 
 import mchorse.bbs_mod.forms.forms.PathForm;
-import mchorse.bbs_mod.forms.path.PathPoints;
+import mchorse.bbs_mod.forms.path.PathCurveKind;
+import mchorse.bbs_mod.forms.path.PathHandles;
+import mchorse.bbs_mod.forms.path.PathPointTracks;
 import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.path.PathDrawTool;
 import mchorse.bbs_mod.ui.film.path.UIPathPoints;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
+import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
@@ -17,12 +21,11 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import java.util.function.Consumer;
-
-public class UIPathFormPanel extends UIFormPanel<PathForm> implements UIPathPoints.Host
+public class UIPathFormPanel extends UIFormPanel<PathForm>
 {
+    private final UIToggle draw;
     private final UIToggle closed;
-    private final UIToggle smooth;
+    private final UICirculate curve;
     private final UIToggle upright;
     private final UITrackpad detail;
     private final UICirculate shape;
@@ -46,9 +49,22 @@ public class UIPathFormPanel extends UIFormPanel<PathForm> implements UIPathPoin
     {
         super(editor);
 
+        this.draw = new UIToggle(UIKeys.FORMS_PATH_DRAW, (b) ->
+        {
+            if (this.getDrawTool() != null)
+            {
+                this.getDrawTool().toggle();
+            }
+        });
+        this.draw.tooltip(UIKeys.FORMS_PATH_DRAW_TOOLTIP);
         this.closed = new UIToggle(UIKeys.FORMS_PATH_CLOSED, (b) -> this.form.closed.set(b.getValue()));
-        this.smooth = new UIToggle(UIKeys.FORMS_PATH_SMOOTH, (b) -> this.form.smooth.set(b.getValue()));
-        this.smooth.tooltip(UIKeys.FORMS_PATH_SMOOTH_TOOLTIP);
+        /* In the order of PathCurveKind */
+        this.curve = new UICirculate((b) -> this.setCurve(PathCurveKind.values()[b.getValue()]));
+        this.curve.addLabel(UIKeys.FORMS_PATH_CURVE_THROUGH);
+        this.curve.addLabel(UIKeys.FORMS_PATH_CURVE_BEZIER);
+        this.curve.addLabel(UIKeys.FORMS_PATH_CURVE_STRAIGHT);
+        this.curve.addLabel(UIKeys.FORMS_PATH_CURVE_ATTRACTED);
+        this.curve.tooltip(UIKeys.FORMS_PATH_CURVE_TOOLTIP);
         this.upright = new UIToggle(UIKeys.FORMS_PATH_UPRIGHT, (b) -> this.form.upright.set(b.getValue()));
         this.upright.tooltip(UIKeys.FORMS_PATH_UPRIGHT_TOOLTIP);
         this.detail = new UITrackpad((v) -> this.form.detail.set(v.intValue()));
@@ -87,13 +103,33 @@ public class UIPathFormPanel extends UIFormPanel<PathForm> implements UIPathPoin
             this.shading);
     }
 
+    /** The handles of a Bezier curve start as the curve there was, and all of it is one undo step. */
+    private void setCurve(PathCurveKind kind)
+    {
+        PathCurveKind from = this.form.getCurveKind();
+
+        BaseValue.edit(this.form, IValueListener.FLAG_UNMERGEABLE, (form) ->
+        {
+            if (kind == PathCurveKind.BEZIER)
+            {
+                form.points.editHandles((points) -> PathHandles.keepShape(points, from));
+            }
+
+            form.curveKind.set(kind.id);
+        });
+    }
+
     @Override
     public void startEdit(PathForm form)
     {
+        /* An undo starts it again */
+        String point = this.points == null ? "" : this.points.getPoint();
+        PathHandles.Side side = this.points == null ? null : this.points.getSide();
+
         super.startEdit(form);
 
         this.closed.setValue(form.closed.get());
-        this.smooth.setValue(form.smooth.get());
+        this.curve.setValue(form.getCurveKind().ordinal());
         this.upright.setValue(form.upright.get());
         this.detail.setValue(form.detail.get());
         this.shape.setValue(form.shape.get());
@@ -107,15 +143,35 @@ public class UIPathFormPanel extends UIFormPanel<PathForm> implements UIPathPoin
         this.offsetX.setValue(form.offsetX.get());
         this.offsetY.setValue(form.offsetY.get());
 
-        this.points = new UIPathPoints(this);
+        this.points = new UIPathPoints(form);
+        this.points.pickHandle(point, side);
         this.points.transform.enableHotkeys();
         this.points.transform.hotkeyDrag(() -> this.editor.editor == null ? null : this.editor.editor.buildHotkeyDrag(this.points.transform));
 
         this.options.removeAll();
-        this.options.add(this.points, this.closed.marginTop(8), this.smooth, this.upright);
+        this.options.add(this.draw, this.points, UI.label(UIKeys.FORMS_PATH_CURVE).marginTop(8), this.curve, this.closed, this.upright);
         this.options.add(UI.label(UIKeys.FORMS_PATH_DETAIL).marginTop(6), this.detail);
         this.options.add(UI.label(UIKeys.FORMS_PATH_SHAPE).marginTop(8), this.shape);
         this.showLook();
+    }
+
+    /** Draws the path in the view, or null when there is no view. */
+    private PathDrawTool getDrawTool()
+    {
+        return this.editor.editor == null ? null : this.editor.editor.renderer.getPathTool();
+    }
+
+    @Override
+    public void render(UIContext context)
+    {
+        PathDrawTool tool = this.getDrawTool();
+
+        /* Both change from the view too */
+        this.draw.setEnabled(tool != null && tool.isAvailable());
+        this.draw.setValue(tool != null && tool.isActive());
+        this.closed.setValue(this.form.closed.get());
+
+        super.render(context);
     }
 
     private void showLook()
@@ -134,41 +190,15 @@ public class UIPathFormPanel extends UIFormPanel<PathForm> implements UIPathPoin
     @Override
     public void pickBone(String bone)
     {
-        int index = PathForm.getPointIndex(bone);
+        String point = PathPointTracks.getPoint(bone);
 
-        if (index >= 0)
+        if (point != null)
         {
-            this.points.pick(index);
+            this.points.pickPoint(point);
         }
-    }
-
-    @Override
-    public PathPoints getPoints()
-    {
-        return this.form.points.getOriginalValue();
-    }
-
-    @Override
-    public boolean isClosed()
-    {
-        return this.form.closed.get();
-    }
-
-    @Override
-    public void preNotify(int flag)
-    {
-        this.form.points.preNotify(flag);
-    }
-
-    @Override
-    public void postNotify()
-    {
-        this.form.points.postNotify();
-    }
-
-    @Override
-    public void editList(Consumer<PathPoints> edit)
-    {
-        BaseValue.edit(this.form.points, IValueListener.FLAG_UNMERGEABLE, (value) -> edit.accept(value.getOriginalValue()));
+        else if (PathPointTracks.getHandleSide(bone) != null)
+        {
+            this.points.pickHandle(PathPointTracks.getHandlePoint(bone), PathPointTracks.getHandleSide(bone));
+        }
     }
 }

@@ -69,17 +69,10 @@ public final class MineimatorRecording
         return new MineimatorRecording(node, new MineimatorFitter.Shape(new double[] {0.06D, 0.06D, 0.06D, turn, turn, turn, 0.02D, 0.02D, 0.02D}, 3, 9));
     }
 
-    /** The points of a path, five numbers for each one: its place, its angle and its scale. */
-    public static MineimatorRecording ofPoints(MineimatorNode node, int count)
+    /** A point of a path: its place, its angle and its scale. */
+    public static MineimatorRecording ofPoint(MineimatorNode node)
     {
-        double[] tolerance = new double[count * 5];
-
-        for (int i = 0; i < tolerance.length; i++)
-        {
-            tolerance[i] = i % 5 < 3 ? PLACE : i % 5 == 3 ? 0.5D : SCALE;
-        }
-
-        return new MineimatorRecording(node, new MineimatorFitter.Shape(tolerance, -1, tolerance.length));
+        return new MineimatorRecording(node, new MineimatorFitter.Shape(new double[] {PLACE, PLACE, PLACE, 0.5D, SCALE}, -1, 5));
     }
 
     /** Any amount that goes from one keyframe to the next. */
@@ -177,6 +170,35 @@ public final class MineimatorRecording
         }
 
         return own.stream().map((key) -> new Key(key.frame(), key.value(), key.easing())).toList();
+    }
+
+    /** What the track will be at a frame with those keyframes, which are in their order. */
+    public double[] at(List<Key> keys, int frame)
+    {
+        int next = 0;
+
+        while (next < keys.size() && keys.get(next).frame() <= frame)
+        {
+            next += 1;
+        }
+
+        Key from = keys.get(Math.max(0, next - 1));
+
+        if (next == 0 || next == keys.size())
+        {
+            return from.value();
+        }
+
+        Key to = keys.get(next);
+        double way = from.easing().at((frame - from.frame()) / (double) (to.frame() - from.frame()));
+        double[] value = from.value().clone();
+
+        for (int i = 0; i < Math.min(value.length, this.shape.hold()); i++)
+        {
+            value[i] += (to.value()[i] - value[i]) * way;
+        }
+
+        return value;
     }
 
     private static List<MineimatorKeyframe> shift(List<MineimatorKeyframe> keyframes, int from)

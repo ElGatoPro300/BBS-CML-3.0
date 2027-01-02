@@ -9,6 +9,7 @@ import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierBindingChrome;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerRole;
+import mchorse.bbs_mod.modifiers.types.variables.RuleReach;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierReplayBindingPickLauncher;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickInteraction;
 import mchorse.bbs_mod.modifiers.ui.limb.UIModifierLimbSelector;
@@ -217,7 +218,7 @@ public abstract class UIModifierPanel extends UIElement
     protected final void mountLayout()
     {
         this.limbSection.title(this.limbSectionTitle());
-        this.envelopeRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_ENVELOPE, this.envelope);
+        this.envelopeRow = UI.labelRow(this.envelopeLabel(), this.envelope);
         this.scopeRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE, this.scopeButton);
 
         if (this.usesTargetChrome())
@@ -239,6 +240,12 @@ public abstract class UIModifierPanel extends UIElement
      */
     protected void addTypeControls()
     {}
+
+    /** What the type calls its strength. */
+    protected IKey envelopeLabel()
+    {
+        return UIKeys.FORMS_EDITORS_MODIFIERS_ENVELOPE;
+    }
 
     /**
      * Whether the envelope, scope, mask and limb rows apply to this type.
@@ -670,6 +677,19 @@ public abstract class UIModifierPanel extends UIElement
     protected final List<Modifier> hostModifiers()
     {
         return this.hostModifiers.get();
+    }
+
+    /** The ones of the host, after the ones of the forms this one hangs from, whose rules and variables reach it too ({@link RuleReach}). */
+    protected final List<Modifier> ruleModifiers()
+    {
+        List<Modifier> host = this.hostModifiers();
+        List<Modifier> modifiers = RuleReach.above(this.form);
+
+        /* A timeline has all of them */
+        modifiers.removeIf((above) -> host.stream().anyMatch((modifier) -> modifier == above));
+        modifiers.addAll(host);
+
+        return modifiers;
     }
 
     public void setTrackPickInteraction(ModifierTrackPickInteraction interaction, Runnable markUndoUnmergeable)

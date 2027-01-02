@@ -84,7 +84,6 @@ public class ShapeForm extends ModelForm
         this.unused.add(this.ikReach);
         this.unused.add(this.physics);
         this.unused.add(this.wind);
-        this.unused.add(this.constraints);
         this.unused.forEach(BaseValue::invisible);
 
         this.kind.invisible();

@@ -22,6 +22,7 @@ import mchorse.bbs_mod.modifiers.motion.MotionBakes;
 import mchorse.bbs_mod.modifiers.trail.CopyPreviewRenderer;
 import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.ui.film.path.PathDrawTool;
 import mchorse.bbs_mod.ui.forms.editors.UIFormEditor;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -31,6 +32,7 @@ import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.ui.utils.GizmoInteraction;
 import mchorse.bbs_mod.ui.utils.GizmoViewport;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.Pair;
 
@@ -53,6 +55,7 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
     private StencilMap stencilMap = new StencilMap();
 
     private final GizmoInteraction gizmo = new GizmoInteraction(this);
+    private final PathDrawTool pathTool;
     private boolean measuringPose;
 
     private IEntity target;
@@ -66,6 +69,7 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
     public UIPickableFormRenderer(UIFormEditor formEditor)
     {
         this.formEditor = formEditor;
+        this.pathTool = new PathDrawTool(new FormPathDrawHost(formEditor));
     }
 
     public void updatable()
@@ -230,6 +234,11 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
             return true;
         }
 
+        if (this.pathTool.isActive())
+        {
+            return this.area.isInside(context) && this.pathTool.mouseClicked(context) || super.subMouseClicked(context);
+        }
+
         if (this.formEditor.clickViewport(context, this.stencil))
         {
             return true;
@@ -246,12 +255,35 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
             return true;
         }
 
-        if (this.gizmo.mouseReleased(context))
+        if (this.pathTool.isActive())
+        {
+            this.pathTool.mouseReleased(context);
+        }
+        else if (this.gizmo.mouseReleased(context))
         {
             return true;
         }
 
         return super.subMouseReleased(context);
+    }
+
+    @Override
+    protected boolean subKeyPressed(UIContext context)
+    {
+        if (context.isPressed(InputCodes.KEY_ESCAPE) && this.pathTool.isActive())
+        {
+            this.pathTool.stop();
+
+            return true;
+        }
+
+        return super.subKeyPressed(context);
+    }
+
+    /** Draws the path that is edited. While it is on, the clicks are its own and there is no gizmo. */
+    public PathDrawTool getPathTool()
+    {
+        return this.pathTool;
     }
 
     public GizmoInteraction getGizmoInteraction()
@@ -382,9 +414,15 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
 
         /* Hover from last frame's sphere + stencil so the frosted ball lights this frame. */
         this.gizmo.updateSphereHover(context);
-        this.renderAxes(context);
 
-        if (this.area.isInside(context))
+        boolean drawing = this.pathTool.isActive();
+
+        if (!drawing)
+        {
+            this.renderAxes(context);
+        }
+
+        if (this.area.isInside(context) && !drawing)
         {
             try (RenderPassState state = new RenderPassState())
             {
@@ -484,6 +522,15 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
             this.area.set(preview.x, preview.y, preview.w, preview.h);
         }
         super.render(context);
+
+        if (this.pathTool.isActive())
+        {
+            context.batcher.clip(this.area, context);
+            this.pathTool.render(context, this.getFreeArea());
+            context.batcher.unclip(context);
+
+            return;
+        }
 
         this.gizmo.renderSphereHighlight(context);
         this.gizmo.renderReadout(context);

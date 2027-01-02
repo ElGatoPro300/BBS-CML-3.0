@@ -54,6 +54,7 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
         CATEGORY_ICONS.put("video", Icons.VIDEO_CAMERA);
         CATEGORY_ICONS.put("editor", Icons.CAMERA);
         CATEGORY_ICONS.put("recording", Icons.FILM);
+        CATEGORY_ICONS.put("compatibility", Icons.SAVED);
         CATEGORY_ICONS.put("replays", Icons.PLAYER);
         CATEGORY_ICONS.put("variables", Icons.FOLDER);
         CATEGORY_ICONS.put("timeline_toolbar", Icons.LAYOUT);

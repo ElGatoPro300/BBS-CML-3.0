@@ -7,6 +7,7 @@ import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariableRegistry;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierFamily;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.registry.DopeParamGroup;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
@@ -43,18 +44,17 @@ public final class RuleTargetTree
     {
     }
 
-    public static List<RuleTargetNode> build(List<Modifier> host, List<String> bones, Picks picks)
-    {
-        return build(host, bones, List.of(), picks);
-    }
-
-    /** @param slots the action slots of the form, the members of the family of an Action Overlay (the other families have the bones) */
-    public static List<RuleTargetNode> build(List<Modifier> host, List<String> bones, List<String> slots, Picks picks)
+    /**
+     * @param first the family whose modifiers go before the others
+     * @param slots the action slots of the form, the members of the family of an Action Overlay (the other families have the bones)
+     */
+    public static List<RuleTargetNode> build(List<Modifier> host, ModifierFamily first, List<String> bones, List<String> slots, Picks picks)
     {
         List<ModifierRuleTargets.Target> targets = ModifierRuleTargets.list(host);
         List<Modifier> limbOwners = ModifierRuleTargets.limbModifiers(host);
         List<Modifier> bindingOwners = ModifierRuleTargets.bindingModifiers(host);
         List<RuleTargetNode> roots = new ArrayList<>();
+        List<RuleTargetNode> others = new ArrayList<>();
 
         for (int i = 0; i < host.size(); i++)
         {
@@ -83,9 +83,11 @@ public final class RuleTargetTree
                 IModifierClientDescriptor descriptor = ModifierClientDescriptors.INSTANCE.get(modifier.getType());
                 int accent = descriptor == null ? 0xA9B5CF : descriptor.getMenuAccentColor();
 
-                roots.add(RuleTargetNode.group(id, () -> IKey.constant(position + ". " + typeName(modifier).get()), accent, () -> children));
+                (first.has(modifier) ? roots : others).add(RuleTargetNode.group(id, () -> IKey.constant(position + ". " + typeName(modifier).get()), accent, () -> children));
             }
         }
+
+        roots.addAll(others);
 
         return roots;
     }

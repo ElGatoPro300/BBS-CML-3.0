@@ -538,6 +538,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         if (this.switchEditor(form))
         {
             this.undoHandler.reset();
+            this.renderer.getPathTool().stop();
 
             if (this.statesEditor.isVisible())
             {

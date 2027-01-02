@@ -1,9 +1,12 @@
 package mchorse.bbs_mod.modifiers.ui.timeline;
 
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolders;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierFamily;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
@@ -54,6 +57,28 @@ public interface ModifierTimelineHost
         return false;
     }
 
+    /** The family the timeline shows and adds now. */
+    default ModifierFamily getFamily()
+    {
+        return ModifierFamily.MODIFIER;
+    }
+
+    /** Goes to the timeline of a family, for what was added to the one that is not open. */
+    default void showFamily(ModifierFamily family)
+    {
+    }
+
+    /** Goes to where a modifier is seen, if it is not what is open. */
+    default void showFamilyOf(Modifier modifier)
+    {
+        ModifierFamily family = ModifierFamily.of(modifier);
+
+        if (family != this.getFamily() && ModifiersFeatures.isEnabled(family))
+        {
+            this.showFamily(family);
+        }
+    }
+
     /**
      * What owns the stack this host edits: a film replay, the Clip workspace or an animation state. The stack itself
      * refuses the types that do not belong in it; the Add menu leaves them out.
@@ -64,8 +89,8 @@ public interface ModifierTimelineHost
     }
 
     /**
-     * The types the Add menu of this host offers: the ones its kind of stack takes (the Clip workspace also needs
-     * {@link IModifierType#supportsClipModifiers()}).
+     * The types this host takes, of both families: the ones of its kind of stack (the Clip workspace also needs
+     * {@link IModifierType#supportsClipModifiers()}). The Add menu offers only the ones of {@link #getFamily()}.
      */
     default Predicate<IModifierType> getTypeFilter()
     {

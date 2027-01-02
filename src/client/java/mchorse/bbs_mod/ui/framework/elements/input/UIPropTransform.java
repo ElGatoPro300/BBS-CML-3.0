@@ -441,9 +441,10 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
         Supplier<Boolean> scale = () -> enabled.get() && ops.test(TransformOp.SCALE);
         Supplier<Boolean> rotate = () -> enabled.get() && ops.test(TransformOp.ROTATE);
 
-        this.keys().register(Keys.TRANSFORMATIONS_TRANSLATE, () -> this.gesture.enableMode(TransformOp.TRANSLATE)).active(translate).category(category);
-        this.keys().register(Keys.TRANSFORMATIONS_SCALE, () -> this.gesture.enableMode(TransformOp.SCALE)).active(scale).category(category);
-        this.keys().register(Keys.TRANSFORMATIONS_ROTATE, () -> this.gesture.enableMode(TransformOp.ROTATE)).active(rotate).category(category);
+        /* Strict, or Ctrl + S would scale instead of saving, and the same with the others */
+        this.keys().register(Keys.TRANSFORMATIONS_TRANSLATE, () -> this.gesture.enableMode(TransformOp.TRANSLATE)).active(translate).strict().category(category);
+        this.keys().register(Keys.TRANSFORMATIONS_SCALE, () -> this.gesture.enableMode(TransformOp.SCALE)).active(scale).strict().category(category);
+        this.keys().register(Keys.TRANSFORMATIONS_ROTATE, () -> this.gesture.enableMode(TransformOp.ROTATE)).active(rotate).strict().category(category);
         this.keys().register(Keys.TRANSFORMATIONS_COMBINED, () -> Gizmo.INSTANCE.setMode(GizmoDrawMode.COMBINED)).active(enabled).category(category);
         this.keys().register(Keys.TRANSFORMATIONS_RESET, () ->
         {

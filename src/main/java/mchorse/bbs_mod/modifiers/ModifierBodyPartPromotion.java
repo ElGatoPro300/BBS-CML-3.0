@@ -1,7 +1,9 @@
 package mchorse.bbs_mod.modifiers;
 
+import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.ModifierOwnershipTransfer.PromoteTarget;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintModifier;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
@@ -368,6 +370,11 @@ public final class ModifierBodyPartPromotion
             if (clone == null)
             {
                 continue;
+            }
+
+            if (clone instanceof ConstraintModifier constraint)
+            {
+                constraint.moveToRoot(FormUtils.getPath(ownerForm), target.maps());
             }
 
             target.contextStack().addModifier(clone);

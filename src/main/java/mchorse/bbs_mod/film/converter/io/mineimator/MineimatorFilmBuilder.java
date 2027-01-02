@@ -100,6 +100,7 @@ public final class MineimatorFilmBuilder
         for (MineimatorHost host : this.hosts.values())
         {
             host.follower = MineimatorFollower.create(host, this.hosts);
+            host.limbs = MineimatorLimb.create(host, this.hosts);
             host.beat = host.follower == null ? MineimatorBeat.create(host, sounds::getOnly) : null;
         }
 
@@ -116,6 +117,8 @@ public final class MineimatorFilmBuilder
         }
 
         this.hosts.values().forEach(MineimatorHost::choose);
+        this.hosts.values().forEach(MineimatorHost::chooseLimbs);
+        MineimatorTangle.remove(this.hosts.values());
         this.hosts.values().forEach(MineimatorHost::wrap);
 
         for (MineimatorHost host : this.hosts.values())
@@ -130,8 +133,10 @@ public final class MineimatorFilmBuilder
         {
             if (host.follower != null)
             {
-                host.follower.write(this.film, this.project, this.replays, this.origin);
+                host.follower.write(this.project, this.replays, this.origin);
             }
+
+            host.limbs.forEach((limb) -> limb.write(this.project, this.replays));
         }
 
         this.createGround();
@@ -161,7 +166,7 @@ public final class MineimatorFilmBuilder
 
         for (MineimatorNode node : this.scene.getNodes())
         {
-            paths.add(node.getConstantTarget(MineimatorValue.PATH_OBJ));
+            paths.addAll(node.getTargets(MineimatorValue.PATH_OBJ));
         }
 
         return paths;
@@ -244,7 +249,7 @@ public final class MineimatorFilmBuilder
             }
 
             this.hosts.put(node, host);
-            host.curve = host.tracks.stream().filter(MineimatorCurve.class::isInstance).map(MineimatorCurve.class::cast).findFirst().orElse(null);
+            host.curve = host.tracks.stream().filter(MineimatorPoint.class::isInstance).map((track) -> ((MineimatorPoint) track).getCurve()).findFirst().orElse(null);
 
             if (host.holder != null)
             {
@@ -443,11 +448,6 @@ public final class MineimatorFilmBuilder
             this.write(replay, form.transform, host.getPlaces().getWhole(), MineimatorTracks::createTransform);
         }
 
-        if (host.follower != null && host.follower.getProgress() != null)
-        {
-            this.write(replay, host.getOuterForm().pathProgress, host.follower.getProgress(), (value) -> (float) value[0]);
-        }
-
         if (host.beat != null)
         {
             host.beat.write(host.getOuterForm());
@@ -547,7 +547,7 @@ public final class MineimatorFilmBuilder
             }
             else
             {
-                List<MineimatorRecording.Key> keys = bone.getRecording().getKeys();
+                List<MineimatorRecording.Key> keys = host.getRecording(bone).getKeys();
 
                 if (drawn.equals(bone.name))
                 {

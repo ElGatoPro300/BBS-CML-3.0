@@ -11,6 +11,7 @@ import mchorse.bbs_mod.film.groups.GroupTree;
 import mchorse.bbs_mod.film.groups.ReplayCategoryMigration;
 import mchorse.bbs_mod.film.groups.ReplayGroups;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.film.replays.ReplayParts;
 import mchorse.bbs_mod.film.replays.Replays;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -33,7 +34,9 @@ import org.joml.Vector3d;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -697,10 +700,19 @@ public class UIReplayList extends UIList<ReplayListEntry>
          * position in the film each time a form is picked, and the structure is synced only after the form is in (a snapshot sent with no form came back later and wiped it) */
         int onlyIndex = onlyReplay == null || film == null ? -1 : film.replays.getList().indexOf(onlyReplay);
 
+        /* The editor hands over the same object from when it opens: with it again, what the replay has was edited, and not changed for another one */
+        Form[] last = new Form[1];
+
         UIFormPalette palette = UIFormPalette.open(target, editing, initial, (f) ->
         {
+            boolean edited = f != null && f == last[0];
+
+            last[0] = f;
+
             Replay only = this.currentReplay(onlyReplay, onlyIndex);
             List<Replay> targets = onlyReplay != null ? (only == null ? List.of() : List.of(only)) : this.getSelectedReplays();
+
+            Map<Replay, Form> before = new IdentityHashMap<>();
 
             for (Replay replay : targets)
             {
@@ -714,6 +726,17 @@ public class UIReplayList extends UIList<ReplayListEntry>
                 }
 
                 value.set(FormUtils.copy(f));
+
+                if (edited && current != null)
+                {
+                    before.put(replay, current);
+                }
+            }
+
+            /* Once all of them have the form they stay with, as one can point to another */
+            if (this.panel.getData() != null)
+            {
+                before.forEach((replay, form) -> ReplayParts.follow(this.panel.getData(), replay, targetForm.apply(replay), form));
             }
 
             this.updateFilmEditor();

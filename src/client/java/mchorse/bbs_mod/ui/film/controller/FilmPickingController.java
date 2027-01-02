@@ -715,7 +715,7 @@ public class FilmPickingController implements GizmoViewport
     {
         Area viewport = this.host.panel().preview.getViewport();
 
-        if ((!(this instanceof ViewPickingController) && !viewport.isInside(context)) || this.host.actorControl().isControlling())
+        if ((!(this instanceof ViewPickingController) && (!viewport.isInside(context) || this.host.panel().getController().isDrawingPath())) || this.host.actorControl().isControlling())
         {
             this.stencil.clearPicking();
 

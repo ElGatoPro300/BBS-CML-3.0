@@ -34,7 +34,6 @@ import mchorse.bbs_mod.ui.utils.pose.UIActionsOverlayEditor;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -170,17 +169,7 @@ final class ModifierTimelineSidePanels
             && (context == ModifierKeyframeContext.FILM_REPLAY || context == ModifierKeyframeContext.FILM_CLIP || context == ModifierKeyframeContext.ANIMATION_STATE);
 
         factory.formula.judge(
-            (text) ->
-            {
-                List<Modifier> all = new ArrayList<>();
-
-                for (ModifierTrackListModel.Entry entry : this.trackModel.getAllEntries())
-                {
-                    all.add(entry.modifier());
-                }
-
-                return formula.validate(text, all);
-            },
+            (text) -> formula.validate(text, this.trackModel.getAllModifiers()),
             (text) ->
             {
                 if (!variables)

@@ -11,6 +11,7 @@ import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.path.PathPointTracks;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
@@ -145,8 +146,7 @@ public class UIReplaysEditor extends UIElement {
         ICONS.put("texture", Icons.MATERIAL);
         ICONS.put("pose", Icons.POSE);
         ICONS.put("transform", Icons.ALL_DIRECTIONS);
-        ICONS.put("points", Icons.CURVES);
-        ICONS.put("path_progress", Icons.CURVES);
+        ICONS.put(PathPointTracks.CHANNEL, Icons.CURVES);
         ICONS.put(IKReaches.TRACK, Icons.LIMB);
         ICONS.put("color", Icons.BUCKET);
         ICONS.put("lighting", Icons.LIGHT);
@@ -460,6 +460,8 @@ public class UIReplaysEditor extends UIElement {
         else
         {
             ParticleEmitterTrackRow.labelFilters(sheets, this.filterLabels);
+            /* The tracks of the points are hidden all together */
+            this.filterLabels.put(PathPointTracks.CHANNEL, UIKeys.FORMS_PATH_POINTS);
         }
 
         ReplayChannelSheetBuilder.applyDisabledFilter(sheets, BBSSettings.disabledSheets.get());
@@ -521,6 +523,7 @@ public class UIReplaysEditor extends UIElement {
             NbtTrackRow.add(this.trackElements, collapsed, this, this.filmPanel, this.replay, this.category);
             ParticleEmitterTrackRow.add(this.trackElements, collapsed, this, this.shownEmitterByReplay, this.replay, this.category);
             ParticleStreamTrackRow.add(this.trackElements, collapsed, this, this.replay, this.category);
+            PathPointTrackRow.add(this.trackElements, this);
             this.trackReplay = this.replay;
             this.trackPov = this.category.isPov();
             this.trackParentIds = new HashSet<>();

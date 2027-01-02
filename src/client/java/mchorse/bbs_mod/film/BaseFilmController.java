@@ -682,7 +682,7 @@ public abstract class BaseFilmController
     /** Draws only the entities of the film, for the shadows of a shader pack too. */
     public void renderShadowCasters(SceneContext context)
     {
-        this.entities.drawPass(() -> this.renderEntities(context));
+        this.entities.share(() -> this.renderEntities(context));
     }
 
     private void renderEntities(SceneContext context)

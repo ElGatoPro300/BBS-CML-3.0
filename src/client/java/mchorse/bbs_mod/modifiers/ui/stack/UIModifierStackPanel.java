@@ -1,16 +1,18 @@
 package mchorse.bbs_mod.modifiers.ui.stack;
 
-import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolderEditor;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierFamily;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPreviewClock;
 import mchorse.bbs_mod.modifiers.smear.SmearCopies;
 import mchorse.bbs_mod.modifiers.smear.SmearModifier;
 import mchorse.bbs_mod.modifiers.types.smear.SmearCopiesMenu;
+import mchorse.bbs_mod.modifiers.types.variables.RuleReach;
 import mchorse.bbs_mod.modifiers.ui.ModifierKeyframeUiCleanup;
 import mchorse.bbs_mod.modifiers.ui.ModifierOwnershipUi;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
@@ -25,45 +27,31 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
-import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
-import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
-import mchorse.bbs_mod.ui.framework.elements.utils.UIDraggable;
-import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
-import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
-import mchorse.bbs_mod.ui.utils.keys.InputCodes;
-import mchorse.bbs_mod.utils.Direction;
-import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
- * Form-editor subsection: stack list, Add picker, and per-type inspector.
+ * The stack of a form in its editor: a section for the modifiers and one for the constraints, each with its buttons, its list and the
+ * inspector of what is picked. Only one of them is seen. One panel serves the tabs of both families, so going from one to the other
+ * keeps what each list has picked, scrolled and folded.
  */
 public class UIModifierStackPanel extends UIElement
 {
-    private static final int VISIBLE_ROWS = 6;
-    private static final int MIN_ROWS = 3;
-    private static final int MAX_ROWS = 30;
-    private static final int RESIZER_H = 6;
-
-    /** The height of the list the author chose (without the margins and the bar), kept for the session; 0 = the default. */
-    private static int savedListHeight;
-    private static final int LIST_INSET = 2;
-
-    public final UIButton addButton;
-    public final UIButton removeButton;
-    public final UIElement listZone;
-    public final UIModifierList list;
-    public final UILabel emptyHint;
     public final UIModifierPreviewControls previewControls;
 
+    private final UIModifierSection modifiers;
+    private final UIModifierSection constraints;
+    private final List<UIModifierSection> sections;
+
     private Form form;
-    private UIElement inspector;
+    private final Consumer<ModifierFamily> select;
+    /** The section where something was picked last. */
+    private UIModifierSection active;
     /** Optional: mark form undo unmergeable around structural binding writes. */
     private Runnable markUndoUnmergeable;
-    private final ModifierFolderActions folderActions;
     private final ModifierStackEditor stackEditor = new ModifierStackEditor()
     {
         @Override
@@ -75,113 +63,111 @@ public class UIModifierStackPanel extends UIElement
         @Override
         public void show(Modifier modifier)
         {
-            UIModifierStackPanel.this.clearInspector();
-            UIModifierStackPanel.this.refresh();
-            UIModifierStackPanel.this.list.pickModifier(modifier);
+            ModifierFamily family = ModifierFamily.of(modifier);
+            UIModifierSection section = UIModifierStackPanel.this.section(family);
+
+            if (!section.isVisible() && ModifiersFeatures.isEnabled(family))
+            {
+                UIModifierStackPanel.this.select.accept(family);
+            }
+
+            UIModifierStackPanel.this.clearInspector(section);
+            UIModifierStackPanel.this.refresh(section);
+            section.list.pickModifier(modifier);
         }
     };
 
-    public UIModifierStackPanel()
+    /** @param select told which family has to be seen for what was picked; whoever holds the panel opens its tab and answers with {@link #showFamily} */
+    public UIModifierStackPanel(Consumer<ModifierFamily> select)
     {
-        this.addButton = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_ADD, (b) -> this.openPicker());
         this.setUndoId("modifier_stack");
-        this.removeButton = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_REMOVE, (b) -> this.removeSelected());
 
-        this.list = new UIModifierList((selected) -> this.onSelection(selected));
-        this.list.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_REORDER_HINT, Direction.LEFT);
-        this.folderActions = new ModifierFolderActions(this::getContext, this::guardedWrite, this::onFoldersChanged, this::removeFolderMember);
-        this.list.context(this::fillContextMenu);
-        this.list.setOnReordered(this::onFoldersChanged);
-        this.list.setBeforeReorder(this::markUnmergeable);
-
-        this.emptyHint = UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_EMPTY)
-            .color(Colors.GRAY)
-            .labelAnchor(0.5F, 0.5F);
-
-        this.listZone = new UIElement()
-        {
-            @Override
-            public void render(UIContext context)
-            {
-                int surface = BBSSettings.isSurfaceBlur()
-                    ? 0x22000000
-                    : BBSSettings.surfaceRecessed();
-
-                context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), surface);
-                context.batcher.outline(this.area.x, this.area.y, this.area.ex(), this.area.ey(),
-                    BBSSettings.outlineFor(surface));
-
-                super.render(context);
-            }
-        };
-
-        /* The height of the list is the one the author dragged it to, kept while the game runs; else six rows */
-        int listH = savedListHeight > 0 ? savedListHeight : UIStringList.DEFAULT_HEIGHT * VISIBLE_ROWS;
-
-        this.listZone.h(listH + LIST_INSET * 2 + RESIZER_H);
-        this.list.relative(this.listZone).xy(LIST_INSET, LIST_INSET).w(1F, -LIST_INSET * 2).h(1F, -LIST_INSET * 2 - RESIZER_H);
-        this.emptyHint.relative(this.listZone).xy(LIST_INSET, LIST_INSET).w(1F, -LIST_INSET * 2).h(1F, -LIST_INSET * 2 - RESIZER_H);
-        this.listZone.add(this.list, this.emptyHint);
-        this.listZone.add(this.createListResizer());
-
+        this.select = select;
+        this.modifiers = this.createSection(ModifierFamily.MODIFIER);
+        this.constraints = this.createSection(ModifierFamily.CONSTRAINT);
+        this.sections = List.of(this.modifiers, this.constraints);
+        this.active = this.modifiers;
         this.previewControls = new UIModifierPreviewControls();
 
         this.column(4).vertical().stretch();
-        this.add(UI.row(this.addButton, this.removeButton), this.listZone, this.previewControls);
+        this.add(this.modifiers, this.constraints, this.previewControls);
+        this.showFamily(ModifierFamily.MODIFIER);
     }
 
-    /** The bar under the list: dragging it up or down sets how many rows the list shows. */
-    private UIDraggable createListResizer()
+    private UIModifierSection createSection(ModifierFamily family)
     {
-        UIDraggable resizer = new UIDraggable((context) ->
+        UIModifierSection[] made = new UIModifierSection[1];
+        UIModifierSection section = new UIModifierSection(
+            family, () -> this.openPicker(made[0]), () -> this.removeSelected(made[0]), (selected) -> this.onSelection(made[0], selected)
+        );
+
+        made[0] = section;
+        section.list.context((menu) -> this.fillContextMenu(section, menu));
+        section.list.setOnReordered(() -> this.onFoldersChanged(section));
+        section.list.setBeforeReorder(this::markUnmergeable);
+
+        return section;
+    }
+
+    private UIModifierSection section(ModifierFamily family)
+    {
+        return family == ModifierFamily.CONSTRAINT ? this.constraints : this.modifiers;
+    }
+
+    /** What is picked in the other one stays picked. */
+    public void showFamily(ModifierFamily family)
+    {
+        for (UIModifierSection section : this.sections)
         {
-            int rowH = UIStringList.DEFAULT_HEIGHT;
-            int height = context.mouseY - this.listZone.area.y - LIST_INSET - RESIZER_H;
-            int clamped = Math.max(rowH * MIN_ROWS, Math.min(rowH * MAX_ROWS, height));
+            section.setVisible(section.family == family && ModifiersFeatures.isEnabled(section.family));
 
-            savedListHeight = clamped;
-            this.listZone.h(clamped + LIST_INSET * 2 + RESIZER_H);
+            this.readStack(section);
 
-            if (this.getRoot() != null)
+            if (section.inspector != null)
             {
-                this.getRoot().resize();
+                section.inspector.setVisible(section.isVisible());
             }
-        });
+        }
 
-        resizer.cursors(InputCodes.VRESIZE_CURSOR, InputCodes.VRESIZE_CURSOR);
-        resizer.relative(this.listZone).x(0F).y(1F, -RESIZER_H).w(1F).h(RESIZER_H);
-        resizer.rendering((context) ->
+        this.relayout();
+    }
+
+    /** The other tabs change the stack too, as the controls of the IK do. What was picked and is gone is not picked any more. */
+    private void readStack(UIModifierSection section)
+    {
+        if (this.form == null || !section.list.isStale())
         {
-            int grip = Colors.setA(Colors.WHITE, resizer.area.isInside(context) ? 0.8F : 0.35F);
-            int midX = resizer.area.mx();
+            return;
+        }
 
-            context.batcher.box(midX - 12, resizer.area.my() - 1, midX + 12, resizer.area.my() + 1, grip);
-        });
+        int picked = this.form.modifiers.getAllTyped().indexOf(section.list.getSelectedModifier());
 
-        return resizer;
+        section.list.refreshFromStack();
+        this.deselect(section);
+
+        if (picked >= 0)
+        {
+            section.list.pickModifier(picked);
+        }
     }
 
     public void setPreviewClock(ModifierPreviewClock clock)
     {
         this.previewControls.setClock(clock);
-        this.updateEmptyHint();
+        this.update();
     }
 
     public void setForm(Form form)
     {
         this.form = form;
-        this.clearInspector();
 
-        if (form == null)
+        for (UIModifierSection section : this.sections)
         {
-            this.list.setSource(null, null);
-        }
-        else
-        {
-            this.list.setSource(form.modifiers, form.modifierFolders);
+            this.clearInspector(section);
+            section.list.setSource(form == null ? null : form.modifiers, form == null ? null : form.modifierFolders);
         }
 
-        this.updateEmptyHint();
+        this.update();
     }
 
     /**
@@ -194,15 +180,15 @@ public class UIModifierStackPanel extends UIElement
 
     /**
      * An undo or redo rebuilds the editor of the form (see {@code UIFormEditor#applyAllUndoData}), which empties the stack list and the inspector: the index of the
-     * selected modifier and the state of its render layers section are kept in the undo snapshot and picked again after the rebuild.
+     * selected modifier and the state of its render layers section are kept in the undo snapshot and set again after the rebuild.
      */
     @Override
     public void collectUndoData(MapType data)
     {
         super.collectUndoData(data);
 
-        data.putInt("index", this.list.getSelectedStackIndex());
-        data.putBool("layers", this.inspector instanceof UIModifierInspectorFrame frame && frame.isLayersOpen());
+        data.putInt("index", this.active.list.getSelectedStackIndex());
+        data.putBool("layers", this.active.inspector != null && this.active.inspector.isLayersOpen());
     }
 
     @Override
@@ -210,32 +196,42 @@ public class UIModifierStackPanel extends UIElement
     {
         super.applyUndoData(data);
 
-        if (this.form == null || !this.list.pickModifier(data.getInt("index")))
+        int index = data.getInt("index");
+
+        if (this.form == null || index < 0 || index >= this.form.modifiers.size())
         {
             return;
         }
 
-        if (this.inspector instanceof UIModifierInspectorFrame frame)
+        UIModifierSection section = this.section(ModifierFamily.of(this.form.modifiers.getAllTyped().get(index)));
+
+        if (section.list.pickModifier(index) && section.inspector != null)
         {
-            frame.setLayersOpen(data.getBool("layers"));
+            section.inspector.setLayersOpen(data.getBool("layers"));
         }
     }
 
-    /** The folders of the form (the form side only: this editor has no context stack). */
-    private ModifierFolderEditor folderEditor()
+    /** The folders of a family of the form (the form side only: this editor has no context stack). */
+    private ModifierFolderEditor folderEditor(UIModifierSection section)
     {
-        return new ModifierFolderEditor(this.form.modifiers, null, this.form.modifierFolders, null, null);
+        return new ModifierFolderEditor(this.form.modifiers, null, this.form.modifierFolders, null, null, section.family);
     }
 
-    private void fillContextMenu(ContextMenuManager menu)
+    private ModifierFolderActions folderActions(UIModifierSection section)
+    {
+        return new ModifierFolderActions(this::getContext, this::guardedWrite, () -> this.onFoldersChanged(section), this::removeFolderMember);
+    }
+
+    private void fillContextMenu(UIModifierSection section, ContextMenuManager menu)
     {
         if (this.form == null)
         {
             return;
         }
 
-        ModifierFolderEditor editor = this.folderEditor();
-        ModifierListRow row = this.list.rowAtCursor(this.getContext());
+        ModifierFolderEditor editor = this.folderEditor(section);
+        ModifierFolderActions actions = this.folderActions(section);
+        ModifierListRow row = section.list.rowAtCursor(this.getContext());
         List<Modifier> host = this.form.modifiers.getAllTyped();
 
         if (row != null && row.modifier() instanceof SmearModifier smear && SmearCopies.trailOf(smear, host) != null)
@@ -247,14 +243,14 @@ public class UIModifierStackPanel extends UIElement
         {
             boolean locked = row.definition() != null && row.definition().locked();
 
-            this.folderActions.fillFolder(menu, editor, row.folder(), ModifierFolderHeader.colorOf(row.folder(), row.definition() == null ? -1 : row.definition().color()), locked, true);
+            actions.fillFolder(menu, editor, row.folder(), ModifierFolderHeader.colorOf(row.folder(), row.definition() == null ? -1 : row.definition().color()), locked, true);
         }
         else if (row != null)
         {
-            this.folderActions.fillModifier(menu, editor, row.modifier());
+            actions.fillModifier(menu, editor, row.modifier());
         }
 
-        this.folderActions.fillAdd(menu, editor);
+        actions.fillAdd(menu, editor);
     }
 
     /** A folder edit is its own undo step: it never merges with the edit before it. */
@@ -273,22 +269,22 @@ public class UIModifierStackPanel extends UIElement
     }
 
     /** After a folder edit the rows are rebuilt; the modifier or the folder that was selected stays selected. */
-    private void onFoldersChanged()
+    private void onFoldersChanged(UIModifierSection section)
     {
-        Modifier selected = this.list.getSelectedModifier();
-        String folder = this.list.getSelectedFolder();
+        Modifier selected = section.list.getSelectedModifier();
+        String folder = section.list.getSelectedFolder();
 
-        this.clearInspector();
-        this.refresh();
+        this.clearInspector(section);
+        this.refresh(section);
 
         if (selected != null)
         {
-            this.list.pickModifier(selected);
+            section.list.pickModifier(selected);
         }
         else if (folder != null)
         {
-            this.list.selectFolderRow(folder);
-            this.updateEmptyHint();
+            section.list.selectFolderRow(folder);
+            this.update();
         }
     }
 
@@ -298,22 +294,17 @@ public class UIModifierStackPanel extends UIElement
         ModifierOwnershipUi.removeOrPromoteFromForm(this.getContext(), this.form, modifier);
     }
 
-    public void refresh()
+    private void refresh(UIModifierSection section)
     {
-        this.list.refreshFromStack();
-        this.updateEmptyHint();
+        section.list.refreshFromStack();
+        this.update();
     }
 
-    private void openPicker()
+    private void openPicker(UIModifierSection section)
     {
-        if (this.form == null)
-        {
-            return;
-        }
-
         UIContext context = this.getContext();
 
-        if (context == null)
+        if (this.form == null || context == null)
         {
             return;
         }
@@ -321,13 +312,14 @@ public class UIModifierStackPanel extends UIElement
         context.replaceContextMenu(new UIModifierPickerMenu(
             FormCapabilitiesBuilder.from(this.form),
             this.form.modifiers.getKind(),
+            section.family,
             (type) -> type.supportsStack(this.form.modifiers.getKind()),
-            this::addModifierType,
+            (type) -> this.addModifierType(section, type),
             null
         ));
     }
 
-    private void addModifierType(Link type)
+    private void addModifierType(UIModifierSection section, Link type)
     {
         if (this.form == null || type == null)
         {
@@ -338,34 +330,33 @@ public class UIModifierStackPanel extends UIElement
 
         created.configureForForm(this.form);
 
+        List<Modifier> host = RuleReach.above(this.form);
+
+        host.addAll(this.form.modifiers.getAllTyped());
+        created.configureForHost(section.family, host);
+
         this.form.modifiers.addModifier(created);
-        this.refresh();
-
-        int index = this.form.modifiers.size() - 1;
-
-        if (index >= 0)
-        {
-            this.list.pickModifier(index);
-        }
+        this.refresh(section);
+        section.list.pickModifier(this.form.modifiers.size() - 1);
     }
 
-    private void removeSelected()
+    private void removeSelected(UIModifierSection section)
     {
         if (this.form == null)
         {
             return;
         }
 
-        String folder = this.list.getSelectedFolder();
+        String folder = section.list.getSelectedFolder();
 
         if (folder != null)
         {
-            this.folderActions.removeFolder(this.folderEditor(), folder);
+            this.folderActions(section).removeFolder(this.folderEditor(section), folder);
 
             return;
         }
 
-        Modifier current = this.list.getSelectedModifier();
+        Modifier current = section.list.getSelectedModifier();
 
         if (current == null)
         {
@@ -387,38 +378,23 @@ public class UIModifierStackPanel extends UIElement
             context.notifyInfo(UIKeys.FORMS_EDITORS_MODIFIERS_PROMOTED_TO_CONTEXT);
         }
 
-        this.clearInspector();
-        this.refresh();
-        this.list.deselect();
-        this.updateEmptyHint();
+        this.refresh(section);
+        this.deselect(section);
+        this.update();
     }
 
-    private void onSelection(List<Modifier> selected)
+    private void onSelection(UIModifierSection section, List<Modifier> selected)
     {
-        this.clearInspector();
+        this.clearInspector(section);
+        this.active = section;
 
-        if (this.form == null || selected == null || selected.isEmpty())
-        {
-            this.updateEmptyHint();
-
-            return;
-        }
-
-        Modifier modifier = selected.get(0);
-        IModifierClientDescriptor descriptor = ModifierClientDescriptors.INSTANCE.get(modifier.getType());
-
-        if (descriptor == null)
-        {
-            this.updateEmptyHint();
-
-            return;
-        }
-
-        UIModifierPanel panel = descriptor.createEditorPanel(modifier);
+        Modifier modifier = this.form == null || selected == null || selected.isEmpty() ? null : selected.get(0);
+        IModifierClientDescriptor descriptor = modifier == null ? null : ModifierClientDescriptors.INSTANCE.get(modifier.getType());
+        UIModifierPanel panel = descriptor == null ? null : descriptor.createEditorPanel(modifier);
 
         if (panel == null)
         {
-            this.updateEmptyHint();
+            this.update();
 
             return;
         }
@@ -428,42 +404,44 @@ public class UIModifierStackPanel extends UIElement
         panel.setTrackPickInteraction(null, this.markUndoUnmergeable);
         panel.setStackEditor(this.stackEditor);
         panel.fill(modifier);
-        this.inspector = new UIModifierInspectorFrame(panel, ModifierRegistry.INSTANCE.get(modifier.getType()));
-        this.add(this.inspector);
-        this.updateEmptyHint();
+        section.inspector = new UIModifierInspectorFrame(panel, ModifierRegistry.INSTANCE.get(modifier.getType()));
+        section.inspector.setVisible(section.isVisible());
+        this.add(section.inspector);
+        this.update();
+        this.relayout();
+    }
 
+    private void relayout()
+    {
         if (this.getParent() != null)
         {
             this.getParent().resize();
         }
-        else
+    }
+
+    private void deselect(UIModifierSection section)
+    {
+        this.clearInspector(section);
+        section.list.deselect();
+        section.update(this.form != null);
+    }
+
+    private void clearInspector(UIModifierSection section)
+    {
+        if (section.inspector != null)
         {
-            this.resize();
+            section.inspector.removeFromParent();
+            section.inspector = null;
         }
     }
 
-    private void clearInspector()
+    private void update()
     {
-        if (this.inspector != null)
+        for (UIModifierSection section : this.sections)
         {
-            this.inspector.removeFromParent();
-            this.inspector = null;
+            section.update(this.form != null);
         }
-    }
 
-    private void updateEmptyHint()
-    {
-        boolean hasForm = this.form != null;
-        boolean empty = !hasForm || (this.form.modifiers.size() == 0 && this.form.modifierFolders.get().isEmpty());
-        boolean hasSelection = this.list.getSelectedModifier() != null || this.list.getSelectedFolder() != null;
-
-        this.addButton.setVisible(hasForm);
-        this.addButton.setEnabled(hasForm);
-        this.removeButton.setVisible(hasForm);
-        this.removeButton.setEnabled(hasForm && hasSelection);
-        this.listZone.setVisible(hasForm);
-        this.previewControls.setVisible(hasForm && this.previewControls.hasClock());
-        this.emptyHint.setVisible(hasForm && empty);
-        this.list.setVisible(hasForm && !empty);
+        this.previewControls.setVisible(this.form != null && this.previewControls.hasClock());
     }
 }

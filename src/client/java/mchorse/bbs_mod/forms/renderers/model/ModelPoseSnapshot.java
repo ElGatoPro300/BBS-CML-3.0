@@ -131,6 +131,7 @@ public final class ModelPoseSnapshot
         private final Quaternionf orient;
         private final Vector3f offset;
         private final Vector3f bend;
+        private final boolean ownScale;
         /** Never changed, so it is shared. */
         private final GroupShape shape;
 
@@ -146,6 +147,7 @@ public final class ModelPoseSnapshot
             this.orient = group.orient == null ? null : new Quaternionf(group.orient);
             this.offset = group.offset == null ? null : new Vector3f(group.offset);
             this.bend = new Vector3f(group.bend);
+            this.ownScale = group.ownScale;
             this.shape = group.shape;
         }
 
@@ -161,6 +163,7 @@ public final class ModelPoseSnapshot
             this.orient = source.orient;
             this.offset = source.offset;
             this.bend = source.bend;
+            this.ownScale = source.ownScale;
             this.shape = source.shape;
         }
 
@@ -175,6 +178,7 @@ public final class ModelPoseSnapshot
             this.group.orient = this.orient == null ? null : new Quaternionf(this.orient);
             this.group.offset = this.offset == null ? null : new Vector3f(this.offset);
             this.group.bend.set(this.bend);
+            this.group.ownScale = this.ownScale;
             this.group.shape = this.shape;
         }
     }

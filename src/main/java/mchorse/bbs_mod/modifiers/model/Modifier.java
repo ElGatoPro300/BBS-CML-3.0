@@ -229,6 +229,27 @@ public abstract class Modifier extends ValueGroup
     public void configureForForm(Form form)
     {}
 
+    /**
+     * Sets what a new modifier takes from the editor it is added to.
+     *
+     * @param family what is being added
+     * @param host   every modifier it will run with
+     */
+    public void configureForHost(ModifierFamily family, List<Modifier> host)
+    {
+        this.setFamily(family);
+    }
+
+    /** The family it was put in, or {@code null} when its type is only of one; {@link ModifierFamily#of(Modifier)} is what says it. */
+    protected ModifierFamily getChosenFamily()
+    {
+        return null;
+    }
+
+    /** Puts it in a family. Default: nothing, as its type is only of one. */
+    public void setFamily(ModifierFamily family)
+    {}
+
     /** The target ids it keeps besides the ones of its filter, so they go along when it changes the form it is in. Default: none. */
     public List<ValueStringKeys> otherLimbs()
     {

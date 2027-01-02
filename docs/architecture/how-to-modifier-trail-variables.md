@@ -211,7 +211,7 @@ The Variables modifier exposes no instance variables; its declared variables are
 - Copies of a body part alone do not have the Motion Lines or the ropes of what holds it.
 - Resource (link) overrides exist in the override layer, but no modifier exposes a link parameter yet.
 - Limb ids in a Limbs rule are typed by hand.
-- Modifiers inside nested body-part forms use the copy's whole time and are not rule targets.
+- Modifiers inside nested body-part forms use the copy's whole time. They can be targets of the rules in the same body part, above it, in the film and in the animation state.
 - Time rules need keyframe maps: they do nothing in the form-editor preview or on live forms. In an animation state, several states playing at once keep only the last one armed.
 - The Time of a Pose Overlay after a Trail reaches a baked copy as translate, rotate and scale only (limit L-V7 of the Overlay blueprint).
 - A Pose Overlay **above** a Trail is part of what is baked and copied: its rules cannot differ per copy (they see the original only). Put it below the Trail for per-copy rules.

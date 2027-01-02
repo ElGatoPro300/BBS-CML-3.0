@@ -13,6 +13,7 @@ import mchorse.bbs_mod.utils.keyframes.curves.KeyframeTimingCurve;
 import mchorse.bbs_mod.utils.keyframes.curves.TransformChannelSampler;
 import mchorse.bbs_mod.utils.keyframes.curves.TransformCurveComponent;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
+import mchorse.bbs_mod.utils.keyframes.factories.TransformKeyframeFactory;
 
 import java.util.List;
 
@@ -25,7 +26,7 @@ public class UITransformKeyframeGraph extends UIKeyframeGraph
 
     public static boolean supports(UIKeyframeSheet sheet)
     {
-        return sheet.channel.getFactory() == KeyframeFactories.TRANSFORM
+        return sheet.channel.getFactory() instanceof TransformKeyframeFactory
             || sheet.channel.getFactory() == KeyframeFactories.POSE_TRANSFORM
             || sheet.channel.getFactory() == KeyframeFactories.POSE;
     }

@@ -60,6 +60,24 @@ final class ModifierHostStacks
         return index > depth ? this.split.tail() : (index == depth ? this.form : this.chain.ancestor(index)).modifiers.getAllTyped();
     }
 
+    /**
+     * Every modifier that the rules of the form are worked out with: the ones of the root and of the context stack, and then the ones of what it hangs
+     * from and its own. The closest rule has the last word. It is the order the copies of a body part have ({@code CopySource}).
+     */
+    List<Modifier> ruled()
+    {
+        List<Modifier> ruled = new ArrayList<>(this.split.head());
+
+        ruled.addAll(this.split.tail());
+
+        for (int i = 1; i <= this.chain.depth(); i++)
+        {
+            ruled.addAll(this.get(i));
+        }
+
+        return ruled;
+    }
+
     /** Where the form is, seen from the owner of a stack. */
     ModifierStackPlace place(int index)
     {

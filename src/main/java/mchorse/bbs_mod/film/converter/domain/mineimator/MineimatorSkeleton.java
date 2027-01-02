@@ -53,6 +53,8 @@ public final class MineimatorSkeleton
         final Vector3d pivot;
         /** Where the posed bone takes the model, at the frame. */
         final Matrix4d pose = new Matrix4d();
+        /** From the world to what its pose is measured from, at the frame. */
+        final Matrix4d space = new Matrix4d();
         final MineimatorRecording recording;
 
         private Bone(String name, MineimatorNode node, MineimatorRig.Part part, Bone parent, Vector3d pivot)
@@ -84,6 +86,83 @@ public final class MineimatorSkeleton
         public Vector3d getPivot()
         {
             return new Vector3d(this.pivot);
+        }
+
+        /** An empty recording of the same kind. */
+        public MineimatorRecording createRecording()
+        {
+            return new MineimatorRecording(this.node, MineimatorRecording.BONE);
+        }
+
+        public Matrix4d getSpace()
+        {
+            return new Matrix4d(this.space);
+        }
+
+        /** Whether it is another bone or hangs from it. */
+        public boolean isHeldBy(Bone other)
+        {
+            for (Bone bone = this; bone != null; bone = bone.parent)
+            {
+                if (bone == other)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /**
+         * Where the bone is in the world, in blocks, with its turn from how it is at rest.
+         *
+         * @param drawn where its part is, in the axes of the file and in units
+         */
+        public Matrix4d getWorld(Matrix4d drawn)
+        {
+            return MineimatorPlacement.toBlocks(new Matrix4d(drawn).mul(MineimatorMath.removePosition(this.rest).transpose()));
+        }
+
+        /**
+         * What the pose has to be for the bone to be somewhere.
+         *
+         * @param world as {@link #getWorld} says it, at the frame
+         * @param value what was recorded at the frame, for all that is not its place, its turn and its scale
+         * @param previous the same a frame before, or {@code null}
+         */
+        public double[] createPose(Matrix4d world, double[] value, double[] previous)
+        {
+            double[] pose = value.clone();
+            Matrix4d drawn = MineimatorPlacement.toUnits(world).mul(MineimatorMath.removePosition(this.rest));
+
+            this.write(new Matrix4d(this.space).mul(drawn).mul(this.restInverse).mul(TURN), pose, previous);
+
+            return pose;
+        }
+
+        /** The other way around: where the bone is with a pose. */
+        public Matrix4d getWorld(double[] pose, Matrix4d space)
+        {
+            Matrix4d local = new Matrix4d().rotateZYX(pose[5], pose[4], pose[3]).mul(this.axes).scale(pose[6], pose[7], pose[8]).mul(this.axes.transpose(new Matrix4d()));
+            Vector3d joint = new Vector3d(this.place).add(-pose[0], pose[1], pose[2]);
+
+            local.setTranslation(joint.sub(local.transformDirection(new Vector3d(this.place))));
+
+            return this.getWorld(space.invert(new Matrix4d()).mul(local).mul(TURN).mul(this.rest));
+        }
+
+        /** @return whether the pose says it all */
+        private boolean write(Matrix4d matrix, double[] value, double[] previous)
+        {
+            boolean straight = MineimatorPlacement.write(matrix, this.axes, value, previous);
+            Vector3d moved = matrix.transformPosition(new Vector3d(this.place)).sub(this.place);
+
+            /* The poses of this mod count X the other way */
+            value[0] = -moved.x;
+            value[1] = moved.y;
+            value[2] = moved.z;
+
+            return straight;
         }
 
         /** From the world to what hangs from the bone, in the axes of the file and in units. */
@@ -245,7 +324,9 @@ public final class MineimatorSkeleton
             }
 
             bone.pose.set(root).mul(bone.node.getDrawnFileMatrix()).mul(bone.restInverse).mul(TURN);
-            this.record(bone, held.invert().mul(bone.pose));
+            held.invert();
+            bone.space.set(held).mul(root);
+            this.record(bone, held.mul(bone.pose));
         }
     }
 
@@ -256,14 +337,7 @@ public final class MineimatorSkeleton
         double[] whole = this.getTint();
         String texture = bone.node.getPictures().toText();
 
-        this.straight &= MineimatorPlacement.write(matrix, bone.axes, value, bone.recording.getLast());
-
-        Vector3d moved = matrix.transformPosition(new Vector3d(bone.place)).sub(bone.place);
-
-        /* The poses of this mod count X the other way */
-        value[0] = -moved.x;
-        value[1] = moved.y;
-        value[2] = moved.z;
+        this.straight &= bone.write(matrix, value, bone.recording.getLast());
 
         for (int i = 0; i < 3; i++)
         {

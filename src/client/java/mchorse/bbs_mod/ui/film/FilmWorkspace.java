@@ -81,12 +81,13 @@ final class FilmWorkspace extends UIElement
 
     /**
      * Mount or tear down the Modifiers timeline when
-     * {@link BBSSettings#modifiersEnabled} toggles without reopening the film.
+     * {@link BBSSettings#modifiersEnabled} or {@link BBSSettings#constraintsEnabled} toggles without reopening the film.
+     * It goes away only with both off.
      */
     void syncModifiersFeature()
     {
         String id = UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID;
-        boolean want = ModifiersFeatures.isEnabled();
+        boolean want = ModifiersFeatures.isAnyEnabled();
         UIElement existing = this.film.panelById.get(id);
 
         if (want)
@@ -98,6 +99,10 @@ final class FilmWorkspace extends UIElement
                 this.film.panelById.put(id, modifiersTimeline);
                 this.add(modifiersTimeline);
             }
+            else if (existing instanceof UIModifiersTimelinePanel timeline)
+            {
+                timeline.syncFamilies();
+            }
         }
         else if (existing != null)
         {
@@ -108,7 +113,7 @@ final class FilmWorkspace extends UIElement
         this.syncVariablesPanel(want);
     }
 
-    /** The Variables panel follows the Modifiers feature: its tracks are read by the field expressions and rules of the modifiers. */
+    /** The Variables panel follows the Modifiers feature: its tracks are read by the field expressions and rules of the modifiers and the constraints. */
     private void syncVariablesPanel(boolean want)
     {
         String id = UIFilmPanel.PANEL_VARIABLES_ID;

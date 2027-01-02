@@ -7,6 +7,7 @@ import mchorse.bbs_mod.forms.forms.utils.ValueBones;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * The IK exchange format: {"chains": {tip: {...}}, "bones": {bone: {...}}, "drivers": {bone: [...]}, "controllers": {bone: {...}}}.
@@ -15,6 +16,8 @@ public final class BoneIKIO
 {
     private static final boolean DEFAULT_ENABLED = true;
     private static final boolean DEFAULT_POLE = true;
+    /** A bone that looked at its target, and a chain over a curve. */
+    private static final Set<String> OLD_MODES = Set.of("look", "curve");
 
     private BoneIKIO()
     {
@@ -77,7 +80,8 @@ public final class BoneIKIO
 
             String target = entry.getString("target");
 
-            if (target.isEmpty())
+            /* One with a mode was not a chain: the constraints do that now */
+            if (target.isEmpty() || OLD_MODES.contains(entry.getString("mode")))
             {
                 continue;
             }
@@ -93,9 +97,6 @@ public final class BoneIKIO
             bone.ikSquash.set(entry.getBool("squash", !wrapped && entry.getBool("depenetrate")));
             bone.ikClassic.set(entry.getBool("classic", defaultClassic));
             bone.ikBend.set(entry.getBool("bend", false));
-            bone.ikMode.set(IKMode.of(entry.getString("mode")).id);
-            bone.ikLook.set(LookSettings.fromData(entry.getMap("look")));
-            bone.ikPoints.fromData(entry.getList("points"));
             bone.ikTargetColor.set(entry.getInt("color", FormBone.NO_COLOR));
 
             IKControl control = new IKControl();
@@ -230,21 +231,6 @@ public final class BoneIKIO
                     entry.putBool("bend", true);
                 }
 
-                if (bone.getMode() != IKMode.CHAIN)
-                {
-                    entry.putString("mode", bone.ikMode.get());
-                }
-
-                if (bone.getMode() == IKMode.LOOK)
-                {
-                    entry.put("look", bone.ikLook.toData());
-                }
-
-                if (!bone.ikPoints.get().isEmpty())
-                {
-                    entry.put("points", bone.ikPoints.toData());
-                }
-
                 putColor(entry, bone.ikTargetColor.get());
                 chains.put(bone.getId(), entry);
             }
@@ -322,9 +308,6 @@ public final class BoneIKIO
         bone.ikSquash.set(false);
         bone.ikClassic.set(false);
         bone.ikBend.set(false);
-        bone.ikMode.set(IKMode.CHAIN.id);
-        bone.ikLook.set(LookSettings.DEFAULT);
-        bone.ikPoints.set(List.of());
         bone.ikTargetColor.set(FormBone.NO_COLOR);
         bone.ik.set(new IKControl());
     }

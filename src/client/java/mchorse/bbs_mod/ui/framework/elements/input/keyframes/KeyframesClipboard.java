@@ -102,7 +102,7 @@ final class KeyframesClipboard
 
             for (UIKeyframeSheet sheet : targets)
             {
-                if (sheet.channel.getFactory() != entry.getValue().factory)
+                if (!KeyframeFactories.holdsSame(sheet.channel.getFactory(), entry.getValue().factory))
                 {
                     continue;
                 }
@@ -264,7 +264,7 @@ final class KeyframesClipboard
         UIKeyframes.PasteTickListener pasteTickListener
     )
     {
-        if (sheet.channel.getFactory() != pastedKeyframes.factory || pastedKeyframes.keyframes.isEmpty())
+        if (!KeyframeFactories.holdsSame(sheet.channel.getFactory(), pastedKeyframes.factory) || pastedKeyframes.keyframes.isEmpty())
         {
             return false;
         }

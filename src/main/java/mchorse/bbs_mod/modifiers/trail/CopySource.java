@@ -8,6 +8,7 @@ import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
+import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleHost;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -70,6 +71,11 @@ public record CopySource(Form form, String prefix, List<Modifier> ordered, List<
     {
         List<CopyGenerator> generators = new ArrayList<>();
 
+        if (!prefix.isEmpty() && !CopyTiming.trails(own).isEmpty())
+        {
+            ModifierRuleHost.prepare(maps, context, tick, ordered);
+        }
+
         for (Modifier modifier : own)
         {
             if (modifier instanceof CopyGenerator generator && generator.drawsCopies(ordered, context, maps, tick))
@@ -95,6 +101,15 @@ public record CopySource(Form form, String prefix, List<Modifier> ordered, List<
         }
 
         return all;
+    }
+
+    /** Leaves the rules ready for what its generators are read with. The ones of the actor are, as they are also in the ones of its body parts. */
+    public void prepare(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    {
+        if (!this.isRoot())
+        {
+            ModifierRuleHost.prepare(maps, context, tick, this.ordered);
+        }
     }
 
     /** The outermost one, which says what of the form is copied. */

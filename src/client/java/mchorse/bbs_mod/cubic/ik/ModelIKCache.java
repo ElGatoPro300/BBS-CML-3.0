@@ -22,7 +22,7 @@ final class ModelIKCache
     {
     }
 
-    public record CompiledChain(String tip, String target, String poleTarget, boolean tipRotation, boolean stretch, boolean squash, boolean classic, boolean bend, IKMode mode, LookSettings look, List<String> points, List<String> chainRootToEffector)
+    public record CompiledChain(String tip, String target, String poleTarget, boolean tipRotation, boolean stretch, boolean squash, boolean classic, boolean bend, List<String> chainRootToEffector)
     {
     }
 
@@ -33,6 +33,9 @@ final class ModelIKCache
     public record Compiled(List<CompiledChain> chains, Map<String, JointDoF> bones, Set<String> controls, List<FormBone> controllers)
     {
     }
+
+    /** What a model without any of it has. */
+    static final Compiled NONE = new Compiled(List.of(), Map.of(), Set.of(), List.of());
 
     public static Compiled compile(IModel model, ModelForm form)
     {
@@ -101,15 +104,14 @@ final class ModelIKCache
                 continue;
             }
 
-            IKMode mode = bone.getMode();
-            List<String> chainIds = buildChainIds(model, tip, bone.getChainLength());
+            List<String> chainIds = buildChainIds(model, tip, bone.ikChainLength.get());
 
-            if (chainIds.size() < 2 && mode != IKMode.LOOK)
+            if (chainIds.size() < 2)
             {
                 continue;
             }
 
-            if (chainIds.contains(target) || mode != IKMode.CHAIN && isCarried(model, chainIds, target))
+            if (chainIds.contains(target))
             {
                 continue;
             }
@@ -126,7 +128,7 @@ final class ModelIKCache
                 chains = new ArrayList<>();
             }
 
-            chains.add(new CompiledChain(tip, target, poleTarget, bone.ikTipRotation.get(), bone.ikStretch.get(), bone.ikSquash.get(), bone.ikClassic.get(), bone.ikBend.get(), mode, bone.ikLook.get(), mode == IKMode.CURVE ? getPoints(model, chainIds, bone.ikPoints.get()) : List.of(), chainIds));
+            chains.add(new CompiledChain(tip, target, poleTarget, bone.ikTipRotation.get(), bone.ikStretch.get(), bone.ikSquash.get(), bone.ikClassic.get(), bone.ikBend.get(), chainIds));
         }
 
         if (chains == null && joints == null && controls.isEmpty() && controllers == null)
@@ -137,21 +139,6 @@ final class ModelIKCache
         return new Compiled(chains == null ? Collections.emptyList() : chains,
             joints == null ? Collections.emptyMap() : joints, controls,
             controllers == null ? Collections.emptyList() : controllers);
-    }
-
-    private static List<String> getPoints(IModel model, List<String> chainIds, List<String> points)
-    {
-        List<String> valid = new ArrayList<>();
-
-        for (String point : points)
-        {
-            if (model.getAllGroupKeys().contains(point) && !isCarried(model, chainIds, point))
-            {
-                valid.add(point);
-            }
-        }
-
-        return valid;
     }
 
     /** Whether a bone is one of the chain or goes with it: moving the chain would move what it goes after. */

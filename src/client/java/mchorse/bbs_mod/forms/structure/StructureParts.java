@@ -4,6 +4,8 @@ import mchorse.bbs_mod.forms.forms.BlockForm;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.StructureForm;
 import mchorse.bbs_mod.forms.forms.utils.BlockGridLayout;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintMember;
+import mchorse.bbs_mod.modifiers.constraint.KeptTargets;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.minecraft.core.BlockPos;
@@ -196,7 +198,7 @@ public final class StructureParts
         {
             if (part.getUid().startsWith(UID))
             {
-                form.parts.removeBodyPart(part);
+                KeptTargets.keep(ConstraintMember.getRoot(form), () -> form.parts.removeBodyPart(part));
             }
         }
 

@@ -3,6 +3,7 @@ package mchorse.bbs_mod.modifiers.folders;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.modifiers.model.ModifierFamily;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 
@@ -26,37 +27,43 @@ public class ModifierFolders extends BaseValueBasic<List<ModifierFolders.Folder>
      * @param muted      the eye of the folder: while it is off none of the modifiers in it is applied (their own eye is kept)
      * @param runsBefore instance id of the modifier right below the folder (used only while it is empty), or an empty text
      * @param runsAfter  instance id of the modifier right above the folder (the fallback of {@code runsBefore})
+     * @param family     what it was made for: a folder holds modifiers or constraints, never both
      */
-    public record Folder(String name, int color, boolean locked, boolean muted, String runsBefore, String runsAfter)
+    public record Folder(String name, int color, boolean locked, boolean muted, String runsBefore, String runsAfter, ModifierFamily family)
     {
         public static Folder of(String name)
         {
-            return new Folder(name, -1, false, false, "", "");
+            return new Folder(name, -1, false, false, "", "", ModifierFamily.MODIFIER);
         }
 
         public Folder withName(String name)
         {
-            return new Folder(name, this.color, this.locked, this.muted, this.runsBefore, this.runsAfter);
+            return new Folder(name, this.color, this.locked, this.muted, this.runsBefore, this.runsAfter, this.family);
         }
 
         public Folder withColor(int color)
         {
-            return new Folder(this.name, color, this.locked, this.muted, this.runsBefore, this.runsAfter);
+            return new Folder(this.name, color, this.locked, this.muted, this.runsBefore, this.runsAfter, this.family);
         }
 
         public Folder withLocked(boolean locked)
         {
-            return new Folder(this.name, this.color, locked, this.muted, this.runsBefore, this.runsAfter);
+            return new Folder(this.name, this.color, locked, this.muted, this.runsBefore, this.runsAfter, this.family);
         }
 
         public Folder withMuted(boolean muted)
         {
-            return new Folder(this.name, this.color, this.locked, muted, this.runsBefore, this.runsAfter);
+            return new Folder(this.name, this.color, this.locked, muted, this.runsBefore, this.runsAfter, this.family);
         }
 
         public Folder withAnchors(String runsBefore, String runsAfter)
         {
-            return new Folder(this.name, this.color, this.locked, this.muted, runsBefore, runsAfter);
+            return new Folder(this.name, this.color, this.locked, this.muted, runsBefore, runsAfter, this.family);
+        }
+
+        public Folder withFamily(ModifierFamily family)
+        {
+            return new Folder(this.name, this.color, this.locked, this.muted, this.runsBefore, this.runsAfter, family);
         }
     }
 
@@ -242,6 +249,11 @@ public class ModifierFolders extends BaseValueBasic<List<ModifierFolders.Folder>
                 map.putString("runs_after", folder.runsAfter());
             }
 
+            if (folder.family() != ModifierFamily.MODIFIER)
+            {
+                map.putString("family", folder.family().id);
+            }
+
             list.add(map);
         }
 
@@ -270,7 +282,8 @@ public class ModifierFolders extends BaseValueBasic<List<ModifierFolders.Folder>
                     map.getBool("locked", false),
                     map.getBool("muted", false),
                     map.getString("runs_before", ""),
-                    map.getString("runs_after", "")
+                    map.getString("runs_after", ""),
+                    ModifierFamily.byId(map.getString("family", ""))
                 ));
             }
         }

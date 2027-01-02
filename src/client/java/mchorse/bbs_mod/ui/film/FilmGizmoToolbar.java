@@ -7,6 +7,7 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.controller.UIGizmoSizeContextMenu;
 import mchorse.bbs_mod.ui.film.controller.UIGizmoThicknessContextMenu;
 import mchorse.bbs_mod.ui.film.controller.UIGizmoTranslateSpeedContextMenu;
+import mchorse.bbs_mod.ui.film.path.PathDrawTool;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
@@ -48,6 +49,9 @@ public class FilmGizmoToolbar
     private final UIIcon thicknessBtn;
     private final UIIcon translateSpeedBtn;
     private final UIIcon screenClipsBtn;
+    /** Only there when the replay has a path, and while it is drawn. */
+    private final UIIcon pathBtn;
+    private final UIIcon surfacesBtn;
 
     public FilmGizmoToolbar(UIFilmPreview preview)
     {
@@ -60,6 +64,13 @@ public class FilmGizmoToolbar
         });
         this.screenClipsBtn.tooltip(UIKeys.FILM_GIZMO_SCREEN_CLIPS);
         this.screenClipsBtn.activePrimary();
+
+        this.pathBtn = new UIIcon(Icons.EDIT, (b) -> this.preview.getPathTool().toggle());
+        this.pathBtn.tooltip(UIKeys.FORMS_PATH_DRAW);
+        this.pathBtn.activePrimary();
+        this.surfacesBtn = new UIIcon(Icons.BLOCK, (b) -> BBSSettings.editorPathSurfaces.set(!BBSSettings.editorPathSurfaces.get()));
+        this.surfacesBtn.tooltip(UIKeys.FORMS_PATH_DRAW_SURFACES);
+        this.surfacesBtn.activePrimary();
 
         this.moveBtn = this.createModeButton(Icons.ALL_DIRECTIONS, GizmoDrawMode.TRANSLATE, UIKeys.FILM_GIZMO_MOVE);
         this.scaleBtn = this.createModeButton(Icons.SCALE, GizmoDrawMode.SCALE, UIKeys.FILM_GIZMO_SCALE);
@@ -184,6 +195,14 @@ public class FilmGizmoToolbar
     /** Follows the orientation setting, which can change while the editor is open. */
     void update()
     {
+        PathDrawTool tool = this.preview.getPathTool();
+        boolean available = tool.isAvailable();
+
+        if (available != this.pathBtn.hasParent() || (available && tool.isActive()) != this.surfacesBtn.hasParent())
+        {
+            this.rebuild();
+        }
+
         if (this.horizontal == BBSSettings.editorGizmoToolbarHorizontal.get())
         {
             return;
@@ -228,6 +247,16 @@ public class FilmGizmoToolbar
             this.root.add(button);
         }
 
+        if (this.preview.getPathTool().isAvailable())
+        {
+            this.root.add(this.pathBtn);
+
+            if (this.preview.getPathTool().isActive())
+            {
+                this.root.add(this.surfacesBtn);
+            }
+        }
+
         if (this.horizontal)
         {
             int width = this.root.getChildren(UIElement.class).size() * 20;
@@ -241,6 +270,8 @@ public class FilmGizmoToolbar
     private void refreshActiveStates()
     {
         this.screenClipsBtn.active(BBSSettings.editorScreenClipGizmo.get());
+        this.pathBtn.active(this.preview.getPathTool().isActive());
+        this.surfacesBtn.active(BBSSettings.editorPathSurfaces.get());
         GizmoDrawMode mode = Gizmo.INSTANCE.getMode();
 
         this.moveBtn.active(mode == GizmoDrawMode.TRANSLATE);

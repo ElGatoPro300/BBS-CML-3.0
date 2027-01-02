@@ -692,7 +692,11 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
      */
     public boolean convert(IKeyframeFactory<?> target)
     {
-        if (this.factory == target || this.factory != KeyframeFactories.INTEGER || target != KeyframeFactories.COLOR)
+        boolean color = this.factory == KeyframeFactories.INTEGER && target == KeyframeFactories.COLOR;
+        /* The first tracks of the points of a path had no handles */
+        boolean point = this.factory == KeyframeFactories.TRANSFORM && target == KeyframeFactories.PATH_POINT;
+
+        if (!color && !point)
         {
             return false;
         }

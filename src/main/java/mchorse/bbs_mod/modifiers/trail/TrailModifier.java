@@ -436,9 +436,9 @@ public class TrailModifier extends GeneratorModifier
             key.add(place.key());
         }
 
-        TrailAxis kept = key.contains(null) ? null : form.kept(slot.toString(), key, () -> TrailCopyPath.axis(form::position, places, active, start, breakDistance));
+        TrailAxis kept = key.contains(null) ? null : form.kept(slot.toString(), key, () -> TrailCopyPath.axis(form, places, active, start, breakDistance));
 
-        return kept == null ? TrailCopyPath.axis(form::position, places, active, window, breakDistance) : kept;
+        return kept == null ? TrailCopyPath.axis(form, places, active, window, breakDistance) : kept;
     }
 
     @Override

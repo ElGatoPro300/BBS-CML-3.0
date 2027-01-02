@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.ui.timeline;
 
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierFamily;
 import mchorse.bbs_mod.modifiers.model.ModifierLockRules;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
@@ -13,7 +14,6 @@ import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * Timeline read model in evaluation order: the form stack with the anchored
@@ -22,6 +22,9 @@ import java.util.stream.Collectors;
  * reorders the stack a track belongs to and rewrites context anchors so the
  * track keeps the visual position. Context entries whose {@code instanceId}
  * already exists on the form stack are omitted (same skip as playback).
+ *
+ * <p>With a family ({@link #setFamily}) the rows and their indices are only the ones of that family, while whatever looks a modifier up by
+ * its id still finds the ones of both.</p>
  */
 public class ModifierTrackListModel
 {
@@ -32,11 +35,24 @@ public class ModifierTrackListModel
     private ModifierStack formStack;
     private ModifierStack contextStack;
     private List<ModifierTrackRegion> regions = List.of();
+    private List<ModifierTrackRegion> allRegions = List.of();
+    private ModifierFamily family;
 
     public void bind(ModifierStack formStack, ModifierStack contextStack)
     {
         this.formStack = formStack;
         this.contextStack = contextStack;
+    }
+
+    /** @param family the only modifiers that are rows, or {@code null} for all of them; it counts from the next {@link #bindRegions} */
+    public void setFamily(ModifierFamily family)
+    {
+        this.family = family;
+    }
+
+    public ModifierFamily getFamily()
+    {
+        return this.family;
     }
 
     /**
@@ -46,12 +62,19 @@ public class ModifierTrackListModel
      */
     public void bindRegions(List<ModifierTrackRegion> regions)
     {
-        this.regions = regions == null ? List.of() : regions;
+        this.allRegions = regions == null ? List.of() : regions;
+        this.regions = this.allRegions.stream().filter((region) -> !this.modifiersOf(region).isEmpty()).toList();
     }
 
     public List<ModifierTrackRegion> getRegions()
     {
         return this.regions;
+    }
+
+    /** The modifiers of a region that are rows. */
+    public List<Modifier> modifiersOf(ModifierTrackRegion region)
+    {
+        return ModifierFamily.filter(region.stack().getAllTyped(), this.family);
     }
 
     /**
@@ -63,7 +86,7 @@ public class ModifierTrackListModel
 
         for (ModifierTrackRegion region : this.regions)
         {
-            for (Modifier modifier : region.stack().getAllTyped())
+            for (Modifier modifier : this.modifiersOf(region))
             {
                 all.add(new Entry(modifier, ModifierTrackOwnership.NESTED));
             }
@@ -111,14 +134,14 @@ public class ModifierTrackListModel
     {
         int ordinal = this.regionOrdinal(prefix);
 
-        return ordinal < 0 ? 0 : this.regions.get(ordinal).stack().size();
+        return ordinal < 0 ? 0 : this.modifiersOf(this.regions.get(ordinal)).size();
     }
 
     public int indexInRegion(String prefix, String instanceId)
     {
         int ordinal = this.regionOrdinal(prefix);
 
-        return ordinal < 0 ? -1 : this.indexOfInstance(this.regions.get(ordinal).stack(), instanceId);
+        return ordinal < 0 ? -1 : this.indexOfInstance(this.modifiersOf(this.regions.get(ordinal)), instanceId);
     }
 
     /**
@@ -134,18 +157,21 @@ public class ModifierTrackListModel
         }
 
         ModifierStack stack = this.regions.get(ordinal).stack();
+        List<Modifier> rows = this.modifiersOf(this.regions.get(ordinal));
 
-        if (from < 0 || to < 0 || from >= stack.size() || to >= stack.size() || from == to)
+        if (from < 0 || to < 0 || from >= rows.size() || to >= rows.size() || from == to)
         {
             return false;
         }
 
-        if (!ModifierLockRules.allowsMove(stack.getAllTyped(), from, to))
+        if (!ModifierLockRules.allowsMove(rows, from, to))
         {
             return false;
         }
 
-        stack.moveModifier(from, to);
+        List<Modifier> all = stack.getAllTyped();
+
+        stack.moveModifier(this.indexOfInstance(all, rows.get(from).instanceId.get()), this.indexOfInstance(all, rows.get(to).instanceId.get()));
 
         return true;
     }
@@ -185,8 +211,8 @@ public class ModifierTrackListModel
      */
     public boolean moveVisual(int fromVisual, int toVisual)
     {
-        List<Entry> entries = this.getEntries();
-        int n = entries.size();
+        List<Entry> shown = this.getEntries();
+        int n = shown.size();
 
         if (fromVisual < 0 || fromVisual >= n || toVisual < 0 || toVisual >= n || fromVisual == toVisual)
         {
@@ -200,7 +226,7 @@ public class ModifierTrackListModel
 
         List<Modifier> visual = new ArrayList<>();
 
-        for (Entry entry : entries)
+        for (Entry entry : shown)
         {
             visual.add(entry.modifier());
         }
@@ -210,10 +236,13 @@ public class ModifierTrackListModel
             return false;
         }
 
+        /* The stacks hold both families: the row goes to the place the other one has in the whole order */
+        List<Entry> entries = this.allEntries();
+        int to = this.indexOfEntry(entries, shown.get(toVisual).modifier().instanceId.get());
         List<Entry> working = new ArrayList<>(entries);
-        Entry moved = working.remove(fromVisual);
+        Entry moved = working.remove(this.indexOfEntry(entries, shown.get(fromVisual).modifier().instanceId.get()));
 
-        working.add(toVisual, moved);
+        working.add(to, moved);
 
         String movedId = moved.modifier().instanceId.get();
         List<Modifier> newForm = new ArrayList<>();
@@ -350,6 +379,19 @@ public class ModifierTrackListModel
      */
     public List<Entry> getEntries()
     {
+        List<Entry> entries = this.allEntries();
+
+        if (this.family != null)
+        {
+            entries.removeIf((entry) -> !this.family.has(entry.modifier()));
+        }
+
+        return entries;
+    }
+
+    /** The tracks of both families. */
+    private List<Entry> allEntries()
+    {
         ModifierEvaluationOrder.Split split = this.split();
         Set<Modifier> formSet = Collections.newSetFromMap(new IdentityHashMap<>());
         List<Entry> entries = new ArrayList<>();
@@ -381,7 +423,7 @@ public class ModifierTrackListModel
      */
     public int regionSlot()
     {
-        return this.split().head().size();
+        return ModifierFamily.filter(this.split().head(), this.family).size();
     }
 
     private ModifierEvaluationOrder.Split split()
@@ -438,15 +480,20 @@ public class ModifierTrackListModel
         return region == null ? null : region.stack().findByInstanceId(instanceId);
     }
 
+    /** @return the modifiers of both families, also the ones of the body parts, for what refers to another one of the stack */
+    public List<Modifier> getAllModifiers()
+    {
+        List<Modifier> all = new ArrayList<>();
+
+        this.allEntries().forEach((entry) -> all.add(entry.modifier()));
+        this.allRegions.forEach((region) -> all.addAll(region.stack().getAllTyped()));
+
+        return all;
+    }
+
     /**
      * Regenerate until instance id is unique across form + context stacks.
      */
-    /** @return the modifiers of every row, also the ones of the body parts */
-    public List<Modifier> getAllModifiers()
-    {
-        return this.getAllEntries().stream().map(Entry::modifier).collect(Collectors.toList());
-    }
-
     public void ensureUniqueInstanceId(Modifier modifier)
     {
         if (modifier == null)
@@ -475,6 +522,8 @@ public class ModifierTrackListModel
     {
         StringBuilder builder = new StringBuilder();
 
+        builder.append(this.family).append('\n');
+
         for (Entry entry : this.getEntries())
         {
             builder.append(entry.ownership().name()).append(':')
@@ -485,7 +534,7 @@ public class ModifierTrackListModel
         {
             builder.append("NESTED:").append(region.prefix()).append(':');
 
-            for (Modifier modifier : region.stack().getAllTyped())
+            for (Modifier modifier : this.modifiersOf(region))
             {
                 builder.append(modifier.instanceId.get()).append(':').append(layoutKey(modifier)).append(',');
             }
@@ -498,7 +547,7 @@ public class ModifierTrackListModel
 
     private boolean moveWithinStack(ModifierStack stack, String movedId, List<Modifier> newOrder)
     {
-        int from = this.indexOfInstance(stack, movedId);
+        int from = this.indexOfInstance(stack.getAllTyped(), movedId);
         int to = -1;
 
         for (int i = 0; i < newOrder.size(); i++)
@@ -558,14 +607,12 @@ public class ModifierTrackListModel
         return true;
     }
 
-    private int indexOfInstance(ModifierStack stack, String instanceId)
+    private int indexOfInstance(List<Modifier> all, String instanceId)
     {
-        if (stack == null || instanceId == null)
+        if (instanceId == null)
         {
             return -1;
         }
-
-        List<Modifier> all = stack.getAllTyped();
 
         for (int i = 0; i < all.size(); i++)
         {
@@ -592,7 +639,7 @@ public class ModifierTrackListModel
             return null;
         }
 
-        for (ModifierTrackRegion region : this.regions)
+        for (ModifierTrackRegion region : this.allRegions)
         {
             if (region.stack().findByInstanceId(instanceId) != null)
             {

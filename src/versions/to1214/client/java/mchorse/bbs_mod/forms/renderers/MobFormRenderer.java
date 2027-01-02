@@ -669,7 +669,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     }
 
     @Override
-    protected MatrixCache motionBones(IEntity entity, float transition)
+    protected MatrixCache motionBones(IEntity entity, float transition, Matrix4f placed)
     {
         this.evaluating = true;
 

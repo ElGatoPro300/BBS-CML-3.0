@@ -63,6 +63,12 @@ public final class ModelFormUiPreview
 
         ModelFormDrawPipeline getDrawPipeline();
 
+        /** Works out what the constraints of the form need; it poses the model, so it goes first. */
+        void preparePreview(float transition);
+
+        /** See {@link ModelFormWorldDraw.Host#getPlaced}. */
+        Matrix4f getPlaced();
+
         void renderBodyParts(FormRenderingContext context);
 
         /** Runs the draw of the body parts now when some of them open a hole in the model. */
@@ -101,6 +107,7 @@ public final class ModelFormUiPreview
             Color color = form.color.get();
             float scale = form.uiScale.get() * model.uiScale;
 
+            this.host.preparePreview(context.getTransition());
             model.model.resetPose();
 
             if (animator instanceof Animator)
@@ -109,9 +116,9 @@ public final class ModelFormUiPreview
             }
             else animator.applyActions(null, model, context.getTransition());
             model.model.applyPose(this.host.getPose());
-            ModelIKRuntime.apply(model, form, form.ikTargetOverrides, form.poleTargetOverrides);
+            ModelIKRuntime.apply(model, form, form.ikTargetOverrides, form.poleTargetOverrides, this.host.getPlaced());
             ModelPhysicsRuntime.apply(this.host.getPreviewEntity(), model, form, context.getTransition(), uiMatrix);
-            ModelConstraintsRuntime.apply(model.model, form);
+            ModelConstraintsRuntime.apply(model.model, form, this.host.getPlaced());
 
             MatrixStackUtils.multiply(stack, uiMatrix);
             stack.scale(scale, scale, scale);

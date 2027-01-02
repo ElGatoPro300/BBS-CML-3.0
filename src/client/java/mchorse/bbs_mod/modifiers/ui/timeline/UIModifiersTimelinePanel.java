@@ -3,9 +3,11 @@ package mchorse.bbs_mod.modifiers.ui.timeline;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolders;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.model.ModifierFamily;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierReplayBindingPickLauncher;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickInteraction;
@@ -39,7 +41,7 @@ public class UIModifiersTimelinePanel extends UIElement
     private final UIFilmPanel film;
     private final UIModifierWorkspaceCategoryBar categoryBar;
     private final TimelineToolbarHost toolbar;
-    private ModifierFilmWorkspace workspace = ModifierFilmWorkspace.REPLAY;
+    private ModifierFilmWorkspace workspace = ModifiersFeatures.isEnabled() ? ModifierFilmWorkspace.MODIFIERS : ModifierFilmWorkspace.CONSTRAINTS;
 
     public UIModifiersTimelinePanel(UIFilmPanel film)
     {
@@ -75,6 +77,18 @@ public class UIModifiersTimelinePanel extends UIElement
 
         this.workspace = workspace;
         this.view.forceResync();
+    }
+
+    /** After a family was turned on or off: its category comes or goes, and one that went is not left open. */
+    public void syncFamilies()
+    {
+        this.categoryBar.rebuild();
+        this.categoryBar.resize();
+
+        if (!this.workspace.isEnabled())
+        {
+            this.setWorkspace(ModifiersFeatures.isEnabled() ? ModifierFilmWorkspace.MODIFIERS : ModifierFilmWorkspace.CONSTRAINTS);
+        }
     }
 
     public void setPropertiesVisible(boolean visible)
@@ -117,6 +131,18 @@ public class UIModifiersTimelinePanel extends UIElement
         public boolean isClipModifiersWorkspace()
         {
             return UIModifiersTimelinePanel.this.workspace == ModifierFilmWorkspace.CLIP;
+        }
+
+        @Override
+        public ModifierFamily getFamily()
+        {
+            return UIModifiersTimelinePanel.this.workspace.family;
+        }
+
+        @Override
+        public void showFamily(ModifierFamily family)
+        {
+            UIModifiersTimelinePanel.this.setWorkspace(ModifierFilmWorkspace.of(family));
         }
 
         @Override

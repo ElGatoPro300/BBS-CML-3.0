@@ -12,15 +12,15 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
- * Takes the controls of a model to where its pose has the limbs, so turning the IK on does not move them. The bones that slide and the
- * chains over a curve keep their controls: there is not one place for them.
+ * Takes the controls of a model to where its pose has the limbs, so turning the IK on does not move them. The bones that slide keep
+ * theirs: there is not one place for it.
  */
 public final class ControlSnap
 {
@@ -48,8 +48,9 @@ public final class ControlSnap
     public static void apply(IModel model, ModelForm form, Pose pose)
     {
         ModelIKCache.Compiled compiled = ModelIKCache.compile(model, form);
+        List<RigLooks.Look> looks = RigLooks.getTurned(form);
 
-        if (compiled == null)
+        if (compiled == null && looks.isEmpty())
         {
             return;
         }
@@ -60,17 +61,12 @@ public final class ControlSnap
         model.applyPose(pose);
         DriverApplier.apply(model, form);
 
-        for (ModelIKCache.CompiledChain chain : compiled.chains())
+        if (compiled != null)
         {
-            if (chain.mode() == IKMode.CHAIN)
-            {
-                snap.snapChain(chain, form.bones.getBone(chain.tip()).ik.get());
-            }
-            else if (chain.mode() == IKMode.LOOK && !chain.look().slide())
-            {
-                snap.snapLook(chain);
-            }
+            compiled.chains().forEach((chain) -> snap.snapChain(chain, form.bones.getBone(chain.tip()).ik.get()));
         }
+
+        looks.forEach(snap::snapLook);
 
         model.resetPose();
     }
@@ -78,7 +74,7 @@ public final class ControlSnap
     private void snapChain(ModelIKCache.CompiledChain chain, IKControl control)
     {
         List<String> ids = chain.chainRootToEffector();
-        Map<String, PivotFrame> frames = this.collect(chain);
+        Map<String, PivotFrame> frames = this.collect(getBones(chain));
 
         if (!frames.keySet().containsAll(ids) || !frames.containsKey(chain.target()))
         {
@@ -125,7 +121,7 @@ public final class ControlSnap
         side.normalize().rotateAxis((float) -Math.toRadians(control.poleAngle), line.x, line.y, line.z);
 
         /* As far as it is now. The target can carry it, so its place is read again */
-        PivotFrame pole = this.collect(chain).get(chain.poleTarget());
+        PivotFrame pole = this.collect(getBones(chain)).get(chain.poleTarget());
 
         this.move(chain.poleTarget(), pole, side.mul(this.getPoleDistance(chain)).add(joint));
     }
@@ -201,33 +197,40 @@ public final class ControlSnap
     }
 
     /** The control goes in front of the bone as far as it is at rest. */
-    private void snapLook(ModelIKCache.CompiledChain chain)
+    private void snapLook(RigLooks.Look look)
     {
-        Map<String, PivotFrame> frames = this.collect(chain);
-        PivotFrame frame = frames.get(chain.tip());
-        PivotFrame target = frames.get(chain.target());
+        Map<String, PivotFrame> frames = this.collect(List.of(look.bone(), look.target()));
+        PivotFrame frame = frames.get(look.bone());
+        PivotFrame target = frames.get(look.target());
 
         if (frame == null || target == null)
         {
             return;
         }
 
-        RigBone bone = this.model.getBone(chain.tip());
+        RigBone bone = this.model.getBone(look.bone());
         Matrix4f rest = RestFrames.get(bone);
         Quaternionf turn = rest.getUnnormalizedRotation(new Quaternionf()).mul(RestFrames.getRotation(bone));
-        Vector3f ahead = this.getRestPlace(chain.target()).sub(rest.getTranslation(new Vector3f())).mul(frame.scale());
+        Vector3f ahead = this.getRestPlace(look.target()).sub(rest.getTranslation(new Vector3f())).mul(frame.scale());
 
-        this.move(chain.target(), target, new Quaternionf(frame.worldRotation()).mul(turn.conjugate()).transform(ahead).add(frame.position()));
+        this.move(look.target(), target, new Quaternionf(frame.worldRotation()).mul(turn.conjugate()).transform(ahead).add(frame.position()));
     }
 
-    private Map<String, PivotFrame> collect(ModelIKCache.CompiledChain chain)
+    private static List<String> getBones(ModelIKCache.CompiledChain chain)
     {
-        Set<String> wanted = new HashSet<>(chain.chainRootToEffector());
+        List<String> bones = new ArrayList<>(chain.chainRootToEffector());
+
+        bones.add(chain.target());
+        bones.add(chain.poleTarget());
+
+        return bones;
+    }
+
+    private Map<String, PivotFrame> collect(List<String> bones)
+    {
         Map<String, PivotFrame> frames = new HashMap<>();
 
-        wanted.add(chain.target());
-        wanted.add(chain.poleTarget());
-        ModelPivotFrames.collect(this.model, wanted, frames);
+        ModelPivotFrames.collect(this.model, new HashSet<>(bones), frames);
 
         return frames;
     }

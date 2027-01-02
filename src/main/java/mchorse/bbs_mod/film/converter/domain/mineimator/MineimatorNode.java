@@ -13,6 +13,7 @@ import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -64,6 +65,8 @@ public final class MineimatorNode
     final Matrix4d local = new Matrix4d();
     /** Its matrix before it reaches for its target. */
     final Matrix4d unsolved = new Matrix4d();
+    /** Its matrix before it copies anything or looks at something. */
+    final Matrix4d free = new Matrix4d();
     /** The turn that makes it reach for its target, or {@code null} before the first time. */
     Matrix4d joint;
     double jointBend;
@@ -185,7 +188,7 @@ public final class MineimatorNode
     }
 
     /** The object a value points at, or {@code null}. */
-    MineimatorNode getTarget(MineimatorValue value)
+    public MineimatorNode getTarget(MineimatorValue value)
     {
         String id = this.text(value);
 
@@ -254,6 +257,23 @@ public final class MineimatorNode
     public Matrix4d getDrawnFileMatrix()
     {
         return MineimatorPlacement.toFile(this.getDrawn());
+    }
+
+    /** The same without what it copies or looks at. */
+    public Matrix4d getFreeFileMatrix()
+    {
+        return this.toDrawnFile(this.free);
+    }
+
+    /** The same with one of its targets taken whole, and nothing that goes after it. */
+    public Matrix4d getCopiedFileMatrix(MineimatorValue target)
+    {
+        return this.toDrawnFile(MineimatorCopies.apply(this, new Matrix4d(this.free), target));
+    }
+
+    private Matrix4d toDrawnFile(Matrix4d matrix)
+    {
+        return MineimatorPlacement.toFile(matrix.translate(-this.pivot.x, -this.pivot.y, -this.pivot.z, new Matrix4d()));
     }
 
     /** The half that moves with its bend, in the axes of a model file and in units. Without a bend, it is where the part is drawn. */
@@ -436,6 +456,12 @@ public final class MineimatorNode
         return this.isTube() && this.path != this.tube;
     }
 
+    /** The objects that are the points of a path, in its order. */
+    public List<MineimatorNode> getPathNodes()
+    {
+        return this.children.stream().filter((node) -> node.timeline.is("pathpoint")).toList();
+    }
+
     /** The points of the curve of a path, as the form of a path has them: five numbers for each one, in blocks and degrees. {@code null} without a curve. */
     public double[] getPathPoints()
     {
@@ -508,6 +534,25 @@ public final class MineimatorNode
     public MineimatorNode getConstantTarget(MineimatorValue value)
     {
         return this.getConstant(value) instanceof String id ? this.scene.get(id) : null;
+    }
+
+    /** Every object that a value says at some moment. */
+    public Set<MineimatorNode> getTargets(MineimatorValue value)
+    {
+        Set<MineimatorNode> targets = new LinkedHashSet<>();
+        List<MineimatorNode> nodes = new ArrayList<>(this.layers);
+
+        nodes.add(0, this);
+
+        for (MineimatorNode node : nodes)
+        {
+            List<Object> ids = new ArrayList<>(List.of(node.timeline.defaults().getOrDefault(value, "")));
+
+            node.timeline.keyframes().forEach((keyframe) -> ids.add(node.timeline.get(keyframe, value)));
+            ids.stream().filter(String.class::isInstance).map(this.scene::get).filter(Objects::nonNull).forEach(targets::add);
+        }
+
+        return targets;
     }
 
     /** Three numbers that never change, or {@code null}. */

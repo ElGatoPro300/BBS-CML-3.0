@@ -2,25 +2,29 @@ package mchorse.bbs_mod.film.converter.io.mineimator;
 
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorNode;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProjectReader;
-import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorRecording;
 import mchorse.bbs_mod.forms.forms.PathForm;
+import mchorse.bbs_mod.forms.path.PathCurveKind;
 import mchorse.bbs_mod.forms.path.PathPoint;
 import mchorse.bbs_mod.forms.path.PathPoints;
-import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 
 import com.google.gson.JsonObject;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** The points of a path of a project, as the ones of a path of this mod. */
-final class MineimatorCurve implements MineimatorTrack<PathPoints>
+final class MineimatorCurve
 {
+    /** How many numbers each point has. */
+    static final int NUMBERS = 5;
+
     private static final double UNITS = 16D;
-    private static final int NUMBERS = 5;
     /** What goes along a path here goes from sample to sample, and in Mine-imator it is smoothed between them. */
     private static final int DETAIL = 24;
 
     private final MineimatorNode node;
     private final PathForm form;
-    private final MineimatorRecording recording;
+    private final List<MineimatorPoint> tracks = new ArrayList<>();
 
     /** @return {@code null} when the path has no curve, or shows something that the form cannot */
     static MineimatorCurve create(MineimatorNode node)
@@ -37,7 +41,7 @@ final class MineimatorCurve implements MineimatorTrack<PathPoints>
         double detail = MineimatorProjectReader.number(settings, "detail", 6D);
 
         form.closed.set(MineimatorProjectReader.flag(settings, "closed", false));
-        form.smooth.set(MineimatorProjectReader.flag(settings, "smooth", true));
+        form.curveKind.set((MineimatorProjectReader.flag(settings, "smooth", true) ? PathCurveKind.ATTRACTED : PathCurveKind.STRAIGHT).id);
         form.upright.set(false);
         form.detail.set((int) Math.max(DETAIL, detail));
         form.points.set(createPoints(points));
@@ -47,7 +51,7 @@ final class MineimatorCurve implements MineimatorTrack<PathPoints>
             setShape(form, settings);
         }
 
-        return new MineimatorCurve(node, form, points.length / NUMBERS);
+        return new MineimatorCurve(node, form);
     }
 
     private static boolean canShow(JsonObject settings)
@@ -87,21 +91,33 @@ final class MineimatorCurve implements MineimatorTrack<PathPoints>
 
         for (int i = 0; i < numbers.length; i += NUMBERS)
         {
-            PathPoint point = new PathPoint((float) numbers[i], (float) numbers[i + 1], (float) numbers[i + 2]);
-
-            point.setTurn((float) numbers[i + 3]);
-            point.setSize((float) numbers[i + 4]);
-            points.add(point);
+            points.add(createPoint(numbers, i));
         }
 
         return points;
     }
 
-    private MineimatorCurve(MineimatorNode node, PathForm form, int count)
+    static PathPoint createPoint(double[] numbers, int from)
+    {
+        PathPoint point = new PathPoint((float) numbers[from], (float) numbers[from + 1], (float) numbers[from + 2]);
+
+        point.setTurn((float) numbers[from + 3]);
+        point.setSize((float) numbers[from + 4]);
+
+        return point;
+    }
+
+    private MineimatorCurve(MineimatorNode node, PathForm form)
     {
         this.node = node;
         this.form = form;
-        this.recording = MineimatorRecording.ofPoints(node, count);
+
+        List<MineimatorNode> points = node.getPathNodes();
+
+        for (int i = 0; i < points.size(); i++)
+        {
+            this.tracks.add(new MineimatorPoint(this, points.get(i), i));
+        }
     }
 
     PathForm getForm()
@@ -112,37 +128,27 @@ final class MineimatorCurve implements MineimatorTrack<PathPoints>
     /** Puts the points of the form where they are at the frame of the project. */
     void update()
     {
-        double[] points = this.node.getPathPoints();
+        this.show(this.node.getPathPoints());
+    }
 
+    /** @param points what {@link #getNumbers} said at some frame */
+    void show(double[] points)
+    {
         if (points != null)
         {
             this.form.points.set(createPoints(points));
         }
     }
 
-    @Override
-    public BaseValueBasic<PathPoints> getProperty()
+    /** One for each point. */
+    List<MineimatorPoint> getTracks()
     {
-        return this.form.points;
+        return this.tracks;
     }
 
-    @Override
-    public MineimatorRecording getRecording()
+    /** The numbers of all the points at the frame of the project, or {@code null}. */
+    double[] getNumbers()
     {
-        return this.recording;
-    }
-
-    @Override
-    public void record()
-    {
-        double[] points = this.node.getPathPoints();
-
-        this.recording.add(points == null ? this.recording.getLast() : points);
-    }
-
-    @Override
-    public PathPoints create(double[] value)
-    {
-        return createPoints(value);
+        return this.node.getPathPoints();
     }
 }

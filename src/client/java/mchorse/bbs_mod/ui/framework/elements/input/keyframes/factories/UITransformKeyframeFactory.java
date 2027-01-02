@@ -24,11 +24,17 @@ public class UITransformKeyframeFactory extends UIKeyframeFactory<Transform>
     {
         super(keyframe, editor);
 
-        this.transform = new UIPoseTransforms(this);
+        this.transform = this.createTransform();
         this.transform.enableHotkeys();
         this.transform.setTransform(keyframe.getValue());
 
         this.scroll.add(this.transform);
+    }
+
+    /** The constructor calls it: what makes others has nothing of its own yet. */
+    protected UIPoseTransforms createTransform()
+    {
+        return new UIPoseTransforms(this);
     }
 
     public static class UIPoseTransforms extends UIPropTransform

@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.types.variables;
 
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierFamily;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierUiCategory;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
@@ -23,6 +24,13 @@ public class VariablesModifierType implements IModifierType
     public ModifierUiCategory getUiCategory()
     {
         return ModifierUiCategory.TIMING;
+    }
+
+    /* Its rules change the constraints as they change the modifiers, so it is added in both places */
+    @Override
+    public ModifierUiCategory getUiCategory(ModifierFamily family)
+    {
+        return family == ModifierFamily.CONSTRAINT ? ModifierUiCategory.CONSTRAINT : this.getUiCategory();
     }
 
     @Override

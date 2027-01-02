@@ -200,7 +200,9 @@ public final class ModifierRuleEvaluator
                     continue;
                 }
 
-                if (!rule.hasTarget() || find(ordered, rule.targetModifier.get()) == null)
+                Modifier target = rule.hasTarget() ? find(ordered, rule.targetModifier.get()) : null;
+
+                if (target == null || !RuleReach.reaches(variables, target))
                 {
                     record(trace, isTraced, rule, Status.NO_TARGET, 0D);
 

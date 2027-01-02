@@ -323,7 +323,7 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
     protected boolean showsTypeControl(UIElement element)
     {
         return element == this.copiesApart
-            ? this.stackEditor != null && this.smear != null && SmearCopies.trailOf(this.smear, this.hostModifiers()) != null
+            ? this.stackEditor != null && this.smear != null && SmearCopies.trailOf(this.smear, this.ruleModifiers()) != null
             : super.showsTypeControl(element);
     }
 
@@ -331,7 +331,7 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
     {
         if (this.smear != null && this.stackEditor != null)
         {
-            SmearCopiesMenu.change(this.getContext(), this.form, this.smear, this.hostModifiers(), this.hostKeys(), this.stackEditor);
+            SmearCopiesMenu.change(this.getContext(), this.form, this.smear, this.ruleModifiers(), this.hostKeys(), this.stackEditor);
         }
     }
 

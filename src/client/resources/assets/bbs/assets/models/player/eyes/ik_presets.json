@@ -1,33 +1,6 @@
 {
     "face_controls": {
-        "chains": {
-            "pupil_l": {
-                "enabled": true,
-                "target": "controller_look",
-                "mode": "look",
-                "look": {
-                    "slide": true,
-                    "travel": 3.0,
-                    "min_x": -0.25,
-                    "max_x": 1.0,
-                    "min_y": -0.625,
-                    "max_y": 0.625
-                }
-            },
-            "pupil_r": {
-                "enabled": true,
-                "target": "controller_look",
-                "mode": "look",
-                "look": {
-                    "slide": true,
-                    "travel": 3.0,
-                    "min_x": -1.0,
-                    "max_x": 0.25,
-                    "min_y": -0.625,
-                    "max_y": 0.625
-                }
-            }
-        },
+        "chains": {},
         "drivers": {
             "eyebrow_l": [
                 {
@@ -283,6 +256,44 @@
                     "shared": true
                 }
             ]
-        }
+        },
+        "constraints": [
+            {
+                "type": "bbs:look_at",
+                "enabled": true,
+                "target": {
+                    "scope": "limb",
+                    "targets": [
+                        "limb/pupil_l"
+                    ]
+                },
+                "target_member": "controller_look",
+                "way": "slide",
+                "rest": true,
+                "travel": 3.0,
+                "min_x": -0.25,
+                "max_x": 1.0,
+                "min_y": -0.625,
+                "max_y": 0.625
+            },
+            {
+                "type": "bbs:look_at",
+                "enabled": true,
+                "target": {
+                    "scope": "limb",
+                    "targets": [
+                        "limb/pupil_r"
+                    ]
+                },
+                "target_member": "controller_look",
+                "way": "slide",
+                "rest": true,
+                "travel": 3.0,
+                "min_x": -1.0,
+                "max_x": 0.25,
+                "min_y": -0.625,
+                "max_y": 0.625
+            }
+        ]
     }
 }

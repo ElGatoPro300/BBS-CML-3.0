@@ -83,8 +83,8 @@ public final class FilmDockRequiredPanels
         out = add(out, hidden, UIFilmPanel.PANEL_POV_TIMELINE_ID, "replayTimeline", -1);
         out = add(out, hidden, "actionTimeline", "replayTimeline", -1);
 
-        /* Runtime gate: only stack the Modifiers timeline when the feature is on. */
-        if (ModifiersFeatures.isEnabled())
+        /* Runtime gate: the timeline of the modifiers and the constraints goes away only with both off. */
+        if (ModifiersFeatures.isAnyEnabled())
         {
             out = add(out, hidden, UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID, "replayTimeline", -1);
             /* The Variables panel belongs to the same feature: the field expressions that read it live in the Modifiers timeline */

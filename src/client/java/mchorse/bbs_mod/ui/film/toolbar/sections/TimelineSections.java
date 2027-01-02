@@ -38,7 +38,7 @@ public final class TimelineSections
     public static List<ToolbarItem> modifierItems(UIModifiersTimelineView view)
     {
         return List.of(
-            ToolbarItem.action(UIKeys.FORMS_EDITORS_MODIFIERS_ADD, view::openAddModifier).icon(Icons.ADD).enabledIf(view::canAddModifier),
+            ToolbarItem.action(() -> view.getAddLabel().get(), view::openAddModifier).icon(Icons.ADD).enabledIf(view::canAddModifier),
             ToolbarItem.action(UIKeys.FORMS_EDITORS_MODIFIERS_FOLDER_ADD, view::addFolder).icon(Icons.FOLDER).enabledIf(view::canAddFolder)
         );
     }

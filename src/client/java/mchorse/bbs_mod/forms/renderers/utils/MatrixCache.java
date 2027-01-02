@@ -14,6 +14,26 @@ public class MatrixCache
     private Map<String, MatrixCacheEntry> entries = new HashMap<>();
     private boolean framebufferContentRaw;
     private boolean unsolved;
+    /** From the space of the stack to what the root of the tree hangs from, or {@code null}. */
+    private Matrix4f hanging;
+
+    /**
+     * Tells where the walk is in the tree of the form, which the constraints of its body parts and bones need: nothing is constrained without it.
+     *
+     * @param hanging from the space of the stack to what the root of the tree hangs from
+     */
+    public MatrixCache hanging(Matrix4f hanging)
+    {
+        this.hanging = hanging;
+
+        return this;
+    }
+
+    /** @return a place of the stack from what the root of the tree hangs from, or {@code null} when the constraints are left out */
+    public Matrix4f place(Matrix4f stack)
+    {
+        return this.hanging == null || this.unsolved ? null : new Matrix4f(this.hanging).mul(stack);
+    }
 
     /**
      * Asks for the forms inside a framebuffer form as they stand in its own space, and not flattened on the quad it shows them on
@@ -32,7 +52,7 @@ public class MatrixCache
     }
 
     /**
-     * Asks for the bones as the animation and the pose leave them, without the IK and the limits that go after. It is for who measures what
+     * Asks for the bones as the animation and the pose leave them, without the IK and the constraints that go after. It is for who measures what
      * a change of the pose does: a foot that is held by its target would seem to never move.
      */
     public MatrixCache unsolved(boolean unsolved)

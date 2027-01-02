@@ -17,8 +17,10 @@ import mchorse.bbs_mod.utils.pose.Transform;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -46,27 +48,32 @@ public final class ModelIKApplier
     {
     }
 
-    public static void apply(IModel model, List<ModelIKCache.CompiledChain> chains, Map<String, JointDoF> jointDoF, Map<String, Vector3f> controllerTargets, Map<String, Vector3f> poleTargets, Map<String, Float> targetWeights, Map<String, Float> poleWeights, Map<String, IKControl> controls)
+    public static void apply(IModel model, List<ModelIKCache.CompiledChain> chains, Map<String, JointDoF> jointDoF, Map<String, Vector3f> controllerTargets, Map<String, Vector3f> poleTargets, Map<String, Float> targetWeights, Map<String, Float> poleWeights, Map<String, IKControl> controls, List<SplineIkApplier.Chain> splines)
     {
-        if (model == null || chains == null || chains.isEmpty())
+        if (model == null || chains == null || chains.isEmpty() && splines.isEmpty())
         {
             return;
         }
 
         List<ModelIKCache.CompiledChain> ordered = new ArrayList<>(chains);
-        /* Those go after the chains, see LookApplier */
-        ordered.removeIf((chain) -> chain.mode() == IKMode.LOOK);
         ordered.sort(Comparator.comparingInt((ModelIKCache.CompiledChain chain) -> rootDepth(model, chain)));
+
+        /* Of the ones that are as deep, in the order of the list */
+        Deque<SplineIkApplier.Chain> curves = new ArrayDeque<>(splines.stream().sorted(Comparator.comparingInt((chain) -> depthOf(model, chain.ids().get(0)))).toList());
 
         for (List<ModelIKCache.CompiledChain> group : groupOverlapping(ordered))
         {
+            while (!curves.isEmpty() && depthOf(model, curves.peek().ids().get(0)) <= rootDepth(model, group.get(0)))
+            {
+                SplineIkApplier.apply(model, curves.poll());
+            }
+
             Set<String> wanted = new HashSet<>();
 
             for (ModelIKCache.CompiledChain chain : group)
             {
                 wanted.add(chain.target());
                 wanted.addAll(chain.chainRootToEffector());
-                wanted.addAll(chain.points());
 
                 if (chain.poleTarget() != null && !chain.poleTarget().isEmpty())
                 {
@@ -76,19 +83,6 @@ public final class ModelIKApplier
 
             Map<String, PivotFrame> frames = new HashMap<>(wanted.size() * 2);
             ModelPivotFrames.collect(model, wanted, frames, null);
-
-            if (group.size() == 1 && group.get(0).mode() == IKMode.CURVE)
-            {
-                IKControl control = controls == null ? IKControl.DEFAULT : controls.getOrDefault(group.get(0).tip(), IKControl.DEFAULT);
-
-                ModelIKRuntime.moveTarget(frames, group.get(0).target(), controllerTargets, targetWeights);
-                ModelIKRuntime.moveTarget(frames, group.get(0).poleTarget(), poleTargets, poleWeights);
-
-                if (!control.enabled || control.weight <= 0F || CurveChainApplier.apply(model, group.get(0), frames, control))
-                {
-                    continue;
-                }
-            }
 
             if (group.size() == 1 && (group.get(0).bend() || group.get(0).classic()))
             {
@@ -114,6 +108,7 @@ public final class ModelIKApplier
             applyGroup(model, group, frames, jointDoF, controllerTargets, poleTargets, targetWeights, poleWeights, controls);
         }
 
+        curves.forEach((chain) -> SplineIkApplier.apply(model, chain));
         StretchBones.carry(model, chains);
     }
 

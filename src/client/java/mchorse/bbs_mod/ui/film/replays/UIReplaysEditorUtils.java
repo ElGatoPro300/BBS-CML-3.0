@@ -20,13 +20,11 @@ import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueTransform;
 import mchorse.bbs_mod.ui.film.ICursor;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
-import mchorse.bbs_mod.ui.film.path.UIPathPoints;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
-import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPathPointsKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPoseKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPoseTransformKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UITransformKeyframeFactory;
@@ -209,10 +207,6 @@ public class UIReplaysEditorUtils
         {
             return keyframeFactory.transform;
         }
-        else if (editor.editor instanceof UIPathPointsKeyframeFactory keyframeFactory)
-        {
-            return keyframeFactory.points.transform;
-        }
 
         return null;
     }
@@ -233,9 +227,9 @@ public class UIReplaysEditorUtils
 
         String path = FormUtils.getPath(form);
 
-        if (form instanceof PathForm)
+        if (form instanceof PathForm pathForm)
         {
-            pickPathPoint(keyframeEditor, cursor, path, PathForm.getPointIndex(bone), insert);
+            PathPointPicker.pick(keyframeEditor, cursor, pathForm, path, bone, insert);
             return;
         }
 
@@ -297,25 +291,6 @@ public class UIReplaysEditorUtils
         if (sheet != null)
         {
             pickProperty(keyframeEditor, cursor, bone, sheet, false);
-        }
-    }
-
-    /** A track without keyframes gets its first one, which holds for the whole film: there would be nothing to move otherwise. */
-    private static void pickPathPoint(UIKeyframeEditor editor, ICursor cursor, String path, int point, boolean insert)
-    {
-        UIKeyframeSheet sheet = editor.view.getGraph().getSheet(path.isEmpty() ? "points" : path + FormUtils.PATH_SEPARATOR + "points");
-
-        if (sheet == null || point < 0)
-        {
-            return;
-        }
-
-        UIPathPoints.select(point);
-        pickProperty(editor, cursor, "", sheet, insert || sheet.channel.isEmpty());
-
-        if (editor.editor instanceof UIPathPointsKeyframeFactory factory)
-        {
-            factory.points.pick(point);
         }
     }
 
@@ -449,7 +424,7 @@ public class UIReplaysEditorUtils
         }
     }
 
-    private static void pickProperty(UIKeyframeEditor keyframeEditor, ICursor filmPanel, String bone, UIKeyframeSheet sheet, boolean insert)
+    static void pickProperty(UIKeyframeEditor keyframeEditor, ICursor filmPanel, String bone, UIKeyframeSheet sheet, boolean insert)
     {
         IUIKeyframeGraph graph = keyframeEditor.view.getGraph();
         int tick = filmPanel.getCursor();
@@ -481,7 +456,7 @@ public class UIReplaysEditorUtils
         }
     }
 
-    private static Keyframe getClosestKeyframe(UIKeyframeSheet sheet, int tick)
+    static Keyframe getClosestKeyframe(UIKeyframeSheet sheet, int tick)
     {
         KeyframeSegment segment = sheet.channel.find(tick);
 
@@ -500,7 +475,7 @@ public class UIReplaysEditorUtils
         return sheet.id.startsWith(prefix) && PerLimbService.isPoseName(sheet.id.substring(prefix.length()));
     }
 
-    private static void forceSelectInSheet(IUIKeyframeGraph graph, UIKeyframeSheet sheet, Keyframe keyframe)
+    static void forceSelectInSheet(IUIKeyframeGraph graph, UIKeyframeSheet sheet, Keyframe keyframe)
     {
         /* World-pick must deterministically activate exactly clicked sheet/keyframe */
         graph.clearSelection();

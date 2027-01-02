@@ -44,6 +44,7 @@ const CHECKS: &[(&str, CheckKind)] = &[
     ("color_effects", CheckKind::ColorEffects),
     ("color_migration", CheckKind::Remap("tools/checks/ColorMigrationCheck.java")),
     ("color_modifiers", CheckKind::Remap("tools/checks/ColorModifiersCheck.java")),
+    ("constraints", CheckKind::Fixture("ConstraintCheck")),
     ("deferred_writer", CheckKind::Fixture("DeferredWriterCheck")),
     ("film_project", CheckKind::Fixture("FilmProjectCheck")),
     ("film_sync_path", CheckKind::Remap("tools/checks/FilmSyncPathCheck.java")),
@@ -55,6 +56,7 @@ const CHECKS: &[(&str, CheckKind)] = &[
     ("insert_if_changed", CheckKind::Remap("tools/checks/InsertIfChangedCheck.java")),
     ("keyframe_economy", CheckKind::Remap("tools/checks/KeyframeEconomyCheck.java")),
     ("mcp_protocol", CheckKind::Remap("tools/checks/McpProtocolCheck.java")),
+    ("limit_migration", CheckKind::Fixture("LimitMigrationCheck")),
     ("mineimator_import", CheckKind::Fixture("MineimatorImportCheck")),
     (
         "modifier_capability",

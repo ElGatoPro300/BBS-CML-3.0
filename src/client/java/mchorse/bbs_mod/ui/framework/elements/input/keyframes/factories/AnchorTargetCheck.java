@@ -2,13 +2,10 @@ package mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories;
 
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.runtime.ActorHold;
-import mchorse.bbs_mod.film.replays.runtime.ActorLinks;
 import mchorse.bbs_mod.film.replays.runtime.AnchorResolver;
-import mchorse.bbs_mod.film.replays.runtime.LinkResolver;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.forms.forms.utils.ActorLink;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
@@ -22,7 +19,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Tells why the anchor or the link of a keyframe cannot be followed. The chain is read from their tracks at the tick of the keyframe, as two
+ * Tells why the anchor of a keyframe cannot be followed. The chain is read from their tracks at the tick of the keyframe, as two
  * replays can hold each other at different times, and the bones from the forms that are loaded, without evaluating that tick.
  */
 public final class AnchorTargetCheck implements AnchorResolver.Source
@@ -52,33 +49,6 @@ public final class AnchorTargetCheck implements AnchorResolver.Source
         };
     }
 
-    /** The message to show, or {@code null} when the link can be followed. */
-    public static IKey problem(AnchorKeyframeEdit.Context context, ActorLink link, float tick)
-    {
-        if (link.actor == ActorLink.NO_ACTOR)
-        {
-            return UIKeys.FILM_REPLAY_LINK_EMPTY;
-        }
-
-        AnchorTargetCheck source = new AnchorTargetCheck(context, tick);
-        AnchorResolver.Node owner = source.node(context.owner());
-
-        if (owner == null)
-        {
-            return null;
-        }
-
-        return switch (LinkResolver.check(source, owner.hold(), link, context.owner()))
-        {
-            case RESOLVED, UNATTACHED -> null;
-            case MISSING_ACTOR -> UIKeys.FILM_REPLAY_LINK_INVALID;
-            case MISSING_ATTACHMENT -> UIKeys.ANCHOR_MISSING_ATTACHMENT;
-            case CYCLE -> UIKeys.FILM_REPLAY_LINK_CYCLE;
-            case SINGULAR -> UIKeys.ANCHOR_SINGULAR;
-        };
-    }
-
-    /** Always the same for an actor, as the links that are followed are known by themselves. */
     @Override
     public AnchorResolver.Node node(int index)
     {
@@ -97,9 +67,8 @@ public final class AnchorTargetCheck implements AnchorResolver.Source
 
         Replay replay = replays.get(index);
         Anchor anchor = this.read(replay, form.anchor);
-        ActorLinks links = new ActorLinks(this.read(replay, form.linkTurn), this.read(replay, form.linkPlace), this.read(replay, form.linkLook), this.read(replay, form.linkSize));
 
-        return new AnchorResolver.Node(new Matrix4f(), new ActorHold(anchor, 0F, links));
+        return new AnchorResolver.Node(new Matrix4f(), new ActorHold(anchor));
     }
 
     @SuppressWarnings("unchecked")

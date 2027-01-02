@@ -3,6 +3,7 @@ package mchorse.bbs_mod.cubic;
 import mchorse.bbs_mod.utils.joml.Matrices;
 import mchorse.bbs_mod.utils.pose.Transform;
 
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -68,6 +69,12 @@ public interface RigBone
     {
         return !this.isRotationInDegrees();
     }
+
+    /** What takes back from the bone the scale of the ones above, where its pivot is, or {@code null} when it has it. */
+    Matrix4f createUnscaleMatrix();
+
+    /** Whether the scale of its pose is all the scale it has, without the ones of the bones above. It lasts as long as the pose. */
+    void setOwnScale(boolean ownScale);
 
     Vector3f getOffset();
 

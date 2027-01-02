@@ -236,8 +236,9 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
         this.dock.setup(false);
 
-        /* Live gate: experimental modifiers on/off without world restart. */
+        /* Live gate: the modifiers and the constraints on/off without world restart. */
         BBSSettings.modifiersEnabled.postCallback((v, f) -> this.syncExperimentalModifiersFeature());
+        BBSSettings.constraintsEnabled.postCallback((v, f) -> this.syncExperimentalModifiersFeature());
 
         this.setUndoId("film_panel");
         this.cameraEditor.setUndoId("camera_editor");
@@ -397,7 +398,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     @Override
     public Icon getDockPanelIcon(String panelId)
     {
-        return FilmPanelChrome.getDockPanelIcon(panelId);
+        return FilmPanelChrome.getDockPanelIcon(this, panelId);
     }
 
     @Override
@@ -490,7 +491,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
     /**
      * Mount/remove the Modifiers timeline panel and re-ensure the film dock when
-     * {@link BBSSettings#modifiersEnabled} changes.
+     * {@link BBSSettings#modifiersEnabled} or {@link BBSSettings#constraintsEnabled} changes.
      */
     private void syncExperimentalModifiersFeature()
     {

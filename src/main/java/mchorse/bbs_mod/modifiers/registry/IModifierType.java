@@ -5,6 +5,7 @@ import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
 import mchorse.bbs_mod.modifiers.model.FormCapabilities;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierCompatibility;
+import mchorse.bbs_mod.modifiers.model.ModifierFamily;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
 import mchorse.bbs_mod.modifiers.model.ModifierUiCategory;
@@ -23,6 +24,15 @@ public interface IModifierType
     public Link getId();
 
     public ModifierUiCategory getUiCategory();
+
+    /**
+     * The category it has in the menu to add of a family, which has the type when the category is one of its own. A type that is of use to
+     * both has one in each, and its modifiers keep the family they were added to ({@link Modifier#setFamily}).
+     */
+    public default ModifierUiCategory getUiCategory(ModifierFamily family)
+    {
+        return this.getUiCategory();
+    }
 
     /**
      * Must return a fresh instance whose {@link Modifier#getType()} equals

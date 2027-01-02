@@ -41,9 +41,19 @@ public class ModifierFormulaRuntime
     {
     }
 
-    private ModifierMathBuilder builder = new ModifierMathBuilder();
-    private final Map<String, ModifierFormula> formulas = new HashMap<>();
-    private final List<Binding> bindings = new ArrayList<>();
+    /** What was made for some visible names. */
+    private static final class Names
+    {
+        private final ModifierMathBuilder builder = new ModifierMathBuilder();
+        private final Map<String, ModifierFormula> formulas = new HashMap<>();
+        private final List<Binding> bindings = new ArrayList<>();
+    }
+
+    /** How many sets of names are kept: what is over the body parts is worked out with the modifiers of each one of them in turn. */
+    private static final int KEPT_NAMES = 16;
+
+    private final Map<String, Names> known = new HashMap<>();
+    private Names names = new Names();
     private final Map<String, Double> values = new LinkedHashMap<>();
     private String signature = null;
     private final boolean withBase;
@@ -75,11 +85,11 @@ public class ModifierFormulaRuntime
 
     public ModifierMathBuilder builder()
     {
-        return this.builder;
+        return this.names.builder;
     }
 
-    /** Declares the visible variable names for {@code self} among the host's modifiers. */
-    public void sync(VariablesModifier self, List<Modifier> ordered)
+    /** Declares the variable names that a modifier sees among the ones of its host: its own, and the published ones that reach it ({@link RuleReach}). */
+    public void sync(Modifier reader, List<Modifier> ordered)
     {
         StringBuilder key = new StringBuilder();
         List<Binding> next = new ArrayList<>();
@@ -91,9 +101,14 @@ public class ModifierFormulaRuntime
                 continue;
             }
 
+            if (reader != null && !RuleReach.reaches(owner, reader))
+            {
+                continue;
+            }
+
             for (DeclaredVariable variable : owner.variables.getAllTyped())
             {
-                if (owner != self && !variable.published.get())
+                if (owner != reader && !variable.published.get())
                 {
                     continue;
                 }
@@ -144,12 +159,36 @@ public class ModifierFormulaRuntime
 
         if (signature.equals(this.signature))
         {
+            this.point(next);
+
             return;
         }
 
         this.signature = signature;
-        this.builder = new ModifierMathBuilder();
-        this.builder.setInstanceNames(
+
+        Names names = this.known.get(signature);
+
+        if (names == null)
+        {
+            /* While a name is typed every letter is another one */
+            if (this.known.size() >= KEPT_NAMES)
+            {
+                this.known.clear();
+            }
+
+            names = this.make(next, instanceDefaults);
+            this.known.put(signature, names);
+        }
+
+        this.names = names;
+        this.point(next);
+    }
+
+    private Names make(List<Binding> bindings, Map<String, Double> instanceDefaults)
+    {
+        Names names = new Names();
+
+        names.builder.setInstanceNames(
             (id) -> instanceDefaults.containsKey(id) || TrailLimbVariable.isLimbId(id),
             (id) ->
             {
@@ -158,35 +197,52 @@ public class ModifierFormulaRuntime
                 return limb != null ? TrailLimbVariable.defaultValue(limb.kindIndex()) : instanceDefaults.getOrDefault(id, 0D);
             }
         );
-        this.formulas.clear();
-        this.bindings.clear();
 
-        for (Binding binding : next)
+        for (Binding binding : bindings)
         {
             List<String> declared = new ArrayList<>();
 
             for (String name : binding.names())
             {
-                if (this.builder.declare(name) != null)
+                if (names.builder.declare(name) != null)
                 {
                     declared.add(name);
                 }
             }
 
-            this.bindings.add(new Binding(binding.owner(), binding.variable(), declared));
+            names.bindings.add(new Binding(binding.owner(), binding.variable(), declared));
         }
 
         /* A variable the user named "value" keeps the name: declare() refuses an existing one */
         if (this.withBase)
         {
-            this.builder.declare(BASE);
+            names.builder.declare(BASE);
+        }
+
+        return names;
+    }
+
+    /** The same variables can be other objects, after an undo or a change of form. */
+    private void point(List<Binding> next)
+    {
+        List<Binding> bindings = this.names.bindings;
+
+        for (int i = 0; i < bindings.size(); i++)
+        {
+            Binding from = bindings.get(i);
+            Binding to = next.get(i);
+
+            if (from.variable() != to.variable() || from.owner() != to.owner())
+            {
+                bindings.set(i, new Binding(to.owner(), to.variable(), from.names()));
+            }
         }
     }
 
     /** The value of {@code var.value} for the next evaluations (the base value of the component being written). */
     public void setBase(double value)
     {
-        this.builder.setDeclared(BASE, value);
+        this.names.builder.setDeclared(BASE, value);
     }
 
     /** Sets the built-ins and every visible variable for one instance at one tick. */
@@ -218,14 +274,14 @@ public class ModifierFormulaRuntime
 
         /* The timeline variables of the host at this tick; a host with no maps (the form editor) has none and they read 0 */
         this.timeline = maps == null || keyContext == ModifierKeyframeContext.FORM_DEFAULTS ? FilmVariablesLookup.NONE : maps.variablesAt(tick);
-        this.builder.load(this.timeline);
-        this.builder.setInstance(context, tick);
-        this.builder.setInstanceValues(context);
-        this.builder.setRandom(ModifierMathBuilder.instanceRandom(
+        this.names.builder.load(this.timeline);
+        this.names.builder.setInstance(context, tick);
+        this.names.builder.setInstanceValues(context);
+        this.names.builder.setRandom(ModifierMathBuilder.instanceRandom(
             seed, context.getIndex(), (int) Math.floor(tick)
         ));
 
-        for (Binding binding : this.bindings)
+        for (Binding binding : this.names.bindings)
         {
             String ownerId = binding.owner().instanceId.get();
             DeclaredVariable variable = binding.variable();
@@ -240,7 +296,7 @@ public class ModifierFormulaRuntime
 
             for (String name : binding.names())
             {
-                this.builder.setDeclared(name, value);
+                this.names.builder.setDeclared(name, value);
             }
 
             if (!binding.names().isEmpty())
@@ -267,15 +323,15 @@ public class ModifierFormulaRuntime
     public ModifierFormula formula(String text)
     {
         String key = text == null ? "" : text;
-        ModifierFormula formula = this.formulas.get(key);
+        ModifierFormula formula = this.names.formulas.get(key);
 
         if (formula == null)
         {
-            formula = ModifierFormula.compile(this.builder, key);
-            this.formulas.put(key, formula);
+            formula = ModifierFormula.compile(this.names.builder, key);
+            this.names.formulas.put(key, formula);
 
             /* The formula may have named timeline variables for the first time: they take their value now, not a frame later */
-            this.builder.load(this.timeline);
+            this.names.builder.load(this.timeline);
         }
 
         return formula;

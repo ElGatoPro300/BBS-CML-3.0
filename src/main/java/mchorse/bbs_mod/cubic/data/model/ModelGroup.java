@@ -66,6 +66,8 @@ public class ModelGroup implements IMapSerializable, RigBone
     public Quaternionf scaleAxes;
     /** Whether the scale of the bones above changes its size too, and not only its place. */
     public boolean inheritsScale = true;
+    /** Whether the pose takes that scale back from it, see {@link RigBone#setOwnScale}. */
+    public boolean ownScale;
 
     public ModelGroup(String id)
     {
@@ -170,9 +172,10 @@ public class ModelGroup implements IMapSerializable, RigBone
     }
 
     /** What takes back from this bone the scale of the ones above, at its pivot, or {@code null} when there is none to take. */
+    @Override
     public Matrix4f createUnscaleMatrix()
     {
-        if (this.inheritsScale || this.parent == null)
+        if (this.takesScale() || this.parent == null)
         {
             return null;
         }
@@ -201,7 +204,7 @@ public class ModelGroup implements IMapSerializable, RigBone
             scaled.mulLocal(size);
             below = group;
         }
-        while (below.inheritsScale && below.parent != null);
+        while (below.takesScale() && below.parent != null);
 
         /* Nothing can be taken back from a bone without size */
         if (Math.abs(scaled.determinant()) < 1.0E-9F)
@@ -212,6 +215,17 @@ public class ModelGroup implements IMapSerializable, RigBone
         scaled.invert().mul(turned);
 
         return scaled.equals(new Matrix3f(), 1.0E-5F) ? null : new Matrix4f(scaled);
+    }
+
+    private boolean takesScale()
+    {
+        return this.inheritsScale && !this.ownScale;
+    }
+
+    @Override
+    public void setOwnScale(boolean ownScale)
+    {
+        this.ownScale = ownScale;
     }
 
     private boolean isBentFromAbove()
@@ -433,6 +447,7 @@ public class ModelGroup implements IMapSerializable, RigBone
         this.orient = null;
         this.offset = null;
         this.bend.zero();
+        this.ownScale = false;
         this.shape = null;
     }
 
