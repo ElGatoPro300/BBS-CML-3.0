@@ -6,6 +6,7 @@ mod images;
 mod mixins;
 mod reviewed;
 mod state;
+mod textures;
 mod workspace;
 
 use std::collections::BTreeMap;
@@ -31,6 +32,8 @@ pub enum ParityCmd {
     State(Shown),
     /// Compare what each class does in every version with what it does in 1.21.1
     Draws(Shown),
+    /// Look for the pictures of the game that the mod asks for and a version does not have
+    Textures(Shown),
     /// Open the same film in every version and compare its pictures (it opens the game)
     Images(images::Pictures),
 }
@@ -80,6 +83,7 @@ fn find(root: &Path, action: &ParityCmd, names: &[String]) -> Result<Vec<Finding
                 ParityCmd::Mixins(_) => mixins::check(root, &version)?,
                 ParityCmd::State(_) => state::check(&version),
                 ParityCmd::Draws(_) => reference.as_ref().map(|r| draws::check(r, &version)).unwrap_or_default(),
+                ParityCmd::Textures(_) => textures::check(root, &version)?,
                 ParityCmd::Images(_) => Vec::new(),
             })
         })
@@ -98,7 +102,8 @@ pub fn run(root: &Path, action: ParityCmd) -> Result<u8> {
     if let ParityCmd::Images(job) = &action {
         return images::run(root, job, &names);
     }
-    let (ParityCmd::Mixins(shown) | ParityCmd::State(shown) | ParityCmd::Draws(shown)) = &action else {
+    let (ParityCmd::Mixins(shown) | ParityCmd::State(shown) | ParityCmd::Draws(shown) | ParityCmd::Textures(shown)) = &action
+    else {
         return Ok(0);
     };
     let findings = find(root, &action, &names)?;

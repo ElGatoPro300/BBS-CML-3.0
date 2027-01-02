@@ -107,12 +107,13 @@ Developer CLI utilities (`organize-imports`, `organize-lang`, `check`, `check-fi
 
 ### Parity between versions (`bbs-tools parity`)
 
-What a version lost or does wrong compared with 1.21.1, the reference. The first three read the compiled classes of every built version (`./gradlew buildAll`; a build with only `-Pmc` clears the classes of the version before) and do not open the game. Run them after a change in `src/versions`:
+What a version lost or does wrong compared with 1.21.1, the reference. The first four read the compiled classes of every built version (`./gradlew buildAll`; a build with only `-Pmc` clears the classes of the version before) and do not open the game. Run them after a change in `src/versions`:
 
 - `parity mixins`: each mixin finds its place in the game of each version, and none is empty or unlisted.
 - `parity state`: OpenGL from another thread, and state that is set directly while the game remembers another one (from then on it skips its own calls). Use the `rebind…` methods of `GlState` for what can have been bound directly.
 - `parity draws`: what 1.21.1 uses and nothing calls in another version. `--only <class>` shows everything that a class does differently.
-- `parity images --world <folder of run/saves> --film <ids> --ticks 0,20,40`: opens a copy of the world in each version, and leaves in `build/parity/differences` each tick beside the one of 1.21.1. **It opens the game: ask the user first.**
+- `parity textures`: the pictures of the game that the mod asks for and a version does not have, because they moved or went away.
+- `parity images --world <folder of run/saves> --film <ids> --ticks 0,20,40`: opens a copy of the world in each version, and leaves in `build/parity/differences` each tick beside the one of 1.21.1. `--stage` adds scenes of the tool (a form of each kind with each modifier, the curves of the sky, and the transparent captures; `--scene a,b` takes only those), and `--shaders <pack of run/shaderpacks>` draws it all with a pack. **It opens the game: ask the user first.**
 
 A finding that is right is written down with `--accept <place> --reason "<why>"` (in `tools/parity/reviewed.json`), and comes back when what was found changes. Never accept one without having read both versions.
 

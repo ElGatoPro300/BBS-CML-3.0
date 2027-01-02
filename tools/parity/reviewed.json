@@ -102,6 +102,12 @@
       "492fab1fd069"
     ]
   },
+  "draws-lost mchorse/bbs_mod/effects/color/render/ModelSurfaceColorPass.blendLayer": {
+    "reason": "Since 1.21.11 the blend is in the pipeline: PipelineVariants asks redrawingBlend instead",
+    "seen": [
+      "492fab1fd069"
+    ]
+  },
   "draws-lost mchorse/bbs_mod/forms/entities/MCEntity.setRenderingInUI": {
     "reason": "The same is done from another place of this version",
     "seen": [
@@ -548,6 +554,24 @@
       "8e834b256b94",
       "bba95df112ab",
       "f7a2f0dcc976"
+    ]
+  },
+  "texture-missing mchorse/bbs_mod/forms/renderers/mob/MobDefaultTextureResolver": {
+    "reason": "A list of names to leave out, with the ones of every version",
+    "seen": [
+      "c87da9df8fea"
+    ]
+  },
+  "texture-missing mchorse/bbs_mod/particles/ParticleScheme": {
+    "reason": "A picture of the mod and not of the game, which no version has",
+    "seen": [
+      "734c4e2e5422"
+    ]
+  },
+  "texture-missing mchorse/bbs_mod/ui/framework/elements/input/UITexturePicker": {
+    "reason": "A picture of the mod and not of the game, which no version has",
+    "seen": [
+      "dedeba476788"
     ]
   },
   "thread-gl mchorse/bbs_mod/cubic/render/vao/BOBJGpuSkinning": {

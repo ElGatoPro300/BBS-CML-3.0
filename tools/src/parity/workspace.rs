@@ -1,6 +1,6 @@
 //! The compiled classes of one Minecraft version: the ones of the mod, and the ones of the game and its libraries.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::Read;
 use std::path::Path;
@@ -21,6 +21,7 @@ pub struct Version {
     pub own: BTreeMap<String, Arc<Class>>,
     archives: Vec<Archive>,
     index: HashMap<String, usize>,
+    pictures: HashSet<String>,
     read: Mutex<HashMap<String, Option<Arc<Class>>>>,
 }
 
@@ -51,6 +52,7 @@ impl Version {
 
         let mut archives = Vec::new();
         let mut index = HashMap::new();
+        let mut pictures = HashSet::new();
         for library in classpath::libraries_of(root, name)? {
             if library.extension().is_none_or(|e| e != "jar") {
                 continue;
@@ -59,12 +61,19 @@ impl Version {
             for entry in archive.file_names() {
                 if let Some(class) = entry.strip_suffix(".class") {
                     index.entry(class.to_string()).or_insert(archives.len());
+                } else if entry.ends_with(".png") {
+                    pictures.insert(entry.to_string());
                 }
             }
             archives.push(Mutex::new(archive));
         }
 
-        Ok(Version { name: name.to_string(), own, archives, index, read: Mutex::new(HashMap::new()) })
+        Ok(Version { name: name.to_string(), own, archives, index, pictures, read: Mutex::new(HashMap::new()) })
+    }
+
+    /// Whether the game, or something that it comes with, has this picture.
+    pub fn has_picture(&self, path: &str) -> bool {
+        self.pictures.contains(path)
     }
 
     pub fn class(&self, name: &str) -> Option<Arc<Class>> {

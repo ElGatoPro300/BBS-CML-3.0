@@ -34,8 +34,17 @@ pub struct Pictures {
     #[arg(long)]
     world: String,
     /// The films to open, with commas between them
-    #[arg(long, value_delimiter = ',', required = true)]
+    #[arg(long, value_delimiter = ',', required_unless_present = "stage")]
     film: Vec<String>,
+    /// Also the film of the tool: each modifier that draws, each curve of the sky, and the captures with no background
+    #[arg(long)]
+    stage: bool,
+    /// Only these scenes of it, with commas between them
+    #[arg(long, value_delimiter = ',', requires = "stage")]
+    scene: Vec<String>,
+    /// A shader pack of run/shaderpacks to draw the world with
+    #[arg(long)]
+    shaders: Option<String>,
     /// The ticks to look at, with commas between them
     #[arg(long, value_delimiter = ',', default_value = "0,20,40")]
     ticks: Vec<u32>,
@@ -56,7 +65,8 @@ pub struct Pictures {
 struct Picture {
     width: usize,
     height: usize,
-    pixels: Vec<[u8; 3]>,
+    /// With the color multiplied by the alpha: what nobody sees is not a difference
+    pixels: Vec<[u8; 4]>,
 }
 
 impl Picture {
@@ -69,7 +79,12 @@ impl Picture {
         let step = info.color_type.samples();
         let pixels = data[..info.buffer_size()]
             .chunks_exact(step)
-            .map(|p| if step < 3 { [p[0]; 3] } else { [p[0], p[1], p[2]] })
+            .map(|p| {
+                let alpha = if step % 2 == 0 { p[step - 1] } else { 255 };
+                let color = if step < 3 { [p[0]; 3] } else { [p[0], p[1], p[2]] };
+                let [r, g, b] = color.map(|c| (u32::from(c) * u32::from(alpha) / 255) as u8);
+                [r, g, b, alpha]
+            })
             .collect();
         Ok(Picture { width: info.width as usize, height: info.height as usize, pixels })
     }
@@ -77,7 +92,7 @@ impl Picture {
     fn write(&self, file: &Path) -> Result<()> {
         fs::create_dir_all(file.parent().context("No folder")?)?;
         let mut encoder = png::Encoder::new(BufWriter::new(fs::File::create(file)?), self.width as u32, self.height as u32);
-        encoder.set_color(png::ColorType::Rgb);
+        encoder.set_color(png::ColorType::Rgba);
         encoder.set_depth(png::BitDepth::Eight);
         encoder.write_header()?.write_image_data(self.pixels.as_flattened())?;
         Ok(())
@@ -105,17 +120,48 @@ impl Picture {
 /// The reference, the version and what is different between them, side by side.
 fn side_by_side(a: &Picture, b: &Picture, different: &[bool]) -> Picture {
     let mut pixels = Vec::with_capacity(a.pixels.len() * 3);
+    let shown = |i: usize, [r, g, b, alpha]: [u8; 4]| {
+        let square = if (i % a.width / 8 + i / a.width / 8) % 2 == 0 { 150 } else { 100 };
+        let behind = (square * (255 - u32::from(alpha)) / 255) as u8;
+        [r.saturating_add(behind), g.saturating_add(behind), b.saturating_add(behind), 255]
+    };
     for y in 0..a.height {
         let row = y * a.width..(y + 1) * a.width;
-        pixels.extend_from_slice(&a.pixels[row.clone()]);
-        pixels.extend_from_slice(&b.pixels[row.clone()]);
-        pixels.extend(row.map(|i| if different[i] { [255, 0, 80] } else { b.pixels[i].map(|c| c / 4) }));
+        pixels.extend(row.clone().map(|i| shown(i, a.pixels[i])));
+        pixels.extend(row.clone().map(|i| shown(i, b.pixels[i])));
+        pixels.extend(row.map(|i| if different[i] {
+            [255, 0, 80, 255]
+        } else {
+            let [r, g, b, _] = b.pixels[i].map(|c| c / 4);
+            [r, g, b, 255]
+        }));
     }
     Picture { width: a.width * 3, height: a.height, pixels }
 }
 
 fn folder(root: &Path) -> PathBuf {
     root.join("build/parity")
+}
+
+/// Where the pictures are: the ones with a shader pack do not replace the others.
+fn pictures(root: &Path, job: &Pictures) -> PathBuf {
+    if job.shaders.is_some() { folder(root).join("shaders") } else { folder(root) }
+}
+
+/// Turns the shader pack on, or any of them off.
+fn shaders(root: &Path, game: &Path, pack: Option<&String>) -> Result<()> {
+    if let Some(name) = pack {
+        let from = root.join("run/shaderpacks").join(name);
+        let to = game.join("shaderpacks").join(name);
+        if from.is_dir() {
+            copy(&from, &to)?;
+        } else {
+            fs::create_dir_all(game.join("shaderpacks"))?;
+            fs::copy(&from, &to).with_context(|| format!("There is no shader pack in {}", from.display()))?;
+        }
+    }
+    let text = format!("enableShaders={}\nshaderPack={}\ndisableUpdateMessage=true\n", pack.is_some(), pack.map_or("", String::as_str));
+    Ok(fs::write(game.join("config/iris.properties"), text)?)
 }
 
 /// Copies what is new or changed, and leaves the rest of the folder as it is.
@@ -192,8 +238,9 @@ fn options(root: &Path, game: &Path) -> Result<()> {
 /// Takes the pictures of the chosen version: it opens the game, and waits until it closes.
 fn take(root: &Path, job: &Pictures) -> Result<()> {
     let version = target(root)?.version;
-    let game = folder(root).join("game");
-    let output = folder(root).join(&version);
+    /* Out of the repository: what watches its files (an editor) takes them for a moment, and the game then can not upgrade the world */
+    let game = env::temp_dir().join("bbs-parity");
+    let output = pictures(root, job).join(&version);
     let world = game.join("saves").join(WORLD);
 
     /* Each version changes the world it opens, so each one gets its own copy */
@@ -205,15 +252,16 @@ fn take(root: &Path, job: &Pictures) -> Result<()> {
     copy(&root.join("run/saves").join(&job.world), &world)?;
     copy(&root.join("run/config/bbs"), &game.join("config/bbs"))?;
     options(root, &game)?;
-    let order = json!({ "films": job.film, "ticks": job.ticks, "size": job.size, "output": normalize_slashes(&output) });
+    shaders(root, &game, job.shaders.as_ref())?;
+    let order = json!({ "films": job.film, "ticks": job.ticks, "stage": job.stage, "scenes": job.scene, "size": job.size, "output": normalize_slashes(&output) });
     fs::write(game.join("parity.json"), order.to_string())?;
 
     let arguments = format!(
         "--gameDir '{}' --quickPlaySingleplayer '{WORLD}' --width {WIDTH} --height {HEIGHT}",
         normalize_slashes(&game)
     );
-    let source = root.join("tools/parity/ParityCapture.java");
-    let closed = start_client(root, "ParityCapture", &[source], Some(&arguments))?;
+    let sources = ["ParityCapture", "ParityStage"].map(|name| root.join(format!("tools/parity/{name}.java")));
+    let closed = start_client(root, "ParityCapture", &sources, Some(&arguments))?;
     if let Ok(error) = fs::read_to_string(output.join("error.txt")) {
         bail!("{version}: {}", error.lines().take(3).collect::<Vec<_>>().join(" "));
     }
@@ -224,8 +272,8 @@ fn take(root: &Path, job: &Pictures) -> Result<()> {
 }
 
 /// How much of a picture is different, and the picture that shows it.
-fn compare(root: &Path, version: &str, film: &str, tick: u32) -> Result<String> {
-    let read = |version: &str, pass: u32| Picture::read(&folder(root).join(version).join(film).join(format!("{tick}-{pass}.png")));
+fn compare(root: &Path, place: &Path, version: &str, film: &str, name: &str) -> Result<String> {
+    let read = |version: &str, pass: u32| Picture::read(&place.join(version).join(film).join(format!("{name}-{pass}.png")));
     let (a, again) = (read(REFERENCE, 0)?, read(REFERENCE, 1)?);
     let (b, other) = (read(version, 0)?, read(version, 1)?);
     let Some(mut different) = a.difference(&b) else {
@@ -242,9 +290,22 @@ fn compare(root: &Path, version: &str, film: &str, tick: u32) -> Result<String> 
     }
     let part = |count: usize| count as f64 * 100.0 / different.len() as f64;
     let count = different.iter().filter(|d| **d).count();
-    let file = folder(root).join("differences").join(version).join(film).join(format!("{tick}.png"));
+    let file = place.join("differences").join(version).join(film).join(format!("{name}.png"));
     side_by_side(&a, &b, &different).write(&file)?;
     Ok(format!("{:6.2} % different, {:.2} % random   {}", part(count), part(random), normalize_slashes(file.strip_prefix(root)?)))
+}
+
+/// The scenes of the film of the tool, in the order they were taken.
+fn stage_names(place: &Path) -> Result<Vec<String>> {
+    let mut files = Vec::new();
+    for entry in fs::read_dir(place.join(REFERENCE).join("stage"))? {
+        let entry = entry?;
+        if let Some(name) = entry.file_name().to_str().and_then(|n| n.strip_suffix("-0.png")) {
+            files.push((entry.metadata()?.modified()?, name.to_string()));
+        }
+    }
+    files.sort();
+    Ok(files.into_iter().map(|(_, name)| name).collect())
 }
 
 pub fn run(root: &Path, job: &Pictures, built: &[String]) -> Result<u8> {
@@ -274,7 +335,19 @@ pub fn run(root: &Path, job: &Pictures, built: &[String]) -> Result<u8> {
             println!("{version}: taking its pictures...");
             let mut command = Command::new(env::current_exe()?);
             command.args(["--mc", version, "parity", "images", "--take", "--world", &job.world]);
-            command.args(["--film", &job.film.join(","), "--size", &job.size.to_string()]);
+            command.args(["--size", &job.size.to_string()]);
+            if job.stage {
+                command.arg("--stage");
+            }
+            if !job.scene.is_empty() {
+                command.args(["--scene", &job.scene.join(",")]);
+            }
+            if let Some(pack) = &job.shaders {
+                command.args(["--shaders", pack]);
+            }
+            if !job.film.is_empty() {
+                command.args(["--film", &job.film.join(",")]);
+            }
             command.args(["--ticks", &job.ticks.iter().map(u32::to_string).collect::<Vec<_>>().join(",")]);
             if !command.current_dir(root).status()?.success() {
                 failed = true;
@@ -284,11 +357,19 @@ pub fn run(root: &Path, job: &Pictures, built: &[String]) -> Result<u8> {
         ready.push(version);
     }
 
+    let place = pictures(root, job);
+    let mut films = Vec::new();
+    if job.stage {
+        films.push(("stage".to_string(), stage_names(&place)?));
+    }
     for film in &job.film {
-        for tick in &job.ticks {
-            println!("\n{film}, tick {tick}");
+        films.push((film.clone(), job.ticks.iter().map(u32::to_string).collect()));
+    }
+    for (film, names) in &films {
+        for name in names {
+            println!("\n{film}, {name}");
             for version in ready.iter().filter(|v| **v != REFERENCE) {
-                let text = compare(root, version, film, *tick).unwrap_or_else(|e| {
+                let text = compare(root, &place, version, film, name).unwrap_or_else(|e| {
                     failed = true;
                     format!("it can not be compared: {e:#}")
                 });

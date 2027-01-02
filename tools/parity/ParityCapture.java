@@ -7,7 +7,12 @@ import mchorse.bbs_mod.mcp.server.FrameWaiter;
 
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.BackupConfirmScreen;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
@@ -20,6 +25,7 @@ import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -33,10 +39,35 @@ public class ParityCapture implements BBSAddonMod
     private static final long OPEN_MS = 6_000L;
     private static final long WARM_MS = 1_200L;
     private static final int SETTLE_FRAMES = 20;
+    private static final int NOON = 6000;
     /** What is not the same in both is random, and not of the version */
-    private static final int PASSES = 2;
+    static final int PASSES = 2;
 
     private final FrameWaiter frames = new FrameWaiter();
+
+    /** It is not in the same place in every version. */
+    private static Screen currentScreen()
+    {
+        Minecraft client = Minecraft.getInstance();
+
+        try
+        {
+            return (Screen) Minecraft.class.getField("screen").get(client);
+        }
+        catch (ReflectiveOperationException exception)
+        {
+            /* Since 26.2 */
+        }
+
+        try
+        {
+            return client.gui == null ? null : (Screen) client.gui.getClass().getMethod("screen").invoke(client.gui);
+        }
+        catch (ReflectiveOperationException exception)
+        {
+            throw new IllegalStateException(exception);
+        }
+    }
 
     @Override
     public void initialize(AddonContext context)
@@ -61,6 +92,14 @@ public class ParityCapture implements BBSAddonMod
             output = Path.of(options.get("output").getAsString());
             this.waitForWorld();
 
+            if (options.get("stage").getAsBoolean())
+            {
+                List<String> scenes = new ArrayList<>();
+
+                options.getAsJsonArray("scenes").forEach((scene) -> scenes.add(scene.getAsString()));
+                new ParityStage(this, this.frames, output, options.get("size").getAsInt(), scenes).run();
+            }
+
             for (JsonElement film : options.getAsJsonArray("films"))
             {
                 this.capture(film.getAsString(), options.getAsJsonArray("ticks"), options.get("size").getAsInt(), output);
@@ -82,13 +121,50 @@ public class ParityCapture implements BBSAddonMod
         {
             if (System.currentTimeMillis() > end)
             {
-                throw new IllegalStateException("The world did not open: the game may be asking something before it");
+                throw new IllegalStateException("The world did not open. The screen of the game: " + currentScreen());
             }
 
             Thread.sleep(200L);
+
+            if (Minecraft.getInstance() != null && currentScreen() instanceof BackupConfirmScreen)
+            {
+                ClientThreadCall.run(this::acceptUpgrade);
+            }
         }
 
         Thread.sleep(OPEN_MS);
+    }
+
+    /** A newer game asks before it changes an older world, and this one is only a copy. */
+    private void acceptUpgrade()
+    {
+        Button last = null;
+
+        if (!(currentScreen() instanceof BackupConfirmScreen screen))
+        {
+            return;
+        }
+
+        for (GuiEventListener child : screen.children())
+        {
+            if (child instanceof Button button && !button.getMessage().equals(CommonComponents.GUI_CANCEL))
+            {
+                last = button;
+            }
+        }
+
+        try
+        {
+            /* How it is pressed is not the same in every version */
+            Field press = Button.class.getDeclaredField("onPress");
+
+            press.setAccessible(true);
+            ((Button.OnPress) press.get(last)).onPress(last);
+        }
+        catch (ReflectiveOperationException exception)
+        {
+            throw new IllegalStateException(exception);
+        }
     }
 
     private void capture(String film, JsonArray ticks, int size, Path output) throws InterruptedException, IOException
@@ -99,7 +175,7 @@ public class ParityCapture implements BBSAddonMod
         /* Once to load the chunks, the models and the textures of every place */
         for (JsonElement tick : ticks)
         {
-            this.show(tick.getAsInt());
+            this.show(tick.getAsInt(), NOON);
             Thread.sleep(WARM_MS);
         }
 
@@ -107,7 +183,7 @@ public class ParityCapture implements BBSAddonMod
         {
             for (JsonElement tick : ticks)
             {
-                this.show(tick.getAsInt());
+                this.show(tick.getAsInt(), NOON);
 
                 byte[] png = ClientThreadCall.await(() -> ViewportCaptureApi.capture(size));
                 Path file = output.resolve(film).resolve(tick.getAsInt() + "-" + pass + ".png");
@@ -118,9 +194,9 @@ public class ParityCapture implements BBSAddonMod
         }
     }
 
-    private void show(int tick) throws InterruptedException
+    void show(int tick, int time) throws InterruptedException
     {
-        this.command("time set 6000");
+        this.command("time set " + time);
         this.command("weather clear");
         this.clearMobs();
         ClientThreadCall.run(() -> FilmEditorApi.setTick(tick));
